@@ -577,7 +577,10 @@
               }
             }, importing ? "正在解析与导入模型…" : "选择本地 .png 立绘 / .zip / .vrm / .glb / .gif 上传"),
             importStatus && h("div", { style: { fontSize: "11.5px", color: "#1E5F50", background: "#F0FDF9", padding: "7px 10px", borderRadius: "10px", lineHeight: 1.45 } }, importStatus)
-          )
+          ),
+
+        // 5. Live2D Body Inspector & Props Switch Card
+        cfg.enabled && global.Live2DBodyBridge && global.Live2DBodyBridge.Live2DBodyInspectorCard && h(global.Live2DBodyBridge.Live2DBodyInspectorCard, null)
       )
     );
   }

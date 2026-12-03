@@ -523,7 +523,7 @@
   // ==========================================
   function resolveActiveProvider(cfg) {
     const p = (cfg && cfg.ttsProvider) || "fishaudio";
-    return p === "minimax" || p === "elevenlabs" ? p : "fishaudio";
+    return p === "minimax" || p === "elevenlabs" || p === "indextts2" ? p : "fishaudio";
   }
 
   function hasCloudVoiceForCharacter(charId, vpOverride) {
@@ -533,6 +533,7 @@
     if (provider === "fishaudio") return Boolean(cfg.fishApiKey && vp.fishReferenceId);
     if (provider === "minimax") return Boolean(cfg.minimaxApiKey && vp.minimaxVoiceId);
     if (provider === "elevenlabs") return Boolean(cfg.elevenLabsApiKey && vp.elevenLabsVoiceId);
+    if (provider === "indextts2") return Boolean(global.IndexTtsHfEngine && global.IndexTtsHfEngine.hasVoiceSync(charId));
     return false;
   }
 
@@ -558,10 +559,34 @@
   async function synthesizeForCharacter(rawText, charId, opts = {}) {
     await hydrate();
     const cfg = _configCache;
+    const provider = opts.provider || resolveActiveProvider(cfg);
+
+    if (provider === "indextts2") {
+      if (!global.IndexTtsHfEngine || typeof global.IndexTtsHfEngine.synthesize !== "function") {
+        throw new Error("IndexTTS-2 独立语音模块未加载");
+      }
+      const emoInfo = global.IndexTtsHfEngine.extractEmotionVectorAndCleanText(rawText);
+      if (!emoInfo.cleanText) throw new Error("可朗读文本为空");
+      const meta = global.IndexTtsHfEngine.loadMetaSync();
+      const refObj = await global.IndexTtsHfEngine.resolveCharReferenceAudio(charId);
+      const refTag = refObj ? refObj.cacheTag : "none";
+      const hash = hashTtsParams({
+        provider: "indextts2",
+        charId: String(charId || ""),
+        refTag,
+        text: emoInfo.cleanText,
+        emo: meta.enableEmotionVec && emoInfo.hasEmotion ? emoInfo.vector : null
+      });
+      const cached = await getCachedAudioBlob(hash);
+      if (cached) return { blob: cached, url: URL.createObjectURL(cached), cached: true, provider: "indextts2", hash };
+      const out = await global.IndexTtsHfEngine.synthesize(rawText, charId, cfg);
+      await saveCachedAudioBlob(hash, out.blob);
+      return { blob: out.blob, url: URL.createObjectURL(out.blob), cached: false, provider: "indextts2", hash };
+    }
+
     if (!cfg.workerBaseUrl) {
       throw new Error("请先在「设置 → 语音工作台」配置 Cloudflare Worker 网关地址");
     }
-    const provider = opts.provider || resolveActiveProvider(cfg);
     const vp = opts.voiceOverride ? { ...getCharVoice(charId), ...opts.voiceOverride } : getCharVoice(charId);
     const base = cfg.workerBaseUrl.replace(/\/+$/, "");
 
@@ -814,6 +839,9 @@
       audio.onended = () => stopPlayback();
       audio.onerror = () => setPlayState({ status: "error", key, error: "音频播放失败，请重试" });
       await audio.play();
+      if (global.Live2DBodyBridge && typeof global.Live2DBodyBridge.attachAudioElement === "function") {
+        global.Live2DBodyBridge.attachAudioElement(audio, text);
+      }
       setPlayState({ status: "playing", key, error: "" });
       return result;
     } catch (err) {
@@ -1327,7 +1355,8 @@
           [
             ["fishaudio", "鱼声 Fish Audio"],
             ["minimax", "MiniMax 海螺"],
-            ["elevenlabs", "ElevenLabs"]
+            ["elevenlabs", "ElevenLabs"],
+            ["indextts2", "IndexTTS-2（HF免费）"]
           ].map(([id, label]) =>
             React.createElement(
               "button",
@@ -1399,6 +1428,14 @@
             )
           )
         ),
+      cfg.ttsProvider === "indextts2" &&
+        global.IndexTtsHfEngine &&
+        global.IndexTtsHfEngine.SettingsPanel &&
+        React.createElement(global.IndexTtsHfEngine.SettingsPanel, {
+          voiceCfg: cfg,
+          inputStyle,
+          pillBtn
+        }),
       cfg.ttsProvider === "elevenlabs" &&
         React.createElement(
           "div",
@@ -1604,6 +1641,10 @@
                 onChange: (e) => updateVp({ elevenLabsVoiceId: e.target.value }),
                 style: inputStyle
               }),
+            provider === "indextts2" &&
+              global.IndexTtsHfEngine &&
+              global.IndexTtsHfEngine.CharacterPanel &&
+              React.createElement(global.IndexTtsHfEngine.CharacterPanel, { charId }),
             React.createElement(
               "div",
               { style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "8px", flexWrap: "wrap", fontSize: "11px" } },

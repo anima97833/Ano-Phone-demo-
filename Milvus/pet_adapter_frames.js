@@ -697,6 +697,7 @@
     }
 
     var meshWarp = null;
+    var bodyDriver = null;
     var imgBackingCanvas = null;
     var imgBackingCtx = null;
 
@@ -769,6 +770,18 @@
           );
           paused = false;
           startLoop();
+          if (!(opts && opts.videoCallMode) && meshWarp && global.UniversalPetBodyDriver && typeof global.UniversalPetBodyDriver.attach === "function") {
+            bodyDriver = global.UniversalPetBodyDriver.attach({
+              kind: "frames",
+              label: "单图钢笔绑骨",
+              containerEl: containerEl,
+              onFrame: function (frame) {
+                if (meshWarp && typeof meshWarp.setCallFrame === "function") {
+                  meshWarp.setCallFrame(frame || null);
+                }
+              }
+            });
+          }
           return;
         }
 
@@ -824,6 +837,18 @@
 
           paused = false;
           startLoop();
+          if (!(opts && opts.videoCallMode) && meshWarp && global.UniversalPetBodyDriver && typeof global.UniversalPetBodyDriver.attach === "function") {
+            bodyDriver = global.UniversalPetBodyDriver.attach({
+              kind: "frames",
+              label: "单图钢笔绑骨",
+              containerEl: containerEl,
+              onFrame: function (frame) {
+                if (meshWarp && typeof meshWarp.setCallFrame === "function") {
+                  meshWarp.setCallFrame(frame || null);
+                }
+              }
+            });
+          }
           return;
         }
 
@@ -1052,6 +1077,7 @@
       },
       setDragVelocity: function (vx) {
         dragVx = Number(vx) || 0;
+        if (bodyDriver && typeof bodyDriver.onDragVelocity === "function") bodyDriver.onDragVelocity(dragVx);
       },
       hitTest: function (localX, localY) {
         if (isAnimImg) {
@@ -1069,10 +1095,14 @@
       },
       setPaused: function (isPaused) {
         paused = Boolean(isPaused);
+        if (bodyDriver && typeof bodyDriver.setPaused === "function") bodyDriver.setPaused(paused);
         if (paused) stopLoop();
         else startLoop();
       },
       applyCallFrame: function (frame) {
+        if (bodyDriver && typeof bodyDriver.setExternalCallFrameActive === "function") {
+          bodyDriver.setExternalCallFrameActive(Boolean(frame && frame.source !== "universal_body_driver"));
+        }
         if (meshWarp && typeof meshWarp.setCallFrame === "function") {
           meshWarp.setCallFrame(frame || null);
         }
@@ -1091,6 +1121,10 @@
         else startLoop();
       },
       destroy: function () {
+        if (bodyDriver) {
+          try { bodyDriver.detach(); } catch (_) {}
+          bodyDriver = null;
+        }
         if (meshWarp) {
           try { meshWarp.dispose(); } catch (_) {}
           meshWarp = null;

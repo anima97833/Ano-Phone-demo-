@@ -352,6 +352,7 @@
     var idleAnimName = "";
     var rigDriver = null;
     var regionWarp = null;
+    var bodyDriver = null;
 
     function pickIdleAnim(list) {
       if (!list || !list.length) return "";
@@ -483,6 +484,18 @@
                     getSourceCanvas: getSrcCanvas
                   });
                 }
+                if (!(opts && opts.videoCallMode) && global.UniversalPetBodyDriver && typeof global.UniversalPetBodyDriver.attach === "function") {
+                  bodyDriver = global.UniversalPetBodyDriver.attach({
+                    kind: "spine",
+                    label: "Spine 绑骨",
+                    containerEl: hostDiv,
+                    onFrame: function (frame) {
+                      var warpActive = Boolean(regionWarp && typeof regionWarp.getOutputCanvas === "function" && regionWarp.getOutputCanvas());
+                      if (regionWarp && typeof regionWarp.setCallFrame === "function") regionWarp.setCallFrame(frame || null);
+                      if (rigDriver && typeof rigDriver.setCallFrame === "function") rigDriver.setCallFrame(warpActive ? null : (frame || null));
+                    }
+                  });
+                }
               } catch (_) {}
               resolve(pl);
             },
@@ -521,6 +534,11 @@
         }
       },
       setAnimation: function (clipName) {
+        if (bodyDriver) {
+          if (clipName === "poke") bodyDriver.onPoke();
+          else if (clipName === "lift") bodyDriver.playAction("surprise");
+          else if (clipName === "land") bodyDriver.playAction("nod");
+        }
         if (!player || !player.animationState) return;
         try {
           if (clipName === "idle") {
@@ -551,7 +569,11 @@
       hitTest: function (localX, localY) {
         return localX >= cssW * 0.14 && localX <= cssW * 0.86 && localY >= cssH * 0.08 && localY <= cssH * 0.94;
       },
+      setDragVelocity: function (vx) {
+        if (bodyDriver && typeof bodyDriver.onDragVelocity === "function") bodyDriver.onDragVelocity(vx);
+      },
       setPaused: function (paused) {
+        if (bodyDriver && typeof bodyDriver.setPaused === "function") bodyDriver.setPaused(paused);
         if (!player) return;
         try {
           if (paused && typeof player.pause === "function") player.pause();
@@ -559,6 +581,9 @@
         } catch (_) {}
       },
       applyCallFrame: function (frame) {
+        if (bodyDriver && typeof bodyDriver.setExternalCallFrameActive === "function") {
+          bodyDriver.setExternalCallFrameActive(Boolean(frame && frame.source !== "universal_body_driver"));
+        }
         var warpActive = Boolean(regionWarp && typeof regionWarp.getOutputCanvas === "function" && regionWarp.getOutputCanvas());
         if (regionWarp && typeof regionWarp.setCallFrame === "function") {
           regionWarp.setCallFrame(frame || null);
@@ -608,6 +633,10 @@
         };
       },
       destroy: function () {
+        if (bodyDriver) {
+          try { bodyDriver.detach(); } catch (_) {}
+          bodyDriver = null;
+        }
         if (regionWarp) {
           try { regionWarp.dispose(); } catch (_) {}
           regionWarp = null;

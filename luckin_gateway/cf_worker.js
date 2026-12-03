@@ -40,7 +40,7 @@ const EMBED_ALLOWED_HOSTS = new Set([
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Mcp-Session-Id, ima-openapi-clientid, ima-openapi-apikey, ima-openapi-ctx, X-Target-Embed-Url, xi-api-key, model, X-MiniMax-Region, X-MiniMax-Group-Id, X-Proactive-Secret",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Mcp-Session-Id, ima-openapi-clientid, ima-openapi-apikey, ima-openapi-ctx, X-Target-Embed-Url, xi-api-key, model, X-MiniMax-Region, X-MiniMax-Group-Id, X-Proactive-Secret, X-SeedVC-Space, X-Replicate-Url",
   "Access-Control-Expose-Headers": "Mcp-Session-Id, Content-Type",
   "Access-Control-Max-Age": "86400"
 };
@@ -53,6 +53,15 @@ function resolveRoute(pathname) {
   }
   if (lower === "/voice" || lower.startsWith("/voice/")) {
     return { id: "voice", authType: "voice_proxy", subPath: lower.slice(6) || "/" };
+  }
+  if (lower === "/seedvc" || lower.startsWith("/seedvc/")) {
+    return { id: "seedvc", authType: "seedvc_proxy", subPath: p.slice(7) || "/" };
+  }
+  if (lower === "/replicate" || lower.startsWith("/replicate/")) {
+    return { id: "replicate", authType: "replicate_proxy", subPath: p.slice(10) || "/" };
+  }
+  if (lower === "/replicate-dl" || lower.startsWith("/replicate-dl/")) {
+    return { id: "replicate_dl", authType: "replicate_dl" };
   }
   if (lower === "/ao3" || lower.startsWith("/ao3/")) {
     return { id: "ao3", authType: "ao3_proxy", subPath: p.slice(4) || "/" };
@@ -261,6 +270,124 @@ export default {
         });
       } catch (err) {
         return new Response(JSON.stringify({ error: err.message || "Voice upstream failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
+    // ========================================================
+    // 传讯唱歌 · Seed-VC 零样本歌声转换白名单跨域代理 (/seedvc/*)
+    // 仅允许转发至 https://*.hf.space (默认 https://plachta-seed-vc.hf.space)
+    // ========================================================
+    if (route.id === "seedvc") {
+      try {
+        const rawSpace = (request.headers.get("X-SeedVC-Space") || reqUrl.searchParams.get("space") || "https://plachta-seed-vc.hf.space").trim();
+        let spaceOrigin = "https://plachta-seed-vc.hf.space";
+        try {
+          const parsed = new URL(rawSpace);
+          if (parsed.protocol === "https:" && /\.hf\.space$/i.test(parsed.hostname)) {
+            spaceOrigin = parsed.origin;
+          } else {
+            return new Response(JSON.stringify({ error: "Seed-VC target must be https://*.hf.space" }), {
+              status: 403,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+        } catch (_) {
+          return new Response(JSON.stringify({ error: "Invalid X-SeedVC-Space URL" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+        const sub = route.subPath || "/";
+        const outParams = new URLSearchParams(reqUrl.searchParams);
+        outParams.delete("space");
+        const qs = outParams.toString();
+        const upUrl = `${spaceOrigin}${sub}${qs ? `?${qs}` : ""}`;
+        const upHeaders = new Headers();
+        const ct = request.headers.get("Content-Type");
+        if (ct) upHeaders.set("Content-Type", ct);
+        const accept = request.headers.get("Accept");
+        if (accept) upHeaders.set("Accept", accept);
+        const auth = request.headers.get("Authorization") || (env && env.HF_TOKEN ? `Bearer ${env.HF_TOKEN}` : "");
+        if (auth) upHeaders.set("Authorization", auth);
+
+        const method = request.method.toUpperCase();
+        const upInit = { method, headers: upHeaders };
+        if (method !== "GET" && method !== "HEAD") {
+          upInit.body = await request.arrayBuffer();
+        }
+        const up = await fetch(upUrl, upInit);
+        const respHeaders = new Headers(CORS_HEADERS);
+        const upCt = up.headers.get("Content-Type");
+        if (upCt) respHeaders.set("Content-Type", upCt);
+        respHeaders.set("Cache-Control", "no-cache");
+        return new Response(up.body, { status: up.status, headers: respHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message || "Seed-VC upstream failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
+    // ========================================================
+    // 传讯唱歌 · Replicate RVC v2 白名单跨域代理 (/replicate/* 与 /replicate-dl)
+    // ========================================================
+    if (route.id === "replicate") {
+      try {
+        const auth = request.headers.get("Authorization") || (env && env.REPLICATE_API_TOKEN ? `Bearer ${env.REPLICATE_API_TOKEN}` : "");
+        if (!auth) {
+          return new Response(JSON.stringify({ error: "Missing Replicate API Token" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+        const sub = route.subPath || "/";
+        const qs = reqUrl.search || "";
+        const upUrl = `https://api.replicate.com${sub}${qs}`;
+        const upHeaders = new Headers();
+        upHeaders.set("Authorization", auth);
+        const ct = request.headers.get("Content-Type");
+        if (ct) upHeaders.set("Content-Type", ct);
+        const accept = request.headers.get("Accept");
+        if (accept) upHeaders.set("Accept", accept);
+
+        const method = request.method.toUpperCase();
+        const upInit = { method, headers: upHeaders };
+        if (method !== "GET" && method !== "HEAD") {
+          upInit.body = await request.arrayBuffer();
+        }
+        const up = await fetch(upUrl, upInit);
+        const respHeaders = new Headers(CORS_HEADERS);
+        respHeaders.set("Content-Type", up.headers.get("Content-Type") || "application/json");
+        return new Response(up.body, { status: up.status, headers: respHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message || "Replicate upstream failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
+    if (route.id === "replicate_dl") {
+      try {
+        const target = (request.headers.get("X-Replicate-Url") || reqUrl.searchParams.get("url") || "").trim();
+        let parsed;
+        try { parsed = new URL(target); } catch (_) { parsed = null; }
+        if (!parsed || parsed.protocol !== "https:" || !/(^|\.)replicate\.delivery$/i.test(parsed.hostname)) {
+          return new Response(JSON.stringify({ error: "Only https://*.replicate.delivery is allowed" }), {
+            status: 403,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+        const up = await fetch(parsed.toString());
+        const respHeaders = new Headers(CORS_HEADERS);
+        respHeaders.set("Content-Type", up.headers.get("Content-Type") || "audio/mpeg");
+        return new Response(up.body, { status: up.status, headers: respHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message || "Replicate download failed" }), {
           status: 502,
           headers: { "Content-Type": "application/json", ...CORS_HEADERS }
         });

@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>青丘戏坊 · 3D 戏台与 MMD 演播室</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #120406;
+      color: #F8EDE3;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Serif SC", "Microsoft YaHei", sans-serif;
+      touch-action: manipulation;
+    }
+    #stage-canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+    #stage-canvas-wrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* 顶部悬浮栏 */
+    #top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(20, 5, 8, 0.86) 0%, rgba(20, 5, 8, 0) 100%);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    body.pure-mode #top-bar,
+    body.pure-mode #bottom-dock {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+    body.pure-mode #bottom-dock { transform: translateY(14px); }
+
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #F7DEC1;
+      white-space: nowrap;
+    }
+    .now-badge {
+      font-size: 11px;
+      color: #E8C7A6;
+      background: rgba(96, 20, 26, 0.62);
+      border: 1px solid rgba(242, 201, 152, 0.3);
+      padding: 3px 9px;
+      border-radius: 999px;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 32px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 205, 158, 0.32);
+      background: rgba(38, 10, 14, 0.72);
+      backdrop-filter: blur(8px);
+      color: #F8E5D2;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.is-gold {
+      background: linear-gradient(135deg, #B86B3A 0%, #8C3B2B 100%);
+      border-color: rgba(255, 224, 178, 0.55);
+      color: #FFF7EC;
+    }
+    .pill-btn.is-active {
+      background: rgba(168, 42, 46, 0.85);
+      border-color: #F4C48C;
+      color: #FFF;
+    }
+    .pill-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* 纯净模式右上角退出按钮 */
+    #exit-pure-btn {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top, 12px));
+      right: 12px;
+      z-index: 30;
+      display: none;
+      opacity: 0.75;
+    }
+    body.pure-mode #exit-pure-btn { display: inline-flex; }
+
+    /* 底部悬浮播控条 */
+    #bottom-dock {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      z-index: 20;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(28, 8, 12, 0.78);
+      border: 1px solid rgba(245, 205, 158, 0.25);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: #DFC3A8;
+      font-variant-numeric: tabular-nums;
+    }
+    #seek-slider {
+      flex: 1;
+      accent-color: #E3A25B;
+      height: 4px;
+      cursor: pointer;
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ctrl-left, .ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #play-btn {
+      min-width: 72px;
+      background: linear-gradient(135deg, #C76F3B 0%, #9E2B2E 100%);
+      border-color: rgba(255, 224, 178, 0.6);
+      color: #FFF9F0;
+    }
+
+    /* 空态引导浮卡（无 VRM 模型时） */
+    #empty-stage-card {
+      position: fixed;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      width: min(86vw, 340px);
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: rgba(34, 9, 13, 0.88);
+      border: 1px solid rgba(245, 205, 158, 0.35);
+      backdrop-filter: blur(10px);
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    #empty-stage-card.show { display: flex; }
+
+    /* 抽屉弹窗通用 */
+    .drawer-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(12, 3, 5, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .drawer-mask.show { display: flex; }
+    .drawer-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 76dvh;
+      background: #1F080C;
+      border-top: 1px solid rgba(245, 205, 158, 0.32);
+      border-radius: 20px 20px 0 0;
+      padding: 14px 14px max(18px, env(safe-area-inset-bottom, 18px));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.55);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .drawer-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #F7DEC1;
+    }
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid rgba(245, 205, 158, 0.16);
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      flex: 1;
+      min-height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 205, 158, 0.2);
+      background: rgba(66, 16, 22, 0.45);
+      color: #D8BAA0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #A33134 0%, #7C1E22 100%);
+      border-color: #F0BE86;
+      color: #FFF;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .item-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(54, 14, 19, 0.65);
+      border: 1px solid rgba(245, 205, 158, 0.18);
+    }
+    .item-card.active {
+      border-color: #F0BE86;
+      background: rgba(128, 32, 36, 0.55);
+    }
+    .item-meta { min-width: 0; flex: 1; }
+    .item-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #FFF2E4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-sub {
+      font-size: 10.5px;
+      color: #CAA98D;
+      margin-top: 2px;
+    }
+    .tweak-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(54, 14, 19, 0.55);
+      border: 1px solid rgba(245, 205, 158, 0.16);
+      font-size: 11.5px;
+      color: #E8CDB2;
+    }
+    .tweak-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tweak-row input[type="range"] {
+      width: 100%;
+      accent-color: #E3A25B;
+    }
+
+    /* 留影预览弹窗 */
+    #photo-mask .drawer-sheet {
+      border-radius: 18px;
+      max-width: 380px;
+      margin: auto;
+      border: 1px solid rgba(245, 205, 158, 0.35);
+    }
+    #photo-preview {
+      width: 100%;
+      max-height: 46dvh;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #0D0305;
+      border: 1px solid rgba(245, 205, 158, 0.2);
+    }
+
+    /* 顶部轻提示 */
+    #toast-bar {
+      position: fixed;
+      top: max(56px, calc(env(safe-area-inset-top, 10px) + 46px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(34, 8, 12, 0.92);
+      border: 1px solid rgba(245, 205, 158, 0.45);
+      color: #FFEAD2;
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      max-width: 86vw;
+      text-align: center;
+    }
+    #toast-bar.show { opacity: 1; }
+
+    #loading-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(18, 4, 6, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: #F7DEC1;
+      font-size: 13px;
+    }
+    #loading-mask.show { display: flex; }
+
+    /* 手机窄屏适配：顶栏自动双行防右侧「舞库」按钮被挤出屏幕 */
+    @media (max-width: 540px) {
+      #top-bar {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        padding: max(8px, env(safe-area-inset-top, 8px)) 8px 8px;
+      }
+      #top-bar .bar-group:first-child {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      #top-bar .bar-group:last-child {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 5px;
+      }
+      #top-bar .bar-group:last-child .pill-btn {
+        flex: 1;
+        padding: 5px 6px;
+        font-size: 11px;
+      }
+      .now-badge {
+        flex: 1;
+        max-width: none;
+        min-width: 0;
+      }
+      #toast-bar {
+        top: max(92px, calc(env(safe-area-inset-top, 8px) + 84px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-canvas-wrap"></div>
+
+  <!-- 顶部悬浮栏 -->
+  <div id="top-bar">
+    <div class="bar-group">
+      <button type="button" class="pill-btn" id="btn-back" title="返回主屏">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+        返回
+      </button>
+      <span class="brand-title">青丘戏坊</span>
+      <span class="now-badge" id="now-playing-label">待请角登台</span>
+    </div>
+    <div class="bar-group">
+      <button type="button" class="pill-btn" id="btn-pure">纯净</button>
+      <button type="button" class="pill-btn" id="btn-photo">留影</button>
+      <button type="button" class="pill-btn" id="btn-tweak">微调</button>
+      <button type="button" class="pill-btn is-gold" id="btn-library">舞库</button>
+    </div>
+  </div>
+
+  <button type="button" class="pill-btn" id="exit-pure-btn">退出纯净</button>
+
+  <!-- 无 VRM 时空态卡片 -->
+  <div id="empty-stage-card">
+    <div style="font-size:15px;font-weight:700;color:#F7DEC1;">红幕已启，尚未请角登台</div>
+    <div style="font-size:12px;line-height:1.6;color:#D8BAA0;">
+      可直接读取桌宠库中的 3D VRM 角色，或本地导入任意 <b>.vrm</b> 模型与 <b>.vmd</b> MMD 舞蹈动作同台起舞。
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:4px;">
+      <button type="button" class="pill-btn is-gold" id="btn-empty-import-vrm">导入 .vrm 角色</button>
+      <button type="button" class="pill-btn" id="btn-empty-open-lib">打开舞库</button>
+    </div>
+  </div>
+
+  <!-- 底部悬浮播控条 -->
+  <div id="bottom-dock">
+    <div class="timeline-row">
+      <span id="time-cur">00:00</span>
+      <input type="range" id="seek-slider" min="0" max="1000" value="0" />
+      <span id="time-total">00:24</span>
+    </div>
+    <div class="controls-row">
+      <div class="ctrl-left">
+        <button type="button" class="pill-btn" id="play-btn">起舞</button>
+        <button type="button" class="pill-btn" id="btn-speed">1.0x</button>
+        <button type="button" class="pill-btn is-active" id="btn-loop">循环</button>
+      </div>
+      <div class="ctrl-right">
+        <button type="button" class="pill-btn is-active" id="btn-follow-spot">追光:开</button>
+        <button type="button" class="pill-btn" id="btn-cam-mode">自由运镜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 舞库与角色抽屉 -->
+  <div class="drawer-mask" id="library-mask">
+    <div class="drawer-sheet" onclick="event.stopPropagation()">
+      <div class="drawer-head">
+        <div class="drawer-title">青丘舞库 · 选角与导入</div>
+        <button type="button" class="pill-btn" id="btn-close-library">关闭</button>
+      </div>
+      <div class="tab-row">
+        <button type="button" class="tab-btn active" data-tab="dancers">3D 角色</button>
+        <button type="button" class="tab-btn" data-tab="motions">MMD 舞步</button>
+        <button type="button" class="tab-btn" data-tab="media">配乐与镜头</button>
+      </div>
+      <div class="drawer-body" id="library-body"></div>
+    </div>
+  </div>
+
+  <!-- 舞台与姿态微调抽屉 -->
+  <div class="drawer-mask" id="tweak-mask">
+    <div class="drawer-sheet" onclick="event.stopPropagation()">
+      <div class="drawer-head">
+        <div class="drawer-title">戏台灯光与骨骼微调</div>
+        <button type="button" class="pill-btn" id="btn-close-tweak">关闭</button>
+      </div>
+      <div class="drawer-body">
+        <div class="tweak-row">
+          <div class="tweak-row-head"><span>追光模式（灯随人动）</span><button type="button" class="pill-btn is-active" id="tweak-follow-btn">开启</button></div>
+        </div>
+        <div class="tweak-row">
+          <div class="tweak-row-head"><span>聚光灯色温</span></div>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <button type="button" class="pill-btn is-active" data-ltheme="crimson" style="flex:1;">剧场暖金</button>
+            <button type="button" class="pill-btn" data-ltheme="moon" style="flex:1;">素月清辉</button>
+            <button type="button" class="pill-btn" data-ltheme="neon" style="flex:1;">绯夜霓裳</button>
+          </div>
+        </div>
+        <div class="tweak-row">
+          <div class="tweak-row-head"><span>聚光灯亮度</span><span id="val-spot-int">100%</span></div>
+          <input type="range" id="inp-spot-int" min="0.4" max="1.8" step="0.05" value="1.0" />
+        </div>
+        <div class="tweak-row">
+          <div class="tweak-row-head"><span>A-Pose 手臂下垂补偿（防手臂穿胸）</span><span id="val-apose">35°</span></div>
+          <input type="range" id="inp-apose" min="0" max="55" step="1" value="35" />
+        </div>
+        <div class="tweak-row">
+          <div class="tweak-row-head"><span>角色落地高度微调</span><span id="val-height">0.00m</span></div>
+          <input type="range" id="inp-height" min="-0.3" max="0.3" step="0.01" value="0" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="button" class="pill-btn" id="btn-reset-cam" style="flex:1;">复位戏台镜头</button>
+          <button type="button" class="pill-btn" id="btn-reset-tweak" style="flex:1;">恢复默认参数</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 留影预览弹窗 -->
+  <div class="drawer-mask" id="photo-mask">
+    <div class="drawer-sheet" onclick="event.stopPropagation()">
+      <div class="drawer-head">
+        <div class="drawer-title">青丘戏台 · 舞台留影</div>
+        <button type="button" class="pill-btn" id="btn-close-photo">关闭</button>
+      </div>
+      <img id="photo-preview" alt="舞台留影" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="pill-btn is-gold" id="btn-photo-backpack" style="flex:1;">存入行囊</button>
+        <button type="button" class="pill-btn" id="btn-photo-download" style="flex:1;">下载原图</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏文件选择器 -->
+  <input type="file" id="file-vrm" accept=".vrm,.glb" style="display:none;" />
+  <input type="file" id="file-vmd" accept=".vmd" style="display:none;" />
+  <input type="file" id="file-cam-vmd" accept=".vmd" style="display:none;" />
+  <input type="file" id="file-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none;" />
+
+  <div id="toast-bar"></div>
+  <div id="loading-mask"><div id="loading-text">正在开启红幕与戏台灯光...</div></div>
+
+  <!-- Phase 1A 核心引擎 -->
+  <script src="./Milvus/qingqiu_vmd_parser.js?v=1795720000252"></script>
+  <script src="./Milvus/qingqiu_vmd_retarget.js?v=1795720000252"></script>
+  <script src="./Milvus/qingqiu_theater_store.js?v=1795720000250"></script>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var THREE_URLS = [
+      "./vendor/three.min.js",
+      "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js",
+      "https://unpkg.com/three@0.147.0/build/three.min.js"
+    ];
+    var GLTF_URLS = [
+      "./vendor/GLTFLoader.js",
+      "https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js",
+      "https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"
+    ];
+    var VRM_URLS = [
+      "./vendor/three-vrm.min.js",
+      "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@1.0.9/lib/three-vrm.min.js",
+      "https://unpkg.com/@pixiv/three-vrm@1.0.9/lib/three-vrm.min.js"
+    ];
+
+    function loadScript(url) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = url;
+        s.async = true;
+        s.onload = function () { resolve(url); };
+        s.onerror = function () {
+          if (s.parentNode) s.parentNode.removeChild(s);
+          reject(new Error("加载失败: " + url));
+        };
+        document.head.appendChild(s);
+      });
+    }
+
+    async function loadFirst(urls, checkFn, label) {
+      if (checkFn()) return;
+      for (var i = 0; i < urls.length; i++) {
+        try {
+          await loadScript(urls[i]);
+          if (checkFn()) return;
+        } catch (_) {}
+      }
+      throw new Error(label + " 加载失败，请检查网络或本地 vendor 目录");
+    }
+
+    /* ===================== UI 工具与宿主 RPC ===================== */
+    var isHosted = Boolean(window.parent && window.parent !== window);
+    var pendingRpcs = {};
+    var toastTimer = null;
+
+    function showToast(msg) {
+      var el = document.getElementById("toast-bar");
+      if (!el) return;
+      el.textContent = String(msg || "");
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2400);
+    }
+
+    function setLoading(show, text) {
+      var el = document.getElementById("loading-mask");
+      var tx = document.getElementById("loading-text");
+      if (tx && text) tx.textContent = text;
+      if (el) el.classList.toggle("show", Boolean(show));
+    }
+
+    function formatTime(sec) {
+      var s = Math.max(0, Math.floor(Number(sec) || 0));
+      var m = Math.floor(s / 60);
+      var r = s % 60;
+      return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    function callHostRpc(type, payload, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        if (!isHosted) { reject(new Error("STANDALONE")); return; }
+        var reqId = "qq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        var timer = setTimeout(function () {
+          delete pendingRpcs[reqId];
+          reject(new Error("HOST_TIMEOUT"));
+        }, timeoutMs || 25000);
+        pendingRpcs[reqId] = { resolve: resolve, reject: reject, timer: timer };
+        window.parent.postMessage({ type: type, reqId: reqId, payload: payload || {} }, "*");
+      });
+    }
+
+    window.addEventListener("message", function (ev) {
+      var d = ev.data;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "QINGQIU_SHUTDOWN") {
+        stopAudio();
+        return;
+      }
+      if (!d.reqId || !pendingRpcs[d.reqId]) return;
+      var slot = pendingRpcs[d.reqId];
+      clearTimeout(slot.timer);
+      delete pendingRpcs[d.reqId];
+      if (d.ok) slot.resolve(d.data);
+      else slot.reject(new Error(d.error || "RPC_ERR"));
+    });
+
+    /* ===================== 核心运行时状态 ===================== */
+    var state = {
+      pets: [],
+      motions: [],
+      audios: [],
+      cameras: [],
+      activePetId: "",
+      activePetName: "",
+      activeMotionId: "builtin_jinghong",
+      activeMotionName: "惊鸿拂袖",
+      activeVmd: null,
+      activeAudioId: "",
+      activeCameraId: "",
+      activeCameraFrames: null,
+      isPlaying: false,
+      loop: true,
+      speed: 1.0,
+      camMode: "orbit", // orbit | fixed | vmd
+      curTimeSec: 0,
+      durationSec: 24,
+      libTab: "dancers",
+      prefs: { aPoseDeg: 35, heightOffset: 0, followSpot: true, spotIntensity: 1.0, lightTheme: "crimson", lastPetId: "" },
+      lastPhotoUrl: ""
+    };
+
+    var audioEl = new Audio();
+    audioEl.preload = "auto";
+    var audioObjectUrl = "";
+
+    function stopAudio() {
+      try { audioEl.pause(); } catch (_) {}
+    }
+
+    /* ===================== 3D 红丝绒剧场大幕 + 灯随人动追光 ===================== */
+    var THREE = null;
+    var renderer = null;
+    var scene = null;
+    var camera = null;
+    var spotLight = null;
+    var spotTarget = null;
+    var lightConeMesh = null;
+    var floorGlowMesh = null;
+    var shadowDiscMesh = null;
+    var dustPoints = null;
+    var currentVrm = null;
+    var dancerCtx = null;
+
+    // 自由运镜球坐标状态
+    var orbit = {
+      yaw: 0,
+      pitch: 0.14,
+      dist: 3.15,
+      targetY: 0.98,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      pinchDist: 0
+    };
+
+    var followSmoothPos = null;
+    var tmpDancerPos = null;
+    var tmpConeDir = null;
+    var spotOriginPos = null;
+
+    function createVelvetTexture() {
+      var c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      var g = ctx.createLinearGradient(0, 0, 256, 0);
+      for (var i = 0; i <= 16; i++) {
+        var t = i / 16;
+        g.addColorStop(t, i % 2 === 0 ? "#5E0910" : "#9E161E");
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      // 细腻丝绒纤维质感
+      for (var y = 0; y < 256; y += 2) {
+        ctx.fillStyle = y % 4 === 0 ? "rgba(255,210,180,0.035)" : "rgba(0,0,0,0.06)";
+        ctx.fillRect(0, y, 256, 1);
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5, 1);
+      return tex;
+    }
+
+    function createFloorWoodTexture() {
+      var c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#3E2318";
+      ctx.fillRect(0, 0, 512, 512);
+      for (var i = 0; i < 16; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "rgba(96,56,36,0.34)" : "rgba(26,12,8,0.28)";
+        ctx.fillRect(0, i * 32, 512, 30);
+        ctx.fillStyle = "rgba(18,8,5,0.45)";
+        ctx.fillRect(0, i * 32 + 30, 512, 2);
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      return tex;
+    }
+
+    function createRadialGlowTexture(innerRgba, midRgba) {
+      var c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      var g = ctx.createRadialGradient(128, 128, 8, 128, 128, 126);
+      g.addColorStop(0, innerRgba);
+      g.addColorStop(0.55, midRgba);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createVolumetricBeamTexture() {
+      var c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      var g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, "rgba(255, 226, 178, 0.34)");
+      g.addColorStop(0.55, "rgba(255, 206, 148, 0.12)");
+      g.addColorStop(1, "rgba(255, 190, 120, 0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 256);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function buildCrimsonTheaterStage() {
+      var velvetTex = createVelvetTexture();
+      var woodTex = createFloorWoodTexture();
+
+      // 1. 主幕布（3D 真实垂坠深红丝绒大幕，复刻参考图褶皱光影）
+      var backGeo = new THREE.PlaneGeometry(13.5, 6.8, 96, 14);
+      var posAttr = backGeo.attributes.position;
+      for (var i = 0; i < posAttr.count; i++) {
+        var x = posAttr.getX(i);
+        var y = posAttr.getY(i);
+        var wave = Math.sin(x * 3.8) * 0.14 + Math.sin(x * 7.6 + 0.8) * 0.05;
+        var bottomFlare = (y < -2.2) ? (Math.abs(y + 2.2) * 0.08) : 0;
+        posAttr.setZ(i, wave + bottomFlare);
+      }
+      backGeo.computeVertexNormals();
+      var backMat = new THREE.MeshStandardMaterial({
+        map: velvetTex,
+        color: 0xB81822,
+        roughness: 0.86,
+        metalness: 0.04
+      });
+      var backCurtain = new THREE.Mesh(backGeo, backMat);
+      backCurtain.position.set(0, 3.25, -2.35);
+      scene.add(backCurtain);
+
+      // 2. 左右束起剧场侧帷幔（复刻参考图左右向内束腰弧度）
+      function makeSideDrape(sideSign) {
+        var geo = new THREE.PlaneGeometry(3.4, 6.8, 28, 24);
+        var p = geo.attributes.position;
+        for (var j = 0; j < p.count; j++) {
+          var sx = p.getX(j);
+          var sy = p.getY(j);
+          var normY = (sy + 3.4) / 6.8; // 0(底)..1(顶)
+          // 束腰点在高度 42% 处，向边缘拉拢形成经典舞台侧幕弧线
+          var waistPull = Math.exp(-Math.pow((normY - 0.42) / 0.28, 2)) * 1.15;
+          var innerEdgeWeight = sideSign < 0 ? (sx + 1.7) / 3.4 : (1.7 - sx) / 3.4;
+          var newX = sx - sideSign * waistPull * innerEdgeWeight;
+          var foldZ = Math.sin(sx * 5.2) * 0.16 + waistPull * 0.25;
+          p.setX(j, newX);
+          p.setZ(j, foldZ);
+        }
+        geo.computeVertexNormals();
+        var mat = new THREE.MeshStandardMaterial({
+          map: velvetTex,
+          color: 0x7A0B12,
+          roughness: 0.9,
+          metalness: 0.04,
+          side: THREE.DoubleSide
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(sideSign * 3.35, 3.25, -1.55);
+        mesh.rotation.y = -sideSign * 0.22;
+        scene.add(mesh);
+      }
+      makeSideDrape(-1);
+      makeSideDrape(1);
+
+      // 3. 暖木色舞台地板
+      var floorGeo = new THREE.PlaneGeometry(14, 9);
+      var floorMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        color: 0x9C6E52,
+        roughness: 0.62,
+        metalness: 0.08
+      });
+      var floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.set(0, 0, 1.0);
+      scene.add(floorMesh);
+
+      // 4. 地板动态暖金光斑（随追光灯实时滑移）
+      var glowTex = createRadialGlowTexture("rgba(255, 228, 178, 0.72)", "rgba(242, 168, 92, 0.24)");
+      floorGlowMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.8, 2.8),
+        new THREE.MeshBasicMaterial({
+          map: glowTex,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          opacity: 0.85
+        })
+      );
+      floorGlowMesh.rotation.x = -Math.PI / 2;
+      floorGlowMesh.position.set(0, 0.008, 0);
+      scene.add(floorGlowMesh);
+
+      // 5. 舞者脚下柔和接触影
+      var shadowTex = createRadialGlowTexture("rgba(0, 0, 0, 0.55)", "rgba(0, 0, 0, 0.16)");
+      shadowDiscMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 1.15),
+        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.75 })
+      );
+      shadowDiscMesh.rotation.x = -Math.PI / 2;
+      shadowDiscMesh.position.set(0, 0.005, 0);
+      scene.add(shadowDiscMesh);
+
+      // 6. 顶棚体积光追光锥（灯随人动核心视觉）
+      spotOriginPos = new THREE.Vector3(0, 4.9, 1.15);
+      var coneGeo = new THREE.ConeGeometry(1.45, 5.4, 32, 1, true);
+      // 让圆锥顶点位于原点，沿 +Z 展开便于直接 lookAt 目标
+      coneGeo.translate(0, -2.7, 0);
+      coneGeo.rotateX(-Math.PI / 2);
+      var coneMat = new THREE.MeshBasicMaterial({
+        map: createVolumetricBeamTexture(),
+        color: 0xFFE2B0,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        opacity: 0.65
+      });
+      lightConeMesh = new THREE.Mesh(coneGeo, coneMat);
+      lightConeMesh.position.copy(spotOriginPos);
+      scene.add(lightConeMesh);
+
+      // 7. 舞台柔光尘埃粒子
+      var dustCount = 42;
+      var dustPos = new Float32Array(dustCount * 3);
+      for (var d = 0; d < dustCount; d++) {
+        dustPos[d * 3] = (Math.random() - 0.5) * 4.5;
+        dustPos[d * 3 + 1] = 0.2 + Math.random() * 3.2;
+        dustPos[d * 3 + 2] = (Math.random() - 0.5) * 3.0;
+      }
+      var dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+      dustPoints = new THREE.Points(
+        dustGeo,
+        new THREE.PointsMaterial({ color: 0xFFE6B8, size: 0.032, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      scene.add(dustPoints);
+
+      // 8. 剧场灯光组：柔和环境光 + 暖金主追光 SpotLight + 背面轮廓光
+      var amb = new THREE.AmbientLight(0x4A2226, 0.72);
+      scene.add(amb);
+
+      var fill = new THREE.DirectionalLight(0xFFD8B8, 0.42);
+      fill.position.set(1.8, 2.6, 3.2);
+      scene.add(fill);
+
+      spotTarget = new THREE.Object3D();
+      spotTarget.position.set(0, 0.85, 0);
+      scene.add(spotTarget);
+
+      spotLight = new THREE.SpotLight(0xFFE0B2, 2.6, 14, Math.PI * 0.24, 0.68, 1.25);
+      spotLight.position.copy(spotOriginPos);
+      spotLight.target = spotTarget;
+      scene.add(spotLight);
+
+      followSmoothPos = new THREE.Vector3(0, 0.85, 0);
+      tmpDancerPos = new THREE.Vector3(0, 0.85, 0);
+      tmpConeDir = new THREE.Vector3();
+    }
+
+    function applyLightTheme() {
+      var theme = state.prefs.lightTheme || "crimson";
+      var inten = Number(state.prefs.spotIntensity) || 1.0;
+      var colorMap = {
+        crimson: { spot: 0xFFE0B2, cone: 0xFFE2B0, glow: 0xFFD9A0 },
+        moon: { spot: 0xDCEBFF, cone: 0xCFE4FF, glow: 0xCBE2FF },
+        neon: { spot: 0xFFC2DC, cone: 0xFF9EC8, glow: 0xFFB5D6 }
+      };
+      var c = colorMap[theme] || colorMap.crimson;
+      if (spotLight) {
+        spotLight.color.setHex(c.spot);
+        spotLight.intensity = 2.6 * inten;
+      }
+      if (lightConeMesh && lightConeMesh.material) {
+        lightConeMesh.material.color.setHex(c.cone);
+        lightConeMesh.material.opacity = Math.min(0.95, 0.62 * inten);
+      }
+      if (floorGlowMesh && floorGlowMesh.material) {
+        floorGlowMesh.material.color.setHex(c.glow);
+        floorGlowMesh.material.opacity = Math.min(1.0, 0.82 * inten);
+      }
+    }
+
+    function updateFollowSpotlight() {
+      if (!followSmoothPos || !spotTarget) return;
+      if (state.prefs.followSpot && dancerCtx && window.QingqiuVmdRetarget) {
+        window.QingqiuVmdRetarget.getDancerWorldPos(dancerCtx, tmpDancerPos);
+      } else {
+        tmpDancerPos.set(0, 0.85, 0);
+      }
+      // 阻尼平滑追光：灯随人动且丝滑不抖
+      followSmoothPos.lerp(tmpDancerPos, 0.12);
+      spotTarget.position.set(followSmoothPos.x, Math.max(0.2, followSmoothPos.y * 0.72), followSmoothPos.z);
+
+      if (lightConeMesh) {
+        lightConeMesh.lookAt(followSmoothPos.x, 0.0, followSmoothPos.z);
+        var dist = spotOriginPos.distanceTo(tmpConeDir.set(followSmoothPos.x, 0.0, followSmoothPos.z));
+        lightConeMesh.scale.set(1, 1, Math.max(0.75, dist / 5.1));
+      }
+      if (floorGlowMesh) {
+        floorGlowMesh.position.set(followSmoothPos.x, 0.008, followSmoothPos.z);
+      }
+      if (shadowDiscMesh) {
+        shadowDiscMesh.position.set(followSmoothPos.x, 0.005, followSmoothPos.z);
+      }
+    }
+
+    function updateOrbitCamera() {
+      if (!camera) return;
+      var cy = orbit.targetY;
+      var r = orbit.dist;
+      var cp = Math.cos(orbit.pitch);
+      camera.position.set(
+        Math.sin(orbit.yaw) * cp * r,
+        cy + Math.sin(orbit.pitch) * r,
+        Math.cos(orbit.yaw) * cp * r
+      );
+      camera.lookAt(0, cy, 0);
+    }
+
+    function bindCameraGestures(domEl) {
+      domEl.addEventListener("pointerdown", function (e) {
+        if (state.camMode !== "orbit") return;
+        orbit.dragging = true;
+        orbit.lastX = e.clientX;
+        orbit.lastY = e.clientY;
+      });
+      window.addEventListener("pointermove", function (e) {
+        if (!orbit.dragging || state.camMode !== "orbit") return;
+        var dx = e.clientX - orbit.lastX;
+        var dy = e.clientY - orbit.lastY;
+        orbit.lastX = e.clientX;
+        orbit.lastY = e.clientY;
+        orbit.yaw = Math.max(-1.45, Math.min(1.45, orbit.yaw - dx * 0.006));
+        orbit.pitch = Math.max(-0.15, Math.min(0.72, orbit.pitch + dy * 0.005));
+      });
+      window.addEventListener("pointerup", function () { orbit.dragging = false; });
+      domEl.addEventListener("wheel", function (e) {
+        if (state.camMode !== "orbit") return;
+        orbit.dist = Math.max(1.4, Math.min(6.2, orbit.dist + e.deltaY * 0.002));
+      }, { passive: true });
+      domEl.addEventListener("touchstart", function (e) {
+        if (e.touches.length === 2) {
+          var dx = e.touches[0].clientX - e.touches[1].clientX;
+          var dy = e.touches[0].clientY - e.touches[1].clientY;
+          orbit.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+      domEl.addEventListener("touchmove", function (e) {
+        if (e.touches.length === 2 && state.camMode === "orbit") {
+          var dx = e.touches[0].clientX - e.touches[1].clientX;
+          var dy = e.touches[0].clientY - e.touches[1].clientY;
+          var d = Math.hypot(dx, dy);
+          if (orbit.pinchDist > 0) {
+            orbit.dist = Math.max(1.4, Math.min(6.2, orbit.dist - (d - orbit.pinchDist) * 0.008));
+          }
+          orbit.pinchDist = d;
+        }
+      }, { passive: true });
+    }
+
+    /* ===================== VRM 模型纯内存加载与切换 ===================== */
+    function disposeCurrentVrm() {
+      if (!currentVrm) return;
+      try {
+        scene.remove(currentVrm.scene);
+        if (window.THREE_VRM && window.THREE_VRM.VRMUtils && window.THREE_VRM.VRMUtils.deepDispose) {
+          window.THREE_VRM.VRMUtils.deepDispose(currentVrm.scene);
+        }
+      } catch (_) {}
+      currentVrm = null;
+      dancerCtx = null;
+    }
+
+    async function loadVrmFromArrayBuffer(arrayBuffer, displayName, petId) {
+      setLoading(true, "正在请「" + (displayName || "角色") + "」登台...");
+      try {
+        disposeCurrentVrm();
+        var loader = new THREE.GLTFLoader();
+        if (window.THREE_VRM && window.THREE_VRM.VRMLoaderPlugin) {
+          loader.register(function (parser) {
+            return new window.THREE_VRM.VRMLoaderPlugin(parser);
+          });
+        }
+        var gltf = await new Promise(function (resolve, reject) {
+          loader.parse(arrayBuffer, "", resolve, reject);
+        });
+        var vrm = gltf.userData && gltf.userData.vrm;
+        if (!vrm) throw new Error("该文件不含标准 VRM 人形骨架");
+
+        // 自动旋转 VRM 0.x 使其面向观众（+Z）
+        var ver = vrm.meta && (vrm.meta.metaVersion || vrm.meta.specVersion);
+        if (String(ver || "0").charAt(0) === "0" && window.THREE_VRM && window.THREE_VRM.VRMUtils && window.THREE_VRM.VRMUtils.rotateVRM0) {
+          window.THREE_VRM.VRMUtils.rotateVRM0(vrm);
+        }
+
+        // 落地对齐：让模型最低点稳稳踩在舞台地板 y = 0
+        vrm.scene.updateMatrixWorld(true);
+        var box = new THREE.Box3().setFromObject(vrm.scene);
+        if (isFinite(box.min.y)) {
+          vrm.scene.position.y -= box.min.y;
+        }
+        scene.add(vrm.scene);
+        currentVrm = vrm;
+        dancerCtx = window.QingqiuVmdRetarget.createDancerContext(THREE, vrm);
+        dancerCtx.aPoseDeg = Number(state.prefs.aPoseDeg) || 35;
+        dancerCtx.heightOffset = Number(state.prefs.heightOffset) || 0;
+
+        state.activePetId = petId || "";
+        state.activePetName = displayName || "VRM 舞者";
+        if (petId && window.QingqiuTheaterStore) {
+          window.QingqiuTheaterStore.savePrefs({ lastPetId: petId }).catch(function () {});
+        }
+        document.getElementById("empty-stage-card").classList.remove("show");
+        updateNowPlayingBadge();
+        showToast("已请「" + state.activePetName + "」登台就位");
+      } catch (err) {
+        showToast("角色登台失败：" + (err && err.message || "模型格式异常"));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function selectPetById(petId) {
+      var pet = state.pets.find(function (p) { return p.id === petId; });
+      if (!pet) return;
+      try {
+        setLoading(true, "正在读取桌宠模型...");
+        var res = await callHostRpc("QINGQIU_GET_PET_BLOB", { petId: petId }, 30000);
+        var buf = res && res.buffer ? res.buffer : (res && res.blob ? await res.blob.arrayBuffer() : null);
+        if (!buf) throw new Error("未读取到模型数据");
+        await loadVrmFromArrayBuffer(buf, pet.name, pet.id);
+      } catch (err) {
+        setLoading(false);
+        showToast("读取桌宠模型失败：" + (err && err.message || ""));
+      }
+    }
+
+    /* ===================== 舞步 / 音频 / 镜头切换与主循环 ===================== */
+    function updateNowPlayingBadge() {
+      var el = document.getElementById("now-playing-label");
+      if (!el) return;
+      var actor = state.activePetName || "待请角";
+      var dance = state.activeMotionName || "惊鸿拂袖";
+      el.textContent = actor + " · " + dance;
+      document.getElementById("time-total").textContent = formatTime(state.durationSec);
+    }
+
+    function resetSpringBones() {
+      if (currentVrm && currentVrm.springBoneManager && typeof currentVrm.springBoneManager.reset === "function") {
+        try { currentVrm.springBoneManager.reset(); } catch (_) {}
+      }
+    }
+
+    function selectBuiltinDance(danceId) {
+      var d = window.QingqiuVmdRetarget.BUILTIN_DANCES.find(function (x) { return x.id === danceId; }) || window.QingqiuVmdRetarget.BUILTIN_DANCES[0];
+      state.activeMotionId = d.id;
+      state.activeMotionName = d.name;
+      state.activeVmd = null;
+      state.curTimeSec = 0;
+      state.durationSec = d.durationSec;
+      state.isPlaying = true;
+      updatePlayBtnUi();
+      updateNowPlayingBadge();
+      resetSpringBones();
+      showToast("已切换内置舞步：《" + d.name + "》");
+    }
+
+    async function selectStoredMotion(motionId) {
+      try {
+        var rec = await window.QingqiuTheaterStore.getMotion(motionId);
+        if (!rec || !rec.buffer) throw new Error("未找到动作数据");
+        var parsed = window.QingqiuVmdParser.parseVmd(rec.buffer);
+        state.activeMotionId = rec.id;
+        state.activeMotionName = rec.name;
+        state.activeVmd = parsed;
+        state.curTimeSec = 0;
+        state.durationSec = Math.max(2, parsed.durationSec || 10);
+        if (parsed.cameraFrames && parsed.cameraFrames.length > 0 && !state.activeCameraFrames) {
+          state.activeCameraFrames = parsed.cameraFrames;
+        }
+        state.isPlaying = true;
+        if (audioObjectUrl) {
+          audioEl.currentTime = 0;
+          audioEl.playbackRate = state.speed;
+          audioEl.play().catch(function () {});
+        }
+        updatePlayBtnUi();
+        updateNowPlayingBadge();
+        resetSpringBones();
+        showToast("已载入 MMD 舞步：《" + rec.name + "》");
+      } catch (err) {
+        showToast("加载舞步失败：" + (err && err.message || ""));
+      }
+    }
+
+    async function selectStoredAudio(audioId) {
+      if (!audioId) {
+        stopAudio();
+        if (audioObjectUrl) { URL.revokeObjectURL(audioObjectUrl); audioObjectUrl = ""; }
+        state.activeAudioId = "";
+        showToast("已取消伴奏音乐");
+        return;
+      }
+      try {
+        var rec = await window.QingqiuTheaterStore.getAudio(audioId);
+        if (!rec || !rec.blob) throw new Error("未找到音频数据");
+        stopAudio();
+        if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+        audioObjectUrl = URL.createObjectURL(rec.blob);
+        audioEl.src = audioObjectUrl;
+        audioEl.loop = state.loop;
+        audioEl.playbackRate = state.speed;
+        state.activeAudioId = rec.id;
+        audioEl.onloadedmetadata = function () {
+          if (isFinite(audioEl.duration) && audioEl.duration > state.durationSec) {
+            state.durationSec = audioEl.duration;
+            updateNowPlayingBadge();
+          }
+        };
+        if (state.isPlaying) {
+          audioEl.currentTime = Math.min(state.curTimeSec, audioEl.duration || state.curTimeSec);
+          audioEl.play().catch(function () {});
+        }
+        showToast("已装载伴奏：《" + rec.name + "》");
+      } catch (err) {
+        showToast("装载伴奏失败：" + (err && err.message || ""));
+      }
+    }
+
+    async function selectStoredCamera(camId) {
+      if (!camId) {
+        state.activeCameraId = "";
+        state.activeCameraFrames = null;
+        if (state.camMode === "vmd") {
+          state.camMode = "orbit";
+          updateCamModeUi();
+        }
+        showToast("已切回自由运镜");
+        return;
+      }
+      try {
+        var rec = await window.QingqiuTheaterStore.getCamera(camId);
+        if (!rec || !rec.buffer) throw new Error("未找到镜头数据");
+        var parsed = window.QingqiuVmdParser.parseVmd(rec.buffer);
+        if (!parsed.cameraFrames || parsed.cameraFrames.length === 0) throw new Error("该文件不含镜头关键帧");
+        state.activeCameraId = rec.id;
+        state.activeCameraFrames = parsed.cameraFrames;
+        state.camMode = "vmd";
+        updateCamModeUi();
+        showToast("已启用镜头 VMD：《" + rec.name + "》");
+      } catch (err) {
+        showToast("镜头 VMD 加载失败：" + (err && err.message || ""));
+      }
+    }
+
+    function updatePlayBtnUi() {
+      var btn = document.getElementById("play-btn");
+      if (btn) btn.textContent = state.isPlaying ? "暂停" : "起舞";
+    }
+
+    function updateCamModeUi() {
+      var btn = document.getElementById("btn-cam-mode");
+      if (!btn) return;
+      var labels = { orbit: "自由运镜", fixed: "舞台定机", vmd: "镜头VMD" };
+      btn.textContent = labels[state.camMode] || "自由运镜";
+      btn.classList.toggle("is-active", state.camMode === "vmd");
+    }
+
+    function togglePlay() {
+      if (!currentVrm) {
+        showToast("请先请一位 3D VRM 角色登台");
+        openLibrary("dancers");
+        return;
+      }
+      state.isPlaying = !state.isPlaying;
+      updatePlayBtnUi();
+      if (audioObjectUrl) {
+        if (state.isPlaying) {
+          audioEl.currentTime = Math.min(state.curTimeSec, audioEl.duration || state.curTimeSec);
+          audioEl.playbackRate = state.speed;
+          audioEl.play().catch(function () {});
+        } else {
+          audioEl.pause();
+        }
+      }
+    }
+
+    /* ===================== 渲染与音画同步主循环 ===================== */
+    var lastPerfMs = performance.now();
+    var seekDragging = false;
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastPerfMs) / 1000));
+      lastPerfMs = nowMs;
+
+      if (state.isPlaying) {
+        if (audioObjectUrl && !audioEl.paused && isFinite(audioEl.currentTime)) {
+          state.curTimeSec = audioEl.currentTime;
+        } else {
+          state.curTimeSec += dt * state.speed;
+        }
+        if (state.curTimeSec >= state.durationSec) {
+          if (state.loop) {
+            state.curTimeSec = 0;
+            if (audioObjectUrl) {
+              audioEl.currentTime = 0;
+              audioEl.play().catch(function () {});
+            }
+            resetSpringBones();
+          } else {
+            state.curTimeSec = state.durationSec;
+            state.isPlaying = false;
+            stopAudio();
+            updatePlayBtnUi();
+          }
+        }
+      }
+
+      // 更新进度条与时间显示
+      if (!seekDragging && state.durationSec > 0) {
+        var slider = document.getElementById("seek-slider");
+        if (slider) slider.value = String(Math.round((state.curTimeSec / state.durationSec) * 1000));
+        var tc = document.getElementById("time-cur");
+        if (tc) tc.textContent = formatTime(state.curTimeSec);
+      }
+
+      // 驱动 VRM 骨骼与物理
+      if (dancerCtx && currentVrm) {
+        if (state.activeVmd) {
+          window.QingqiuVmdRetarget.applyVmdFrame(dancerCtx, state.activeVmd, state.curTimeSec * 30);
+        } else {
+          window.QingqiuVmdRetarget.applyBuiltinDance(dancerCtx, state.activeMotionId, state.curTimeSec);
+        }
+        if (typeof currentVrm.update === "function") {
+          try { currentVrm.update(dt); } catch (_) {}
+        }
+      }
+
+      // 驱动「灯随人动」追光灯
+      updateFollowSpotlight();
+
+      // 驱动尘埃微粒
+      if (dustPoints) {
+        dustPoints.rotation.y += dt * 0.04;
+      }
+
+      // 驱动镜头
+      if (state.camMode === "vmd" && state.activeCameraFrames && state.activeCameraFrames.length > 0) {
+        window.QingqiuVmdRetarget.applyCameraVmdFrame(
+          THREE, camera, null, state.activeCameraFrames,
+          state.curTimeSec * 30, dancerCtx ? dancerCtx.posScale : 0.08, dancerCtx ? dancerCtx.vrm0 : true
+        );
+      } else if (state.camMode === "fixed") {
+        camera.position.set(0, 1.35, 3.25);
+        camera.fov = 36;
+        camera.updateProjectionMatrix();
+        camera.lookAt(0, 0.96, 0);
+      } else {
+        updateOrbitCamera();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* ===================== 舞库抽屉渲染 ===================== */
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function refreshLibraryData() {
+      if (window.QingqiuTheaterStore) {
+        try {
+          state.motions = await window.QingqiuTheaterStore.listMotions();
+          state.audios = await window.QingqiuTheaterStore.listAudios();
+          state.cameras = await window.QingqiuTheaterStore.listCameras();
+        } catch (_) {}
+      }
+      if (isHosted) {
+        try {
+          var res = await callHostRpc("QINGQIU_LIST_VRM_PETS", {}, 12000);
+          if (res && Array.isArray(res.pets)) state.pets = res.pets;
+        } catch (_) {}
+      }
+    }
+
+    function renderLibraryBody() {
+      var body = document.getElementById("library-body");
+      if (!body) return;
+      document.querySelectorAll("#library-mask .tab-btn").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.tab === state.libTab);
+      });
+
+      if (state.libTab === "dancers") {
+        var html = '<div style="display:flex;gap:8px;"><button type="button" class="pill-btn is-gold" id="lib-import-vrm" style="flex:1;">本地导入 .vrm 角色</button></div>';
+        if (state.pets.length === 0) {
+          html += '<div style="text-align:center;padding:20px 10px;font-size:12px;color:#CAA98D;">桌宠库暂未检测到 3D VRM 角色，请点击上方直接导入 .vrm 模型。</div>';
+        } else {
+          html += state.pets.map(function (p) {
+            var act = p.id === state.activePetId;
+            return '<div class="item-card ' + (act ? "active" : "") + '">' +
+              '<div class="item-meta"><div class="item-name">' + esc(p.name) + '</div><div class="item-sub">' + esc(p.sub || "3D VRM 桌宠") + '</div></div>' +
+              '<button type="button" class="pill-btn ' + (act ? "is-active" : "is-gold") + '" data-pick-pet="' + esc(p.id) + '">' + (act ? "在台上" : "请登台") + '</button>' +
+            '</div>';
+          }).join("");
+        }
+        body.innerHTML = html;
+        var impBtn = body.querySelector("#lib-import-vrm");
+        if (impBtn) impBtn.onclick = function () { document.getElementById("file-vrm").click(); };
+        body.querySelectorAll("[data-pick-pet]").forEach(function (btn) {
+          btn.onclick = function () {
+            closeDrawers();
+            selectPetById(btn.dataset.pickPet);
+          };
+        });
+        return;
+      }
+
+      if (state.libTab === "motions") {
+        var mHtml = '<div style="display:flex;gap:8px;"><button type="button" class="pill-btn is-gold" id="lib-import-vmd" style="flex:1;">导入 MMD 舞蹈 (.vmd)</button></div>';
+        mHtml += '<div style="font-size:11px;color:#DFC3A8;margin-top:4px;">内置原创舞步（开箱即跳）</div>';
+        mHtml += window.QingqiuVmdRetarget.BUILTIN_DANCES.map(function (d) {
+          var act = state.activeMotionId === d.id;
+          return '<div class="item-card ' + (act ? "active" : "") + '">' +
+            '<div class="item-meta"><div class="item-name">' + esc(d.name) + '</div><div class="item-sub">' + esc(d.subtitle) + ' · ' + formatTime(d.durationSec) + '</div></div>' +
+            '<button type="button" class="pill-btn ' + (act ? "is-active" : "") + '" data-pick-builtin="' + esc(d.id) + '">' + (act ? "播放中" : "起舞") + '</button>' +
+          '</div>';
+        }).join("");
+
+        mHtml += '<div style="font-size:11px;color:#DFC3A8;margin-top:6px;">已导入的 .vmd 动作库 (' + state.motions.length + ')</div>';
+        if (state.motions.length === 0) {
+          mHtml += '<div style="text-align:center;padding:12px;font-size:11.5px;color:#B8967D;">尚未导入外部 .vmd 文件，点击上方即可导入任意标准 MMD 舞蹈动作。</div>';
+        } else {
+          mHtml += state.motions.map(function (m) {
+            var act = state.activeMotionId === m.id;
+            return '<div class="item-card ' + (act ? "active" : "") + '">' +
+              '<div class="item-meta"><div class="item-name">' + esc(m.name) + '</div><div class="item-sub">' + formatTime(m.durationSec) + ' · ' + m.boneTrackCount + '骨 · ' + m.sizeKB + 'KB</div></div>' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button type="button" class="pill-btn ' + (act ? "is-active" : "is-gold") + '" data-pick-motion="' + esc(m.id) + '">' + (act ? "播放中" : "起舞") + '</button>' +
+                '<button type="button" class="pill-btn" data-del-motion="' + esc(m.id) + '">删</button>' +
+              '</div>' +
+            '</div>';
+          }).join("");
+        }
+        body.innerHTML = mHtml;
+        var impVmd = body.querySelector("#lib-import-vmd");
+        if (impVmd) impVmd.onclick = function () { document.getElementById("file-vmd").click(); };
+        body.querySelectorAll("[data-pick-builtin]").forEach(function (btn) {
+          btn.onclick = function () { selectBuiltinDance(btn.dataset.pickBuiltin); renderLibraryBody(); };
+        });
+        body.querySelectorAll("[data-pick-motion]").forEach(function (btn) {
+          btn.onclick = function () { closeDrawers(); selectStoredMotion(btn.dataset.pickMotion); };
+        });
+        body.querySelectorAll("[data-del-motion]").forEach(function (btn) {
+          btn.onclick = async function () {
+            await window.QingqiuTheaterStore.deleteMotion(btn.dataset.delMotion);
+            await refreshLibraryData();
+            renderLibraryBody();
+          };
+        });
+        return;
+      }
+
+      // 配乐与镜头
+      var aHtml = '<div style="display:flex;gap:8px;">' +
+        '<button type="button" class="pill-btn is-gold" id="lib-import-audio" style="flex:1;">导入伴奏 (.mp3/.wav)</button>' +
+        '<button type="button" class="pill-btn" id="lib-import-cam" style="flex:1;">导入镜头 (camera.vmd)</button>' +
+      '</div>';
+
+      aHtml += '<div style="font-size:11px;color:#DFC3A8;margin-top:4px;">伴奏曲库 (' + state.audios.length + ')</div>';
+      if (state.audios.length === 0) {
+        aHtml += '<div style="font-size:11.5px;color:#B8967D;padding:8px 2px;">暂无伴奏，导入后自动与舞蹈帧率 30fps 严格音画同步。</div>';
+      } else {
+        aHtml += state.audios.map(function (a) {
+          var act = state.activeAudioId === a.id;
+          return '<div class="item-card ' + (act ? "active" : "") + '">' +
+            '<div class="item-meta"><div class="item-name">' + esc(a.name) + '</div><div class="item-sub">' + a.sizeKB + 'KB</div></div>' +
+            '<div style="display:flex;gap:5px;">' +
+              '<button type="button" class="pill-btn ' + (act ? "is-active" : "") + '" data-pick-audio="' + esc(act ? "" : a.id) + '">' + (act ? "停用" : "装载") + '</button>' +
+              '<button type="button" class="pill-btn" data-del-audio="' + esc(a.id) + '">删</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      aHtml += '<div style="font-size:11px;color:#DFC3A8;margin-top:6px;">镜头运镜库 (' + state.cameras.length + ')</div>';
+      if (state.cameras.length === 0) {
+        aHtml += '<div style="font-size:11.5px;color:#B8967D;padding:8px 2px;">暂无外部镜头 VMD，默认支持手势自由拖拽缩放。</div>';
+      } else {
+        aHtml += state.cameras.map(function (c) {
+          var act = state.activeCameraId === c.id;
+          return '<div class="item-card ' + (act ? "active" : "") + '">' +
+            '<div class="item-meta"><div class="item-name">' + esc(c.name) + '</div><div class="item-sub">' + c.cameraFrameCount + ' 镜头帧</div></div>' +
+            '<div style="display:flex;gap:5px;">' +
+              '<button type="button" class="pill-btn ' + (act ? "is-active" : "") + '" data-pick-cam="' + esc(act ? "" : c.id) + '">' + (act ? "停用" : "启用") + '</button>' +
+              '<button type="button" class="pill-btn" data-del-cam="' + esc(c.id) + '">删</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      body.innerHTML = aHtml;
+      body.querySelector("#lib-import-audio").onclick = function () { document.getElementById("file-audio").click(); };
+      body.querySelector("#lib-import-cam").onclick = function () { document.getElementById("file-cam-vmd").click(); };
+      body.querySelectorAll("[data-pick-audio]").forEach(function (btn) {
+        btn.onclick = async function () { await selectStoredAudio(btn.dataset.pickAudio); renderLibraryBody(); };
+      });
+      body.querySelectorAll("[data-del-audio]").forEach(function (btn) {
+        btn.onclick = async function () { await window.QingqiuTheaterStore.deleteAudio(btn.dataset.delAudio); await refreshLibraryData(); renderLibraryBody(); };
+      });
+      body.querySelectorAll("[data-pick-cam]").forEach(function (btn) {
+        btn.onclick = async function () { await selectStoredCamera(btn.dataset.pickCam); renderLibraryBody(); };
+      });
+      body.querySelectorAll("[data-del-cam]").forEach(function (btn) {
+        btn.onclick = async function () { await window.QingqiuTheaterStore.deleteCamera(btn.dataset.delCam); await refreshLibraryData(); renderLibraryBody(); };
+      });
+    }
+
+    function openLibrary(tab) {
+      if (tab) state.libTab = tab;
+      refreshLibraryData().then(function () {
+        renderLibraryBody();
+        document.getElementById("library-mask").classList.add("show");
+      });
+    }
+
+    function closeDrawers() {
+      document.getElementById("library-mask").classList.remove("show");
+      document.getElementById("tweak-mask").classList.remove("show");
+      document.getElementById("photo-mask").classList.remove("show");
+    }
+
+    /* ===================== 文件导入处理 ===================== */
+    function bindFileInputs() {
+      document.getElementById("file-vrm").onchange = async function (e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        var buf = await file.arrayBuffer();
+        var name = String(file.name || "VRM舞者").replace(/\.(vrm|glb)$/i, "");
+        await loadVrmFromArrayBuffer(buf, name, "local_" + Date.now());
+        closeDrawers();
+      };
+
+      document.getElementById("file-vmd").onchange = async function (e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          var buf = await file.arrayBuffer();
+          var parsed = window.QingqiuVmdParser.parseVmd(buf);
+          var name = String(file.name || "MMD舞步").replace(/\.vmd$/i, "");
+          if (parsed.isCameraOnly) {
+            var camRec = await window.QingqiuTheaterStore.saveCamera({ name: name, durationSec: parsed.durationSec, cameraFrameCount: parsed.stats.cameraFrameCount }, buf);
+            await refreshLibraryData();
+            await selectStoredCamera(camRec.id);
+            renderLibraryBody();
+            return;
+          }
+          var saved = await window.QingqiuTheaterStore.saveMotion({
+            name: name,
+            durationSec: parsed.durationSec,
+            maxFrame: parsed.maxFrame,
+            boneTrackCount: parsed.stats.boneTrackCount,
+            morphTrackCount: parsed.stats.morphTrackCount
+          }, buf);
+          await refreshLibraryData();
+          await selectStoredMotion(saved.id);
+          closeDrawers();
+        } catch (err) {
+          showToast("解析 .vmd 失败：" + (err && err.message || ""));
+        }
+      };
+
+      document.getElementById("file-cam-vmd").onchange = async function (e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          var buf = await file.arrayBuffer();
+          var parsed = window.QingqiuVmdParser.parseVmd(buf);
+          if (!parsed.cameraFrames || parsed.cameraFrames.length === 0) throw new Error("未检测到镜头轨道");
+          var name = String(file.name || "镜头运镜").replace(/\.vmd$/i, "");
+          var camRec = await window.QingqiuTheaterStore.saveCamera({ name: name, durationSec: parsed.durationSec, cameraFrameCount: parsed.stats.cameraFrameCount }, buf);
+          await refreshLibraryData();
+          await selectStoredCamera(camRec.id);
+          renderLibraryBody();
+        } catch (err) {
+          showToast("导入镜头失败：" + (err && err.message || ""));
+        }
+      };
+
+      document.getElementById("file-audio").onchange = async function (e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          var name = String(file.name || "伴奏曲目").replace(/\.(mp3|wav|ogg|m4a)$/i, "");
+          var saved = await window.QingqiuTheaterStore.saveAudio({ name: name }, file);
+          await refreshLibraryData();
+          await selectStoredAudio(saved.id);
+          renderLibraryBody();
+        } catch (err) {
+          showToast("导入伴奏失败：" + (err && err.message || ""));
+        }
+      };
+    }
+
+    /* ===================== UI 事件绑定 ===================== */
+    function syncPrefsUi() {
+      var p = state.prefs;
+      document.getElementById("btn-follow-spot").textContent = p.followSpot ? "追光:开" : "追光:关";
+      document.getElementById("btn-follow-spot").classList.toggle("is-active", Boolean(p.followSpot));
+      document.getElementById("tweak-follow-btn").textContent = p.followSpot ? "开启" : "关闭";
+      document.getElementById("tweak-follow-btn").classList.toggle("is-active", Boolean(p.followSpot));
+      document.getElementById("inp-spot-int").value = String(p.spotIntensity || 1.0);
+      document.getElementById("val-spot-int").textContent = Math.round((p.spotIntensity || 1.0) * 100) + "%";
+      document.getElementById("inp-apose").value = String(p.aPoseDeg || 35);
+      document.getElementById("val-apose").textContent = Math.round(p.aPoseDeg || 35) + "°";
+      document.getElementById("inp-height").value = String(p.heightOffset || 0);
+      document.getElementById("val-height").textContent = Number(p.heightOffset || 0).toFixed(2) + "m";
+      document.querySelectorAll("[data-ltheme]").forEach(function (b) {
+        b.classList.toggle("is-active", b.dataset.ltheme === (p.lightTheme || "crimson"));
+      });
+      if (dancerCtx) {
+        dancerCtx.aPoseDeg = Number(p.aPoseDeg) || 35;
+        dancerCtx.heightOffset = Number(p.heightOffset) || 0;
+      }
+      applyLightTheme();
+    }
+
+    function patchPrefs(patch) {
+      state.prefs = Object.assign({}, state.prefs, patch || {});
+      syncPrefsUi();
+      if (window.QingqiuTheaterStore) {
+        window.QingqiuTheaterStore.savePrefs(state.prefs).catch(function () {});
+      }
+    }
+
+    function bindUiEvents() {
+      document.getElementById("btn-back").onclick = function () {
+        stopAudio();
+        if (isHosted) window.parent.postMessage({ type: "QINGQIU_CLOSE" }, "*");
+        else window.history.back();
+      };
+      document.getElementById("btn-pure").onclick = function () { document.body.classList.add("pure-mode"); };
+      document.getElementById("exit-pure-btn").onclick = function () { document.body.classList.remove("pure-mode"); };
+      document.getElementById("btn-library").onclick = function () { openLibrary(); };
+      document.getElementById("btn-empty-open-lib").onclick = function () { openLibrary("dancers"); };
+      document.getElementById("btn-empty-import-vrm").onclick = function () { document.getElementById("file-vrm").click(); };
+      document.getElementById("btn-close-library").onclick = closeDrawers;
+      document.getElementById("library-mask").onclick = closeDrawers;
+      document.getElementById("btn-tweak").onclick = function () {
+        syncPrefsUi();
+        document.getElementById("tweak-mask").classList.add("show");
+      };
+      document.getElementById("btn-close-tweak").onclick = closeDrawers;
+      document.getElementById("tweak-mask").onclick = closeDrawers;
+
+      document.querySelectorAll("#library-mask .tab-btn").forEach(function (b) {
+        b.onclick = function () { state.libTab = b.dataset.tab; renderLibraryBody(); };
+      });
+
+      document.getElementById("play-btn").onclick = togglePlay;
+      document.getElementById("btn-speed").onclick = function () {
+        var speeds = [0.75, 1.0, 1.25];
+        var nextIdx = (speeds.indexOf(state.speed) + 1) % speeds.length;
+        state.speed = speeds[nextIdx];
+        document.getElementById("btn-speed").textContent = state.speed + "x";
+        if (audioObjectUrl) audioEl.playbackRate = state.speed;
+      };
+      document.getElementById("btn-loop").onclick = function () {
+        state.loop = !state.loop;
+        audioEl.loop = state.loop;
+        document.getElementById("btn-loop").classList.toggle("is-active", state.loop);
+      };
+      document.getElementById("btn-follow-spot").onclick = function () {
+        patchPrefs({ followSpot: !state.prefs.followSpot });
+        showToast(state.prefs.followSpot ? "已开启灯随人动追光" : "已切回居中定光");
+      };
+      document.getElementById("tweak-follow-btn").onclick = function () {
+        patchPrefs({ followSpot: !state.prefs.followSpot });
+      };
+      document.getElementById("btn-cam-mode").onclick = function () {
+        var modes = state.activeCameraFrames ? ["orbit", "fixed", "vmd"] : ["orbit", "fixed"];
+        state.camMode = modes[(modes.indexOf(state.camMode) + 1) % modes.length];
+        updateCamModeUi();
+      };
+
+      var slider = document.getElementById("seek-slider");
+      slider.addEventListener("pointerdown", function () { seekDragging = true; });
+      slider.addEventListener("input", function () {
+        var sec = (Number(slider.value) / 1000) * state.durationSec;
+        state.curTimeSec = sec;
+        document.getElementById("time-cur").textContent = formatTime(sec);
+      });
+      slider.addEventListener("change", function () {
+        seekDragging = false;
+        if (audioObjectUrl) {
+          audioEl.currentTime = Math.min(state.curTimeSec, audioEl.duration || state.curTimeSec);
+        }
+        resetSpringBones();
+      });
+
+      document.querySelectorAll("[data-ltheme]").forEach(function (b) {
+        b.onclick = function () { patchPrefs({ lightTheme: b.dataset.ltheme }); };
+      });
+      document.getElementById("inp-spot-int").oninput = function (e) { patchPrefs({ spotIntensity: parseFloat(e.target.value) }); };
+      document.getElementById("inp-apose").oninput = function (e) { patchPrefs({ aPoseDeg: parseFloat(e.target.value) }); };
+      document.getElementById("inp-height").oninput = function (e) { patchPrefs({ heightOffset: parseFloat(e.target.value) }); };
+      document.getElementById("btn-reset-cam").onclick = function () {
+        orbit.yaw = 0; orbit.pitch = 0.14; orbit.dist = 3.15; orbit.targetY = 0.98;
+        state.camMode = "orbit";
+        updateCamModeUi();
+        showToast("戏台镜头已复位");
+      };
+      document.getElementById("btn-reset-tweak").onclick = function () {
+        patchPrefs({ aPoseDeg: 35, heightOffset: 0, followSpot: true, spotIntensity: 1.0, lightTheme: "crimson" });
+        showToast("已恢复默认戏台参数");
+      };
+
+      // 留影拍照
+      document.getElementById("btn-photo").onclick = function () {
+        if (!renderer) return;
+        renderer.render(scene, camera);
+        state.lastPhotoUrl = renderer.domElement.toDataURL("image/png");
+        document.getElementById("photo-preview").src = state.lastPhotoUrl;
+        document.getElementById("photo-mask").classList.add("show");
+      };
+      document.getElementById("btn-close-photo").onclick = closeDrawers;
+      document.getElementById("photo-mask").onclick = closeDrawers;
+      document.getElementById("btn-photo-download").onclick = function () {
+        if (!state.lastPhotoUrl) return;
+        var a = document.createElement("a");
+        a.href = state.lastPhotoUrl;
+        a.download = "青丘戏坊_" + (state.activePetName || "留影") + ".png";
+        a.click();
+      };
+      document.getElementById("btn-photo-backpack").onclick = async function () {
+        if (!state.lastPhotoUrl) return;
+        if (!isHosted) { showToast("独立打开模式请点击「下载原图」保存"); return; }
+        try {
+          await callHostRpc("QINGQIU_SAVE_BACKPACK", {
+            name: "青丘戏坊留影 · " + (state.activePetName || "雅舞"),
+            desc: "在青丘戏坊红幕追光下为「" + (state.activePetName || "舞者") + "」定格的《" + state.activeMotionName + "》舞台留影。",
+            image: state.lastPhotoUrl
+          }, 15000);
+          showToast("舞台留影已收入行囊");
+        } catch (err) {
+          showToast("存入行囊失败：" + (err && err.message || ""));
+        }
+      };
+    }
+
+    /* ===================== 启动初始化 ===================== */
+    async function boot() {
+      setLoading(true, "正在加载 3D 戏台引擎...");
+      bindUiEvents();
+      bindFileInputs();
+      try {
+        await loadFirst(THREE_URLS, function () { return Boolean(window.THREE); }, "Three.js");
+        await loadFirst(GLTF_URLS, function () { return Boolean(window.THREE && window.THREE.GLTFLoader); }, "GLTFLoader");
+        await loadFirst(VRM_URLS, function () { return Boolean(window.THREE_VRM && window.THREE_VRM.VRMLoaderPlugin); }, "THREE_VRM");
+        THREE = window.THREE;
+
+        var wrap = document.getElementById("stage-canvas-wrap");
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        wrap.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x120406);
+        scene.fog = new THREE.FogExp2(0x160508, 0.09);
+
+        camera = new THREE.PerspectiveCamera(36, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 40);
+        updateOrbitCamera();
+        bindCameraGestures(renderer.domElement);
+
+        window.addEventListener("resize", function () {
+          if (!renderer || !camera) return;
+          camera.aspect = wrap.clientWidth / Math.max(1, wrap.clientHeight);
+          camera.updateProjectionMatrix();
+          renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+        });
+
+        buildCrimsonTheaterStage();
+        if (window.QingqiuTheaterStore) {
+          state.prefs = await window.QingqiuTheaterStore.getPrefs();
+        }
+        syncPrefsUi();
+        updateNowPlayingBadge();
+
+        // 暴露 Phase 2 扩展接口（棉花娃娃 / 台下弹幕预留）
+        window.QingqiuStageApi = {
+          getScene: function () { return scene; },
+          getCamera: function () { return camera; },
+          getRenderer: function () { return renderer; },
+          getState: function () { return state; }
+        };
+
+        requestAnimationFrame(animate);
+        setLoading(false);
+
+        if (isHosted) {
+          window.parent.postMessage({ type: "QINGQIU_READY" }, "*");
+        }
+        await refreshLibraryData();
+        if (state.pets.length > 0) {
+          var targetPet = state.pets.find(function (p) { return p.id === state.prefs.lastPetId; }) || state.pets[0];
+          await selectPetById(targetPet.id);
+          state.isPlaying = true;
+          updatePlayBtnUi();
+        } else {
+          document.getElementById("empty-stage-card").classList.add("show");
+        }
+      } catch (err) {
+        setLoading(false);
+        showToast("戏台初始化异常：" + (err && err.message || ""));
+      }
+    }
+
+    boot();
+  })();
+  </script>
+</body>
+</html>
+

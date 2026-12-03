@@ -336,6 +336,7 @@
   function createLive2DPetAdapter() {
     var app = null;
     var model = null;
+    var bodyPipeline = null;
     var blobUrls = [];
     var cssW = 156;
     var cssH = 198;
@@ -448,6 +449,44 @@
         var modelBlob = entries[filesInfo.modelPath];
         var modelText = await modelBlob.text();
         var modelJson = JSON.parse(modelText);
+        // 解析可选 .cdi3.json 中文参数名与全部 .exp3.json（供活人管线叠加与道具开关）
+        var cdiNames = {};
+        var rawExp3List = [];
+        try {
+          var cdiRel = modelJson.FileReferences && modelJson.FileReferences.DisplayInfo;
+          var cdiPath = cdiRel ? resolveEntryPath(baseDir, cdiRel, entries, lowerMap) : null;
+          if (cdiPath && entries[cdiPath]) {
+            var cdiObj = JSON.parse(await entries[cdiPath].text());
+            if (cdiObj && Array.isArray(cdiObj.Parameters)) {
+              cdiObj.Parameters.forEach(function (p) {
+                if (p && p.Id && p.Name && p.Name !== p.Id) cdiNames[p.Id] = p.Name;
+              });
+            }
+          }
+          var seenExp = {};
+          var expDefs = (modelJson.FileReferences && Array.isArray(modelJson.FileReferences.Expressions)) ? modelJson.FileReferences.Expressions : [];
+          for (var ei = 0; ei < expDefs.length; ei++) {
+            var exDef = expDefs[ei];
+            var ep = exDef && exDef.File ? resolveEntryPath(baseDir, exDef.File, entries, lowerMap) : null;
+            if (ep && entries[ep] && !seenExp[ep]) {
+              seenExp[ep] = true;
+              try {
+                rawExp3List.push({ name: exDef.Name || ep.replace(/^.*\//, "").replace(/\.exp3\.json$/i, ""), json: JSON.parse(await entries[ep].text()) });
+              } catch (_) {}
+            }
+          }
+          var allKeys = Object.keys(entries);
+          for (var ek = 0; ek < allKeys.length; ek++) {
+            var kp = allKeys[ek];
+            if (!seenExp[kp] && /\.exp3\.json$/i.test(kp)) {
+              seenExp[kp] = true;
+              try {
+                rawExp3List.push({ name: kp.replace(/^.*\//, "").replace(/\.exp3\.json$/i, ""), json: JSON.parse(await entries[kp].text()) });
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+
         var refs = modelJson.FileReferences || {};
         if (refs.Moc) refs.Moc = resolveUrl(refs.Moc);
         if (Array.isArray(refs.Textures)) refs.Textures = refs.Textures.map(resolveUrl);
@@ -491,8 +530,18 @@
         model = await global.PIXI.live2d.Live2DModel.from(modelJson, { autoInteract: false });
         bridgeCubism6RenderOrders(model);
         enableCubism5HighPrecisionMasks(model);
+        if (!(opts && opts.videoCallMode) && global.Live2DBodyPipeline && typeof global.Live2DBodyPipeline.attach === "function") {
+          bodyPipeline = global.Live2DBodyPipeline.attach(model, {
+            containerEl: containerEl,
+            cdiNames: cdiNames,
+            rawExp3List: rawExp3List
+          });
+        }
         if (model.internalModel && typeof model.internalModel.on === "function") {
-          model.internalModel.on("beforeModelUpdate", applyPendingCallFrameToCore);
+          model.internalModel.on("beforeModelUpdate", function () {
+            if (pendingCallFrame) applyPendingCallFrameToCore();
+            else if (bodyPipeline) bodyPipeline.tick();
+          });
         }
         app.stage.addChild(model);
         fitModel();
@@ -507,6 +556,13 @@
       },
       setAnimation: function (clipName) {
         if (!model) return;
+        if (bodyPipeline) {
+          if (clipName === "poke") { bodyPipeline.onPoke(); return; }
+          if (clipName === "lift") { bodyPipeline.playAction("surprise"); return; }
+          if (clipName === "land") { bodyPipeline.playAction("nod"); return; }
+          if (clipName === "idle") return;
+          if (bodyPipeline.playAction(clipName)) return;
+        }
         try {
           if (clipName === "idle") {
             if (motionGroups.indexOf("Idle") >= 0) model.motion("Idle");
@@ -533,6 +589,11 @@
           if (String(key).indexOf("motion:") === 0) model.motion(String(key).slice(7));
           else if (String(key).indexOf("expr:") === 0 && typeof model.expression === "function") model.expression(String(key).slice(5));
         } catch (_) {}
+      },
+      setDragVelocity: function (vx) {
+        if (bodyPipeline && typeof bodyPipeline.onDragVelocity === "function") {
+          bodyPipeline.onDragVelocity(vx);
+        }
       },
       hitTest: function (localX, localY) {
         return localX >= cssW * 0.14 && localX <= cssW * 0.86 && localY >= cssH * 0.08 && localY <= cssH * 0.94;
@@ -562,6 +623,10 @@
       },
       destroy: function () {
         pendingCallFrame = null;
+        if (bodyPipeline) {
+          try { bodyPipeline.detach(); } catch (_) {}
+          bodyPipeline = null;
+        }
         try {
           if (model) { model.destroy({ children: true, texture: true, baseTexture: true }); model = null; }
           if (app) {
