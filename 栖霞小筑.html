@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>广陵王府 · 栖霞小筑 3D 微缩大世界</title>
+<style>
+  :root {
+    --bg-panel: rgba(250, 245, 236, 0.88);
+    --bg-panel-solid: #FAF5EC;
+    --border: rgba(138, 102, 74, 0.28);
+    --ink: #3B2E26;
+    --ink-soft: #756154;
+    --accent: #B85442;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Songti SC", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif;
+    background: #1B2130; color: var(--ink);
+    user-select: none; touch-action: none;
+  }
+  #stageWrap { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  #cottageCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #cottageCanvas:active { cursor: grabbing; }
+
+  /* 极简零遮挡顶角控件（常驻仅 3 个小胶囊，留出 95%+ 纯净 3D 视野） */
+  .corner-bar {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: max(10px, env(safe-area-inset-top)) 12px 6px;
+    pointer-events: none;
+  }
+  .corner-bar > * { pointer-events: auto; }
+  .corner-right { display: flex; align-items: center; gap: 6px; }
+  .hud-btn {
+    height: 30px; padding: 0 11px; border-radius: 999px;
+    background: var(--bg-panel); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); color: var(--ink);
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 3px 12px rgba(20, 14, 10, 0.16);
+    display: inline-flex; align-items: center; gap: 4px;
+    transition: all 0.14s; white-space: nowrap;
+  }
+  .hud-btn.active { background: var(--accent); color: #FFFDF9; border-color: var(--accent); }
+
+  /* 右侧可折叠磨砂抽屉（收纳时辰/传送/剖切/府灯/天气/墙画） */
+  .drawer-mask {
+    display: none; position: fixed; inset: 0; z-index: 28;
+    background: rgba(18, 14, 12, 0.24);
+  }
+  .drawer-mask.show { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 256px; max-width: 78vw; z-index: 30;
+    background: rgba(250, 245, 236, 0.94); backdrop-filter: blur(14px);
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 28px rgba(20, 14, 10, 0.2);
+    padding: max(14px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    transform: translateX(102%); transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.26, 1);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+  .drawer-title { font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: 0.8px; }
+  .drawer-sec-label { font-size: 11px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; letter-spacing: 0.5px; }
+  .drawer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .drawer-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .btn-pill {
+    border: 1px solid rgba(138, 102, 74, 0.24);
+    background: rgba(255, 252, 247, 0.94);
+    color: var(--ink); border-radius: 10px;
+    padding: 6px 8px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s; text-align: center; white-space: nowrap;
+  }
+  .btn-pill.active { background: var(--accent); color: #FFFDF9; border-color: var(--accent); }
+
+  /* 第一视角左下角极简半透明虚拟摇杆 */
+  .joy-wrap {
+    display: none; position: fixed; left: 18px;
+    bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+    width: 98px; height: 98px; z-index: 22;
+    border-radius: 999px;
+    background: rgba(250, 245, 236, 0.26); backdrop-filter: blur(6px);
+    border: 1.5px solid rgba(255, 250, 240, 0.5);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    touch-action: none;
+  }
+  .joy-wrap.show { display: block; }
+  .joy-knob {
+    position: absolute; left: 50%; top: 50%;
+    width: 38px; height: 38px; margin: -19px 0 0 -19px;
+    border-radius: 999px;
+    background: rgba(250, 245, 236, 0.86);
+    border: 1.5px solid rgba(184, 84, 66, 0.6);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+  }
+
+  .move-banner {
+    display: none; position: fixed; left: 50%; transform: translateX(-50%);
+    top: max(48px, calc(env(safe-area-inset-top) + 38px)); z-index: 24;
+    background: var(--accent); color: #FFFDF9; font-size: 11.5px; font-weight: 600;
+    padding: 5px 12px; border-radius: 999px; box-shadow: 0 6px 18px rgba(184, 84, 66, 0.36);
+    align-items: center; gap: 10px;
+  }
+  .move-banner.show { display: flex; }
+  .move-banner button {
+    border: 1px solid rgba(255,255,255,0.7); background: transparent; color: #fff;
+    border-radius: 999px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+  }
+
+  /* 底部仅在需要时出现（提示 2.8s 自动淡出，平时完全净屏） */
+  .bottom-area {
+    position: fixed; left: 10px; right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    pointer-events: none;
+  }
+  .bottom-area > * { pointer-events: auto; }
+  .hint-bar {
+    background: rgba(34, 27, 22, 0.8); color: #FAF2E6;
+    font-size: 11px; padding: 5px 13px; border-radius: 999px;
+    backdrop-filter: blur(6px); max-width: 88vw; text-align: center;
+    opacity: 0; transition: opacity 0.35s ease; pointer-events: none;
+  }
+  .hint-bar.show { opacity: 1; }
+  .furn-dock {
+    display: none; width: 100%; max-width: 420px;
+    background: var(--bg-panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 10px 12px; box-shadow: 0 10px 28px rgba(24, 16, 12, 0.22);
+    flex-direction: column; gap: 8px;
+  }
+  .furn-dock.show { display: flex; }
+  .furn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .furn-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .furn-sub { font-size: 11px; color: var(--ink-soft); }
+  .furn-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .swatch-row { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .swatch {
+    width: 20px; height: 20px; border-radius: 999px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.88); box-shadow: 0 1px 4px rgba(0,0,0,0.22);
+  }
+  .swatch.active { box-shadow: 0 0 0 2px var(--accent); }
+
+  .modal-mask {
+    display: none; position: fixed; inset: 0; z-index: 40;
+    background: rgba(24, 18, 15, 0.56); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-mask.show { display: flex; }
+  .art-modal {
+    width: 100%; max-width: 390px; max-height: 76vh;
+    background: var(--bg-panel-solid); border: 1px solid var(--border);
+    border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 14px 36px rgba(18, 12, 10, 0.28);
+  }
+  .art-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px; overflow-y: auto; padding: 2px;
+  }
+  .art-card {
+    border: 1.5px solid rgba(138, 102, 74, 0.24); border-radius: 10px;
+    overflow: hidden; background: #FFFDF8; cursor: pointer;
+    display: flex; flex-direction: column;
+  }
+  .art-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(184,84,66,0.22); }
+  .art-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+  .art-card span {
+    font-size: 10px; padding: 3px 5px; text-align: center; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fp-floor-btn {
+    position: fixed;
+    left: 22px;
+    bottom: calc(144px + env(safe-area-inset-bottom));
+    z-index: 26;
+    display: none;
+    border: 1px solid var(--border);
+    background: rgba(251, 247, 239, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(24, 18, 12, 0.18);
+  }
+  .fp-floor-btn.show { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="stageWrap">
+  <canvas id="cottageCanvas"></canvas>
+</div>
+
+<!-- 极简零遮挡顶角控件 -->
+<div class="corner-bar">
+  <button type="button" class="hud-btn" id="backBtn">‹ 返回</button>
+  <div class="corner-right">
+    <button type="button" class="hud-btn" id="fpToggleBtn">第一视角</button>
+    <button type="button" class="hud-btn" id="menuToggleBtn">菜单</button>
+  </div>
+</div>
+
+<!-- 右侧折叠磨砂抽屉 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="menuDrawer">
+  <div class="drawer-head">
+    <span class="drawer-title">广陵王府 · 栖霞阁</span>
+    <button type="button" class="btn-pill" id="closeDrawerBtn">收起</button>
+  </div>
+  <div>
+    <div class="drawer-sec-label">快捷游览 / 传送</div>
+    <div class="drawer-grid" id="camGroup">
+      <button type="button" class="btn-pill active" data-cam="overview">全景沙盘</button>
+      <button type="button" class="btn-pill" data-cam="manor">栖霞高楼</button>
+      <button type="button" class="btn-pill" data-cam="garden">曲水锦园</button>
+      <button type="button" class="btn-pill" data-cam="farm">青畦良田</button>
+      <button type="button" class="btn-pill" data-cam="gate">朱门双阙</button>
+    </div>
+  </div>
+  <div>
+    <div class="drawer-sec-label">时辰天光</div>
+    <div class="drawer-grid-3" id="timeGroup">
+      <button type="button" class="btn-pill active" data-time="auto">实时</button>
+      <button type="button" class="btn-pill" data-time="dawn">晨雾</button>
+      <button type="button" class="btn-pill" data-time="day">晴昼</button>
+      <button type="button" class="btn-pill" data-time="dusk">暮霞</button>
+      <button type="button" class="btn-pill" data-time="night">月夜</button>
+    </div>
+  </div>
+  <div>
+    <div class="drawer-sec-label">楼阁剖切</div>
+    <div class="drawer-grid-3" id="cutawayGroup">
+      <button type="button" class="btn-pill active" data-cut="full">合檐</button>
+      <button type="button" class="btn-pill" data-cut="floor2">赏二层</button>
+      <button type="button" class="btn-pill" data-cut="floor1">赏一层</button>
+    </div>
+  </div>
+  <div>
+    <div class="drawer-sec-label">庭院陈设与天色</div>
+    <div class="drawer-grid">
+      <button type="button" class="btn-pill active" id="porchLightBtn">府灯：亮</button>
+      <button type="button" class="btn-pill" id="weatherBtn">天色：晴</button>
+      <button type="button" class="btn-pill" id="openArtBtn" style="grid-column:1/-1;">墙画陈列（我的背包）</button>
+    </div>
+  </div>
+</aside>
+
+<!-- 第一视角左下角虚拟摇杆 -->
+<button type="button" class="fp-floor-btn" id="fpFloorBtn">登二楼书阁</button>
+<div class="joy-wrap" id="joyWrap">
+  <div class="joy-knob" id="joyKnob"></div>
+</div>
+
+<div class="move-banner" id="moveBanner">
+  <span>轻触正堂地板，挪动家具至此处</span>
+  <button type="button" id="cancelMoveBtn">完成</button>
+</div>
+
+<div class="bottom-area">
+  <div class="hint-bar" id="hintBar"></div>
+  <div class="furn-dock" id="furnDock">
+    <div class="furn-head">
+      <div>
+        <div class="furn-name" id="furnName">家具</div>
+        <div class="furn-sub" id="furnSub">轻触操作</div>
+      </div>
+      <button type="button" class="btn-pill" id="closeDockBtn">收起</button>
+    </div>
+    <div class="furn-actions">
+      <button type="button" class="btn-pill active" id="moveFurnBtn">挪动位置</button>
+      <button type="button" class="btn-pill" id="rotateFurnBtn">转向 90°</button>
+      <button type="button" class="btn-pill active" id="frameArtBtn" style="display:none;">更换墙画</button>
+      <button type="button" class="btn-pill" id="resetFurnBtn">复原</button>
+      <div class="swatch-row" id="swatchRow"></div>
+    </div>
+  </div>
+  <div class="furn-dock" id="plotDock">
+    <div class="furn-head">
+      <div>
+        <div class="furn-name" id="plotTitle">青畦田畦</div>
+        <div class="furn-sub" id="plotSub">择种播种或收获入库</div>
+      </div>
+      <button type="button" class="btn-pill" id="closePlotDockBtn">收起</button>
+    </div>
+    <div class="furn-actions" id="plotActions"></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="artModal">
+  <div class="art-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:14px;font-weight:700;color:var(--ink);">从我的背包挑选藏品装裱上墙</div>
+      <button type="button" class="btn-pill" id="closeArtModalBtn">关闭</button>
+    </div>
+    <div style="font-size:11px;color:var(--ink-soft);">东汉工坊手作图与背包实拍图均可直接装裱进正堂 3D 画框。</div>
+    <div class="art-grid" id="artGrid"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" class="btn-pill" id="resetArtBtn">恢复默认匾额</button>
+    </div>
+  </div>
+</div>
+
+<script src="./tiaoxiang/vendor/three.min.js"></script>
+<script src="./Milvus/cottage_world_materials.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_crop_models.js?v=1795720000284"></script>
+<script src="./Milvus/cottage_first_person.js?v=1795720000283"></script>
+<script src="./Milvus/cottage_plum_engine.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_pond_water.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_manor_interior.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_stargaze_dome.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_bath_cabinet.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_study_upper.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_zone_manor.js?v=1795720000284"></script>
+<script src="./Milvus/cottage_zone_garden.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_zone_farm.js?v=1795720000282"></script>
+<script>
+(function () {
+  "use strict";
+
+  var CW = window.CottageWorld;
+  if (typeof THREE === "undefined" || !CW || !CW.Materials || !CW.ManorZone) return;
+
+  var M = CW.Materials;
+  var addBox = M.addBox;
+  var palette = M.createSharedPalette();
+  var mats = palette.mats;
+
+  /* ==========================================================================
+   * 1. 渲染器、场景与 4 时辰光照
+   * ========================================================================== */
+  var canvas = document.getElementById("cottageCanvas");
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color("#DCE7EE");
+  scene.fog = new THREE.FogExp2("#DCE7EE", 0.013);
+
+  var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
+
+  var hemiLight = new THREE.HemisphereLight("#FFF9EE", "#73695F", 0.88);
+  scene.add(hemiLight);
+
+  var sunLight = new THREE.DirectionalLight("#FFF3DC", 1.2);
+  sunLight.position.set(12, 18, 12);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 1024;
+  sunLight.shadow.mapSize.height = 1024;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 52;
+  sunLight.shadow.camera.left = -15;
+  sunLight.shadow.camera.right = 15;
+  sunLight.shadow.camera.top = 15;
+  sunLight.shadow.camera.bottom = -15;
+  sunLight.shadow.bias = -0.0007;
+  scene.add(sunLight);
+
+  var porchPointLight = new THREE.PointLight("#FFB35C", 1.35, 11, 1.7);
+  porchPointLight.position.set(0, 3.6, -0.5);
+  scene.add(porchPointLight);
+
+  var indoorWarmLight = new THREE.PointLight("#FFCB85", 0.75, 9, 1.8);
+  indoorWarmLight.position.set(0, 3.0, -3.5);
+  scene.add(indoorWarmLight);
+
+  /* ==========================================================================
+   * 2. 22 x 20 广陵王府微缩沙盘底座 + 四大区块挂载
+   * ========================================================================== */
+  var worldRoot = new THREE.Group();
+  scene.add(worldRoot);
+
+  addBox(worldRoot, 22.4, 0.65, 20.4, 0, -0.325, 0, mats.walnut, true, true);
+  var grassGroundMesh = addBox(worldRoot, 21.6, 0.14, 19.6, 0, 0.07, 0, mats.ground, false, true);
+  addBox(worldRoot, 2.8, 0.06, 9.4, 0, 0.15, 4.7, mats.stone, false, true);
+  var gardenGrassMesh = addBox(worldRoot, 6.2, 0.04, 11.2, 6.8, 0.14, 1.8, new THREE.MeshStandardMaterial({ color: "#6E8274", roughness: 0.94 }), false, true);
+  addBox(worldRoot, 6.2, 0.04, 11.2, -6.8, 0.14, 1.8, new THREE.MeshStandardMaterial({ color: "#826B53", roughness: 0.95 }), false, true);
+
+  addBox(worldRoot, 21.4, 1.35, 0.28, 0, 0.75, -9.6, mats.plaster);
+  addBox(worldRoot, 21.6, 0.14, 0.48, 0, 1.48, -9.6, mats.roofBase);
+  addBox(worldRoot, 0.28, 1.35, 19.2, -10.6, 0.75, 0, mats.plaster);
+  addBox(worldRoot, 0.48, 0.14, 19.4, -10.6, 1.48, 0, mats.roofBase);
+  addBox(worldRoot, 0.28, 1.35, 19.2, 10.6, 0.75, 0, mats.plaster);
+  addBox(worldRoot, 0.48, 0.14, 19.4, 10.6, 1.48, 0, mats.roofBase);
+
+  var manor = CW.ManorZone.build(worldRoot, palette, { position: [0, 0.14, -3.5] });
+  var garden = CW.GardenZone ? CW.GardenZone.build(worldRoot, palette, { position: [6.8, 0.14, 1.4] }) : null;
+  var farmGate = CW.FarmGateZone ? CW.FarmGateZone.build(worldRoot, palette, { farmPosition: [-6.8, 0.14, 1.4], gatePosition: [0, 0.14, 8.8] }) : null;
+  var fpCtrl = CW.FirstPerson ? CW.FirstPerson.create(camera) : null;
+  var wildflowerGarden = (CW.CropModels && CW.CropModels.createWildflowerGarden)
+    ? CW.CropModels.createWildflowerGarden(worldRoot)
+    : null;
+
+  /* ==========================================================================
+   * 3. 细雨与初雪粒子
+   * ========================================================================== */
+  var weatherMode = "clear";
+  var PARTICLE_COUNT = 260;
+  var pGeo = new THREE.BufferGeometry();
+  var pPositions = new Float32Array(PARTICLE_COUNT * 3);
+  var pRand = M.createRng(5151);
+  for (var pi = 0; pi < PARTICLE_COUNT; pi++) {
+    pPositions[pi * 3] = (pRand() - 0.5) * 24;
+    pPositions[pi * 3 + 1] = pRand() * 11;
+    pPositions[pi * 3 + 2] = (pRand() - 0.5) * 22;
+  }
+  pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+  var pMat = new THREE.PointsMaterial({ color: "#FFFFFF", size: 0.11, transparent: true, opacity: 0.82 });
+  var weatherPoints = new THREE.Points(pGeo, pMat);
+  weatherPoints.visible = false;
+  scene.add(weatherPoints);
+
+  /* ==========================================================================
+   * 4. 时辰光照 + 沙盘镜头 / 第一视角切换
+   * ========================================================================== */
+  var timeMode = "auto";
+  var porchLightOn = true;
+
+  function resolveTimeKey() {
+    if (timeMode !== "auto") return timeMode;
+    var hr = new Date().getHours();
+    if (hr >= 6 && hr < 8) return "dawn";
+    if (hr >= 8 && hr < 17) return "day";
+    if (hr >= 17 && hr < 19) return "dusk";
+    return "night";
+  }
+
+  function applyLighting() {
+    var tk = resolveTimeKey();
+    var p = M.TIME_PRESETS[tk] || M.TIME_PRESETS.day;
+    scene.background.set(p.sky);
+    scene.fog.color.set(p.sky);
+    sunLight.color.set(p.sunCol);
+    sunLight.intensity = p.sunInt;
+    sunLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+    hemiLight.color.set(p.hemiSky);
+    hemiLight.groundColor.set(p.hemiGnd);
+    hemiLight.intensity = p.hemiInt;
+    mats.windowPaper.emissiveIntensity = p.winGlow;
+    indoorWarmLight.intensity = p.indoorInt;
+    if (garden && garden.setTimeOfDay) garden.setTimeOfDay(tk);
+    porchPointLight.intensity = porchLightOn ? p.porchInt : 0;
+    mats.lanternGlow.emissiveIntensity = porchLightOn ? 1.2 : 0.05;
+    manor.setLampGlow(porchLightOn);
+  }
+  applyLighting();
+
+  var CAM_PRESETS = {
+    overview: { yaw: 0.58, pitch: 0.54, dist: 27.5, look: [0, 1.4, -0.5] },
+    manor:    { yaw: 0.42, pitch: 0.42, dist: 14.2, look: [0, 2.4, -3.5] },
+    garden:   { yaw: -0.45, pitch: 0.5, dist: 14.5, look: [6.4, 1.0, 1.8] },
+    farm:     { yaw: 0.48, pitch: 0.5, dist: 14.5, look: [-6.4, 1.0, 1.8] },
+    gate:     { yaw: 0.12, pitch: 0.38, dist: 14.0, look: [0, 1.2, 6.8] }
+  };
+
+  var camState = {
+    yaw: 0.58, pitch: 0.54, dist: 27.5,
+    targetYaw: 0.58, targetPitch: 0.54, targetDist: 27.5,
+    lookAt: new THREE.Vector3(0, 1.4, -0.5),
+    targetLookAt: new THREE.Vector3(0, 1.4, -0.5)
+  };
+
+  var hintBarEl = document.getElementById("hintBar");
+  var hintTimer = null;
+  function setHint(text) {
+    if (!hintBarEl || !text) return;
+    hintBarEl.textContent = text;
+    hintBarEl.classList.add("show");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintBarEl.classList.remove("show"); }, 2800);
+  }
+
+  function flyToCamera(key) {
+    if (fpCtrl && fpCtrl.isActive()) {
+      fpCtrl.teleport(key === "overview" ? "gate" : key);
+      setHint("已步入对应区域，左侧摇杆漫步、划屏环顾四周");
+      return;
+    }
+    var p = CAM_PRESETS[key] || CAM_PRESETS.overview;
+    camState.targetYaw = p.yaw;
+    camState.targetPitch = p.pitch;
+    camState.targetDist = p.dist;
+    camState.targetLookAt.set(p.look[0], p.look[1], p.look[2]);
+    document.querySelectorAll("#camGroup .btn-pill").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.cam === key);
+    });
+  }
+
+  function updateOrbitCamera() {
+    camState.yaw += (camState.targetYaw - camState.yaw) * 0.12;
+    camState.pitch += (camState.targetPitch - camState.pitch) * 0.12;
+    camState.dist += (camState.targetDist - camState.dist) * 0.12;
+    camState.lookAt.lerp(camState.targetLookAt, 0.12);
+    var cp = Math.cos(camState.pitch);
+    camera.position.set(
+      camState.lookAt.x + Math.sin(camState.yaw) * cp * camState.dist,
+      camState.lookAt.y + Math.sin(camState.pitch) * camState.dist,
+      camState.lookAt.z + Math.cos(camState.yaw) * cp * camState.dist
+    );
+    camera.lookAt(camState.lookAt);
+  }
+  updateOrbitCamera();
+
+  /* ==========================================================================
+   * 5. 极简抽屉菜单 + 第一视角切换 + 虚拟摇杆
+   * ========================================================================== */
+  var drawerEl = document.getElementById("menuDrawer");
+  var drawerMaskEl = document.getElementById("drawerMask");
+  function setDrawerOpen(flag) {
+    drawerEl.classList.toggle("open", Boolean(flag));
+    drawerMaskEl.classList.toggle("show", Boolean(flag));
+  }
+  document.getElementById("menuToggleBtn").onclick = function () { setDrawerOpen(!drawerEl.classList.contains("open")); };
+  document.getElementById("closeDrawerBtn").onclick = function () { setDrawerOpen(false); };
+  drawerMaskEl.onclick = function () { setDrawerOpen(false); };
+
+  var fpToggleBtn = document.getElementById("fpToggleBtn");
+  var joyWrapEl = document.getElementById("joyWrap");
+  var joyKnobEl = document.getElementById("joyKnob");
+
+  var fpFloorBtn = document.getElementById("fpFloorBtn");
+
+  fpToggleBtn.onclick = function () {
+    if (!fpCtrl) return;
+    if (fpCtrl.isActive()) {
+      fpCtrl.exit();
+      fpToggleBtn.classList.remove("active");
+      fpToggleBtn.textContent = "第一视角";
+      joyWrapEl.classList.remove("show");
+      fpFloorBtn.classList.remove("show");
+      camera.fov = 36;
+      camera.updateProjectionMatrix();
+      setHint("已切回全景沙盘俯瞰视角");
+    } else {
+      selectFurniture(null);
+      closePlotDock();
+      manor.setCutawayMode("full");
+      document.querySelectorAll("#cutawayGroup .btn-pill").forEach(function (b) { b.classList.toggle("active", b.dataset.cut === "full"); });
+      if (farmGate) farmGate.setGateOpen(true);
+      camera.fov = 58;
+      camera.updateProjectionMatrix();
+      fpCtrl.enter("gate");
+      fpToggleBtn.classList.add("active");
+      fpToggleBtn.textContent = "沙盘视角";
+      joyWrapEl.classList.add("show");
+      fpFloorBtn.classList.add("show");
+      fpFloorBtn.textContent = "登二楼书阁";
+      setHint("已推开朱门步入王府：左下摇杆漫步，点摇杆上方「登二楼书阁」可随时上下楼");
+    }
+  };
+
+  fpFloorBtn.onclick = function () {
+    if (!fpCtrl || !fpCtrl.isActive()) return;
+    if (fpCtrl.getFloor() === 2) {
+      fpCtrl.setFloor(1);
+      fpFloorBtn.textContent = "登二楼书阁";
+      setHint("已步下木梯回到一层栖霞正堂");
+    } else {
+      manor.setCutawayMode("full");
+      fpCtrl.setFloor(2);
+      fpFloorBtn.textContent = "回一层正堂";
+      setHint("已登临二层观星书阁：可漫步回廊俯瞰庭院，或点击浑天仪、宣纸、书架与抽屉柜互动");
+    }
+  };
+
+  // 虚拟摇杆触摸处理
+  var joyPid = null;
+  function updateJoyFromPointer(e) {
+    var r = joyWrapEl.getBoundingClientRect();
+    var cx = r.left + r.width * 0.5;
+    var cy = r.top + r.height * 0.5;
+    var maxR = r.width * 0.36;
+    var dx = e.clientX - cx;
+    var dy = e.clientY - cy;
+    var dist = Math.hypot(dx, dy);
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+    joyKnobEl.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
+    if (fpCtrl) fpCtrl.setJoystick(dx / maxR, dy / maxR);
+  }
+  joyWrapEl.addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+    joyPid = e.pointerId;
+    try { joyWrapEl.setPointerCapture(e.pointerId); } catch (_) {}
+    updateJoyFromPointer(e);
+  });
+  joyWrapEl.addEventListener("pointermove", function (e) {
+    if (e.pointerId !== joyPid) return;
+    e.stopPropagation();
+    updateJoyFromPointer(e);
+  });
+  function releaseJoy(e) {
+    if (e.pointerId !== joyPid) return;
+    joyPid = null;
+    joyKnobEl.style.transform = "translate(0px,0px)";
+    if (fpCtrl) fpCtrl.setJoystick(0, 0);
+  }
+  joyWrapEl.addEventListener("pointerup", releaseJoy);
+  joyWrapEl.addEventListener("pointercancel", releaseJoy);
+
+  /* ==========================================================================
+   * 6. 射线交互（家具 / 锦园 / 青畦田畦 / 双阙朱门）
+   * ========================================================================== */
+  var selectedFurn = null;
+  var selectedPlotId = null;
+  var moveMode = false;
+  var raycaster = new THREE.Raycaster();
+  var ptrDown = null;
+  var ptrMoved = 0;
+  var activePointers = new Map();
+  var lastPinchDist = 0;
+
+  var furnDockEl = document.getElementById("furnDock");
+  var plotDockEl = document.getElementById("plotDock");
+  var plotTitleEl = document.getElementById("plotTitle");
+  var plotSubEl = document.getElementById("plotSub");
+  var plotActionsEl = document.getElementById("plotActions");
+  var furnNameEl = document.getElementById("furnName");
+  var furnSubEl = document.getElementById("furnSub");
+  var swatchRowEl = document.getElementById("swatchRow");
+  var moveBannerEl = document.getElementById("moveBanner");
+  var moveFurnBtnEl = document.getElementById("moveFurnBtn");
+  var rotateFurnBtnEl = document.getElementById("rotateFurnBtn");
+  var frameArtBtnEl = document.getElementById("frameArtBtn");
+
+  function closePlotDock() {
+    selectedPlotId = null;
+    plotDockEl.classList.remove("show");
+  }
+  document.getElementById("closePlotDockBtn").onclick = closePlotDock;
+
+  function openPlotDock(plotId, status) {
+    if (!farmGate) return;
+    selectFurniture(null);
+    selectedPlotId = plotId;
+    plotTitleEl.textContent = "青畦第 " + (plotId + 1) + " 畦";
+    plotActionsEl.innerHTML = "";
+    if (status.state === "empty") {
+      plotSubEl.textContent = "沃土待耕 · 择一种作物播下，成熟可收获入库";
+      Object.keys(farmGate.CROPS).forEach(function (cid) {
+        var c = farmGate.CROPS[cid];
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn-pill";
+        b.textContent = c.name + " (+" + c.reward + "铢)";
+        b.onclick = function () {
+          farmGate.plantCrop(plotId, cid);
+          scheduleSaveState();
+          setHint("已播下「" + c.name + "」，轻触田畦可引渠浇水加速成长");
+          closePlotDock();
+        };
+        plotActionsEl.appendChild(b);
+      });
+    } else if (status.state === "growing") {
+      plotSubEl.textContent = "正在生长「" + status.crop.name + "」 · 约余 " + status.remainSec + " 秒成熟";
+      var wb = document.createElement("button");
+      wb.type = "button"; wb.className = "btn-pill active";
+      wb.textContent = "引渠浇水（缩短 60 秒）";
+      wb.onclick = function () {
+        var nextSt = farmGate.waterPlot(plotId);
+        scheduleSaveState();
+        setHint(nextSt && nextSt.state === "ready" ? ("清泉滋润，「" + status.crop.name + "」已成熟！") : ("已引水车清泉浇灌，剩余约 " + (nextSt ? nextSt.remainSec : 0) + " 秒"));
+        openPlotDock(plotId, nextSt);
+      };
+      plotActionsEl.appendChild(wb);
+    } else if (status.state === "ready") {
+      plotSubEl.textContent = "「" + status.crop.name + "」盛放成熟，可一键收割入库";
+      var hb = document.createElement("button");
+      hb.type = "button"; hb.className = "btn-pill active";
+      hb.textContent = "一键收获入库 (+" + status.crop.reward + " 铢)";
+      hb.onclick = function () {
+        var res = farmGate.harvestPlot(plotId);
+        if (!res) return;
+        scheduleSaveState();
+        closePlotDock();
+        if (hostConnected && window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: "WORKSHOP_COTTAGE_HARVEST_REWARD",
+            requestId: "harv_" + Date.now(),
+            payload: { cropName: res.crop.name, reward: res.reward }
+          }, "*");
+        } else {
+          setHint("收获「" + res.crop.name + "」+" + res.reward + " 铢");
+        }
+      };
+      plotActionsEl.appendChild(hb);
+    }
+    plotDockEl.classList.add("show");
+  }
+
+  function setFinishOnFurniture(rec, finishId, skipSave) {
+    var fin = M.FINISHES.find(function (f) { return f.id === finishId; }) || M.FINISHES[0];
+    rec.finishId = fin.id;
+    rec.mainMat.color.set(fin.hex);
+    rec.accentMat.color.set(fin.accent);
+    renderSwatches();
+    if (!skipSave) scheduleSaveState();
+  }
+
+  function renderSwatches() {
+    if (!selectedFurn) return;
+    swatchRowEl.innerHTML = "";
+    M.FINISHES.forEach(function (fin) {
+      var sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "swatch" + (selectedFurn.finishId === fin.id ? " active" : "");
+      sw.style.background = fin.hex;
+      sw.title = fin.name;
+      sw.onclick = function () { setFinishOnFurniture(selectedFurn, fin.id); };
+      swatchRowEl.appendChild(sw);
+    });
+  }
+
+  function selectFurniture(rec) {
+    selectedFurn = rec || null;
+    moveMode = false;
+    moveBannerEl.classList.remove("show");
+    if (!selectedFurn) {
+      manor.selRing.visible = false;
+      furnDockEl.classList.remove("show");
+      return;
+    }
+    furnNameEl.textContent = selectedFurn.name;
+    furnSubEl.textContent = selectedFurn.sub;
+    moveFurnBtnEl.style.display = selectedFurn.movable ? "inline-block" : "none";
+    rotateFurnBtnEl.style.display = selectedFurn.movable ? "inline-block" : "none";
+    frameArtBtnEl.style.display = selectedFurn.id === "frame_wall" ? "inline-block" : "none";
+    manor.selRing.visible = selectedFurn.movable;
+    if (selectedFurn.movable) {
+      manor.selRing.position.set(selectedFurn.root.position.x, manor.floorTopY + 0.03, selectedFurn.root.position.z);
+    }
+    renderSwatches();
+    furnDockEl.classList.add("show");
+  }
+
+  function screenToNdc(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  }
+
+  var isWipingMirror = false;
+  var lastWipeToastTs = 0;
+
+  canvas.addEventListener("pointerdown", function (e) {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    ptrDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    ptrMoved = 0;
+    isWipingMirror = false;
+    if (activePointers.size === 2) {
+      var pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    } else if (!moveMode && activePointers.size === 1 && manor && manor.interactiveMeshes && manor.interactiveMeshes.length) {
+      raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
+      var mDownHits = raycaster.intersectObjects(manor.interactiveMeshes, false);
+      if (mDownHits.length && mDownHits[0].object.userData.manorAction === "wipe_mirror") {
+        isWipingMirror = true;
+        var wRes = manor.handleInteract(mDownHits[0]);
+        if (wRes && wRes.message) setHint(wRes.message);
+        lastWipeToastTs = Date.now();
+      }
+    }
+  });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!activePointers.has(e.pointerId)) return;
+    var prev = activePointers.get(e.pointerId);
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    ptrMoved += Math.hypot(dx, dy);
+
+    if (isWipingMirror && ptrDown && ptrDown.id === e.pointerId && manor && manor.interactiveMeshes) {
+      raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
+      var wHits = raycaster.intersectObjects(manor.interactiveMeshes, false);
+      if (wHits.length && wHits[0].object.userData.manorAction === "wipe_mirror") {
+        var wRes2 = manor.handleInteract(wHits[0]);
+        if (wRes2 && wRes2.message && Date.now() - lastWipeToastTs > 1200) {
+          setHint(wRes2.message);
+          lastWipeToastTs = Date.now();
+        }
+      }
+      return;
+    }
+
+    if (fpCtrl && fpCtrl.isActive()) {
+      if (ptrDown && ptrDown.id === e.pointerId) fpCtrl.lookDelta(dx, dy);
+      return;
+    }
+    if (activePointers.size === 2) {
+      var pts = Array.from(activePointers.values());
+      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist > 0) {
+        camState.targetDist = Math.max(4.5, Math.min(36, camState.targetDist - (d - lastPinchDist) * 0.03));
+      }
+      lastPinchDist = d;
+      return;
+    }
+    if (!moveMode && ptrDown && ptrDown.id === e.pointerId) {
+      camState.targetYaw -= dx * 0.008;
+      camState.targetPitch = Math.max(0.2, Math.min(1.22, camState.targetPitch + dy * 0.006));
+    }
+  });
+
+  canvas.addEventListener("pointerup", function (e) {
+    var wasWiping = isWipingMirror;
+    isWipingMirror = false;
+    var wasTap = !wasWiping && ptrDown && ptrDown.id === e.pointerId && ptrMoved < 7 && activePointers.size <= 1;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = 0;
+    if (!wasTap) return;
+
+    raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
+    if (moveMode && selectedFurn && selectedFurn.movable) {
+      var floorHits = raycaster.intersectObject(manor.indoorFloorMesh, false);
+      if (floorHits.length) {
+        var localPt = manor.root.worldToLocal(floorHits[0].point.clone());
+        var nx = Math.max(-2.75, Math.min(2.75, localPt.x));
+        var nz = Math.max(-2.2, Math.min(1.5, localPt.z));
+        selectedFurn.root.position.x = nx;
+        selectedFurn.root.position.z = nz;
+        manor.selRing.position.set(nx, manor.floorTopY + 0.03, nz);
+        scheduleSaveState();
+      }
+      return;
+    }
+
+    if (manor && manor.interactiveMeshes && manor.interactiveMeshes.length) {
+      var mHits = raycaster.intersectObjects(manor.interactiveMeshes, false);
+      if (mHits.length) {
+        var mRes = manor.handleInteract(mHits[0]);
+        if (mRes && mRes.message) setHint(mRes.message);
+        return;
+      }
+    }
+
+    var allFurnMeshes = [];
+    manor.furnitureList.forEach(function (f) {
+      f.root.traverse(function (ch) { if (ch.isMesh) allFurnMeshes.push(ch); });
+    });
+    var targets = allFurnMeshes
+      .concat(garden ? garden.interactiveMeshes : [])
+      .concat(farmGate ? farmGate.interactiveMeshes : []);
+    var hits = raycaster.intersectObjects(targets, false);
+    if (hits.length) {
+      var hit = hits[0];
+      if (hit.object.userData.furnId) {
+        closePlotDock();
+        selectFurniture(manor.furnitureMap[hit.object.userData.furnId]);
+        return;
+      }
+      if (garden && hit.object.userData.gardenAction) {
+        var gRes = garden.handleInteract(hit);
+        if (gRes && gRes.message) setHint(gRes.message);
+        return;
+      }
+      if (farmGate && hit.object.userData.farmKind) {
+        var fRes = farmGate.handleInteract(hit);
+        if (fRes) {
+          if (fRes.kind === "plot") openPlotDock(fRes.plotId, fRes.status);
+          else {
+            if (fRes.kind === "gate_door") scheduleSaveState();
+            if (fRes.message) setHint(fRes.message);
+          }
+        }
+        return;
+      }
+    }
+    if (wildflowerGarden) {
+      var grassHits = raycaster.intersectObjects([grassGroundMesh, gardenGrassMesh], false);
+      if (grassHits.length) {
+        var gp = grassHits[0].point;
+        var flRes = wildflowerGarden.bloomAt(gp.x, gp.y, gp.z);
+        if (flRes && flRes.message) {
+          setHint(flRes.message);
+          selectFurniture(null);
+          closePlotDock();
+          return;
+        }
+      }
+    }
+    selectFurniture(null);
+    closePlotDock();
+  });
+  canvas.addEventListener("pointercancel", function (e) { activePointers.delete(e.pointerId); });
+  canvas.addEventListener("wheel", function (e) {
+    if (fpCtrl && fpCtrl.isActive()) return;
+    e.preventDefault();
+    camState.targetDist = Math.max(4.5, Math.min(36, camState.targetDist + e.deltaY * 0.01));
+  }, { passive: false });
+
+  /* ==========================================================================
+   * 7. 抽屉内控件绑定
+   * ========================================================================== */
+  document.getElementById("backBtn").onclick = function () {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "WORKSHOP_COTTAGE_CLOSE" }, "*");
+    }
+  };
+
+  document.querySelectorAll("#timeGroup .btn-pill").forEach(function (btn) {
+    btn.onclick = function () {
+      timeMode = btn.dataset.time;
+      document.querySelectorAll("#timeGroup .btn-pill").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      applyLighting();
+      scheduleSaveState();
+    };
+  });
+
+  document.querySelectorAll("#camGroup .btn-pill").forEach(function (btn) {
+    btn.onclick = function () {
+      flyToCamera(btn.dataset.cam);
+      setDrawerOpen(false);
+    };
+  });
+
+  document.querySelectorAll("#cutawayGroup .btn-pill").forEach(function (btn) {
+    btn.onclick = function () {
+      var mode = btn.dataset.cut;
+      if (fpCtrl && fpCtrl.isActive()) {
+        if (mode === "floor2") {
+          manor.setCutawayMode("full");
+          fpCtrl.setFloor(2);
+          fpFloorBtn.textContent = "回一层正堂";
+          setHint("已登临二层观星书阁");
+        } else if (mode === "floor1") {
+          manor.setCutawayMode("full");
+          fpCtrl.setFloor(1);
+          fpFloorBtn.textContent = "登二楼书阁";
+          setHint("已回到一层栖霞正堂");
+        }
+        setDrawerOpen(false);
+        return;
+      }
+      manor.setCutawayMode(mode);
+      document.querySelectorAll("#cutawayGroup .btn-pill").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      if (mode === "floor2" && !(fpCtrl && fpCtrl.isActive())) {
+        camState.targetX = 0.2;
+        camState.targetY = 4.65;
+        camState.targetZ = -3.85;
+        camState.targetDist = 7.4;
+        camState.targetYaw = 0.52;
+        camState.targetPitch = 0.52;
+        setHint("已剖切赏二层观星书阁：可点宣纸提笔写字、书架取书翻阅、研墨吹烛");
+      } else if (mode !== "full" && !(fpCtrl && fpCtrl.isActive())) {
+        flyToCamera("manor");
+      }
+      setDrawerOpen(false);
+    };
+  });
+
+  var porchBtn = document.getElementById("porchLightBtn");
+  porchBtn.onclick = function () {
+    porchLightOn = !porchLightOn;
+    porchBtn.classList.toggle("active", porchLightOn);
+    porchBtn.textContent = porchLightOn ? "府灯：亮" : "府灯：灭";
+    applyLighting();
+    scheduleSaveState();
+  };
+
+  var weatherOrder = ["clear", "rain", "snow"];
+  var weatherNames = { clear: "天色：晴", rain: "天色：细雨", snow: "天色：初雪" };
+  var weatherBtn = document.getElementById("weatherBtn");
+  weatherBtn.onclick = function () {
+    weatherMode = weatherOrder[(weatherOrder.indexOf(weatherMode) + 1) % weatherOrder.length];
+    weatherBtn.textContent = weatherNames[weatherMode];
+    weatherBtn.classList.toggle("active", weatherMode !== "clear");
+    weatherPoints.visible = weatherMode !== "clear";
+    pMat.color.set(weatherMode === "rain" ? "#B8D0E4" : "#FFFFFF");
+    pMat.size = weatherMode === "rain" ? 0.08 : 0.13;
+    scheduleSaveState();
+  };
+
+  document.getElementById("closeDockBtn").onclick = function () { selectFurniture(null); };
+  moveFurnBtnEl.onclick = function () {
+    if (!selectedFurn || !selectedFurn.movable) return;
+    moveMode = !moveMode;
+    moveBannerEl.classList.toggle("show", moveMode);
+  };
+  document.getElementById("cancelMoveBtn").onclick = function () { moveMode = false; moveBannerEl.classList.remove("show"); };
+  rotateFurnBtnEl.onclick = function () {
+    if (!selectedFurn || !selectedFurn.movable) return;
+    selectedFurn.root.rotation.y += Math.PI / 2;
+    scheduleSaveState();
+  };
+  document.getElementById("resetFurnBtn").onclick = function () {
+    if (!selectedFurn) return;
+    selectedFurn.root.position.set(selectedFurn.defaultPos.x, selectedFurn.defaultPos.y, selectedFurn.defaultPos.z);
+    selectedFurn.root.rotation.y = selectedFurn.defaultPos.rot;
+    setFinishOnFurniture(selectedFurn, "natural");
+    if (selectedFurn.movable) manor.selRing.position.set(selectedFurn.defaultPos.x, manor.floorTopY + 0.03, selectedFurn.defaultPos.z);
+  };
+
+  /* ==========================================================================
+   * 8. 宿主通信、自动存档与背包真图装裱
+   * ========================================================================== */
+  var hostConnected = false;
+  var backpackArtworks = [];
+  var activeArtwork = null;
+  var saveDebounceTimer = null;
+  var LOCAL_SAVE_KEY = "qixia_cottage_local_v1";
+  var artModalEl = document.getElementById("artModal");
+  var artGridEl = document.getElementById("artGrid");
+
+  function scheduleSaveState() {
+    clearTimeout(saveDebounceTimer);
+    saveDebounceTimer = setTimeout(function () {
+      var snap = window.__CottageAPI.exportState();
+      try { localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(snap)); } catch (_) {}
+      if (hostConnected && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "WORKSHOP_COTTAGE_SAVE_STATE", requestId: "save_" + Date.now(), payload: { state: snap } }, "*");
+      }
+    }, 450);
+  }
+
+  function renderArtworkGrid() {
+    artGridEl.innerHTML = "";
+    if (!backpackArtworks.length) {
+      artGridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:22px 8px;font-size:12px;color:var(--ink-soft);">行囊里还没有带图片的藏品。去东汉工坊做一件作品存入行囊，或在「我的背包」上传实拍图即可在此装裱上墙。</div>';
+      return;
+    }
+    backpackArtworks.forEach(function (art) {
+      var card = document.createElement("div");
+      card.className = "art-card" + (activeArtwork && activeArtwork.id === art.id ? " active" : "");
+      card.innerHTML = '<img src="' + art.image + '" alt="' + art.name + '"><span>' + art.name.replace(/[《》]/g, "") + '</span>';
+      card.onclick = function () {
+        activeArtwork = { id: art.id, name: art.name, image: art.image };
+        window.__CottageAPI.setDisplayArtwork(art.image);
+        scheduleSaveState();
+        artModalEl.classList.remove("show");
+        setHint("已将「" + art.name + "」装裱挂上正堂 3D 画框");
+      };
+      artGridEl.appendChild(card);
+    });
+  }
+
+  function openArtPicker() {
+    setDrawerOpen(false);
+    renderArtworkGrid();
+    artModalEl.classList.add("show");
+    if (hostConnected && window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "WORKSHOP_COTTAGE_LIST_ARTWORKS", requestId: "arts_" + Date.now() }, "*");
+    }
+  }
+  document.getElementById("openArtBtn").onclick = openArtPicker;
+  frameArtBtnEl.onclick = openArtPicker;
+  document.getElementById("closeArtModalBtn").onclick = function () { artModalEl.classList.remove("show"); };
+  document.getElementById("resetArtBtn").onclick = function () {
+    activeArtwork = null;
+    if (manor.artMeshRef) {
+      manor.artMeshRef.material.map = palette.textures.defaultArt;
+      manor.artMeshRef.material.needsUpdate = true;
+    }
+    scheduleSaveState();
+    artModalEl.classList.remove("show");
+  };
+
+  window.__CottageAPI = {
+    exportState: function () {
+      return {
+        timeMode: timeMode,
+        weatherMode: weatherMode,
+        porchLightOn: porchLightOn,
+        artwork: activeArtwork ? { id: activeArtwork.id, name: activeArtwork.name, image: activeArtwork.image } : null,
+        farm: farmGate ? farmGate.exportFarmState() : null,
+        furniture: manor.furnitureList.map(function (f) {
+          return {
+            id: f.id,
+            x: Number(f.root.position.x.toFixed(3)),
+            z: Number(f.root.position.z.toFixed(3)),
+            rot: Number(f.root.rotation.y.toFixed(3)),
+            finishId: f.finishId
+          };
+        })
+      };
+    },
+    importState: function (data) {
+      if (!data || typeof data !== "object") return;
+      if (data.timeMode) {
+        timeMode = data.timeMode;
+        document.querySelectorAll("#timeGroup .btn-pill").forEach(function (b) { b.classList.toggle("active", b.dataset.time === timeMode); });
+        applyLighting();
+      }
+      if (data.weatherMode && weatherNames[data.weatherMode]) {
+        weatherMode = data.weatherMode;
+        weatherBtn.textContent = weatherNames[weatherMode];
+        weatherBtn.classList.toggle("active", weatherMode !== "clear");
+        weatherPoints.visible = weatherMode !== "clear";
+      }
+      if (typeof data.porchLightOn === "boolean") {
+        porchLightOn = data.porchLightOn;
+        porchBtn.classList.toggle("active", porchLightOn);
+        porchBtn.textContent = porchLightOn ? "府灯：亮" : "府灯：灭";
+        applyLighting();
+      }
+      if (data.artwork && data.artwork.image) {
+        activeArtwork = data.artwork;
+        window.__CottageAPI.setDisplayArtwork(data.artwork.image);
+      }
+      if (data.farm && farmGate) farmGate.importFarmState(data.farm);
+      if (Array.isArray(data.furniture)) {
+        data.furniture.forEach(function (item) {
+          var rec = manor.furnitureMap[item.id];
+          if (!rec) return;
+          if (rec.movable && typeof item.x === "number" && typeof item.z === "number") {
+            rec.root.position.x = item.x; rec.root.position.z = item.z;
+          }
+          if (rec.movable && typeof item.rot === "number") rec.root.rotation.y = item.rot;
+          if (item.finishId) setFinishOnFurniture(rec, item.finishId, true);
+        });
+      }
+    },
+    setDisplayArtwork: function (dataUrl) {
+      if (!manor.artMeshRef || !dataUrl) return;
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement("canvas");
+        c.width = 256; c.height = 308;
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#F8F1E3"; ctx.fillRect(0, 0, c.width, c.height);
+        var scale = Math.max(c.width / img.width, c.height / img.height);
+        var dw = img.width * scale, dh = img.height * scale;
+        ctx.drawImage(img, (c.width - dw) * 0.5, (c.height - dh) * 0.5, dw, dh);
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        manor.artMeshRef.material.map = tex;
+        manor.artMeshRef.material.needsUpdate = true;
+      };
+      img.src = dataUrl;
+    }
+  };
+
+  window.addEventListener("message", function (ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== "object" || !d.type) return;
+    if (d.type === "WORKSHOP_COTTAGE_SYNC") {
+      hostConnected = true;
+      var p = d.payload || {};
+      if (Array.isArray(p.artworks)) {
+        backpackArtworks = p.artworks;
+        if (artModalEl.classList.contains("show")) renderArtworkGrid();
+      }
+      if (p.savedState) window.__CottageAPI.importState(p.savedState);
+    } else if (d.type === "WORKSHOP_COTTAGE_ACTION_RES" && Array.isArray(d.result)) {
+      backpackArtworks = d.result;
+      if (artModalEl.classList.contains("show")) renderArtworkGrid();
+    } else if (d.type === "WORKSHOP_COTTAGE_HARVEST_RES" && d.result && d.result.ok) {
+      setHint("农桑收成已入库 +" + d.result.amount + " 铢（金库余额 " + d.result.nextBalance + " 铢）");
+    }
+  });
+
+  try {
+    var localRaw = localStorage.getItem(LOCAL_SAVE_KEY);
+    if (localRaw) window.__CottageAPI.importState(JSON.parse(localRaw));
+  } catch (_) {}
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: "WORKSHOP_COTTAGE_REQUEST_SYNC" }, "*");
+  }
+
+  /* ==========================================================================
+   * 9. 主循环
+   * ========================================================================== */
+  window.addEventListener("resize", function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  var clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = clock.getDelta();
+    var t = clock.elapsedTime;
+    if (fpCtrl && fpCtrl.isActive()) fpCtrl.update(dt);
+    else updateOrbitCamera();
+
+    manor.update(t, dt);
+    if (garden) garden.update(t, dt);
+    if (farmGate) farmGate.update(t, dt);
+    if (wildflowerGarden) wildflowerGarden.update(t, dt);
+
+    if (weatherPoints.visible) {
+      var pos = pGeo.attributes.position.array;
+      var fallSpeed = weatherMode === "rain" ? 0.2 : 0.025;
+      for (var k = 0; k < PARTICLE_COUNT; k++) {
+        pos[k * 3 + 1] -= fallSpeed;
+        pos[k * 3] += weatherMode === "snow" ? Math.sin(t + k) * 0.005 : -0.03;
+        if (pos[k * 3 + 1] < 0) {
+          pos[k * 3 + 1] = 10.5;
+          pos[k * 3] = (Math.random() - 0.5) * 24;
+        }
+      }
+      pGeo.attributes.position.needsUpdate = true;
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

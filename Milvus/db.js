@@ -421,6 +421,24 @@ const backpackStore = {
       tx.oncomplete = () => resolve(true);
     });
   },
+  updateItem: async (itemId, patch) => {
+    if (!itemId) return null;
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORES.BACKPACK, "readwrite");
+      const store = tx.objectStore(STORES.BACKPACK);
+      const req = store.get(itemId);
+      req.onsuccess = () => {
+        const old = req.result;
+        if (!old) { resolve(null); return; }
+        const merged = { ...old, ...(patch || {}), id: old.id };
+        store.put(merged);
+        tx.oncomplete = () => resolve(merged);
+      };
+      req.onerror = () => resolve(null);
+      tx.onerror = () => resolve(null);
+    });
+  },
 };
 window.backpackStore = backpackStore;
 

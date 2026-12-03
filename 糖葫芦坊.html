@@ -364,7 +364,7 @@
         </div>
         <button type="button" id="coopBubbleCollapseBtn" style="border:none;background:transparent;color:var(--text-mid);font-size:11px;font-weight:700;cursor:pointer;">收起 ▴</button>
       </div>
-      <div id="coopBubbleText" style="font-size:12px;line-height:1.55;color:var(--text);"></div>
+      <div id="coopBubbleText" style="font-size:12px;line-height:1.55;color:var(--text);white-space:pre-line;"></div>
       <div id="coopBubbleActions" style="display:none;gap:8px;margin-top:2px;">
         <button type="button" class="coop-btn primary" id="coopNextStepBtn" style="flex:1;padding:5px 10px;">看下一步</button>
         <button type="button" class="coop-btn" id="coopSkipAnimBtn" style="padding:5px 10px;">直达成品</button>
@@ -3158,7 +3158,7 @@
       return new Promise((resolve, reject) => {
         if (!coop.hostConnected) return reject(new Error('LOCAL_FALLBACK'));
         const reqId = `thl_rpc_${Date.now()}_${++rpcSeq}`;
-        const timer = setTimeout(() => { delete pendingRpcs[reqId]; reject(new Error('通信超时')); }, 45000);
+        const timer = setTimeout(() => { delete pendingRpcs[reqId]; reject(new Error('通信超时')); }, 90000);
         pendingRpcs[reqId] = { resType, resolve, reject, timer };
         window.parent.postMessage({ type: reqType, requestId: reqId, payload: Object.assign({ edition: EDITION }, payload || {}) }, '*');
       });
@@ -3176,6 +3176,7 @@
           populateCharSelects();
         }
         coop.userName = p.userName || '知音';
+        coop.apiReady = Boolean(p.apiReady);
         syncCoopUI();
         return;
       }
@@ -3228,15 +3229,38 @@
     let fullPlan = null;
     let fullStepIdx = 0;
 
+    const applySignatureSvgToCanvas = (svgStr) => new Promise((resolve) => {
+      if (!svgStr || typeof svgStr !== 'string' || !svgStr.includes('<svg')) { resolve(); return; }
+      try {
+        const img = new Image();
+        const done = () => { clearTimeout(t); resolve(); };
+        const t = setTimeout(done, 1500);
+        img.onload = () => {
+          try {
+            sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+            sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height);
+          } catch (_) {}
+          done();
+        };
+        img.onerror = done;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+      } catch (_) {
+        resolve();
+      }
+    });
+
     const applyCharTanghuluStep = (idx, act) => {
       if (idx === 0) {
         const sIdx = SCENE_THEMES.findIndex(x => x.id === act.sceneId);
         if (sIdx >= 0) {
           state.sceneIdx = sIdx;
-          document.getElementById('sceneThemeBtn').textContent = `背景：${SCENE_THEMES[sIdx].name}`;
+          const sceneBtn = document.getElementById('sceneThemeBtn');
+          if (sceneBtn) sceneBtn.textContent = `背景：${SCENE_THEMES[sIdx].name}`;
         }
         const sk = SKEWER_TYPES.find(x => x.id === act.skewerId);
-        if (sk) state.skewer = { ...sk };
+        if (sk) state.skewerId = sk.id;
+        state.multiSkewer = false;
+        state.toppings = [];
         goToStep(0);
       } else if (idx === 1 || idx === 2) {
         const ids = Array.isArray(act.ingredientIds) ? act.ingredientIds : [];
@@ -3251,10 +3275,13 @@
         triggerSugarPourAnimation();
         goToStep(3);
       } else {
+        state.toppings = [];
         const tops = Array.isArray(act.toppingIds) ? act.toppingIds : ['osmanthus_petal'];
         tops.forEach(t => sprinkleToppingBatch(t, 6));
         goToStep(5);
       }
+      if (typeof updateFlavorHUD === 'function') updateFlavorHUD();
+      if (typeof renderDock === 'function') renderDock();
       history.push();
     };
 
@@ -3264,16 +3291,20 @@
       const plan = fullPlan;
       if (fullStepIdx < 5) {
         applyCharTanghuluStep(fullStepIdx, plan);
-        const line = (plan.stepLines && plan.stepLines[fullStepIdx]) || '糖衣火候正好，且看下一步。';
+        const stepLine = (plan.stepLines && plan.stepLines[fullStepIdx]) || '糖衣火候正好，且看下一步。';
+        const displayLine = (fullStepIdx === 0 && plan.introNote)
+          ? `${plan.introNote}\n${stepLine}`
+          : stepLine;
         fullStepIdx++;
         if (bubbleActionsEl) bubbleActionsEl.style.display = 'flex';
         if (nextStepBtnEl) nextStepBtnEl.textContent = fullStepIdx < 5 ? `看下一步 (${fullStepIdx + 1}/5)` : '封存成品卡';
-        showBubble(cname, STEP_NAMES[Math.min(5, fullStepIdx - 1)] || '串制中', line);
+        showBubble(cname, STEP_NAMES[Math.min(5, fullStepIdx - 1)] || '串制中', displayLine);
       } else {
         if (bubbleActionsEl) bubbleActionsEl.style.display = 'none';
         document.getElementById('recipeTitleInput').value = plan.title || suggestTanghuluTitle();
         document.getElementById('recipeToInput').value = plan.to || '致：知音';
         document.getElementById('recipeMsgInput').value = plan.msg || generateAutoRecipeDescription();
+        if (plan.signatureSvg) await applySignatureSvgToCanvas(plan.signatureSvg);
         fullPlan = null;
         await generateAndShowPoster();
       }
@@ -3352,8 +3383,10 @@
       coop.busy = true;
       askCharTasteBtnEl.disabled = true;
       try {
+        let imgUrl = '';
+        try { imgUrl = canvas.toDataURL('image/jpeg', 0.72); } catch (_) {}
         const res = await sendHostRpc('WORKSHOP_CAKE_TASTE_REQUEST', 'WORKSHOP_CAKE_TASTE_RESPONSE', {
-          charId: coop.selectedCharId, mode: coop.mode, visualSnapshotText: desc, cakeSummary: desc
+          charId: coop.selectedCharId, mode: coop.mode, visualSnapshotText: desc, cakeSummary: desc, imageDataUrl: imgUrl
         });
         posterReviewBoxEl.style.display = 'block';
         posterReviewBoxEl.innerHTML = `<div style="font-weight:800;color:var(--berry);margin-bottom:3px;">${res.charName || cname} 的试吃回函（${res.reactionTag || '细品'}）</div><div>${res.comment || ''}</div><div style="font-weight:700;margin-top:3px;">${res.dialogue || ''}</div>`;

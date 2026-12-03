@@ -746,6 +746,9 @@
         tx.oncomplete = function () { resolve(true); };
         tx.onerror = function (ev) { reject(ev.target.error); };
       });
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.reportCraftFinished === "function") {
+        global.HanWorkshopAuraEngine.reportCraftFinished("drink", rec);
+      }
       return { ok: true, record: rec };
     } catch (e) {
       return { ok: false, message: String(e && e.message || e) };

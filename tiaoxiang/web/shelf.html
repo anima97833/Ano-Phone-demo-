@@ -1464,7 +1464,7 @@ async function spray(){
 function xgRefresh(it){
   xgApi('bottle/'+it.p.id).then(b=>{if(!b)return;xgMerge(it.p,b);if(detail&&detail.it===it&&!detail.closing){const y=$('sbody').scrollTop;fillSheet(it);$('sbody').scrollTop=y;}}).catch(()=>{});
 }
-setInterval(()=>{if(!document.hidden&&detail&&detail.it.kind==='coll'&&!detail.closing&&xgWait(detail.it.p))xgRefresh(detail.it);},15000);
+setInterval(()=>{if(!document.hidden&&detail&&detail.it.kind==='coll'&&!detail.closing&&detail.it.p&&detail.it.p.reach<3)xgRefresh(detail.it);},15000);
 $('sprayMe').addEventListener('click',()=>spray());
 $('rvIn').addEventListener('change',async()=>{const it=detail&&detail.it;if(!it||!it.p)return;try{const r=await xgApi('review',{id:it.p.id,text:$('rvIn').value});xgMerge(it.p,r.bottle);}catch(e){toast(e.message);}});
 $('mIn').addEventListener('change',async()=>{const p=logP,e=p&&logOf(p)[logSel];if(!e)return;try{const r=await xgApi('note',{id:p.id,log:e.id,text:$('mIn').value});xgMerge(p,r.bottle);}catch(err){toast(err.message);}});

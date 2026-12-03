@@ -13,7 +13,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000243";
+  var PAGE_VERSION = "1795720000265";
   var PAGE_SRC = encodeURI("./糖葫芦坊.html") + "?v=" + PAGE_VERSION;
 
   var TANGHULU_ENUMS = {
@@ -89,11 +89,14 @@
   function hasApiConfigured() {
     try {
       var mm = JSON.parse((global.localStorage && global.localStorage.getItem("minimax_api_config")) || "null");
-      if (mm && mm.apiKey && mm.groupId) return true;
+      if (mm && mm.apiKey) return true;
       var cfgs = JSON.parse((global.localStorage && global.localStorage.getItem("api_configs")) || "[]");
-      return Array.isArray(cfgs) && cfgs.some(function (c) { return c && c.url && c.apiKey; });
+      if (Array.isArray(cfgs) && cfgs.some(function (c) { return c && c.url && c.apiKey; })) return true;
+      var single = JSON.parse((global.localStorage && (global.localStorage.getItem("api_config") || global.localStorage.getItem("t8_api_config"))) || "null");
+      if (single && (single.apiKey || single.key)) return true;
+      return typeof global.sendToLLM === "function";
     } catch (_) {
-      return false;
+      return typeof global.sendToLLM === "function";
     }
   }
 
@@ -329,23 +332,135 @@
     ].filter(Boolean).join("\n\n");
   }
 
+  function repairJsonText(str) {
+    // 1. 转义字符串字面量内部的裸换行与制表符，同时跟踪花括号/方括号栈，
+    //    修复大模型常见漏写数组闭合符 `]` 的错误（例如 `"stepLines":["a","b","signatureSvg":"..."`）
+    var out = "";
+    var inStr = false;
+    var esc = false;
+    var stack = [];
+    for (var i = 0; i < str.length; i++) {
+      var ch = str[i];
+      if (inStr) {
+        if (esc) {
+          out += ch;
+          esc = false;
+        } else if (ch === "\\") {
+          out += ch;
+          esc = true;
+        } else if (ch === "\"") {
+          out += ch;
+          inStr = false;
+        } else if (ch === "\n") {
+          out += "\\n";
+        } else if (ch === "\r") {
+          out += "\\r";
+        } else if (ch === "\t") {
+          out += "\\t";
+        } else {
+          out += ch;
+        }
+      } else {
+        if (ch === "\"") {
+          // 如果当前位于数组 `[` 内，且接下来是一个 `"key":` 形态的字段，说明数组漏写了 `]`
+          if (stack.length > 0 && stack[stack.length - 1] === "[") {
+            var rest = str.slice(i);
+            if (/^"[A-Za-z_][A-Za-z0-9_]*"\s*:/.test(rest)) {
+              var trimmed = out.replace(/\s+$/, "");
+              if (trimmed.charAt(trimmed.length - 1) === ",") {
+                var lastComma = out.lastIndexOf(",");
+                out = out.slice(0, lastComma) + "]" + out.slice(lastComma);
+              } else {
+                out += "],";
+              }
+              stack.pop();
+            }
+          }
+          out += ch;
+          inStr = true;
+        } else {
+          if (ch === "{" || ch === "[") stack.push(ch);
+          else if ((ch === "}" && stack[stack.length - 1] === "{") || (ch === "]" && stack[stack.length - 1] === "[")) {
+            stack.pop();
+          }
+          out += ch;
+        }
+      }
+    }
+    if (inStr) out += "\"";
+    // 清理尾逗号并补齐未闭合括号
+    out = out.replace(/,\s*([}\]])/g, "$1");
+    while (stack.length > 0) {
+      var top = stack.pop();
+      out += (top === "[" ? "]" : "}");
+    }
+    return out;
+  }
+
+  function rescueJsonFields(str) {
+    var result = {};
+    var found = 0;
+    var strKeys = [
+      "introNote", "sceneId", "skewerId", "coatingId", "title", "to", "msg",
+      "signatureSvg", "line", "reactionTag", "comment", "dialogue", "reply", "moodTag"
+    ];
+    for (var i = 0; i < strKeys.length; i++) {
+      var k = strKeys[i];
+      var re = new RegExp('"' + k + '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"');
+      var m = str.match(re);
+      if (m && m[1] !== undefined) {
+        try { result[k] = JSON.parse('"' + m[1].replace(/\n/g, "\\n").replace(/\r/g, "\\r") + '"'); }
+        catch (_) { result[k] = m[1]; }
+        found++;
+      }
+    }
+    var arrKeys = ["ingredientIds", "toppingIds", "stepLines"];
+    for (var j = 0; j < arrKeys.length; j++) {
+      var ak = arrKeys[j];
+      var are = new RegExp('"' + ak + '"\\s*:\\s*\\[([\\s\\S]*?)(?:\\]|(?=,\\s*"[A-Za-z_][A-Za-z0-9_]*"\\s*:))');
+      var am = str.match(are);
+      if (am && am[1]) {
+        var items = [];
+        var ire = /"((?:\\.|[^"\\])*)"/g;
+        var im;
+        while ((im = ire.exec(am[1])) !== null) {
+          try { items.push(JSON.parse('"' + im[1].replace(/\n/g, "\\n").replace(/\r/g, "\\r") + '"')); }
+          catch (_) { items.push(im[1]); }
+        }
+        if (items.length > 0) {
+          result[ak] = items;
+          found++;
+        }
+      }
+    }
+    return found > 0 ? result : null;
+  }
+
   function parseJsonObjectSafe(raw) {
     var cleaned = String(raw || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
       .replace(/```json|```/gi, "")
       .trim();
+    if (!cleaned) return null;
     try {
       var d = JSON.parse(cleaned);
       if (d && typeof d === "object" && !Array.isArray(d)) return d;
     } catch (_) { }
-    var m = cleaned.match(/\{[\s\S]*\}/);
-    if (m) {
-      try {
-        var p = JSON.parse(m[0]);
-        if (p && typeof p === "object" && !Array.isArray(p)) return p;
-      } catch (_) { }
-    }
-    return null;
+    var firstBrace = cleaned.indexOf("{");
+    var lastBrace = cleaned.lastIndexOf("}");
+    var slice = firstBrace >= 0 ? (lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned.slice(firstBrace)) : cleaned;
+    try {
+      var p = JSON.parse(slice);
+      if (p && typeof p === "object" && !Array.isArray(p)) return p;
+    } catch (_) { }
+    // 自动修复常见大模型 JSON 语法笔误（如数组漏写闭合 ]、裸换行、尾逗号）
+    try {
+      var repaired = repairJsonText(slice);
+      var r = JSON.parse(repaired);
+      if (r && typeof r === "object" && !Array.isArray(r)) return r;
+    } catch (_) { }
+    // 终极逐字段抢救，绝不丢弃 AI 已生成的有效字段
+    return rescueJsonFields(slice);
   }
 
   async function callLlmDualTrack(systemPrompt, userText, imageDataUrl, customLlmFn) {
@@ -361,7 +476,7 @@
       return new Promise(function (resolve, reject) {
         global.sendToLLM(
           messages,
-          { disableMCP: true, temperature: 0.85, top_p: 0.92, max_tokens: 1100 },
+          { disableMCP: true, temperature: 0.85, top_p: 0.92, max_tokens: 1800 },
           function (res) { resolve(String(res || "")); },
           function (err) { reject(new Error(String(err || "LLM_ERR"))); }
         );
@@ -532,6 +647,9 @@
         tx.oncomplete = function () { resolve(); };
         tx.onerror = function (ev) { reject(ev.target.error); };
       });
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.reportCraftFinished === "function") {
+        global.HanWorkshopAuraEngine.reportCraftFinished("tanghulu", clean);
+      }
       return { ok: true, id: clean.id };
     } catch (e) {
       return { ok: false, error: String(e && e.message || e) };

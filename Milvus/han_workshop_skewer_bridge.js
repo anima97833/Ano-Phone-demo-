@@ -567,6 +567,9 @@
         tx.oncomplete = function () { resolve(); };
         tx.onerror = function (ev) { reject(ev.target.error); };
       });
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.reportCraftFinished === "function") {
+        global.HanWorkshopAuraEngine.reportCraftFinished("skewer", clean);
+      }
       return { ok: true, id: clean.id };
     } catch (e) {
       return { ok: false, error: String(e && e.message || e) };

@@ -7,6 +7,36 @@
   const remote = Q.get('api');
   let host = null;
   try { if (parent !== window && parent.TiaoXiang && parent.TiaoXiang.bench) host = parent.TiaoXiang.bench; } catch (e) {}
+  // file:// 协议下 iframe 无法直接读取 parent.TiaoXiang，走 postMessage RPC 透传给宿主 bench
+  const useParentRpc = !host && !remote && parent !== window && Q.get('embed') === '1';
+  if (useParentRpc) {
+    const pending = {};
+    let seq = 0;
+    const thumbsCache = {};
+    window.addEventListener('message', e => {
+      const d = e && e.data;
+      if (!d || d.source !== 'tiaoxiang-rpc-res' || !pending[d.reqId]) return;
+      const entry = pending[d.reqId];
+      clearTimeout(entry.timer);
+      delete pending[d.reqId];
+      if (d.thumbs && typeof d.thumbs === 'object') Object.assign(thumbsCache, d.thumbs);
+      entry.resolve({ status: d.status || 200, body: d.body });
+    });
+    host = {
+      thumbs: thumbsCache,
+      handle(path, method, body) {
+        return new Promise((resolve, reject) => {
+          const reqId = 'tx_rpc_' + Date.now() + '_' + (++seq);
+          const timer = setTimeout(() => {
+            delete pending[reqId];
+            reject(new Error('调香台宿主通信超时'));
+          }, 90000);
+          pending[reqId] = { resolve, reject, timer };
+          parent.postMessage({ source: 'tiaoxiang-rpc', reqId, path, method, body }, '*');
+        });
+      }
+    };
+  }
   const standalone = !host && !remote;
   if (standalone) {
     let cfg = null;

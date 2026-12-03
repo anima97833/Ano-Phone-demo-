@@ -242,6 +242,20 @@
           h("circle", { cx: "12.5", cy: "11.5", r: "2.4" }),
           h("circle", { cx: "15.8", cy: "8.2", r: "2.4" })
         );
+      case "snowman":
+        return h("svg", common,
+          h("circle", { cx: "12", cy: "8.2", r: "3.2" }),
+          h("circle", { cx: "12", cy: "16", r: "4.8" }),
+          h("path", { d: "M9 5.3h6M10.2 5.3V3.5h3.6v1.8" }),
+          h("path", { d: "M7.5 14.5L4.5 12.8M16.5 14.5l3-1.7" })
+        );
+      case "cottage":
+        return h("svg", common,
+          h("path", { d: "M3 10.5L12 4l9 6.5" }),
+          h("path", { d: "M5.5 10v9.5h13V10" }),
+          h("path", { d: "M10 19.5v-5h4v5" }),
+          h("path", { d: "M2.5 10.5c1.5-.3 2.5-.8 3-1.3M21.5 10.5c-1.5-.3-2.5-.8-3-1.3" })
+        );
       case "plus":
         return h("svg", common,
           h("path", { d: "M12 6v12M6 12h12" })
@@ -267,12 +281,35 @@
     var [activeSlotId, setActiveSlotId] = useState(null);
     var [menuOpen, setMenuOpen] = useState(false);
     var [toast, setToast] = useState("");
+    var [auras, setAuras] = useState(function () {
+      return (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.getActiveAuras === "function")
+        ? global.HanWorkshopAuraEngine.getActiveAuras()
+        : [];
+    });
+
+    function refreshAuras() {
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.getActiveAuras === "function") {
+        setAuras(global.HanWorkshopAuraEngine.getActiveAuras());
+      } else {
+        setAuras([]);
+      }
+    }
 
     useEffect(function () {
       var onReg = function () { setSlots(getWorkshops()); };
       global.addEventListener("milvus-han-workshop-registry-changed", onReg);
-      return function () { global.removeEventListener("milvus-han-workshop-registry-changed", onReg); };
+      global.addEventListener("milvus-workshop-aura-changed", refreshAuras);
+      var iv = setInterval(refreshAuras, 60000);
+      return function () {
+        global.removeEventListener("milvus-han-workshop-registry-changed", onReg);
+        global.removeEventListener("milvus-workshop-aura-changed", refreshAuras);
+        clearInterval(iv);
+      };
     }, []);
+
+    useEffect(function () {
+      if (!activeSlotId) refreshAuras();
+    }, [activeSlotId]);
 
     function flashToast(msg) {
       setToast(msg);
@@ -423,6 +460,86 @@
                 "返回主屏幕"
               )
             )
+        )
+      ),
+
+      // 随身感官余韵状态条（仅在有活跃槽位时展示，零 Emoji，一键可清）
+      auras.length > 0 && h(
+        "div",
+        {
+          style: {
+            padding: "0 22px 10px",
+            flexShrink: 0
+          }
+        },
+        h(
+          "div",
+          {
+            style: {
+              maxWidth: "420px",
+              margin: "0 auto",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "6px"
+            }
+          },
+          auras.map(function (a) {
+            var tag = a.slot === "perfume" ? "香水" : (a.slot === "sachet" ? "香囊" : "食韵");
+            var clearMsg = a.slot === "perfume" ? "已散去腕间香水余香" : (a.slot === "sachet" ? "已取下衣襟香囊" : "已清去食饮余味");
+            return h(
+              "span",
+              {
+                key: a.slot,
+                style: {
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  padding: "4px 8px 4px 10px",
+                  borderRadius: "999px",
+                  background: "#EBF0F2",
+                  boxShadow: "-3px -3px 7px rgba(255, 255, 255, 0.88), 3px 3px 7px rgba(173, 188, 194, 0.42)",
+                  fontSize: "11px",
+                  color: "#1B5648",
+                  fontWeight: 600,
+                  maxWidth: "100%"
+                }
+              },
+              h(
+                "span",
+                { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "220px" } },
+                tag + " · 《" + a.itemName + "》" + a.stage
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  title: "清除此余韵",
+                  onClick: function () {
+                    if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.clearAura === "function") {
+                      global.HanWorkshopAuraEngine.clearAura(a.slot);
+                    }
+                    refreshAuras();
+                    flashToast(clearMsg);
+                  },
+                  style: {
+                    border: "none",
+                    background: "rgba(27, 86, 72, 0.1)",
+                    color: "#1B5648",
+                    width: "16px",
+                    height: "16px",
+                    borderRadius: "999px",
+                    fontSize: "11px",
+                    lineHeight: "16px",
+                    padding: 0,
+                    cursor: "pointer",
+                    flexShrink: 0
+                  }
+                },
+                "×"
+              )
+            );
+          })
         )
       ),
 

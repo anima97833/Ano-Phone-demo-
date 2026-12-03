@@ -183,7 +183,7 @@
 
     function pub(b) {
       const d = new Date(b.made * 1000);
-      return { id: b.id, no: pad(b.id).padStart(3, '0'), name: b.name, src: b.src, date: `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, y: String(d.getFullYear()),
+      return { id: b.id, no: pad(b.id).padStart(3, '0'), name: b.name, src: b.src, craftedBy: b.craftedBy || null, date: `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, y: String(d.getFullYear()),
         uses: b.uses, n: b.lines, reach: 3, rv: b.rv, spec: b.spec, face: b.face, slot: b.slot, demo: !!b.demo, recipe: b.rec, verdict: b.verdict, stages: b.stages, thumb: !!thumbs[b.id],
         log: b.log.map(e => ({ id: e.id, n: e.n, at: fmtAt(e.at), ts: e.at, t: e.t, meta: e.meta })) };
     }
@@ -232,13 +232,21 @@
       const d = dupOf(k);
       if (d) throw new BenchError(`这个配方已经做过了，是《${d.name}》。每瓶独一无二，不能再做`);
       const s = cleanSpec(spec || {});
-      const { a, lines, pre } = await linesFor(r, k);
+      let a, lines, pre = null;
+      if (Array.isArray(extra.lines) && extra.lines.length >= 3) {
+        a = engine.analyse(r, S.pair);
+        lines = extra.lines.slice(0, 3).map(x => (x ? String(x).trim().slice(0, 120) : null));
+      } else {
+        const res = await linesFor(r, k);
+        a = res.a; lines = res.lines; pre = res.pre;
+      }
       if (dupOf(k)) throw new BenchError('这个配方刚刚被做掉了，换一个');
       s.tint = tintsOf(a); s.own = 1;
       let face = extra.face != null ? extra.face : FACE_MINE, slot = freeSlot(face);
       if (slot < 0) { face = DEPOT; slot = DEPOT; }
-      const b = { id: ++S.seq, name, src: extra.src || '我调的', rec: r, rkey: k, lines, stages: engine.stagesOf(a), verdict: (pre && pre.verdict) || engine.verdict(a),
+      const b = { id: ++S.seq, name, src: extra.src || '我调的', rec: r, rkey: k, lines, stages: engine.stagesOf(a), verdict: clip(extra.verdict, 120) || (pre && pre.verdict) || engine.verdict(a),
         fired: a.fired, spec: s, rv: clip(extra.review, 400), made: now(), face, slot, uses: USES, log: [] };
+      if (extra.craftedBy && typeof extra.craftedBy === 'object') b.craftedBy = extra.craftedBy;
       if (extra.demo) b.demo = true;
       S.bottles.push(b);
       unlock(a.fired);
@@ -376,7 +384,7 @@
       if (path === 'shelf') return shelf();
       if (path.startsWith('bottle/')) return pub(find(path.slice(7)));
       if (path === 'smell') return smell(b.rec);
-      if (path === 'seal') return seal(b.rec, b.name, b.spec);
+      if (path === 'seal') return seal(b.rec, b.name, b.spec, { src: b.src, craftedBy: b.craftedBy, lines: b.lines, verdict: b.verdict, review: b.review });
       if (path === 'spray') return spray(b.id, { note: b.note, meta: b.meta });
       if (path === 'note') return note(b.id, b.log, b.text);
       if (path === 'review') return review(b.id, b.text);

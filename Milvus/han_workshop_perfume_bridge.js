@@ -141,6 +141,10 @@
   }
 
   function extractCleanJsonString(rawText) {
+    if (global.HanWorkshopPerfumeCharCraft && typeof global.HanWorkshopPerfumeCharCraft.parseJsonObjectSafe === "function") {
+      var parsed = global.HanWorkshopPerfumeCharCraft.parseJsonObjectSafe(rawText);
+      if (parsed) return JSON.stringify(parsed);
+    }
     var s = String(rawText || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
       .replace(/```json\s*/gi, "")
@@ -277,16 +281,18 @@
       ctx.fillText("《" + bName + "》", 260, 434);
 
       var mats = [];
-      if (bottle && bottle.rec && typeof bottle.rec === "object") {
-        mats = Object.keys(bottle.rec).slice(0, 6);
+      var recObj = (bottle && (bottle.recipe || bottle.rec)) || null;
+      if (recObj && typeof recObj === "object") {
+        mats = Object.keys(recObj).slice(0, 6);
       }
       ctx.fillStyle = "#6F5A4E";
       ctx.font = "400 15px 'Noto Sans SC', sans-serif";
       ctx.fillText(mats.length ? ("香方：" + mats.join(" · ")) : "独一无二手工调香", 260, 472);
 
       var noteLine = "";
-      if (bottle && bottle.smell) {
-        noteLine = [bottle.smell["前"], bottle.smell["中"], bottle.smell["尾"]].filter(Boolean).join(" / ");
+      var notesArr = extractBottleNotes(bottle);
+      if (notesArr.some(Boolean)) {
+        noteLine = notesArr.filter(Boolean).join(" / ");
       }
       if (noteLine) {
         ctx.fillStyle = "#52433B";
@@ -312,7 +318,8 @@
       throw new Error("未找到背包存储模块 backpackStore");
     }
     var bName = String((bottle && bottle.name) || "东汉调香");
-    var mats = bottle && bottle.rec ? Object.keys(bottle.rec).join("、") : "";
+    var recObj = (bottle && (bottle.recipe || bottle.rec)) || null;
+    var mats = recObj ? Object.keys(recObj).join("、") : "";
     var item = {
       id: "perfume_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
       name: "《" + bName + "》香水",
@@ -356,33 +363,259 @@
   }
 
   // ==========================================
-  // 4. 真实留香「身上余香」传讯微提示
+  // 4. 真实留香「身上余香」时间轴推演与传讯感知
   // ==========================================
-  function updateActiveScent(bottle, stage, smellText) {
+  var STAGE_LABELS = ["前调", "中调", "尾调"];
+  var SCENT_COOLDOWN_MS = 20 * 60 * 1000;
+
+  function extractBottleNotes(bottle) {
+    if (!bottle || typeof bottle !== "object") return ["", "", ""];
+    if (Array.isArray(bottle.n) && bottle.n.length) {
+      return [
+        String(bottle.n[0] || "").trim().slice(0, 100),
+        String(bottle.n[1] || "").trim().slice(0, 100),
+        String(bottle.n[2] || "").trim().slice(0, 100)
+      ];
+    }
+    if (Array.isArray(bottle.lines) && bottle.lines.length) {
+      return [
+        String(bottle.lines[0] || "").trim().slice(0, 100),
+        String(bottle.lines[1] || "").trim().slice(0, 100),
+        String(bottle.lines[2] || "").trim().slice(0, 100)
+      ];
+    }
+    if (bottle.smell && typeof bottle.smell === "object") {
+      return [
+        String(bottle.smell["前"] || bottle.smell.top || "").trim().slice(0, 100),
+        String(bottle.smell["中"] || bottle.smell.mid || "").trim().slice(0, 100),
+        String(bottle.smell["尾"] || bottle.smell.base || "").trim().slice(0, 100)
+      ];
+    }
+    return ["", "", ""];
+  }
+
+  function extractBottleStages(bottle) {
+    if (bottle && Array.isArray(bottle.stages) && bottle.stages.length >= 3) {
+      var s0 = Math.max(5, Number(bottle.stages[0]) || 25);
+      var s1 = Math.max(s0 + 10, Number(bottle.stages[1]) || 110);
+      var s2 = Math.max(s1 + 20, Number(bottle.stages[2]) || 240);
+      return [s0, s1, s2];
+    }
+    return [25, 110, 240];
+  }
+
+  function extractBottleIngredients(bottle) {
+    var recObj = (bottle && (bottle.recipe || bottle.rec)) || null;
+    if (!recObj || typeof recObj !== "object") return [];
+    return Object.keys(recObj)
+      .sort(function (a, b) { return (Number(recObj[b]) || 0) - (Number(recObj[a]) || 0); })
+      .slice(0, 6);
+  }
+
+  function clearActiveScent() {
     try {
-      if (!global.localStorage) return;
-      if (!bottle || stage === null) {
-        global.localStorage.removeItem(ACTIVE_SCENT_KEY);
-        return;
+      if (global.localStorage) global.localStorage.removeItem(ACTIVE_SCENT_KEY);
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.clearAura === "function") {
+        global.HanWorkshopAuraEngine.clearAura("perfume");
       }
-      var rec = {
-        bottleName: String(bottle.name || "自调香水").slice(0, 30),
-        stage: String(stage || "前调"),
-        smell: String(smellText || (bottle.smell && (bottle.smell[stage] || bottle.smell["前"])) || "").slice(0, 80),
-        updatedAt: Date.now(),
-        expiresAt: Date.now() + 4 * 3600 * 1000 // 默认有效 4 小时，后续 stage=null 会提前清空
-      };
-      global.localStorage.setItem(ACTIVE_SCENT_KEY, JSON.stringify(rec));
     } catch (_) {}
   }
 
-  function buildScentPromptBlock() {
+  function readRawActiveScent() {
     try {
       var raw = global.localStorage && global.localStorage.getItem(ACTIVE_SCENT_KEY);
-      if (!raw) return "";
+      if (!raw) return null;
       var rec = JSON.parse(raw);
-      if (!rec || !rec.bottleName || Date.now() > Number(rec.expiresAt || 0)) return "";
-      return "\n【身上余香（低优先级氛围感知，可自然顺带夸赞，勿生硬播报）】\n- 此刻对方身上正萦绕着《" + rec.bottleName + "》的" + rec.stage + (rec.smell ? "：" + rec.smell : "") + "。";
+      return (rec && typeof rec === "object") ? rec : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeRawActiveScent(rec) {
+    try {
+      if (global.localStorage && rec) {
+        global.localStorage.setItem(ACTIVE_SCENT_KEY, JSON.stringify(rec));
+      }
+    } catch (_) {}
+  }
+
+  function updateActiveScent(bottle, stage, smellText, opts) {
+    try {
+      if (!global.localStorage) return null;
+      if (!bottle || stage === null) {
+        clearActiveScent();
+        return null;
+      }
+      var now = Date.now();
+      var prev = readRawActiveScent();
+      var isStageUpdate = Boolean(
+        opts && opts.stageOnly && prev &&
+        String(prev.bottleName || "") === String(bottle.name || "")
+      );
+      var notes = extractBottleNotes(bottle);
+      var stages = extractBottleStages(bottle);
+      var stageIdx = stage === "中调" ? 1 : (stage === "尾调" ? 2 : 0);
+      if (smellText && !notes[stageIdx]) {
+        notes[stageIdx] = String(smellText).trim().slice(0, 100);
+      }
+      var craftedBy = (bottle && bottle.craftedBy && typeof bottle.craftedBy === "object") ? bottle.craftedBy : null;
+      var rec = {
+        bottleId: bottle.id !== undefined ? bottle.id : (prev ? prev.bottleId : null),
+        bottleName: String(bottle.name || "自调香水").slice(0, 30),
+        notes: notes,
+        stages: stages,
+        ingredients: extractBottleIngredients(bottle),
+        verdict: String(bottle.verdict || "").trim().slice(0, 100),
+        craftedByCharId: (craftedBy && craftedBy.charId !== undefined && craftedBy.charId !== null)
+          ? String(craftedBy.charId)
+          : (opts && opts.craftedByCharId ? String(opts.craftedByCharId) : (isStageUpdate && prev.craftedByCharId ? prev.craftedByCharId : "")),
+        craftedByCharName: (craftedBy && craftedBy.charName)
+          ? String(craftedBy.charName).slice(0, 24)
+          : (opts && opts.craftedByCharName ? String(opts.craftedByCharName).slice(0, 24) : (isStageUpdate && prev.craftedByCharName ? prev.craftedByCharName : "")),
+        sprayedAt: isStageUpdate && prev.sprayedAt ? Number(prev.sprayedAt) : now,
+        updatedAt: now,
+        expiresAt: (isStageUpdate && prev.sprayedAt ? Number(prev.sprayedAt) : now) + stages[2] * 60 * 1000,
+        mentionedStagesByChat: isStageUpdate && prev.mentionedStagesByChat ? prev.mentionedStagesByChat : {}
+      };
+      writeRawActiveScent(rec);
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.setAura === "function") {
+        global.HanWorkshopAuraEngine.setAura("perfume", {
+          source: "perfume",
+          sourceLabel: "调香台",
+          itemName: rec.bottleName,
+          stages: rec.stages,
+          stageLabels: STAGE_LABELS,
+          notes: rec.notes,
+          ingredients: rec.ingredients,
+          craftedByCharId: rec.craftedByCharId,
+          craftedByCharName: rec.craftedByCharName,
+          craftMode: rec.craftedByCharId ? "char_make_user_eat" : "self",
+          startedAt: rec.sprayedAt,
+          stageOnly: Boolean(opts && opts.stageOnly)
+        });
+      }
+      return rec;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getActiveScentSnapshot(nowMs) {
+    var rec = readRawActiveScent();
+    if (!rec || !rec.bottleName) return null;
+    var now = typeof nowMs === "number" ? nowMs : Date.now();
+
+    // 兼容新格式（含 stages 与 sprayedAt，脱离工坊也能按真实时间推进前/中/尾调）
+    if (Array.isArray(rec.stages) && rec.stages.length >= 3 && rec.sprayedAt) {
+      var elapsedMin = Math.max(0, (now - Number(rec.sprayedAt)) / 60000);
+      var s0 = Number(rec.stages[0]) || 25;
+      var s1 = Number(rec.stages[1]) || 110;
+      var s2 = Number(rec.stages[2]) || 240;
+      if (elapsedMin >= s2) {
+        clearActiveScent();
+        return null;
+      }
+      var idx = elapsedMin < s0 ? 0 : (elapsedMin < s1 ? 1 : 2);
+      var notes = Array.isArray(rec.notes) ? rec.notes : ["", "", ""];
+      var smell = notes[idx] || notes[0] || notes[1] || notes[2] || "";
+      return {
+        active: true,
+        bottleId: rec.bottleId,
+        bottleName: rec.bottleName,
+        stageIdx: idx,
+        stage: STAGE_LABELS[idx],
+        smell: smell,
+        ingredients: Array.isArray(rec.ingredients) ? rec.ingredients : [],
+        verdict: rec.verdict || "",
+        craftedByCharId: rec.craftedByCharId || "",
+        craftedByCharName: rec.craftedByCharName || "",
+        elapsedMin: Math.round(elapsedMin),
+        remainingMin: Math.max(1, Math.round(s2 - elapsedMin)),
+        rawRecord: rec
+      };
+    }
+
+    // 兼容旧格式（stage + smell + expiresAt）
+    if (rec.expiresAt && now > Number(rec.expiresAt)) {
+      clearActiveScent();
+      return null;
+    }
+    var remain = rec.expiresAt ? Math.max(1, Math.round((Number(rec.expiresAt) - now) / 60000)) : 60;
+    return {
+      active: true,
+      bottleId: rec.bottleId || null,
+      bottleName: rec.bottleName,
+      stageIdx: rec.stage === "尾调" ? 2 : (rec.stage === "中调" ? 1 : 0),
+      stage: String(rec.stage || "前调"),
+      smell: String(rec.smell || ""),
+      ingredients: Array.isArray(rec.ingredients) ? rec.ingredients : [],
+      verdict: "",
+      craftedByCharId: rec.craftedByCharId || "",
+      craftedByCharName: rec.craftedByCharName || "",
+      elapsedMin: 0,
+      remainingMin: remain,
+      rawRecord: rec
+    };
+  }
+
+  function buildScentPromptBlock(chatData, opts) {
+    try {
+      if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.buildPromptBlock === "function") {
+        return global.HanWorkshopAuraEngine.buildPromptBlock(chatData, opts);
+      }
+      var now = (opts && typeof opts.nowMs === "number") ? opts.nowMs : Date.now();
+      var snap = getActiveScentSnapshot(now);
+      if (!snap) return "";
+
+      var chatId = chatData && chatData.id !== undefined && chatData.id !== null ? String(chatData.id) : "__default__";
+      var isCreator = Boolean(
+        snap.craftedByCharId &&
+        chatId !== "__default__" &&
+        String(snap.craftedByCharId) === chatId
+      );
+
+      // 防复读节流：同一香调阶段在同一聊天内最多高优提示 2 轮，随后冷却 20 分钟直至切换至下一香调或补喷
+      var rec = snap.rawRecord;
+      var skipThrottle = Boolean(opts && opts.dryRun);
+      var stageChangedOrFresh = true;
+      if (rec && !skipThrottle) {
+        if (!rec.mentionedStagesByChat || typeof rec.mentionedStagesByChat !== "object") {
+          rec.mentionedStagesByChat = {};
+        }
+        var tracker = rec.mentionedStagesByChat[chatId];
+        if (tracker && tracker.stage === snap.stage) {
+          var sinceLast = now - Number(tracker.lastAt || 0);
+          if (Number(tracker.count || 0) >= 2 && sinceLast < SCENT_COOLDOWN_MS) {
+            return "";
+          }
+          stageChangedOrFresh = Number(tracker.count || 0) === 0;
+          tracker.count = Number(tracker.count || 0) + 1;
+          tracker.lastAt = now;
+        } else {
+          rec.mentionedStagesByChat[chatId] = { stage: snap.stage, count: 1, lastAt: now };
+          stageChangedOrFresh = true;
+        }
+        writeRawActiveScent(rec);
+      }
+
+      var matHint = snap.ingredients.length ? ("（主香材：" + snap.ingredients.slice(0, 4).join("、") + "）") : "";
+      var smellClause = snap.smell ? ("，气味层次：" + snap.smell) : "";
+      var lines = [];
+      if (isCreator) {
+        lines.push("【身上余香 · 你亲手所调（氛围感知，可自然认出并顺带提及，切勿机械播报系统文案）】");
+        lines.push("- 此刻对方身上正萦绕着你亲手为其调制的《" + snap.bottleName + "》，当前行至【" + snap.stage + "】" + matHint + smellClause + "。");
+        lines.push(stageChangedOrFresh
+          ? "- 这是对方刚喷上或刚转入新香调的时刻，若语境合适，可带着熟悉感自然认出这抹香。"
+          : "- 余香仍在淡雅萦绕，不必重复点破，按正常对话节奏互动即可。");
+      } else {
+        lines.push("【身上余香（低优先级氛围感知，仅凭嗅觉自然感受，切勿生硬播报）】");
+        lines.push("- 此刻对方身上隐约飘来《" + snap.bottleName + "》的【" + snap.stage + "】气息" + matHint + smellClause + "。");
+        lines.push(stageChangedOrFresh
+          ? "- 若聊天氛围贴合，可自然顺带一提或夸赞这抹香气；切忌无端猜测或说破香水来源。"
+          : "- 余香已融入周身氛围，无需再次刻意重复提及。");
+      }
+      return "\n" + lines.join("\n");
     } catch (_) {
       return "";
     }
@@ -399,7 +632,7 @@
     if (_embedPromise) return _embedPromise;
     _embedPromise = new Promise(function (resolve, reject) {
       var s = global.document.createElement("script");
-      s.src = "./tiaoxiang/embed.js";
+      s.src = "./tiaoxiang/embed.js?v=1795720000268";
       s.async = true;
       s.onload = function () {
         if (global.TiaoXiang && typeof global.TiaoXiang.mount === "function") resolve(global.TiaoXiang);
@@ -440,9 +673,33 @@
     var sealedBottle = _s5[0], setSealedBottle = _s5[1];
     var _s6 = React.useState("");
     var toast = _s6[0], setToast = _s6[1];
+    var _s7 = React.useState(function () { return getActiveScentSnapshot(); });
+    var activeScent = _s7[0], setActiveScent = _s7[1];
+    var _s8 = React.useState(0);
+    var shelfReloadKey = _s8[0], setShelfReloadKey = _s8[1];
+    var _s9 = React.useState(false);
+    var craftOpen = _s9[0], setCraftOpen = _s9[1];
+    var _s10 = React.useState("");
+    var craftTheme = _s10[0], setCraftTheme = _s10[1];
+    var _s11 = React.useState(false);
+    var craftBusy = _s11[0], setCraftBusy = _s11[1];
+    var _s12 = React.useState(null);
+    var craftPlan = _s12[0], setCraftPlan = _s12[1];
+    var _s13 = React.useState(0); // 0:输入灵感 1:择料 2:试香 3:封瓶预览 4:已落架
+    var craftStep = _s13[0], setCraftStep = _s13[1];
+    var _s14 = React.useState("");
+    var feedbackText = _s14[0], setFeedbackText = _s14[1];
+    var _s15 = React.useState(null);
+    var feedbackReply = _s15[0], setFeedbackReply = _s15[1];
+    var _s16 = React.useState(false);
+    var feedbackBusy = _s16[0], setFeedbackBusy = _s16[1];
 
     React.useEffect(function () {
       listCharacters().then(setChars).catch(function () {});
+      var iv = setInterval(function () {
+        setActiveScent(getActiveScentSnapshot());
+      }, 60000);
+      return function () { clearInterval(iv); };
     }, []);
 
     React.useEffect(function () {
@@ -452,10 +709,6 @@
     React.useEffect(function () {
       var alive = true;
       setErrMsg("");
-      if (global.location && global.location.protocol === "file:") {
-        setErrMsg("检测到本地 file:// 协议：调香台同源 iframe 需在本地服务器（http://localhost）或线上 HTTPS 地址运行。");
-        return;
-      }
 
       ensureTiaoXiangEmbed().then(function (TX) {
         if (!alive || !mountRef.current) return;
@@ -470,7 +723,22 @@
           },
           writer: createPhoneWriter(function () { return compRef.current; }),
           onEvent: function (ev) {
-            if (!alive || !ev) return;
+            if (!ev) return;
+            if (ev.type === "sprayed" && ev.bottle) {
+              var notesNow = extractBottleNotes(ev.bottle);
+              updateActiveScent(ev.bottle, "前调", notesNow[0]);
+              if (alive) {
+                setActiveScent(getActiveScentSnapshot());
+                setToast("已喷上《" + (ev.bottle.name || "香水") + "》，传讯名士现在能闻到你的余香");
+              }
+              return;
+            }
+            if (ev.type === "stage") {
+              updateActiveScent(ev.bottle, ev.stage, ev.smell, { stageOnly: true });
+              if (alive) setActiveScent(getActiveScentSnapshot());
+              return;
+            }
+            if (!alive) return;
             if (ev.type === "close") {
               onClose();
             } else if (ev.type === "thumb" && ev.dataUrl) {
@@ -478,11 +746,6 @@
             } else if (ev.type === "sealed" && ev.bottle) {
               setSealedBottle(ev.bottle);
               setToast("《" + (ev.bottle.name || "新香") + "》已封瓶，可存入行囊或送给传讯好友");
-            } else if (ev.type === "sprayed" && ev.bottle) {
-              updateActiveScent(ev.bottle, "前调", ev.bottle.smell && ev.bottle.smell["前"]);
-              setToast("已喷上《" + (ev.bottle.name || "香水") + "》，传讯名士现在能闻到你的余香");
-            } else if (ev.type === "stage") {
-              updateActiveScent(ev.bottle, ev.stage, ev.smell);
             }
           }
         });
@@ -503,7 +766,98 @@
           handleRef.current = null;
         }
       };
-    }, [page]);
+    }, [page, shelfReloadKey]);
+
+    var handleStartCharCraft = async function () {
+      var target = compRef.current;
+      if (!target) {
+        setToast("请先在顶部选择一位传讯名士");
+        return;
+      }
+      var engine = global.HanWorkshopPerfumeCharCraft;
+      if (!engine || typeof engine.generateCharacterPerfumePlan !== "function") {
+        setToast("名士调香引擎未加载，请刷新页面");
+        return;
+      }
+      if (craftBusy) return;
+      setCraftBusy(true);
+      setFeedbackReply(null);
+      try {
+        var bench = (handleRef.current && handleRef.current.bench) || (global.TiaoXiang && global.TiaoXiang.bench);
+        var plan = await engine.generateCharacterPerfumePlan({
+          charObj: target,
+          themeHint: craftTheme,
+          bench: bench
+        });
+        setCraftPlan(plan);
+        setCraftStep(1);
+      } catch (e) {
+        setToast("名士调香暂未响应：" + ((e && e.message) || e));
+      } finally {
+        setCraftBusy(false);
+      }
+    };
+
+    var handleSealCharCraft = async function () {
+      if (!craftPlan || craftBusy) return;
+      var engine = global.HanWorkshopPerfumeCharCraft;
+      if (!engine || typeof engine.sealCharacterPerfumePlan !== "function") return;
+      setCraftBusy(true);
+      try {
+        var bench = (handleRef.current && handleRef.current.bench) || (global.TiaoXiang && global.TiaoXiang.bench);
+        var sealed = await engine.sealCharacterPerfumePlan(craftPlan, bench);
+        if (sealed && sealed.bottle) {
+          setSealedBottle(sealed.bottle);
+        }
+        setCraftStep(4);
+        setPage("shelf");
+        setShelfReloadKey(function (k) { return k + 1; });
+        setToast(craftPlan.charName + " 亲手调制的《" + craftPlan.name + "》已摆上 3D 香架");
+      } catch (e) {
+        setToast("封瓶失败：" + ((e && e.message) || e));
+      } finally {
+        setCraftBusy(false);
+      }
+    };
+
+    var handleQuickSpraySealed = async function () {
+      if (!sealedBottle || sealedBottle.id === undefined) return;
+      try {
+        var bench = (handleRef.current && handleRef.current.bench) || (global.TiaoXiang && global.TiaoXiang.bench);
+        var sprayedBottle = sealedBottle;
+        if (bench && typeof bench.handle === "function") {
+          var sRes = await bench.handle("spray", "POST", { id: sealedBottle.id, note: "试喷名士私调之香" });
+          if (sRes && sRes.body && sRes.body.bottle) sprayedBottle = sRes.body.bottle;
+        }
+        var notesNow = extractBottleNotes(sprayedBottle);
+        updateActiveScent(sprayedBottle, "前调", notesNow[0]);
+        setActiveScent(getActiveScentSnapshot());
+        setToast("已喷上《" + (sprayedBottle.name || "香水") + "》，传讯名士现在能闻到你的余香");
+      } catch (e) {
+        setToast("试喷失败：" + ((e && e.message) || e));
+      }
+    };
+
+    var handleSendSmellFeedback = async function () {
+      var fb = String(feedbackText || "").trim();
+      var target = compRef.current;
+      var engine = global.HanWorkshopPerfumeCharCraft;
+      if (!fb || !target || !engine || feedbackBusy) return;
+      setFeedbackBusy(true);
+      try {
+        var res = await engine.replyToUserSmellFeedback({
+          charObj: target,
+          bottleName: (craftPlan && craftPlan.name) || (sealedBottle && sealedBottle.name) || "私调香水",
+          userFeedback: fb
+        });
+        setFeedbackReply(res);
+        setFeedbackText("");
+      } catch (e) {
+        setToast("回应失败：" + ((e && e.message) || e));
+      } finally {
+        setFeedbackBusy(false);
+      }
+    };
 
     var handleSaveBp = async function () {
       if (!sealedBottle) return;
@@ -604,14 +958,279 @@
               return h("option", { key: String(c.id), value: String(c.id) }, "陪调：" + c.name);
             })
           ),
+          compId && h(
+            "button",
+            {
+              type: "button",
+              style: navBtn(craftOpen),
+              onClick: function () {
+                setCraftOpen(function (v) { return !v; });
+                if (!craftOpen) {
+                  setCraftStep(0);
+                  setCraftPlan(null);
+                  setFeedbackReply(null);
+                }
+              }
+            },
+            "请TA调香"
+          ),
           h("button", { type: "button", style: navBtn(page === "shelf"), onClick: function () { setPage("shelf"); } }, "香架"),
           h("button", { type: "button", style: navBtn(page === "make"), onClick: function () { setPage("make"); } }, "调香"),
           h("button", { type: "button", style: navBtn(page === "settings"), onClick: function () { setPage("settings"); } }, "设置")
         )
       ),
+      activeScent && h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "8px",
+            padding: "5px 12px",
+            background: "rgba(140, 90, 60, 0.09)",
+            borderBottom: "1px solid rgba(140, 90, 60, 0.14)",
+            fontSize: "11px",
+            color: "#5B3E2E",
+            flexShrink: 0
+          }
+        },
+        h(
+          "span",
+          { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
+          "身上余香：《" + activeScent.bottleName + "》" + activeScent.stage +
+            "（余约 " + (activeScent.remainingMin >= 60
+              ? (Math.floor(activeScent.remainingMin / 60) + " 小时" + (activeScent.remainingMin % 60 ? (activeScent.remainingMin % 60) + " 分" : ""))
+              : (activeScent.remainingMin + " 分钟")) + "）"
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            onClick: function () {
+              clearActiveScent();
+              setActiveScent(null);
+              setToast("已散去身上余香");
+            },
+            style: {
+              border: "1px solid rgba(140, 90, 60, 0.28)",
+              background: "rgba(255, 252, 247, 0.9)",
+              color: "#7B4F36",
+              borderRadius: "999px",
+              padding: "2px 8px",
+              fontSize: "10px",
+              cursor: "pointer",
+              flexShrink: 0
+            }
+          },
+          "散香"
+        )
+      ),
       errMsg
         ? h("div", { style: { padding: "24px 18px", fontSize: "13px", color: "#8C3A2B", lineHeight: 1.6 } }, errMsg)
         : h("div", { ref: mountRef, style: { flex: 1, minHeight: 0, position: "relative" } }),
+      // 名士亲手调香浮层气泡（零 Emoji）
+      craftOpen && h(
+        "div",
+        {
+          style: {
+            position: "fixed",
+            left: "12px",
+            right: "12px",
+            top: activeScent ? "92px" : "62px",
+            maxWidth: "440px",
+            margin: "0 auto",
+            zIndex: 99994,
+            background: "rgba(252, 248, 241, 0.98)",
+            border: "1px solid rgba(140, 90, 60, 0.34)",
+            borderRadius: "14px",
+            boxShadow: "0 10px 28px rgba(45, 30, 22, 0.18)",
+            padding: "12px 14px",
+            color: "#3A2C25",
+            fontSize: "12px",
+            lineHeight: 1.6
+          }
+        },
+        h(
+          "div",
+          { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" } },
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: "6px" } },
+            h("span", { style: { fontWeight: 700, color: "#8C5A3C", fontSize: "13px" } }, (compRef.current ? compRef.current.name : "名士") + " · 亲手调香"),
+            h(
+              "span",
+              { style: { fontSize: "10px", padding: "1px 7px", borderRadius: "999px", background: "rgba(140, 90, 60, 0.12)", color: "#7B4F36", fontWeight: 600 } },
+              craftStep === 0 ? "定题" : (craftStep === 1 ? "1/3 择料定调" : (craftStep === 2 ? "2/3 滴定试香" : (craftStep === 3 ? "3/3 择瓶封存" : "已落架")))
+            )
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: function () { setCraftOpen(false); },
+              style: { border: "none", background: "transparent", color: "#8A776B", cursor: "pointer", fontSize: "14px", padding: "0 4px" }
+            },
+            "×"
+          )
+        ),
+        craftStep === 0 && h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+          h("div", { style: { color: "#6A5447", fontSize: "12px" } }, "说出你想要的氛围或场合（也可留空，让 " + (compRef.current ? compRef.current.name : "TA") + " 按心意自由发挥）："),
+          h("input", {
+            type: "text",
+            value: craftTheme,
+            onChange: function (e) { setCraftTheme(e.target.value); },
+            placeholder: "如：冬夜雪松感、雨后青茶、温柔贴肤的桂花香...",
+            style: {
+              border: "1px solid rgba(140, 90, 60, 0.3)",
+              borderRadius: "8px",
+              padding: "7px 10px",
+              fontSize: "12px",
+              background: "#FFFDF9",
+              color: "#3A2C25",
+              outline: "none"
+            }
+          }),
+          h(
+            "button",
+            {
+              type: "button",
+              disabled: craftBusy,
+              onClick: handleStartCharCraft,
+              style: Object.assign({}, navBtn(true), { padding: "7px 12px", fontSize: "12px", opacity: craftBusy ? 0.65 : 1 })
+            },
+            craftBusy ? ((compRef.current ? compRef.current.name : "名士") + " 正在香架前挑料构思...") : ("请「" + (compRef.current ? compRef.current.name : "TA") + "」亲手调香")
+          )
+        ),
+        craftPlan && craftStep >= 1 && craftStep <= 3 && h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+          craftStep === 1 && craftPlan.introNote && h(
+            "div",
+            { style: { color: "#5C4538", background: "rgba(140, 90, 60, 0.07)", padding: "6px 9px", borderRadius: "8px" } },
+            craftPlan.introNote
+          ),
+          h("div", { style: { color: "#2F241E" } }, craftPlan.stepLines[craftStep - 1] || ""),
+          h(
+            "div",
+            { style: { display: "flex", flexWrap: "wrap", gap: "5px" } },
+            Object.keys(craftPlan.recipe || {}).map(function (k) {
+              return h(
+                "span",
+                {
+                  key: k,
+                  style: {
+                    fontSize: "11px",
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    background: "#F3E8D8",
+                    color: "#6B452E",
+                    border: "1px solid rgba(140, 90, 60, 0.22)"
+                  }
+                },
+                k + " · " + craftPlan.recipe[k] + "滴"
+              );
+            })
+          ),
+          craftStep >= 2 && h(
+            "div",
+            { style: { fontSize: "11px", color: "#7A5D4B" } },
+            "试香留香：" + craftPlan.lasts + " ｜ 命名：《" + craftPlan.name + "》"
+          ),
+          h(
+            "div",
+            { style: { display: "flex", gap: "8px", marginTop: "2px" } },
+            craftStep < 3
+              ? h(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: function () { setCraftStep(craftStep + 1); },
+                    style: Object.assign({}, navBtn(true), { flex: 1, padding: "6px 10px" })
+                  },
+                  "看下一步 (" + (craftStep + 1) + "/3)"
+                )
+              : h(
+                  "button",
+                  {
+                    type: "button",
+                    disabled: craftBusy,
+                    onClick: handleSealCharCraft,
+                    style: Object.assign({}, navBtn(true), { flex: 1, padding: "6px 10px" })
+                  },
+                  craftBusy ? "正在封瓶落架..." : "封存摆上 3D 香架"
+                ),
+            craftStep < 3 && h(
+              "button",
+              {
+                type: "button",
+                disabled: craftBusy,
+                onClick: handleSealCharCraft,
+                style: Object.assign({}, navBtn(false), { padding: "6px 10px" })
+              },
+              "直达封瓶"
+            )
+          )
+        ),
+        craftPlan && craftStep === 4 && h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: "7px" } },
+          h("div", { style: { fontWeight: 700, color: "#7B4426", fontSize: "13px" } }, "《" + craftPlan.name + "》已落架（" + craftPlan.charName + "所调）"),
+          h("div", { style: { fontSize: "11px", color: "#523E33" } }, "前调：" + (craftPlan.smell[0] || "")),
+          h("div", { style: { fontSize: "11px", color: "#523E33" } }, "中调：" + (craftPlan.smell[1] || "")),
+          h("div", { style: { fontSize: "11px", color: "#523E33" } }, "尾调：" + (craftPlan.smell[2] || "")),
+          craftPlan.verdict && h(
+            "div",
+            { style: { fontSize: "11px", color: "#6E5241", background: "rgba(140, 90, 60, 0.07)", padding: "6px 8px", borderRadius: "8px" } },
+            "名士赠言：" + craftPlan.verdict
+          ),
+          h(
+            "div",
+            { style: { display: "flex", gap: "6px", flexWrap: "wrap" } },
+            h("button", { type: "button", style: navBtn(true), onClick: handleQuickSpraySealed }, "立刻试喷（传讯可闻）"),
+            h("button", { type: "button", style: navBtn(false), onClick: handleSaveBp }, "存入行囊"),
+            h("button", { type: "button", style: navBtn(false), onClick: handleSendChat }, "送给传讯")
+          ),
+          h(
+            "div",
+            { style: { display: "flex", gap: "6px", marginTop: "2px" } },
+            h("input", {
+              type: "text",
+              value: feedbackText,
+              onChange: function (e) { setFeedbackText(e.target.value); },
+              placeholder: "闻过之后，想对 " + craftPlan.charName + " 说点什么？",
+              style: {
+                flex: 1,
+                border: "1px solid rgba(140, 90, 60, 0.28)",
+                borderRadius: "999px",
+                padding: "5px 10px",
+                fontSize: "11px",
+                background: "#FFFDF9",
+                color: "#3A2C25",
+                outline: "none"
+              }
+            }),
+            h(
+              "button",
+              {
+                type: "button",
+                disabled: feedbackBusy,
+                onClick: handleSendSmellFeedback,
+                style: navBtn(false)
+              },
+              feedbackBusy ? "回应中..." : "品香回应"
+            )
+          ),
+          feedbackReply && h(
+            "div",
+            { style: { fontSize: "11px", color: "#4D3428", background: "#F5EBDD", padding: "6px 9px", borderRadius: "8px" } },
+            h("span", { style: { fontWeight: 700, color: "#8C5A3C" } }, craftPlan.charName + "（" + (feedbackReply.moodTag || "含笑") + "）："),
+            feedbackReply.reply
+          )
+        )
+      ),
       // 封瓶动作浮条
       sealedBottle && h(
         "div",
@@ -674,9 +1293,11 @@
   }
 
   global.HanWorkshopPerfumeBridge = {
-    version: "1.0.0",
+    version: "1.1.0",
     buildScentPromptBlock: buildScentPromptBlock,
     updateActiveScent: updateActiveScent,
+    getActiveScentSnapshot: getActiveScentSnapshot,
+    clearActiveScent: clearActiveScent,
     saveBottleToBackpack: saveBottleToBackpack,
     forwardBottleToChat: forwardBottleToChat
   };

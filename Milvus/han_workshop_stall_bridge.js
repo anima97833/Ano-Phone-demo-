@@ -1017,7 +1017,15 @@
 
     useEffect(function () {
       setDesktopPetPaused(true);
-      return function () { setDesktopPetPaused(false); };
+      if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.beginSession === "function") {
+        global.HanWorkshopStallTreasury.beginSession();
+      }
+      return function () {
+        setDesktopPetPaused(false);
+        if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.settleSession === "function") {
+          global.HanWorkshopStallTreasury.settleSession("unmount");
+        }
+      };
     }, []);
 
     useEffect(function () {
@@ -1041,6 +1049,9 @@
         var reqId = data.reqId || "";
 
         if (data.type === "WORKSHOP_STALL_CLOSE") {
+          if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.settleSession === "function") {
+            global.HanWorkshopStallTreasury.settleSession("close");
+          }
           if (typeof onClose === "function") onClose();
           return;
         }
@@ -1099,11 +1110,15 @@
         }
 
         if (data.type === "WORKSHOP_STALL_RECORD_SALE") {
+          var salePayload = data.payload || data;
+          if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.recordSale === "function") {
+            global.HanWorkshopStallTreasury.recordSale(salePayload);
+          }
           // 限制并发排队，避免连点爆 API 限流
           if (_reactQueue.length >= 2) {
             _reactQueue.shift();
           }
-          _reactQueue.push({ reqId: reqId, payload: data.payload || data });
+          _reactQueue.push({ reqId: reqId, payload: salePayload });
           (async function drain() {
             if (_reactBusy) return;
             _reactBusy = true;

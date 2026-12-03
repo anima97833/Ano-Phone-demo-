@@ -16,9 +16,20 @@
     const el = typeof target === 'string' ? document.querySelector(target) : target;
     if (!el) throw new Error('mount：找不到 ' + target);
     await TX.load();
+    TX._onEvent = opts.onEvent || null;
     if (!opts.api && !TX.bench) {
       const writer = opts.writer || TX.createWriter(opts.writerConfig);
-      TX.bench = TX.createBench({ data: TX.data, writer, storage: opts.storage, seed: opts.seed || 'none', onEvent: opts.onEvent });
+      TX.bench = TX.createBench({
+        data: TX.data,
+        writer,
+        storage: opts.storage,
+        seed: opts.seed || 'none',
+        onEvent: ev => {
+          if (typeof TX._onEvent === 'function') {
+            try { TX._onEvent(ev); } catch (err) { console.error('[调香台] onEvent 出错', err); }
+          }
+        }
+      });
       await TX.bench.ready;
     }
     const f = document.createElement('iframe');
@@ -30,8 +41,31 @@
     f.allow = 'clipboard-write';
     f.style.cssText = 'border:0;width:100%;height:100%;display:block';
     el.appendChild(f);
-    const onMsg = e => {
-      if (e.source !== f.contentWindow || !e.data || e.data.source !== 'tiaoxiang') return;
+    const onMsg = async e => {
+      if (e.source !== f.contentWindow || !e.data) return;
+      if (e.data.source === 'tiaoxiang-rpc' && TX.bench) {
+        const { reqId, path, method, body } = e.data;
+        try {
+          const r = await TX.bench.handle(path, method, body);
+          f.contentWindow && f.contentWindow.postMessage({
+            source: 'tiaoxiang-rpc-res',
+            reqId,
+            status: r && r.status ? r.status : 200,
+            body: r ? r.body : null,
+            thumbs: (TX.bench && TX.bench.thumbs) ? TX.bench.thumbs : {}
+          }, '*');
+        } catch (err) {
+          f.contentWindow && f.contentWindow.postMessage({
+            source: 'tiaoxiang-rpc-res',
+            reqId,
+            status: 500,
+            body: { error: String((err && err.message) || err || 'RPC error') },
+            thumbs: (TX.bench && TX.bench.thumbs) ? TX.bench.thumbs : {}
+          }, '*');
+        }
+        return;
+      }
+      if (e.data.source !== 'tiaoxiang') return;
       if (opts.onEvent) { try { opts.onEvent({ type: e.data.type, ...e.data }); } catch (err) { console.error('[调香台] onEvent 出错', err); } }
     };
     window.addEventListener('message', onMsg);
