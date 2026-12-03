@@ -1,0 +1,11 @@
+调香台自己的代码和数据用 MIT 协议（见 LICENSE）。下面这些是别人的，各按各的协议，
+许可原文在 licenses/：
+
+vendor/three.min.js        three.js r128，MIT，licenses/MIT-three.js.txt
+fonts/shserif/             由 Adobe 思源宋体（Source Han Serif CN）改出来的切片，SIL OFL 1.1
+                           定成 SemiBold 600 并切片，属于改动版，所以内部字体名改成了 Tx Serif，
+                           版权声明原样保留。licenses/OFL-source-han-serif.txt
+fonts/longcang/            龙藏体（Long Cang）切片，SIL OFL 1.1，licenses/OFL-long-cang.txt
+fonts/cormorant/           Cormorant Garamond，SIL OFL 1.1，licenses/OFL-cormorant.txt
+
+字体只能和软件一起分发，不能单独卖，这是 OFL 的要求，MIT 管不到字体。

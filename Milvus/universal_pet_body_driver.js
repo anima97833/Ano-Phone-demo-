@@ -102,10 +102,10 @@
     var onFrame = typeof options.onFrame === "function" ? options.onFrame : null;
     if (!onFrame) return null;
 
-    var kind = options.kind === "frames" ? "frames" : "spine";
-    var ampScale = kind === "frames" ? 0.58 : 0.85;
+    var kind = options.kind === "frames" ? "frames" : (options.kind === "cotton" ? "cotton" : "spine");
+    var ampScale = kind === "frames" ? 0.58 : (kind === "cotton" ? 0.78 : 0.85);
     var containerEl = options.containerEl || null;
-    var label = options.label || (kind === "frames" ? "单图钢笔绑骨" : "Spine 绑骨");
+    var label = options.label || (kind === "frames" ? "单图钢笔绑骨" : (kind === "cotton" ? "2.5D 棉花娃娃" : "Spine 绑骨"));
 
     var rafId = 0;
     var paused = false;
@@ -368,18 +368,27 @@
         finalMouth = Math.max(finalMouth, 0.35 * w);
       }
 
+      var scaledYaw = clamp(finalYaw * ampScale, -1, 1);
+      var scaledPitch = clamp(finalPitch * ampScale, -1, 1);
+      var scaledRoll = clamp(finalRoll * ampScale, -1, 1);
+      var outEyeY = kind === "cotton" ? clamp(-finalEyeY, -1, 1) : clamp(finalEyeY, -1, 1);
+
       var frame = {
         source: "universal_body_driver",
-        headYaw: clamp(finalYaw * ampScale, -1, 1),
-        headPitch: clamp(finalPitch * ampScale, -1, 1),
-        headRoll: clamp(finalRoll * ampScale, -1, 1),
+        headYaw: scaledYaw,
+        headPitch: scaledPitch,
+        headRoll: scaledRoll,
+        headY: scaledYaw * 0.55,
+        headX: scaledPitch * 0.45,
+        headZ: scaledRoll * 0.42,
+        bodyZ: scaledRoll * 0.30,
         eyeX: clamp(finalEyeX, -1, 1),
-        eyeY: clamp(finalEyeY, -1, 1),
+        eyeY: outEyeY,
         blink: clamp(finalBlink, 0, 1),
         blinkLeft: clamp(finalBlink, 0, 1),
         blinkRight: clamp(finalBlink, 0, 1),
         speaking: finalMouth > 0.03,
-        lip: { active: finalMouth > 0.03, level: clamp(finalMouth, 0, 1), aa: clamp(finalMouth, 0, 1) },
+        lip: { active: finalMouth > 0.03, level: clamp(finalMouth, 0, 1), aa: clamp(finalMouth, 0, 1), ou: clamp(finalMouth * 0.22, 0, 0.45) },
         emotion: EMOTION_MAP[targetEmotion] || "relaxed",
         gesture: choreoSteps ? "nod" : "idle"
       };

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>调香台 · 设置</title>
+<link rel="stylesheet" href="../fonts/shserif/result.css"><link rel="stylesheet" href="../fonts/cormorant/result.css">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tiaoxiang-theme')}catch(e){}if(t==='night'||((!t||t==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('xg-night');})();</script>
+<script src="../data/bundle.js"></script><script src="../src/engine.js"></script><script src="../src/core.js"></script><script src="../src/writer.js"></script><script src="../src/shim.js"></script>
+<style>
+:root{--paper:#faf7f2;--ink:#3f3833;--dim:#8d8279;--line:rgba(90,75,60,.16);--field:#fff;--btn:#4c443d;--btnFg:#f7f3ec}
+html.xg-night{--paper:#201e22;--ink:#ece6e2;--dim:#a39a95;--line:rgba(255,255,255,.14);--field:rgba(255,255,255,.07);--btn:#efe9e3;--btnFg:#201d1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"TxSerif","Songti SC","STSong",serif;font-size:15px;line-height:1.7;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+main{max-width:520px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:20px;font-weight:500;letter-spacing:.12em;margin:0}
+h2{font-size:13px;font-weight:400;letter-spacing:.16em;color:var(--dim);margin:28px 0 10px}
+label{display:block;margin-bottom:12px;font-size:13px;color:var(--dim)}
+input,select{display:block;width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:16px}
+button,a.btn{font:inherit;font-size:14px;cursor:pointer;border-radius:999px;padding:9px 18px;border:1px solid var(--line);background:transparent;color:var(--ink);text-decoration:none;display:inline-block}
+button.go{background:var(--btn);color:var(--btnFg);border-color:transparent}
+button.danger{color:#b4574f}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.small{font-size:12.5px;color:var(--dim);margin:8px 0 0}
+#msg{min-height:1.7em;font-size:13px;margin-top:10px;color:var(--dim)}
+[hidden]{display:none!important}
+</style>
+<main>
+  <header><h1>设置</h1><a class="btn" id="back">回架子</a></header>
+  <section id="modelSec">
+    <h2>闻的文字</h2>
+    <label>用谁写<select id="prov"></select></label>
+    <div id="modelBox">
+      <label id="baseWrap">接口地址<input id="base" autocomplete="off" spellcheck="false" placeholder="https://…/v1"></label>
+      <label>模型<input id="model" autocomplete="off" spellcheck="false"></label>
+      <label id="keyWrap">API Key<input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+      <p class="small">Key 只存在这个浏览器里，只发给你选的服务商，不进存档。</p>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="go" id="save" type="button">保存</button><button id="test" type="button">试一下</button></div>
+    <div id="msg" role="status"></div>
+  </section>
+  <section>
+    <h2>外观</h2>
+    <div class="row" id="themes"></div>
+  </section>
+  <section>
+    <h2>存档</h2>
+    <div class="row">
+      <button id="exp" type="button">导出</button>
+      <button id="imp" type="button">导入</button>
+      <button id="demo" type="button">清掉示范瓶</button>
+      <button id="wipe" class="danger" type="button">全部清空</button>
+    </div>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+    <div id="msg2" class="small" role="status"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'tiaoxiang-writer';
+const P = TiaoXiang.PROVIDERS;
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+const call = async (path, body) => {
+  const r = await fetch('../api/tiaoxiang/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const d = await r.json(); if (!r.ok) throw new Error(d.error || '没成'); return d;
+};
+$('back').href = TiaoXiang.keep('shelf.html');
+if (!TiaoXiang.standalone) $('modelSec').hidden = true; // 接入方自己管模型
+Object.entries(P).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v.label; $('prov').append(o); });
+$('prov').value = P[cfg.provider] ? cfg.provider : 'off';
+function fill(keep) {
+  const k = $('prov').value, p = P[k];
+  $('modelBox').hidden = k === 'off';
+  $('baseWrap').hidden = !['custom', 'ollama'].includes(k);
+  $('keyWrap').hidden = !!p.noKey;
+  $('base').value = keep && cfg.baseUrl ? cfg.baseUrl : (p.baseUrl || '');
+  $('model').value = keep && cfg.model ? cfg.model : (p.model || '');
+  $('model').placeholder = p.model ? '' : '填这家的模型名，挑小而便宜的';
+  $('key').value = keep ? (cfg.apiKey || '') : '';
+}
+fill(true);
+$('prov').onchange = () => fill(false);
+const read = () => ({ provider: $('prov').value, baseUrl: $('base').value.trim(), model: $('model').value.trim(), apiKey: $('key').value.trim() });
+$('save').onclick = () => {
+  const c = read();
+  if (c.provider !== 'off' && !TiaoXiang.createWriter(c)) { $('msg').textContent = '还差模型名或 Key。'; return; }
+  localStorage.setItem(KEY, JSON.stringify(c)); cfg = c;
+  $('msg').textContent = '存好了。';
+};
+$('test').onclick = async () => {
+  const w = TiaoXiang.createWriter(read());
+  if (!w) { $('msg').textContent = read().provider === 'off' ? '现在没用模型，闻的文字是料自己的句子。' : '还差模型名或 Key。'; return; }
+  $('msg').textContent = '在问……';
+  try { const t = await w({ system: '只回一个词。', user: '雪是什么颜色？' }); $('msg').textContent = '通了：' + t.slice(0, 40); }
+  catch (e) { $('msg').textContent = '没通：' + e.message; }
+};
+const curTheme = () => { try { return localStorage.getItem('tiaoxiang-theme') || 'auto'; } catch (e) { return 'auto'; } };
+[['auto', '跟系统'], ['light', '白天'], ['night', '夜里']].forEach(([k, n]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.k = k;
+  b.onclick = () => { try { localStorage.setItem('tiaoxiang-theme', k); } catch (e) {} location.reload(); };
+  if (curTheme() === k) b.className = 'go';
+  $('themes').append(b);
+});
+$('exp').onclick = async () => {
+  const r = await fetch('../api/tiaoxiang/export'); const d = await r.json();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.text], { type: 'application/json' }));
+  a.download = '调香台存档-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); URL.revokeObjectURL(a.href);
+  $('msg2').textContent = '导出了。';
+};
+$('imp').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return;
+  if (!confirm('导入会盖掉现在的存档，确定吗？')) return;
+  try { const r = await call('import', { text: await f.text() }); $('msg2').textContent = `导入了 ${r.bottles} 瓶。`; }
+  catch (e) { $('msg2').textContent = '没导入：' + e.message; }
+};
+$('demo').onclick = async () => { const r = await call('clear-demos'); $('msg2').textContent = `清掉了，架子上还有 ${r.bottles} 瓶。`; };
+$('wipe').onclick = async () => { if (!confirm('瓶子、配合簿、自己写的料全部清空，确定吗？')) return; await call('reset'); $('msg2').textContent = '清空了。'; };
+</script>
+</html>

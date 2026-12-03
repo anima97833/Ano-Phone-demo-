@@ -237,7 +237,7 @@
     var transform = "translateX(-50%)";
 
     // 尝试锚定在桌宠根节点正上方
-    var petRoot = document.querySelector(".home-doll-pet-root") || document.getElementById("home-doll-pet-root");
+    var petRoot = document.getElementById("milvus-home-doll-pet-root") || document.querySelector(".home-doll-pet-root");
     if (petRoot && typeof petRoot.getBoundingClientRect === "function") {
       var r = petRoot.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {

@@ -35,6 +35,8 @@
     var lastFrameTs = 0;
     var activeScale = 1;
     var externalCallFrame = null;
+    var driverCallFrame = null;
+    var bodyDriver = null;
     var smoothFraming = { scale: 1.15, offsetX: 0, offsetY: 0.08 };
 
     function getRenderer() {
@@ -48,12 +50,12 @@
       if (!R) return;
 
       // 动态降帧：静谧待机 26fps 省电，互动/拖拽/漫步/视频通话 60fps 丝滑
-      var isLowPower = !externalCallFrame && curClip === "idle" && Math.abs(turnDeg) < 0.5;
-      var minInterval = isLowPower ? 38 : 15;
+      var cf = externalCallFrame || driverCallFrame;
+      var isLowPower = !externalCallFrame && curClip === "idle" && Math.abs(turnDeg) < 0.5 && !(cf && (cf.speaking || Math.abs(cf.headYaw || 0) > 0.04));
+      var minInterval = isLowPower ? 32 : 15;
       if (ts - lastFrameTs >= minInterval) {
         lastFrameTs = ts;
         R.stepSpineRigAnimation(dollState, animState, ts * 0.001, curClip, extraForce);
-        var cf = externalCallFrame;
         var effectiveTurn = turnDeg;
         var liveFace = null;
         var cx = cssW * 0.5;
@@ -149,6 +151,14 @@
         ctx = canvas.getContext("2d", { willReadFrequently: true });
         this.resize((opts && opts.width) || BASE_W, (opts && opts.height) || BASE_H, opts && opts.dpr);
         paused = false;
+        if (!(opts && opts.videoCallMode) && global.UniversalPetBodyDriver && typeof global.UniversalPetBodyDriver.attach === "function") {
+          bodyDriver = global.UniversalPetBodyDriver.attach({
+            kind: "cotton",
+            label: "2.5D 棉花娃娃",
+            containerEl: containerEl,
+            onFrame: function (frame) { driverCallFrame = frame || null; }
+          });
+        }
         startLoop();
       },
       resize: function (w, h, nextDpr) {
@@ -163,9 +173,19 @@
       },
       setAnimation: function (clipName) {
         curClip = clipName || "idle";
+        if (bodyDriver) {
+          if (clipName === "poke" || clipName === "wave") bodyDriver.onPoke();
+          else if (clipName === "lift") bodyDriver.playAction("surprise");
+          else if (clipName === "land") bodyDriver.playAction("nod");
+          else if (clipName === "happy") bodyDriver.setEmotion("happy", 2400);
+          else if (clipName === "shy") bodyDriver.setEmotion("shy", 2400);
+        }
       },
       applyCallFrame: function (frame) {
         externalCallFrame = frame || null;
+        if (bodyDriver && typeof bodyDriver.setExternalCallFrameActive === "function") {
+          bodyDriver.setExternalCallFrameActive(Boolean(frame && frame.source !== "universal_body_driver"));
+        }
       },
       listCustomActions: function () {
         return [
@@ -185,6 +205,7 @@
       },
       setDragVelocity: function (vx) {
         extraForce.vx = Number(vx) || 0;
+        if (bodyDriver && typeof bodyDriver.onDragVelocity === "function") bodyDriver.onDragVelocity(extraForce.vx);
       },
       hitTest: function (localX, localY) {
         if (!canvas || !ctx) return false;
@@ -201,10 +222,16 @@
       },
       setPaused: function (isPaused) {
         paused = Boolean(isPaused);
+        if (bodyDriver && typeof bodyDriver.setPaused === "function") bodyDriver.setPaused(paused);
         if (paused) stopLoop();
         else startLoop();
       },
       destroy: function () {
+        if (bodyDriver) {
+          try { bodyDriver.detach(); } catch (_) {}
+          bodyDriver = null;
+        }
+        driverCallFrame = null;
         stopLoop();
         if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
         canvas = null;
@@ -853,6 +880,15 @@
         if (st) st.saveConfig({ activePetId: String(petId || ""), enabled: true });
       },
       setExternalPause: setExternalPause,
+      getPhysicsHandle: function () {
+        return {
+          rootEl: rootEl,
+          stageEl: stageEl,
+          isBusy: function () { return Boolean(drag.active || fallRafId || isExternalPaused || !cfg || !cfg.enabled); },
+          getViewport: getViewportSize,
+          getBox: getBoxSize
+        };
+      },
       getState: function () {
         return { config: cfg, activePet: curPet ? { id: curPet.id, type: curPet.type, name: curPet.name } : null };
       }
@@ -893,6 +929,7 @@
     moveTo: controller.moveTo,
     setEnabled: controller.setEnabled,
     setPet: controller.setPet,
+    getPhysicsHandle: controller.getPhysicsHandle,
     getState: controller.getState
   };
 })(typeof window !== "undefined" ? window : globalThis);

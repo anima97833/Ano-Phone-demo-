@@ -1,0 +1,5 @@
+/* Cormorant Garamond（Google Fonts，SIL Open Font License 1.1）：只留拉丁那一片，只管 ASCII、拉丁一号区和英文撇号——中文和中文标点还是宋体 */
+@font-face{font-family:'TxLatin';font-style:italic;font-weight:400;font-display:swap;src:url(95f875e7d230a42f72d9082c9d5580d8.woff2) format('woff2');unicode-range:U+0020-007E, U+00A0-00FF, U+2019}
+@font-face{font-family:'TxLatin';font-style:normal;font-weight:400;font-display:swap;src:url(ec4225ec161bd5285480b6b197e10b2b.woff2) format('woff2');unicode-range:U+0020-007E, U+00A0-00FF, U+2019}
+@font-face{font-family:'TxLatin';font-style:normal;font-weight:500;font-display:swap;src:url(ec4225ec161bd5285480b6b197e10b2b.woff2) format('woff2');unicode-range:U+0020-007E, U+00A0-00FF, U+2019}
+@font-face{font-family:'TxLatin';font-style:normal;font-weight:600;font-display:swap;src:url(ec4225ec161bd5285480b6b197e10b2b.woff2) format('woff2');unicode-range:U+0020-007E, U+00A0-00FF, U+2019}

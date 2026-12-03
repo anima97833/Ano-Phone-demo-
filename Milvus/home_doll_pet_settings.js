@@ -580,7 +580,10 @@
           ),
 
         // 5. Live2D Body Inspector & Props Switch Card
-        cfg.enabled && global.Live2DBodyBridge && global.Live2DBodyBridge.Live2DBodyInspectorCard && h(global.Live2DBodyBridge.Live2DBodyInspectorCard, null)
+        cfg.enabled && global.Live2DBodyBridge && global.Live2DBodyBridge.Live2DBodyInspectorCard && h(global.Live2DBodyBridge.Live2DBodyInspectorCard, null),
+
+        // 6. Phone Sense Engine Card (Shake / Tilt / Blow)
+        global.PhoneSenseEngine && global.PhoneSenseEngine.PhoneSenseSettingsCard && h(global.PhoneSenseEngine.PhoneSenseSettingsCard, null)
       )
     );
   }

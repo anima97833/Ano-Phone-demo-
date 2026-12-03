@@ -905,6 +905,11 @@
   }
 
   function startRecordingAndTranscribe(callbacks = {}) {
+    try {
+      if (global.PhoneSenseEngine && typeof global.PhoneSenseEngine.pauseBlowForStt === "function") {
+        global.PhoneSenseEngine.pauseBlowForStt();
+      }
+    } catch (_) {}
     const cfg = _configCache;
     const provider = resolveSttProvider(cfg);
     let stopped = false;

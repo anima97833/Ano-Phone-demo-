@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>调香台</title>
+<link rel="stylesheet" href="../fonts/shserif/result.css"><link rel="stylesheet" href="../fonts/cormorant/result.css"><script>(function(){if(/[?&]thumb=/.test(location.search))return;var t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tiaoxiang-theme')}catch(e){}if(t==='night'||((!t||t==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('xg-night');})();</script><script src="../data/bundle.js"></script><script src="../src/engine.js"></script><script src="../src/core.js"></script><script src="../src/writer.js"></script><script src="../src/shim.js"></script>
+<style>
+/* 版式：一张从正上方看的制香台。右边是露出半边的转盘，拨着转；左上是烧杯，左下是配方纸。 */
+:root{
+  --ink:#40383a; --dim:#847a7c; --faint:#aaa2a3; --line:rgba(80,62,68,.12);
+  --paper:#f6f3f2; --glass:rgba(255,255,255,.55); --sheet:#fffdfb;
+  --disp:"TxLatin","Songti SC","TxSerif",serif;
+  --cn:"TxSerif","Songti SC","STSong",serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--cn);font-weight:400;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:1.5px solid var(--dim);outline-offset:2px;border-radius:6px}
+
+#stage{position:fixed;top:0;bottom:0;left:50%;width:min(100vw,560px);transform:translateX(-50%);overflow:hidden;touch-action:none;background:
+  radial-gradient(70% 34% at 8% 6%,#fbe7ec 0,transparent 72%),
+  radial-gradient(60% 30% at 92% 4%,#e4f0f7 0,transparent 72%),
+  radial-gradient(70% 36% at 6% 96%,#ece8f8 0,transparent 72%),
+  radial-gradient(60% 34% at 90% 96%,#fdf1dc 0,transparent 72%),var(--paper)}
+
+/* 转盘：一只星盘，边上刻刻度和香族名 */
+#disc{position:absolute;border-radius:50%;background:conic-gradient(from 205deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 24%,rgba(255,255,255,.6) 50%,rgba(255,255,255,.32) 76%,rgba(255,255,255,.66));box-shadow:0 22px 70px rgba(110,88,96,.13),0 2px 5px rgba(110,88,96,.06),inset 0 0 0 .5px rgba(120,100,90,.3),inset 0 1px 1px #fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#tracks{position:absolute;pointer-events:none;left:0;top:0}
+#items{position:absolute;inset:0}
+.dish{position:absolute;left:0;top:0;display:block;text-align:center;will-change:transform;contain:layout style}
+/* 碟子：一只薄玻璃表面皿，边是亮的，碟底透一点这一族的颜色 */
+.plate{display:block;margin:0 auto;border-radius:50%;position:relative;background:
+  radial-gradient(circle at 50% 50%,transparent 0 76%,rgba(255,255,255,.62) 93%,rgba(255,255,255,.9) 100%),
+  radial-gradient(circle at 64% 70%,var(--pool,transparent),transparent 62%);
+  box-shadow:3px 7px 10px -7px rgba(100,78,88,.3),inset 0 0 0 .5px rgba(100,78,88,.2),inset 0 1px 1px rgba(255,255,255,.95)}
+.plate::after{content:"";position:absolute;inset:3%;border-radius:50%;pointer-events:none;background:radial-gradient(46% 16% at 34% 9%,rgba(255,255,255,.95),transparent 72%)}
+.plate img{position:absolute;inset:6%;width:88%;height:88%;display:block;pointer-events:none}
+.dish.on .plate{box-shadow:3px 7px 10px -7px rgba(100,78,88,.3),inset 0 0 0 .9px rgba(64,56,58,.62),inset 0 1px 1px rgba(255,255,255,.95)}
+.lab{display:block;font-size:calc(10.5px*var(--u));line-height:1.28;letter-spacing:.03em;color:#574d4f;margin-top:calc(4px*var(--u));overflow-wrap:anywhere;text-shadow:0 0 5px rgba(255,255,255,.95)}
+.lab i{font:italic calc(13px*var(--u))/1 var(--disp);margin-left:3px;color:var(--ink)}
+.lab u{display:inline-block;width:4px;height:4px;border-radius:50%;background:#c98896;margin-left:3px;vertical-align:2px;text-decoration:none}
+.dish.add .plate{background:transparent;box-shadow:inset 0 0 0 .5px rgba(100,78,88,.35);color:var(--dim);font:300 calc(20px*var(--u))/1 var(--cn);display:flex;align-items:center;justify-content:center}
+.dish.add .plate::after{display:none}
+.fam{position:absolute;left:0;top:0;writing-mode:vertical-rl;font-size:calc(10.5px*var(--u));letter-spacing:.34em;color:rgba(104,88,80,.9);white-space:nowrap;pointer-events:none;will-change:transform}
+
+/* 台面上的东西 */
+#head{position:absolute;left:max(18px,env(safe-area-inset-left,0px));right:max(18px,env(safe-area-inset-right,0px));top:calc(var(--sa-top,env(safe-area-inset-top,0px)) + 16px);display:flex;align-items:baseline;justify-content:space-between;pointer-events:none}
+#head>*{pointer-events:auto}
+h1{margin:0;font-size:12.5px;font-weight:400;letter-spacing:.42em;color:var(--dim)}
+#famBtn{font-size:13px;letter-spacing:.16em;padding:2px 0 2px 12px}
+#famBtn i{font:italic 14px var(--disp);color:var(--dim);margin-left:6px;letter-spacing:0}
+#famBtn::after{content:"";display:inline-block;width:5px;height:5px;margin-left:8px;border-right:.8px solid var(--dim);border-bottom:.8px solid var(--dim);transform:rotate(45deg) translateY(-3px)}
+#beaker{position:absolute;display:block}
+#beaker svg{display:block;width:100%;height:100%;overflow:visible}
+#beakerN{position:absolute;left:0;right:0;top:100%;margin-top:calc(7px*var(--u));text-align:center;font-size:calc(11px*var(--u));letter-spacing:.14em;color:var(--dim);pointer-events:none}
+#beakerN b{font:italic calc(16px*var(--u))/1 var(--disp);letter-spacing:0;color:var(--ink);margin-right:3px}
+#pipette{position:absolute;pointer-events:none;filter:drop-shadow(3px 5px 4px rgba(100,78,88,.2))}
+.ripple{transform-box:fill-box;transform-origin:center;animation:rip .9s ease-out both}
+@keyframes rip{from{transform:scale(.12);opacity:.8}to{transform:scale(1);opacity:0}}
+
+/* 配方：一张药剂师的小签 */
+#note{position:absolute;background:#fffefb;box-shadow:0 1px 1px rgba(100,78,88,.08),0 10px 24px -8px rgba(100,78,88,.2);padding:calc(13px*var(--u)) calc(13px*var(--u)) calc(11px*var(--u))}
+#note::before{content:"";position:absolute;inset:4px;border:.5px solid rgba(100,78,88,.28);pointer-events:none}
+#note h2{margin:0 0 calc(6px*var(--u));font-size:calc(10.5px*var(--u));font-weight:400;letter-spacing:.5em;text-indent:.5em;color:var(--dim);text-align:center}
+#lines{list-style:none;margin:0;padding:0;font-size:calc(12px*var(--u));line-height:1.7;min-height:calc(20px*var(--u));position:relative}
+#lines li{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+#lines button{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;position:relative;z-index:1}
+#lines i{font:italic calc(14px*var(--u))/1.2 var(--disp);color:var(--ink)}
+#lines .more,#lines .none{color:var(--faint);font-size:calc(11.5px*var(--u))}
+.acts{display:flex;align-items:baseline;justify-content:space-between;margin-top:calc(7px*var(--u));padding-top:calc(6px*var(--u));border-top:.5px solid rgba(100,78,88,.25);font-size:calc(11px*var(--u));color:var(--dim);position:relative;z-index:1}
+#smellBtn{color:var(--ink);font-size:calc(12.5px*var(--u));letter-spacing:.2em;border-bottom:.5px solid var(--ink);line-height:1.5}
+#smellBtn:disabled{color:var(--faint);border-color:var(--faint)}
+#tools{position:absolute;display:flex;gap:16px;font-size:11.5px;color:var(--dim);letter-spacing:.14em}
+
+/* 标本页 */
+#scrim{position:fixed;inset:0;z-index:8;background:rgba(80,66,72,.1)}
+.sheet{position:fixed;left:50%;width:min(100vw,560px);transform:translateX(-50%);bottom:0;z-index:9;max-height:76%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:radial-gradient(120% 250px at 50% 70px,var(--wash,#fff),#fffdfb 100%) no-repeat,#fffdfb;border-radius:24px 24px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.9) inset,0 -14px 50px rgba(100,78,88,.15);padding:18px max(28px,env(safe-area-inset-right,0px)) 0 max(28px,env(safe-area-inset-left,0px));-webkit-user-select:text;user-select:text;animation:up .32s cubic-bezier(.2,.8,.3,1) both}
+.sheet::-webkit-scrollbar{display:none}
+@keyframes up{from{transform:translate(-50%,26px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.shut{position:absolute;right:16px;top:14px;width:30px;height:30px;z-index:2}
+.shut::before,.shut::after{content:"";position:absolute;left:8px;right:8px;top:14.5px;height:.8px;background:var(--dim)}
+.shut::before{transform:rotate(45deg)}.shut::after{transform:rotate(-45deg)}
+/* 头：标本居中，名字在下面 */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center}
+.spec{width:128px;height:128px;display:block;pointer-events:none;filter:drop-shadow(0 12px 14px rgba(120,96,104,.16))}
+.hero h3{margin:6px 0 0;font-size:27px;font-weight:300;letter-spacing:.1em;text-indent:.1em;line-height:1.3}
+.hero h3.long{font-size:22px;letter-spacing:.05em;text-indent:.05em}
+.meta{margin:6px 0 0;font-size:11.5px;letter-spacing:.2em;text-indent:.2em;color:var(--dim)}
+.meta i{font:italic 13.5px var(--disp);letter-spacing:.02em;margin-right:.7em}
+/* 闻起来：这一页的主角 */
+.smell1{margin:16px auto 0;max-width:21em;text-align:center;font-size:16.5px;font-weight:300;line-height:1.85;letter-spacing:.02em}
+/* 能留多久：一道越走越细的香气，粗细是力度，长短是留香 */
+.life{margin:20px 0 0}
+.lifeTop{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:8px}
+.lifeTop b{font-weight:400;color:var(--ink);font-size:12.5px;letter-spacing:.06em;margin-left:.5em}
+.lifeBar{position:relative;height:18px;display:flex;align-items:center}
+.lifeBar::before{content:"";position:absolute;left:0;right:0;top:50%;height:.5px;background:rgba(100,78,88,.24)}
+.lifeBar i{position:relative;display:block;clip-path:polygon(0 0,100% 44%,100% 56%,0 100%);border-radius:0}
+.lifeZ{display:flex;margin-top:6px;font-size:10.5px;letter-spacing:.2em;color:#c8c0c1}
+.lifeZ span{border-left:.5px solid rgba(100,78,88,.22);padding-left:6px;line-height:1.2}
+.lifeZ .y{color:var(--ink)}
+/* 文字：左边小字右边正文，跟闻页同一种排法 */
+.kv{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:0 12px;margin:0;padding:14px 0 0;font-size:13.5px;line-height:1.75;font-weight:300;color:#645a5c}
+.life+.kv{margin-top:6px}
+.kv>span{font-size:11px;font-weight:400;letter-spacing:.1em;color:var(--faint);line-height:23.6px;white-space:nowrap}
+.kv p{margin:0}
+.pairs p{margin:0 0 4px;color:var(--ink)}
+.pairs b{font-weight:400;color:#a9606f;margin-right:8px}
+.pairs .hid,.pairs .hid b{color:#b98b95}
+.blank{color:var(--faint)}
+.peek{font-size:11.5px;color:var(--faint);margin:3px 14px 0 0;border-bottom:.5px solid currentColor;line-height:1.5}
+/* 底下：滴 */
+.dropRow{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;margin:12px -28px 0;padding:18px 28px calc(18px + var(--sa-bottom,env(safe-area-inset-bottom,0px)));background:linear-gradient(rgba(255,253,251,0),#fffdfb 30%)}
+.big{flex:1;min-width:0;height:46px;border-radius:99px;background:linear-gradient(135deg,var(--b1,#efe9e6),var(--b2,#ddd4d0));color:var(--ink);font-size:14px;letter-spacing:.36em;text-indent:.36em;box-shadow:0 8px 18px -8px var(--b2,#aaa),inset 0 1px 1px rgba(255,255,255,.85),inset 0 0 0 .5px rgba(100,78,88,.14)}
+.big:active{transform:scale(.98)}
+.less{flex:none;width:40px;height:40px;border-radius:50%;position:relative;box-shadow:inset 0 0 0 .5px rgba(100,78,88,.35)}
+.less::before{content:"";position:absolute;left:14px;right:14px;top:19.6px;height:.8px;background:var(--ink)}
+.cnt{flex:none;font-size:12px;color:var(--dim);letter-spacing:.1em}
+.cnt:empty{display:none}
+.cnt b{font:italic 24px/1 var(--disp);color:var(--ink);margin-right:3px;letter-spacing:0}
+
+/* 闻这一杯：一张竖着读的单子，从上到下就是从刚喷到很久以后 */
+#smellView{position:fixed;inset:0;z-index:12;overflow-y:auto;-webkit-user-select:text;user-select:text;animation:fade .5s ease both;scrollbar-width:none}
+#smellView::-webkit-scrollbar{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#smellView .in{position:relative;max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;padding-block:calc(var(--sa-top,env(safe-area-inset-top,0px)) + 26px) calc(var(--sa-bottom,env(safe-area-inset-bottom,0px)) + 26px);padding-left:max(30px,env(safe-area-inset-left,0px));padding-right:max(30px,env(safe-area-inset-right,0px))}
+#smellView .shut{top:calc(var(--sa-top,env(safe-area-inset-top,0px)) + 14px)}
+.vTop{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:auto}
+.vBeaker{width:136px;height:136px;display:block;overflow:visible}
+.vName{font-size:26px;font-weight:300;letter-spacing:.1em;text-indent:.1em;margin:16px 0 0;line-height:1.3}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin:14px 0 0}
+.ing{width:62px;display:flex;flex-direction:column;align-items:center;font-size:10.5px;line-height:1.3;letter-spacing:.02em;color:rgba(64,56,58,.72)}
+.ing img{width:40px;height:40px;display:block;margin-bottom:2px}
+.ing i{font:italic 13px/1.1 var(--disp);color:var(--ink);margin-top:1px}
+.flow{list-style:none;margin:26px 0 0;padding:0 0 0 20px;position:relative}
+.flow::before{content:"";position:absolute;left:3.5px;top:12px;bottom:10px;width:.6px;background:linear-gradient(rgba(64,56,58,.5),rgba(64,56,58,.1))}
+.flow li{position:relative;margin:0 0 17px}
+.flow li:last-child{margin-bottom:0}
+.flow li::before{content:"";position:absolute;left:calc(-16.5px - var(--s)/2);top:7px;width:var(--s);height:var(--s);border-radius:50%;background:rgba(64,56,58,var(--o))}
+.flow b{display:block;font-weight:400;font-size:11px;letter-spacing:.2em;color:rgba(64,56,58,.6);margin-bottom:2px}
+.flow p{margin:0;font-size:17px;line-height:1.7;font-weight:300;letter-spacing:.01em}
+.vSay{text-align:center;margin:28px 0 0}
+.say{font-size:19px;font-weight:400;letter-spacing:.08em;text-indent:.08em;margin:0}
+.lasts{font-size:12px;letter-spacing:.14em;color:rgba(64,56,58,.62);margin:5px 0 0}
+.found{list-style:none;margin:20px 0 0;padding:13px 16px;font-size:13.5px;line-height:1.7;font-weight:300;background:rgba(255,255,255,.42);border-radius:14px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.75),0 8px 22px -14px rgba(100,78,88,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.found li+li{margin-top:7px}
+.found b{font-weight:400;font-size:11px;letter-spacing:.16em;color:#a2596a;margin-right:8px}
+.found em{font-style:normal;font-size:11px;color:#a2596a;margin-left:6px;white-space:nowrap}
+.hold{font-size:13px;color:rgba(64,56,58,.66);line-height:1.7;margin:18px 0 0;text-align:center;text-wrap:balance}
+.vBtns{display:flex;justify-content:center;margin-top:auto;padding-top:26px;font-size:13px;letter-spacing:.24em}
+.vBtns button{border-bottom:.5px solid currentColor;line-height:1.7;text-indent:.24em}
+
+/* 目录、配方本 */
+#pop{position:fixed;z-index:10;left:50%;transform:translateX(-50%);width:min(calc(100vw - 32px),420px);top:calc(var(--sa-top,env(safe-area-inset-top,0px)) + 50px);background:rgba(255,253,251,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:16px;box-shadow:0 14px 50px rgba(100,78,88,.18),inset 0 0 0 .5px rgba(100,78,88,.14);padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;font-size:13.5px;animation:fade .2s both}
+#pop button{padding:7px 4px;border-radius:10px;display:flex;align-items:center;gap:6px;min-width:0;text-align:left;letter-spacing:.04em}
+#pop button:active{background:rgba(80,62,68,.05)}
+#pop img{width:30px;height:30px;flex:none}
+#pop i{font:italic 13px var(--disp);color:var(--dim)}
+
+/* 写一味 */
+.fld{display:block;margin:18px 0 0}
+.fld>span{display:block;font-size:10.5px;letter-spacing:.24em;color:var(--faint);margin-bottom:6px}
+.fld input,.fld textarea{width:100%;font:300 16px/1.65 var(--cn);color:var(--ink);background:transparent;border:0;border-bottom:.5px solid rgba(80,62,68,.35);padding:3px 0 5px;border-radius:0;resize:none}
+.fld input:focus,.fld textarea:focus{outline:0;border-color:var(--ink)}
+.fld input::placeholder,.fld textarea::placeholder{color:#c3bcbd}
+.formsRow{display:flex;gap:6px;overflow-x:auto;margin:0 -24px;padding:4px 24px 6px;touch-action:pan-x;scrollbar-width:none}
+.formsRow::-webkit-scrollbar{display:none}
+.formsRow button{flex:none;width:60px;font-size:11px;letter-spacing:.06em;color:var(--dim);text-align:center}
+.formsRow .plate{width:50px;height:50px;margin:0 auto 4px}
+.formsRow button[aria-pressed=true]{color:var(--ink)}
+.formsRow button[aria-pressed=true] .plate{box-shadow:inset 0 0 0 1px rgba(64,56,58,.65),inset 0 1.5px 1.5px rgba(255,255,255,.95)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatches button{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(80,62,68,.16),inset 0 1px 1px rgba(255,255,255,.8)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px #fffdfb,0 0 0 2.8px var(--ink)}
+.seg{display:inline-flex;gap:15px;font-size:13.5px}
+.seg button{color:var(--faint);line-height:1.6}
+.seg button[aria-pressed=true]{color:var(--ink);border-bottom:.5px solid var(--ink)}
+.two{display:flex;gap:30px;flex-wrap:wrap}
+.tip{font-size:12px;color:var(--faint);margin:16px 0 0;line-height:1.7;font-weight:300}
+#xgBack{position:absolute;left:12px;top:calc(var(--sa-top,env(safe-area-inset-top,0px)) + 10px);width:34px;height:34px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:var(--dim);z-index:5}
+#xgBack svg{width:19px;height:19px}
+#head{left:50px!important}
+.smelling{opacity:.6;text-align:center;margin-top:40px;animation:xgb 1.6s ease-in-out infinite}
+@keyframes xgb{50%{opacity:.25}}
+.vBtns{gap:30px}
+.dupNote{font-size:13px;color:var(--dim);align-self:center;margin-left:10px}
+#xgToast{position:fixed;left:50%;bottom:calc(var(--sa-bottom,env(safe-area-inset-bottom,0px)) + 18px);transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(255,253,249,.82);font-size:13px;color:var(--ink);opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
+#xgToast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.sheet,#smellView,#pop{animation:none}.ripple{animation-duration:.01s}}
+#stage:not(.xg-up)>*{visibility:hidden}
+</style>
+<style>
+/* 方案：制香台。夜里深色 + 找料 + 配合簿 + 配方整张改 */
+html.xg-night{--ink:#ece6e2;--dim:#a39a9c;--faint:#756d6f;--line:rgba(255,255,255,.13);--paper:#131215;--glass:rgba(255,255,255,.07);--sheet:#201e22;color-scheme:dark}
+html.xg-night #stage{background:radial-gradient(70% 34% at 8% 6%,#2a2228 0,transparent 72%),radial-gradient(60% 30% at 92% 4%,#1e262c 0,transparent 72%),radial-gradient(70% 36% at 6% 96%,#24222e 0,transparent 72%),radial-gradient(60% 34% at 90% 96%,#2a261e 0,transparent 72%),var(--paper)}
+html.xg-night #disc{background:conic-gradient(from 205deg,rgba(255,255,255,.1),rgba(255,255,255,.04) 24%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.03) 76%,rgba(255,255,255,.1));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
+html.xg-night #note{background:#232125;box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+html.xg-night #note::before{border-color:rgba(255,255,255,.18)}
+html.xg-night #pop{background:rgba(32,30,34,.92)}
+html.xg-night .lab{color:#c3b9bb;text-shadow:none}
+html.xg-night .found{background:rgba(255,255,255,.07)}
+html.xg-night .found b,html.xg-night .found em,html.xg-night .pairs b{color:#d7a2ae}
+html.xg-night .pairs .hid,html.xg-night .pairs .hid b{color:#b58f97}
+html.xg-night .lifeZ{color:#7f7779}
+html.xg-night .flow::before{background:linear-gradient(rgba(236,230,226,.5),rgba(236,230,226,.05))}
+html.xg-night .fld input::placeholder,html.xg-night .fld textarea::placeholder{color:#756d6f}
+html.xg-night .sheet{background:radial-gradient(120% 250px at 50% 70px,color-mix(in srgb,var(--wash,#fff) 14%,#201e22),#201e22 100%) no-repeat,#201e22}
+html.xg-night .dropRow{background:linear-gradient(rgba(32,30,34,0),#201e22 30%)}
+html.xg-night .kv{color:#bdb3b5}
+html.xg-night .lifeBar::before,html.xg-night .lifeZ span{border-color:rgba(255,255,255,.16)}
+html.xg-night .lifeBar::before{background:rgba(255,255,255,.18)}
+html.xg-night .big{color:#2b2729}
+html.xg-night .less{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3)}
+html.xg-night .ing{color:rgba(236,230,226,.72)}
+html.xg-night .flow b,html.xg-night .lasts,html.xg-night .hold{color:rgba(236,230,226,.62)}
+html.xg-night .flow li::before{background:rgba(236,230,226,var(--o))}
+html.xg-night .swatches button[aria-pressed=true]{box-shadow:0 0 0 2px #201e22,0 0 0 2.8px var(--ink)}
+/* 夜里不要碟子：插画浮在盘上，底下透一点这一族的颜色 */
+html.xg-night .dish.on .plate{box-shadow:inset 0 0 0 1px rgba(236,230,226,.72),0 8px 14px -8px rgba(0,0,0,.6)}
+html.xg-night .plate{background:radial-gradient(circle at 50% 54%,var(--pool,rgba(255,255,255,.1)),transparent 68%);box-shadow:none}
+html.xg-night .plate::after{display:none}
+html.xg-night .plate img{inset:2%;width:96%;height:96%}
+html.xg-night .dish.on .plate{box-shadow:0 0 0 1px rgba(236,230,226,.6)}
+#tools{gap:14px}
+#tools button{letter-spacing:.14em}
+#xgM{position:fixed;left:50%;transform:translate(-50%,102%);bottom:0;width:min(100vw,560px);height:84%;z-index:11;display:flex;flex-direction:column;background:var(--sheet);border-radius:22px 22px 0 0;box-shadow:0 -14px 40px -24px rgba(60,44,50,.4);transition:transform .34s cubic-bezier(.22,.9,.26,1)}
+#xgM.on{transform:translate(-50%,0)}
+#xgMShade{position:fixed;inset:0;z-index:10;background:rgba(80,66,72,.1)}
+#xgM .hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 10px}
+#mSearch{flex:none;padding:0 18px 8px}#mSearch[hidden]{display:none}
+#mQ{display:block;width:100%;box-sizing:border-box;padding:9px 13px;border:.5px solid var(--line);border-radius:10px;background:var(--glass);color:var(--ink);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;outline:0}
+#mQ::placeholder{color:var(--faint)}
+#mX{flex:none;font-size:12.5px;color:var(--dim);padding:6px 11px;border:.5px solid var(--line);border-radius:999px}
+#mTabs{flex:1;min-width:0;display:flex;gap:18px;font-size:14px;letter-spacing:.14em;color:var(--dim)}
+#mTabs button[aria-pressed=true]{color:var(--ink);border-bottom:.5px solid var(--ink)}
+#mBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 18px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#mBody h3{margin:12px 0 2px;font-size:11.5px;font-weight:400;letter-spacing:.16em;color:var(--dim)}
+.mRow{display:flex;align-items:center;gap:11px;padding:7px 0;border-bottom:.5px solid var(--line)}
+.mRow img{flex:none;width:40px;height:40px}
+.mTx{min-width:0;flex:1;text-align:left}
+.mTx b{display:block;font-weight:400;font-size:14.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mTx span{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mStep{flex:none;display:flex;align-items:center;gap:2px}
+.mStep button{width:30px;height:30px;border-radius:50%;border:.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--ink)}
+.mStep button[hidden]{display:none}
+.mStep i{min-width:20px;text-align:center;font:italic 15px var(--disp)}
+.mBook{padding:9px 0;border-bottom:.5px solid var(--line)}
+.mBook b{display:block;font-weight:400;font-size:14px;letter-spacing:.03em}
+.mBook b em{float:right;font-style:normal;font-size:11.5px;color:var(--dim);letter-spacing:.08em;line-height:1.7}
+.mBook span{display:block;font-size:12.5px;color:var(--dim);margin-top:2px;line-height:1.6}
+.mNone{text-align:center;color:var(--dim);font-size:13px;padding:36px 0;line-height:1.8}
+#mFoot{flex:none;display:flex;justify-content:space-between;align-items:center;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:.5px solid var(--line)}
+#mFoot[hidden]{display:none}
+#mClear{font-size:13px;color:var(--dim);letter-spacing:.14em}
+#mSmell{padding:10px 26px;border-radius:999px;background:var(--ink);color:var(--sheet);font-size:14px;letter-spacing:.2em}
+</style>
+
+<div id="stage">
+  <button id="xgBack" aria-label="回到架子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="disc"></div>
+  <svg id="tracks" aria-hidden="true"></svg>
+  <div id="items"></div>
+  <div id="head"><h1>制香台</h1><button id="famBtn" aria-haspopup="true"></button></div>
+  <button id="beaker" aria-label="闻一下这一杯"><svg viewBox="0 0 120 120" id="beakerSvg" aria-hidden="true"></svg><span id="beakerN"></span></button>
+  <svg id="pipette" viewBox="0 0 28 110" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#eef0f3" stop-opacity=".9"/></linearGradient><linearGradient id="pb" x1="0" x2="1"><stop offset="0" stop-color="#e9cdd4"/><stop offset=".55" stop-color="#d9b2bd"/><stop offset="1" stop-color="#c79dab"/></linearGradient></defs><rect x="9.5" y="2" width="9" height="23" rx="4.5" fill="url(#pb)"/><rect x="9" y="24" width="10" height="2.4" rx="1" fill="#d9d4cf"/><path d="M10.6 26.4h6.8v58l-2.6 23h-1.6l-2.6-23z" fill="url(#pg)" stroke="rgba(90,70,80,.28)" stroke-width=".45"/><path d="M12 30v50" stroke="#fff" stroke-width=".9" opacity=".9"/></svg>
+  <div id="note">
+    <h2>配方</h2>
+    <ul id="lines"></ul>
+    <div class="acts"><button id="clearBtn">清空</button><button id="smellBtn">闻一下</button></div>
+  </div>
+  <div id="tools"><button id="addBtn">写一味</button></div>
+</div>
+
+<div id="scrim" hidden></div>
+<div id="card" class="sheet" role="dialog" aria-modal="true" hidden></div>
+<div id="pop" hidden></div>
+<div id="smellView" hidden></div>
+<div id="xgToast" role="status"></div>
+
+<script>/* 俯视画法：每味料是一张 100×100 的 SVG，软阴影 + 干净粉彩，全部从正上方看。 */
+const ART=(()=>{
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+const lt=(c,t=.5)=>mix(c,'#ffffff',t), dk=(c,t=.2)=>mix(c,'#6a5560',t);
+function H(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function Ctx(name){
+  let s=H(name)||1,gid=0,defs='';
+  const r=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+  const rr=(a,b)=>a+(b-a)*r();
+  const grad=(a,b,cx=.38,cy=.32)=>{const id='g'+(gid++);defs+=`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".78"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;return `url(#${id})`;};
+  const lin=(a,b,ang=90)=>{const id='g'+(gid++);defs+=`<linearGradient id="${id}" gradientTransform="rotate(${ang} .5 .5)"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;return `url(#${id})`;};
+  return {r,rr,grad,lin,get defs(){return defs;}};
+}
+const C=(x,y,R,f,o=1)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R.toFixed(1)}" fill="${f}"${o<1?` opacity="${o}"`:''}/>`;
+const E=(x,y,a,b,rot,f,o=1)=>`<ellipse cx="0" cy="0" rx="${a.toFixed(1)}" ry="${b.toFixed(1)}" fill="${f}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)})"${o<1?` opacity="${o}"`:''}/>`;
+const P=(d,f='none',st='',sw=0,o=1)=>`<path d="${d}" fill="${f}"${st?` stroke="${st}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`:''}${o<1?` opacity="${o}"`:''}/>`;
+const R_=(x,y,w,h,rx,f,rot=0,o=1)=>`<rect x="${(-w/2).toFixed(1)}" y="${(-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" fill="${f}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)})"${o<1?` opacity="${o}"`:''}/>`;
+const T=(x,y,rot,inner)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)})">${inner}</g>`;
+/* 花瓣和叶子：从原点朝上长 */
+const petal=(L,W,f)=>P(`M0 0C${W} ${-L*.28} ${W} ${-L*.82} 0 ${-L}C${-W} ${-L*.82} ${-W} ${-L*.28} 0 0Z`,f);
+const leafS=(L,W,f,vein)=>petal(L,W,f)+P(`M0 -1L0 ${-L*.92}`,'none',vein,.7,.7);
+const sun=(i,n,R)=>{const a=i*2.39996,r=Math.sqrt((i+.5)/n)*R;return [50+Math.cos(a)*r,50+Math.sin(a)*r];};
+
+const F={
+ wheel(x,a,b){const sl=(cx,cy,R,rot)=>{let s=C(cx,cy,R,x.grad(lt(a,.15),a))+C(cx,cy,R*.88,lt(a,.72));for(let i=0;i<9;i++){s+=T(cx,cy,rot+i*40,P(`M0 ${-R*.1}L${R*.235} ${-R*.75}Q0 ${-R*.9} ${-R*.235} ${-R*.75}Z`,x.lin(lt(b,.25),b)));}return s;};return sl(44,45,29,x.rr(0,40))+sl(68,68,19,x.rr(0,40));},
+ fruit(x,a,b,o={}){const n=o.n||1,R=o.R||26;let s='';for(let i=0;i<n;i++){const [X,Y]=n===1?[50,52]:sun(i,n,24);s+=C(X,Y,R,x.grad(lt(a,.35),b))+E(X-R*.3,Y-R*.34,R*.28,R*.17,-35,'#fff',.5);if(o.cleft)s+=P(`M${X} ${Y-R}Q${X+R*.28} ${Y} ${X} ${Y+R}`,'none',dk(b,.25),1,.5);s+=C(X,Y-R*.05,o.dimple||0,dk(b,.2),.6);}if(o.leaf)s+=T(58,28,40,leafS(24,7,x.lin('#CFE8B4','#A9D79A'),'#8fbf83'));return s;},
+ half(x,a,b,c,o={}){let s=C(50,50,31,x.grad(lt(a,.2),a))+C(50,50,28,x.grad(lt(b,.45),b,.5,.5));if(o.seeds){for(let i=0;i<34;i++){const[X,Y]=sun(i,34,17);s+=E(X,Y,1.7,1,x.rr(0,180),c);}}else s+=C(50,50,o.pit||9,x.grad(lt(c,.3),c));return s;},
+ melon(x,a,b){return P('M16 62C24 26 72 14 88 36C76 62 42 78 16 62Z',x.lin(a,dk(a,.05)))+P('M22 60C30 32 70 22 82 38C72 58 44 70 22 60Z',x.lin(lt(b,.35),b))+[0,1,2,3,4].map(i=>E(38+i*8.5,55-i*5.4,1.3,2.6,30,'#fff',.55)).join('');},
+ pear(x,a,b){return T(50,52,18,P('M0 -32C8 -32 9 -22 12 -12C22 -4 24 20 0 28C-24 20 -22 -4 -12 -12C-9 -22 -8 -32 0 -32Z',x.grad(lt(a,.3),b))+P('M0 -32L3 -39','none',dk(b,.4),2)+E(-8,-3,4,8,10,'#fff',.45));},
+ berry(x,a,b){let s='';for(let i=0;i<24;i++){const[X,Y]=sun(i,24,25);s+=C(X,Y,6.6,x.grad(lt(a,.4),b));}return s;},
+ currant(x,a,b){let s=P('M20 22Q50 40 76 80','none','#B5C99B',1.6)+T(30,26,-60,leafS(26,12,x.lin('#D2E8B6','#A9D79A'),'#8fbf83'));[[34,38],[46,44],[52,58],[62,62],[66,74],[42,56],[56,44],[74,66]].forEach(([X,Y])=>{s+=C(X,Y,7.4,x.grad(lt(a,.4),b))+C(X+1,Y+1,1,dk(b,.35));});return s;},
+ strawberry(x,a,b){const one=(X,Y,rot,sc)=>T(X,Y,rot,P(`M0 ${24*sc}C${-26*sc} ${6*sc} ${-22*sc} ${-20*sc} 0 ${-16*sc}C${22*sc} ${-20*sc} ${26*sc} ${6*sc} 0 ${24*sc}Z`,x.grad(lt(a,.3),b))+[...Array(14)].map((_,i)=>E(x.rr(-13,13)*sc,x.rr(-10,14)*sc,.8,1.4,0,'#FFF3C7')).join('')+[0,1,2,3,4].map(i=>T(0,-16*sc,-60+i*30,petal(11*sc,3*sc,'#AEDB9F'))).join(''));return one(42,48,-14,1)+one(70,68,28,.6);},
+ lychee(x,a,b){let s=C(38,42,24,x.grad(lt(a,.25),b));for(let i=0;i<40;i++){const[X,Y]=[38+Math.cos(i*2.4)*Math.sqrt(i/40)*22,42+Math.sin(i*2.4)*Math.sqrt(i/40)*22];s+=C(X,Y,1.3,dk(b,.15),.5);}return s+C(66,66,17,x.grad('#FFFFFF','#F4EFF0'))+E(61,60,5,3,-30,'#fff');},
+ pine(x,a,b){let s='';for(let i=0;i<22;i++)s+=T(50,50,i*16.4,P('M-4 -28L0 -35L4 -28Z',dk(a,.1)));s+=C(50,50,29,x.grad(lt(a,.35),a))+C(50,50,8,lt(b,.5));for(let i=0;i<14;i++)s+=T(50,50,i*25.7,P('M0 -9L0 -26','none',b,1.2,.7));return s;},
+ coconut(x){let s=C(50,50,31,x.grad('#E8D3BC','#CDB39A'));for(let i=0;i<36;i++)s+=T(50,50,i*10,P('M0 -28L0 -31','none','#B99C84',.8));return s+C(50,50,26,'#FFFEFA')+C(50,50,17,x.grad('#E9F2F4','#F7FAFA'));},
+ leaves(x,a,b,o={}){const n=o.n||3,L=o.L||40,W=o.W||13;let s='';for(let i=0;i<n;i++){const ang=-65+i*(130/(n-1||1))+x.rr(-6,6);s+=T(50,70,ang,leafS(L,W,x.lin(lt(a,.2),b),dk(b,.25)));}return s;},
+ lobed(x,a,b){const f=x.lin(lt(a,.2),b),v=dk(b,.25);let s=T(50,76,0,petal(58,14,f));[-72,-38,38,72].forEach((g,i)=>{s+=T(50,74,g,petal(i%3===0?34:44,12,f));});[-72,-38,0,38,72].forEach(g=>{s+=T(50,74,g,P('M0 0L0 -36','none',v,.7,.7));});return s;},
+ sprig(x,a,b,o={}){const n=o.n||7,L=o.L||15,W=o.W||5;let s=P('M50 92Q44 50 54 10','none',dk(b,.3),1.5);for(let i=0;i<n;i++){const t=i/n,y=88-t*74,X=50-Math.sin(t*3)*3+1,len=L*(1-t*.4);[-1,1].forEach(d=>{s+=T(X,y,d*62,petal(len,W,x.lin(lt(a,.15),b)));});}s+=T(54,12,8,petal(L*.6,W,lt(b,.1)));return s;},
+ bunch(x,a,b,o={}){let s='';[-24,0,22].forEach((ang,k)=>{s+=T(50+k*3-3,84,ang,P('M0 0L0 -62','none','#ABCB97',1.3)+[...Array(o.n||14)].map((_,i)=>E(x.rr(-4,4),-30-i*2.5,3,2.2,x.rr(0,90),x.lin(lt(a,.2),b))).join(''));});return s;},
+ bloom(x,a,b,c,o={}){const count=o.count||1,n=o.n||6,L=o.L||(count>1?17:30),W=o.W||(count>1?7:11),layers=o.layers||1;let s='';for(let k=0;k<count;k++){const[X,Y]=count===1?[50,50]:sun(k,count,o.sp||22),off=x.rr(0,60);for(let l=layers-1;l>=0;l--){for(let i=0;i<n;i++){s+=T(X,Y,off+l*30+i*360/n,petal(L*(1-l*.22)+(l?0:0),W*(1-l*.18),x.lin(l?lt(a,.2):lt(a,.45),l?b:mix(a,b,.5))));}}s+=C(X,Y,L*.2,x.grad(lt(c,.3),c));}return s;},
+ rose(x,a,b,o={}){const sc=o.sc||1;let s='';[[8,33,20],[7,26,17],[5,18,13],[4,11,9]].forEach(([n,L,W],l)=>{for(let i=0;i<n;i++)s+=T(50,50,l*22+i*360/n,P(`M0 0C${W*sc} ${-L*sc*.4} ${W*sc} ${-L*sc} 0 ${-L*sc}C${-W*sc} ${-L*sc} ${-W*sc} ${-L*sc*.4} 0 0Z`,x.lin(mix(a,b,l/4),mix(a,b,l/3+.2)))+P(`M${-W*.72*sc} ${-L*.7*sc}Q0 ${-L*1.02*sc} ${W*.72*sc} ${-L*.7*sc}`,'none',lt(a,.5),.8,.8));});return s+C(50,50,4,dk(b,.1));},
+ beads(x,a,b,o={}){const n=o.n||24,R=o.R||4,sp=o.sp||28;let s='';for(let i=0;i<n;i++){const[X,Y]=sun(i,n,sp);s+=C(X,Y,R*x.rr(.8,1.15),x.grad(lt(a,.4),b));}return s;},
+ spike(x,a,b,o={}){let s=P('M50 92L50 16','none','#ABCB97',1.8)+T(50,80,-34,leafS(36,6,'#BFE0AC','#90BF85'))+T(50,80,34,leafS(36,6,'#BFE0AC','#90BF85'));for(let i=0;i<(o.n||16);i++){const y=12+i*3.2,X=50+Math.sin(i*2.2)*(5+i*.42);for(let k=0;k<4;k++)s+=T(X,y,k*90+i*17,petal(5.6,2.5,k%2?a:b));s+=C(X,y,1,'#F2D88C');}return s;},
+ bells(x){let s=P('M24 84Q30 18 80 26','none','#A9CB95',1.6)+T(22,88,18,leafS(66,12,x.lin('#D7EDC1','#A9D79A'),'#8fbf83'));[[34,44],[42,34],[52,28],[62,26],[71,27]].forEach(([X,Y],i)=>{s+=P(`M${X} ${Y}L${X+1} ${Y+6}`,'none','#A9CB95',1)+C(X+1,Y+11-i*.4,6.4-i*.5,x.grad('#FFFFFF','#EAF2DF'));for(let k=0;k<6;k++)s+=T(X+1,Y+11-i*.4,k*60,P('M0 -3L0 -5.4','none','#D5E3C4',.6));});return s;},
+ grass(x,a,b,o={}){let s='';for(let i=0;i<(o.n||8);i++){const ang=-30+i*(60/((o.n||8)-1));s+=T(50,86,ang+x.rr(-3,3),P(`M-2 0Q${x.rr(-8,8)} -40 ${x.rr(-3,3)} ${-x.rr(56,72)}Q${x.rr(-2,8)} -40 2 0Z`,x.lin(lt(a,.2),b)));}return s+(o.band?R_(50,70,12,5,2,o.band):'');},
+ fern(x,a,b){let s=P('M36 90Q40 44 70 12','none',dk(b,.3),1.5);for(let i=0;i<13;i++){const t=(i+1)/14,X=36+t*t*34+(1-t)*t*8,Y=90-t*78;[-1,1].forEach(d=>{s+=T(X,Y,30+d*68,petal(22*(1-t*.75),3.6,x.lin(lt(a,.2),b)));});}return s;},
+ pods(x,a,b,o={}){const n=o.n||14,R=o.R||7,len=o.len||1,sp=o.sp||26;let s='';for(let i=0;i<n;i++){const[X,Y]=sun(i,n,sp),rot=x.rr(0,180);s+=E(X,Y,R*len,R,rot,x.grad(lt(a,.4),b));if(o.crease)s+=T(X,Y,rot,P(`M${-R*len*.7} 0Q0 ${R*.3} ${R*len*.7} 0`,'none',dk(b,.35),.9,.8));else s+=E(X-R*.25,Y-R*.3,R*.25,R*.17,-30,'#fff',.55);}return s;},
+ clove(x,a,b){let s='';for(let i=0;i<9;i++){const[X,Y]=sun(i,9,26),rot=x.rr(0,360);s+=T(X,Y,rot,P('M0 2L1.6 15L-1.6 15Z',x.lin(a,b))+[0,1,2,3].map(k=>T(0,0,k*90,petal(4.5,2.6,b))).join('')+C(0,0,3,x.grad(lt(a,.3),a)));}return s;},
+ star(x,a,b){const st=(X,Y,sc,rot)=>{let s='';for(let i=0;i<8;i++)s+=T(X,Y,rot+i*45,P(`M0 0C${5*sc} ${-5*sc} ${5*sc} ${-16*sc} 0 ${-23*sc}C${-5*sc} ${-16*sc} ${-5*sc} ${-5*sc} 0 0Z`,x.lin(lt(a,.1),b))+E(0,-11*sc,1.7*sc,3*sc,0,'#FBE7C5'));return s;};return st(42,44,1,10)+st(70,70,.62,30);},
+ vanilla(x,a,b){let s='';[[14,32,84,24,70],[16,54,86,48,50],[18,76,82,68,80]].forEach(([X0,Y0,X1,Y1,c])=>{s+=P(`M${X0} ${Y0}Q${c} ${Y0-26} ${X1} ${Y1}`,'none',x.lin(a,b),5)+P(`M${X0} ${Y0}Q${c} ${Y0-26} ${X1} ${Y1}`,'none',lt(a,.45),.8,.6);});return s;},
+ quill(x,a,b){const one=(X,Y,rot)=>T(X,Y,rot,R_(0,0,70,14,3,x.lin(lt(a,.2),b,0))+P('M-35 -3H35M-35 3H35','none',dk(b,.2),.6,.5)+C(-35,0,6.6,lt(a,.3))+P('M-35 -3.6A3.6 3.6 0 1 1 -38.6 0','none',dk(b,.35),1));return one(50,38,-18)+one(52,58,6)+one(46,74,-30);},
+ threads(x,a,b){let s='';for(let i=0;i<22;i++){const[X,Y]=sun(i,22,18),ang=x.rr(0,360);s+=T(X,Y,ang,P(`M-13 0Q${x.rr(-3,3)} ${x.rr(-6,6)} 13 0`,'none',i%2?a:b,1.5));}return s;},
+ chips(x,a,b){let s='';for(let i=0;i<8;i++){const[X,Y]=sun(i,8,23),rot=x.rr(0,180),w=x.rr(15,22),h=x.rr(9,13);s+=T(X,Y,rot,P(`M${-w} ${-h*.5}L${w*.7} ${-h}L${w} ${h*.3}L${-w*.5} ${h}Z`,x.lin(lt(a,.2),b))+P(`M${-w*.6} ${-h*.1}L${w*.6} ${-h*.3}M${-w*.4} ${h*.4}L${w*.7} ${h*.2}`,'none',dk(b,.2),.6,.55));}return s;},
+ sticks(x,a,b){let s='';for(let i=0;i<5;i++){const rot=-38+i*17+x.rr(-4,4);s+=T(50+x.rr(-4,4),50,rot,R_(0,0,74,9,2,x.lin(lt(a,.25),b,0))+P(`M-32 -1.6H${x.rr(0,30)}M-20 1.8H32`,'none',dk(b,.2),.5,.6));}return s;},
+ block(x,a,b){let s=P('M18 38L62 22L84 54L40 76Z',x.lin(lt(a,.2),b));s+=P('M18 38L40 76L40 84L18 46Z',dk(b,.15))+P('M40 76L84 54L84 62L40 84Z',dk(b,.08));for(let i=1;i<5;i++)s+=P(`M${18+i*9} ${38-i*3.2}L${40+i*9} ${76-i*4.4}`,'none',dk(b,.2),.7,.45);return s;},
+ roots(x,a,b){let s=E(50,34,17,11,-8,x.grad(lt(a,.25),b));for(let i=0;i<13;i++){const X0=40+i*1.6,e=x.rr(-34,34);s+=P(`M${X0} 40Q${X0+e*.3} ${x.rr(58,70)} ${X0+e} ${x.rr(78,92)}`,'none',i%2?a:b,x.rr(1.4,2.8));}return s;},
+ ginger(x,a,b){const f=x.grad(lt(a,.25),b);return E(50,56,23,14,-20,f)+E(32,40,12,9,30,f)+E(66,36,11,8,-40,f)+E(72,60,10,7,20,f)+E(36,70,9,7,-10,f)+P('M28 56Q50 46 68 52','none',dk(b,.15),.7,.5)+C(66,36,2.4,lt(a,.6))+C(32,40,2.6,lt(a,.6));},
+ rhizome(x,a,b){const f=x.grad(lt(a,.3),b);let s=E(46,44,24,12,-24,f)+E(66,56,14,9,40,f)+E(34,62,11,8,-50,f);for(let i=0;i<46;i++){const[X,Y]=sun(i,46,34);s+=C(X,Y,.8,'#D4C5EE',.75);}return s;},
+ resin(x,a,b){let s='';for(let i=0;i<7;i++){const[X,Y]=sun(i,7,23),R=x.rr(8,13),rot=x.rr(0,360);s+=T(X,Y,rot,P(`M0 ${-R}C${R} ${-R*.8} ${R*1.1} ${R*.6} ${R*.2} ${R}C${-R} ${R*1.1} ${-R*1.2} ${-R*.2} 0 ${-R}Z`,x.grad(lt(a,.45),b))+E(-R*.25,-R*.35,R*.28,R*.15,20,'#fff',.72));}return s;},
+ powder(x,a,b){let s=C(50,52,30,x.grad(lt(a,.5),b,.45,.4),.95);for(let i=0;i<42;i++){const[X,Y]=sun(i,42,30);s+=C(X,Y,.8,dk(b,.1),.4);}return s;},
+ stone(x,a,b){return P('M50 18C72 16 86 34 82 54C78 76 56 86 36 80C16 74 12 50 22 34C28 24 38 19 50 18Z',x.grad(lt(a,.35),b))+E(38,36,9,5,-30,'#fff',.45);},
+ crystal(x,a,b,o={}){let s='';for(let i=0;i<(o.n||8);i++){const[X,Y]=sun(i,o.n||8,24),rot=x.rr(0,360),q=x.rr(7,12);s+=T(X,Y,rot,P(`M0 ${-q}L${q*.7} ${-q*.1}L${q*.3} ${q}L${-q*.6} ${q*.6}L${-q*.75} ${-q*.3}Z`,lt(a,.15))+P(`M0 ${-q}L${q*.05} ${q*.1}L${q*.7} ${-q*.1}Z`,b,'',0,.85)+P(`M${q*.05} ${q*.1}L${q*.3} ${q}L${-q*.6} ${q*.6}Z`,lt(b,.55)));}return s;},
+ salt(x,a,b){let s='';for(let i=0;i<26;i++){const[X,Y]=sun(i,26,27),q=x.rr(3,6);s+=R_(X,Y,q,q,1,x.lin('#FFFFFF',a),x.rr(0,90));}return s;},
+ vial(x,a,b){return T(50,50,-34,R_(0,0,70,24,8,x.lin('#FFFFFF','#EDEFF2',0))+R_(6,0,54,18,5,x.lin(lt(a,.25),b,0))+R_(-37,0,12,17,3,x.lin('#F1E2CE','#DFC8AB',0))+R_(8,-6,48,2.5,1,'#fff',0,.75));},
+ amp(x,a,b){return T(50,50,-30,P('M-30 -11Q-16 -13 2 -13Q16 -13 22 -3L40 -2L40 2L22 3Q16 13 2 13Q-16 13 -30 11Q-36 0 -30 -11Z',x.lin('#FFFFFF','#EDEFF2',0))+P('M-26 -8Q-14 -9 0 -9Q10 -9 15 -2Q15 6 6 8Q-14 9 -26 8Q-31 0 -26 -8Z',x.lin(lt(a,.3),b,0))+P('M-24 -5H8','none','#fff',1.6,.8));},
+ glassTop(x,a,b){return C(50,50,33,'#FFFFFF',.72)+C(50,50,31,x.grad('#FBFCFD','#ECEFF2'))+C(52,53,23,x.grad(lt(a,.25),b,.45,.4))+P('M34 36A24 24 0 0 1 56 28','none','#fff',2.2,.9);},
+ cup(x,a,b,o={}){return C(50,52,36,'#FFFEFB')+C(50,52,33,'#F3F0EC')+P('M72 42Q88 44 84 58Q80 66 72 62','none','#FAF8F5',5)+C(48,50,24,'#FFFFFF')+C(48,50,21,x.grad(lt(a,.2),b,.45,.4))+(o.film?P('M34 42Q48 34 62 44','none','#fff',1.1,.5):P('M34 42A18 18 0 0 1 56 33','none','#fff',1.8,.7));},
+ honey(x,a,b){return C(50,50,29,x.grad(lt(a,.15),b,.45,.4))+T(62,38,44,R_(0,-16,4,44,2,x.lin('#EBD3B5','#D9BC9B',0))+[0,1,2,3,4].map(i=>E(0,10+i*3.4,10-Math.abs(i-2)*1.5,1.9,0,dk(a,.12))).join(''))+P('M30 40A22 22 0 0 1 44 28','none','#fff',2,.75);},
+ spoon(x,a,b){return T(50,50,38,R_(0,-24,5,46,2.5,x.lin('#EFE9E3','#D6CFC8',0))+E(0,16,17,23,0,x.lin('#F4F0EC','#DAD5CF'))+E(0,16,13.5,19.5,0,x.grad(lt(a,.2),b,.45,.4))+P('M-6 6Q0 14 6 8Q9 18 0 26','none','#fff',1.2,.65));},
+ tealeaf(x,a,b){let s='';for(let i=0;i<20;i++){const[X,Y]=sun(i,20,27),rot=x.rr(0,180);s+=T(X,Y,rot,P(`M-9 1Q-3 -6 9 -1Q2 5 -9 1Z`,x.lin(lt(a,.2),b))+P('M-6 0Q0 -2 6 -1','none',dk(b,.25),.5,.7));}return s;},
+ mushroom(x,a,b){const cap=(X,Y,R,g)=>C(X,Y,R,x.grad(lt(a,.35),b))+(g?[...Array(22)].map((_,i)=>T(X,Y,i*16.4,P(`M0 ${-R*.25}L0 ${-R*.92}`,'none',dk(b,.2),.5,.6))).join('')+C(X,Y,R*.2,lt(a,.6)):E(X-R*.3,Y-R*.3,R*.26,R*.16,-30,'#fff',.55));return cap(38,40,24,1)+cap(68,66,17,0)+cap(30,76,9,0);},
+ truffle(x,a,b){let s=C(40,42,27,x.grad(lt(a,.2),b));for(let i=0;i<46;i++){const[X,Y]=[40+Math.cos(i*2.4)*Math.sqrt(i/46)*26,42+Math.sin(i*2.4)*Math.sqrt(i/46)*26];s+=C(X,Y,2,lt(a,.1),.55);}s+=C(69,68,17,lt(b,.72));for(let i=0;i<7;i++)s+=P(`M${58+i*3} ${56+x.rr(0,6)}Q${60+i*3} 68 ${56+i*3.2} ${80-x.rr(0,6)}`,'none',lt(b,.3),.8);return s;},
+ moss(x,a,b){let s='';for(let i=0;i<46;i++){const[X,Y]=sun(i,46,30);s+=C(X,Y,x.rr(3,6.2),x.grad(lt(a,.3),mix(a,b,x.r())));}return s;},
+ lichen(x,a,b){let s='';const br=(X,Y,ang,L,d)=>{const X2=X+Math.sin(ang)*L,Y2=Y-Math.cos(ang)*L;s+=P(`M${X.toFixed(1)} ${Y.toFixed(1)}L${X2.toFixed(1)} ${Y2.toFixed(1)}`,'none',d%2?a:b,5-d);if(d<4){br(X2,Y2,ang-.48,L*.74,d+1);br(X2,Y2,ang+.48,L*.74,d+1);}};[-.9,0,.9].forEach(g=>br(50,74,g,17,1));return s;},
+ kelp(x,a,b){return P('M22 90C8 66 38 56 26 36C20 22 38 16 42 8','none',x.lin(a,b),9)+P('M50 92C34 72 64 60 52 40C46 26 64 20 68 10','none',x.lin(lt(a,.25),b),11)+P('M78 88C66 72 88 62 78 46','none',x.lin(a,b),7)+P('M50 92C34 72 64 60 52 40','none',lt(a,.5),.7,.6);},
+ fluff(x,a,b){let s='';for(let i=0;i<20;i++){const[X,Y]=sun(i,20,23);s+=C(X,Y,x.rr(9,15),x.grad('#FFFFFF',a),.92);}return s;},
+ leather(x,a,b,o={}){let s=T(50,50,-10,P('M-30 -26Q-4 -32 28 -26Q34 0 28 26Q-2 32 -30 26Q-36 0 -30 -26Z',x.lin(lt(a,.2),b))+P('M-24 -20Q-2 -25 22 -20Q28 0 22 20Q-2 25 -24 20Q-30 0 -24 -20Z','none',lt(a,.6),1.1)+`<path d="M-24 -20Q-2 -25 22 -20Q28 0 22 20Q-2 25 -24 20Q-30 0 -24 -20Z" fill="none" stroke="${dk(b,.25)}" stroke-width=".8" stroke-dasharray="3 3"/>`);if(o.suede)for(let i=0;i<60;i++){const[X,Y]=sun(i,60,28);s+=C(X,Y,.6,lt(a,.7),.7);}return s;},
+ tobacco(x,a,b){let s=T(46,86,10,petal(78,25,x.lin(lt(a,.2),b))+P('M0 0L0 -74','none',dk(b,.3),1));for(let i=1;i<7;i++){[-1,1].forEach(d=>{s+=T(46,86,10,P(`M0 ${-i*10}Q${d*10} ${-i*10-6} ${d*(19-i*1.2)} ${-i*10-14}`,'none',dk(b,.2),.6,.6));});}return s;},
+ shell(x,a,b){let s=P('M50 78C18 70 8 40 24 24C40 12 60 12 76 24C92 40 82 70 50 78Z',x.grad(lt(a,.4),b));for(let i=0;i<8;i++)s+=P(`M50 78L${22+i*8} ${16+Math.abs(i-3.5)*3.2}`,'none',dk(b,.08),1,.5);return s+R_(50,80,18,7,3,dk(b,.05));},
+ cloud(x,a,b){return P('M28 62C14 62 12 44 26 42C24 26 46 22 52 34C60 22 80 28 76 44C90 44 88 62 74 62Z',x.grad('#FFFFFF',a))+P('M52 58L44 72L52 72L46 86L62 66L54 66L60 58Z',b);},
+ metal(x){return C(36,40,20,x.lin('#FAFBFC','#C9CFD6',45))+C(36,40,15,'none')+P('M24 40A12 12 0 1 1 48 40','none','#fff',1.5,.8)+T(68,62,40,C(0,-20,10,x.lin('#FAFBFC','#C4CBD3',45))+C(0,-22,4,'#F6F4F1')+R_(0,8,5.4,38,1.5,x.lin('#F2F4F6','#C4CBD3',0))+R_(5,20,6,3.4,.5,'#C4CBD3')+R_(5,14,4.6,3,.5,'#C4CBD3'));},
+ clod(x,a,b){let s='';for(let i=0;i<9;i++){const[X,Y]=sun(i,9,24),R=x.rr(9,15);s+=C(X,Y,R,x.grad(lt(a,.2),b));}s+=P('M58 24C64 34 70 40 66 48C62 54 50 52 50 44C50 38 54 32 58 24Z',x.lin('#EFFAFF','#BEE3F2'))+E(56,41,1.6,3,20,'#fff');return s;},
+ tar(x,a,b){return P('M28 34C42 16 74 22 80 40C86 58 72 62 66 76C60 86 40 84 34 70C30 60 14 54 28 34Z',x.grad(lt(a,.1),b,.42,.32))+E(42,36,10,4,-20,'#fff',.55)+E(62,44,3,1.8,-20,'#fff',.5);},
+ ash(x,a,b){let s=C(50,62,27,x.grad(lt(a,.35),b,.5,.4));for(let i=0;i<34;i++){const[X,Y]=sun(i,34,25);s+=C(X,Y+12,x.rr(.7,1.6),dk(b,.15),.45);}return s+P('M50 44C42 36 58 30 50 22C46 16 54 12 52 6','none','#CFC9DA',2,.7);},
+
+ mol(x,a,b){const n=x.rr(0,60),hex=(cx,cy,R,rot)=>[...Array(6)].map((_,i)=>{const t=(rot+i*60)*Math.PI/180;return [cx+Math.cos(t)*R,cy+Math.sin(t)*R];});const A=hex(42,46,17,n),B=hex(42+Math.cos((n+30)*Math.PI/180)*29.4,46+Math.sin((n+30)*Math.PI/180)*29.4,17,n);let s='';const ln=(p,q,w=2.4)=>{s+=P(`M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`,'none',dk(b,.22),w,.75);};[A,B].forEach(R=>R.forEach((p,i)=>ln(p,R[(i+1)%6])));const t=A[Math.floor(x.rr(2,5))],t2=[t[0]+(t[0]-42)*.75,t[1]+(t[1]-46)*.75];ln(t,t2);[...A,...B].forEach(p=>{s+=C(p[0],p[1],3.1,x.grad(lt(a,.3),b));});s+=C(t2[0],t2[1],5,x.grad('#FFFFFF',b));return s;},
+};
+
+/* 抽象料：平铺在碟子里的小物件 */
+const O={
+ 旧书页:x=>P('M50 26C38 18 22 20 12 26V74C24 68 38 68 50 76C62 68 76 68 88 74V26C78 20 62 18 50 26Z',x.lin('#FBF4DF','#F2E6C4',0))+P('M50 26V76','none','#D9CDB0',1)+P('M20 36Q30 32 42 37M20 46Q30 42 42 47M20 56Q30 52 42 57M58 37Q70 32 80 36M58 47Q70 42 80 46','none','#CDC0A2',1),
+ 冷掉的咖啡:x=>F.cup(x,'#E6C9B0','#C9A389',{film:1}),
+ 雨落在热柏油上:x=>R_(50,50,72,72,10,x.grad('#CFD0DA','#B3B5C4'))+C(40,42,13,'none')+P('M28 42A12 7 0 1 1 52 42A12 7 0 1 1 28 42M34 42A6 3.5 0 1 1 46 42A6 3.5 0 1 1 34 42','none','#EEF3F8',1.1)+P('M56 66A10 6 0 1 1 76 66A10 6 0 1 1 56 66','none','#EEF3F8',1.1)+E(66,30,2,4,10,'#EAF3FA')+E(26,70,2,4,10,'#EAF3FA'),
+ 熨斗的蒸汽:x=>T(50,56,-90,P('M-30 22C-30 -4 -8 -26 30 -30Q36 -2 32 22Z',x.lin('#F5F6F8','#CFD5DC',0))+P('M-20 12C-18 -4 -2 -14 22 -18L24 12Z',lt('#D9E4EE',.3))+R_(4,12,44,5,2,'#BFC8D1'))+P('M26 24C20 16 32 12 26 4M44 22C38 14 50 10 44 2M62 24C56 16 68 12 62 4','none','#D8E7F2',2,.8),
+ 刚削的铅笔屑:x=>T(40,62,-40,R_(0,6,12,56,1,x.lin('#FFDDA8','#F9C47D',0))+P('M-6 -22L0 -38L6 -22Z','#F6E2C5')+P('M-2 -32L0 -38L2 -32Z','#6E6470'))+[[68,30,18],[80,52,12],[62,60,10]].map(([X,Y,R])=>P(`M${X-R} ${Y}A${R} ${R} 0 1 1 ${X+R} ${Y}Q${X} ${Y-R*.4} ${X-R} ${Y}Z`,x.lin('#F7E3C5','#EFC89B'))).join(''),
+ 暖气片上的灰:x=>[0,1,2,3,4,5].map(i=>R_(20+i*12,50,9,66,4,x.lin('#FCFCFD','#DADDE3',0))).join('')+[...Array(30)].map(()=>C(x.rr(14,86),x.rr(22,78),.8,'#B4AFB9',.5)).join(''),
+ 地铁隧道的风:x=>C(50,50,36,x.grad('#E7E6EE','#BFC0CF'))+C(50,50,27,x.grad('#CBD0DC','#A9ADC0'))+C(50,50,18,x.grad('#B1B6C8','#8F93A9'))+C(50,50,9,'#FCEFC9')+P('M14 70Q34 62 50 64M86 70Q66 62 50 64','none','#F2F3F6',1.4,.8),
+ 泳池的氯气:x=>R_(50,50,70,70,8,x.lin('#C9EEF5','#9FDCEB'))+P('M18 36Q26 30 34 36T50 36T66 36T82 36M18 52Q26 46 34 52T50 52T66 52T82 52M18 68Q26 62 34 68T50 68T66 68T82 68','none','#F4FCFE',1.8,.9)+R_(24,50,1.6,70,0,'#fff',0,.45),
+ 晒过的棉被:x=>T(50,52,-6,R_(0,0,70,58,9,x.lin('#FFF6D8','#FDE2B4'))+P('M-34 -10H34M-34 10H34M-14 -28V28M14 -28V28','none','#fff',1.4,.75)),
+ 打烊后的面包店:x=>T(50,50,-24,P('M-34 -14C-34 -28 -18 -28 -14 -22C-10 -30 8 -30 12 -22C18 -30 34 -26 34 -14C34 -2 34 22 28 22H-28C-34 22 -34 -2 -34 -14Z',x.grad('#FBE1B7','#E9BF89'))+P('M-18 -14L-10 12M-2 -16L6 12M14 -14L20 10','none','#FFF4DD',2.2,.9)),
+ 吹灭的生日蜡烛:x=>C(50,50,28,x.grad('#FFF4F5','#FFE0E6'))+C(50,50,6.5,'#FDF7E8')+[0,1,2,3,4,5,6,7,8,9].map(i=>T(50,50,i*36,R_(0,-22,5,3,1,i%2?'#FBC9D6':'#CFE7F5'))).join('')+P('M50 48C44 38 56 32 50 22C46 16 56 12 52 4','none','#D9D7E2',1.8,.8)+C(50,50,1.2,'#6e6470'),
+ 胶片显影液:x=>T(50,50,-12,R_(0,0,76,44,3,x.lin('#C9C3D8','#A69FBC',0))+[...Array(9)].map((_,i)=>R_(-32+i*8,-18,4.4,4,.8,'#FBFAFD')+R_(-32+i*8,18,4.4,4,.8,'#FBFAFD')).join('')+[0,1,2].map(i=>R_(-22+i*22,0,18,24,1.5,x.lin('#EDE7F6','#D5CDE8'))).join('')),
+ 冬天开窗那口冷气:x=>R_(50,50,68,68,4,'#FBFCFD')+R_(50,50,60,60,2,x.lin('#E4F3FB','#C8E6F5'))+P('M50 20V80M20 50H80','none','#FBFCFD',3.4)+P('M28 28L40 40M60 66L72 74','none','#fff',1.6,.8),
+ 雪的味道:x=>{const s=(X,Y,R,rot)=>T(X,Y,rot,[0,1,2,3,4,5].map(i=>T(0,0,i*60,P(`M0 0V${-R}M0 ${-R*.6}L${R*.22} ${-R*.82}M0 ${-R*.6}L${-R*.22} ${-R*.82}M0 ${-R*.3}L${R*.16} ${-R*.46}M0 ${-R*.3}L${-R*.16} ${-R*.46}`,'none','#A8D4EA',1.5))).join(''));return C(50,50,32,x.grad('#FFFFFF','#EEF7FC'))+s(46,46,24,10)+s(74,72,10,0)+s(24,76,7,20);},
+ 羊毛大衣上的雨:x=>P('M50 16L68 22C80 30 84 56 86 84H14C16 56 20 30 32 22Z',x.lin('#DCD6E6','#BDB6CF'))+P('M50 16V84','none','#A7A0BC',1)+P('M50 18L38 40L50 50L62 40Z',lt('#C7C1D6',.3))+C(58,60,1.8,'#fff')+C(58,72,1.8,'#fff')+[[30,50],[72,44],[28,70],[70,70],[42,62]].map(([X,Y])=>E(X,Y,1.6,3,0,'#EAF6FC')).join(''),
+ 书包里的橘子皮:x=>[[30,40,0],[52,36,70],[66,58,140],[40,64,210]].map(([X,Y,r])=>T(X,Y,r,P('M-18 -6Q0 -18 18 -8Q14 12 -2 16Q-14 12 -18 -6Z',x.lin('#FFD49A','#F9B26E'))+P('M-12 -3Q0 -9 12 -4','none','#FFEFD6',2.5,.9))).join(''),
+ 医院走廊:x=>R_(50,50,72,72,6,x.lin('#F3FAF9','#DCEFEF'))+P('M14 32H86M14 68H86M32 14V86M68 14V86','none','#CFE3E3',.9)+R_(50,50,10,32,1.5,'#F5B8BF')+R_(50,50,32,10,1.5,'#F5B8BF'),
+ 旧磁带:x=>R_(50,50,76,50,5,x.lin('#E7E2EE','#C9C2D9'))+R_(50,44,58,22,3,'#FBFAFD')+C(36,44,8,'#8F8AA2')+C(64,44,8,'#8F8AA2')+C(36,44,3,'#FBFAFD')+C(64,44,3,'#FBFAFD')+P('M28 66L34 72H66L72 66Z','#B1ABC3')+P('M24 28H76','none','#F5B8BF',1.8),
+ 创可贴:x=>T(50,50,-32,R_(0,0,74,24,12,x.lin('#FBE5D3','#F4CDB2',0))+R_(0,0,24,16,2,'#FFF8F0')+[...Array(10)].map((_,i)=>C(-30+(i%5)*2.6+(i>4?48:0),i%2?-4:4,.9,'#E5B79A')).join('')),
+ 橡皮擦:x=>T(50,50,-20,R_(0,0,62,32,5,x.lin('#FFFFFF','#EEE9E7'))+R_(10,0,40,32,1,x.lin('#BCDFF5','#92C6EA',0))+R_(-23,4,12,20,4,'#E7E1DF',0,.8)),
+ 粉笔灰:x=>T(50,44,-30,R_(0,0,56,13,6,x.lin('#FFFFFF','#EDEBF1',0)))+T(62,56,20,R_(0,0,32,12,6,x.lin('#FDE3E9','#F7C8D5',0)))+[...Array(38)].map(()=>C(x.rr(18,86),x.rr(60,88),x.rr(.5,1.2),'#FFFFFF')).join(''),
+ 火车站:x=>R_(50,50,72,44,4,x.lin('#FDE9D4','#F7CFA8'),-8)+T(50,50,-8,P('M-20 -22V22','none','#fff',1.2)+P('M-14 -8H28M-14 2H22','none','#C9A185',1.6)+R_(-28,0,6,6,1,'#D6B096')),
+ 新鞋盒:x=>T(50,50,-8,R_(0,0,72,52,3,x.lin('#FBFBF9','#E9E6E1'))+R_(0,0,72,12,0,'#F5B8BF')+R_(0,0,26,16,2,'#FFFFFF')+P('M-8 -2H8M-8 2H4','none','#C2B8B8',1)),
+ 晒热的皮肤:x=>C(50,50,32,x.grad('#FFE7D7','#FBC9B1'))+C(50,50,14,'#FFF2C7',.75)+[...Array(12)].map((_,i)=>T(50,50,i*30,R_(0,-22,2,6,1,'#FFEBB3',0,.85))).join(''),
+ 指甲油:x=>T(50,52,-24,R_(0,-24,13,34,3,x.lin('#FAFAFB','#E2DFE5',0))+R_(0,12,40,38,9,x.lin('#FCC6D4','#F59DB6',0))+R_(-11,12,6,26,3,'#fff',0,.65)),
+ 铁栏杆:x=>R_(50,20,76,5,2,x.lin('#E6E9ED','#BFC6CF',0))+R_(50,80,76,5,2,x.lin('#E6E9ED','#BFC6CF',0))+[0,1,2,3,4].map(i=>R_(20+i*15,50,5,62,2.2,x.lin('#F4F6F8','#BFC6CF',0))+C(20+i*15,50,4.2,x.grad('#FFFFFF','#C9CFD6'))).join(''),
+ 楼道里别人家炒菜:x=>C(46,54,30,x.grad('#E0E2E8','#B9BDC8'))+R_(84,54,26,7,3,'#D9C3AB')+[[38,46,'#BFE3A9'],[52,44,'#FBC5A8'],[46,60,'#BFE3A9'],[58,58,'#FFE1A0'],[34,62,'#FBC5A8']].map(([X,Y,f])=>E(X,Y,5.4,3.4,X*6,f)).join('')+P('M40 22C36 16 44 12 40 6M56 24C52 18 60 14 56 8','none','#E8E4EC',1.8,.85),
+ 凌晨的便利店:x=>T(50,50,6,R_(0,0,46,76,2,x.lin('#FFFFFF','#EFF4F8'))+P('M-23 34L-16 38L-8 34L0 38L8 34L16 38L23 34','#EFF4F8')+P('M-15 -28H15M-15 -18H6M-15 -8H15M-15 2H8','none','#B9C4D0',1.4)+R_(0,18,30,3,1,'#9FDCB6')),
+ 退烧后的枕头:x=>T(50,50,-6,P('M-36 -26Q0 -20 36 -26Q30 0 36 26Q0 20 -36 26Q-30 0 -36 -26Z',x.grad('#FFFFFF','#E6ECF5'))+P('M-20 -6Q-4 -12 16 -2Q10 12 -10 10Q-20 6 -20 -6Z','#DCE7F2',0,0,.7)),
+ 牙膏沫:x=>T(36,48,-30,R_(0,6,16,60,2,x.lin('#F3F7FB','#DCE5EF',0))+R_(0,-26,16,14,3,x.lin('#FFFFFF','#EEF3F8')))+[[66,40,12],[74,56,10],[58,58,11],[66,70,8]].map(([X,Y,R])=>C(X,Y,R,x.grad('#FFFFFF','#D8F2EC'))).join(''),
+ 吹风机的热风:x=>T(44,48,-14,R_(-4,-6,46,26,12,x.lin('#FDE3E9','#F4BCCB',0))+C(-26,-6,12,x.grad('#FFFFFF','#F8D2DC'))+R_(6,20,12,34,4,x.lin('#F7CDD8','#F0B0C2',0))+R_(23,-6,7,20,2,'#F2B9C9'))+P('M72 32Q80 36 86 32M72 44Q80 48 86 44M72 56Q80 60 86 56','none','#FBD9B0',1.8),
+ 海边的防晒霜:x=>T(44,50,-20,R_(0,4,30,58,8,x.lin('#FFE8B0','#F9CF7B',0))+R_(0,-30,16,12,3,'#FFFFFF')+C(0,4,8,'#FFF8E3'))+C(76,74,10,x.grad('#FFEDC8','#F7D79C')),
+ 烟花散了以后:x=>[...Array(14)].map((_,i)=>T(50,46,i*25.7,P(`M0 -6L0 ${-16-(i%3)*6}`,'none',['#FBC9D6','#CFE7F5','#FFE7A8'][i%3],1.6)+C(0,-20-(i%3)*6,1.4,['#FBC9D6','#CFE7F5','#FFE7A8'][i%3]))).join('')+P('M26 84Q50 70 74 84','none','#D9D5E0',2.4)+[...Array(16)].map(()=>C(x.rr(24,76),x.rr(72,88),.9,'#B9B4C3')).join(''),
+ 旧毛衣和樟脑:x=>T(50,50,-4,R_(0,0,68,56,9,x.lin('#E7E0F0','#CCC2E0'))+[...Array(6)].map((_,i)=>P(`M-30 ${-22+i*9}Q-20 ${-27+i*9} -10 ${-22+i*9}T10 ${-22+i*9}T30 ${-22+i*9}`,'none','#F3EEF8',1.4,.9)).join(''))+C(70,72,8,x.grad('#FFFFFF','#E9EEF2'))+C(56,80,6,x.grad('#FFFFFF','#E9EEF2')),
+ 菜市场的雨棚:x=>[0,1,2,3,4,5].map(i=>R_(20+i*12,50,12,72,1,i%2?'#CDE7F3':'#FFFFFF')).join('')+P('M14 86Q20 92 26 86T38 86T50 86T62 86T74 86T86 86','#F4F8FA')+[[30,30],[66,42],[46,64]].map(([X,Y])=>E(X,Y,1.7,3.2,0,'#A8D4EA')).join(''),
+ 老电话亭:x=>R_(50,50,62,76,5,x.lin('#FFD6CF','#F7B2AA'))+R_(50,50,50,62,2,'#FFF2EE')+[...Array(9)].map((_,i)=>R_(38+(i%3)*12,36+Math.floor(i/3)*12,8,8,2,x.lin('#E9ECEF','#C7CDD3'))).join('')+R_(50,72,30,4,1,'#D9A9A3'),
+ 发烫的收音机:x=>R_(50,50,76,54,6,x.lin('#FDE8CB','#F3CE9B'))+C(34,50,18,'#F7E2C4')+[...Array(25)].map((_,i)=>{const[X,Y]=sun(i,25,15);return C(X-16,Y,1,'#BE9F7F');}).join('')+C(68,40,8,x.grad('#FFFFFF','#E0D6C8'))+R_(68,60,20,5,1,'#E7A9A0'),
+ 夜班出租车:x=>T(50,50,-90,P('M-20 -36H20Q30 -30 30 -12V26Q30 36 20 38H-20Q-30 36 -30 26V-12Q-30 -30 -20 -36Z',x.lin('#FFE8A8','#F7D274',0))+R_(0,-14,42,14,3,'#D9E9F3')+R_(0,20,40,12,3,'#D9E9F3')+R_(0,3,22,8,1,'#FFF8DF')),
+ 刚拆封的新书:x=>T(50,50,-8,R_(0,0,56,70,2,x.lin('#FBFBFD','#E5E9F2'))+R_(-24,0,8,70,1,'#A9BEE3')+R_(5,-14,26,14,1,'#C9D8F2')+P('M-8 12H20M-8 20H14','none','#BFC9DC',1.5))+P('M18 86L84 24','none','#fff',1.4,.6),
+ 关了灯的电影院:x=>[0,1,2].map(r=>[0,1,2,3].map(i=>R_(23+i*18,28+r*22,14,15,4,x.lin('#D7CCE6','#AFA0CC'))).join('')).join('')+P('M18 10H82','none','#FFF4C9',3),
+
+ 榴莲:x=>{const sp=[...Array(46)].map((_,i)=>{const[X,Y]=sun(i,46,29);return T(X,Y,x.rr(0,360),P('M-3.2 2.4L0 -4.6L3.2 2.4Z',x.lin('#EEF0B4','#BCC47C')));}).join('');return C(50,50,31,x.grad('#E5E8A8','#BAC37C'))+sp;},
+ 雪莉桶:x=>C(50,50,35,x.grad('#E9C6A0','#C99B74'))+[...Array(9)].map((_,i)=>P(`M${18+i*8} ${50-Math.sqrt(1200-Math.pow(i*8-32,2))}L${18+i*8} ${50+Math.sqrt(1200-Math.pow(i*8-32,2))}`,'none','#B98B66',.8,.7)).join('')+C(50,50,35,'none')+P('M15 50A35 35 0 1 1 85 50A35 35 0 1 1 15 50','none','#C9CDD3',2.6)+C(50,50,4,'#8F6B50'),
+ 香槟:x=>F.glassTop(x,'#FFF6CF','#F9E7A5')+[[42,44,1.8],[56,40,1.3],[62,56,2],[46,60,1.5],[52,52,1],[38,54,1],[60,46,1]].map(([X,Y,R])=>C(X,Y,R,'#fff',.9)).join(''),
+ 梅酒:x=>F.glassTop(x,'#F9EDBE','#F0D68D')+C(47,56,11,x.grad('#E9F0B0','#BFD686'))+C(60,44,9,x.grad('#EEF2BC','#C9DC92')),
+ 蒸米饭:x=>C(50,50,35,x.lin('#F5F7FA','#CFDCEB'))+C(50,50,30,'#FFFFFF')+[...Array(40)].map((_,i)=>{const[X,Y]=sun(i,40,27);return E(X,Y,3.2,1.6,x.rr(0,180),'#F4EFE3');}).join(''),
+ 烤吐司:x=>T(50,50,-10,P('M-30 -12C-34 -30 -12 -32 0 -28C12 -32 34 -30 30 -12V28Q30 32 26 32H-26Q-30 32 -30 28Z',x.lin('#E5B27E','#CE945F'))+P('M-25 -10C-28 -24 -10 -26 0 -22C10 -26 28 -24 25 -10V26H-25Z',x.grad('#FBE1B0','#EEBF82',.5,.5))+P('M-14 -6L14 18M6 -12L20 2M-20 8L-6 22','none','#DDA56C',1.6,.65)),
+ 爆米花:x=>[...Array(13)].map((_,i)=>{const[X,Y]=sun(i,13,25);return C(X-4,Y-3,7,x.grad('#FFFFFF','#FBEFC8'))+C(X+4,Y-2,6,x.grad('#FFFDF3','#F9E7B0'))+C(X,Y+4,5.4,x.grad('#FFF7D8','#F5D98E'));}).join(''),
+ 雪茄:x=>T(50,50,-34,R_(0,0,72,17,8,x.lin('#C9A586','#9E7A60',0))+P('M-22 -8L-16 8M-8 -8L-2 8M6 -8L12 8M20 -8L26 8','none','#8B6950',.7,.6)+R_(-12,0,16,18,1,x.lin('#FBE3A5','#E9BE76',0))+R_(38,0,6,14,3,'#D6D3DB'))+P('M78 22C72 16 82 12 78 6','none','#D9D7E2',1.6,.8),
+ 篝火:x=>T(50,62,-22,R_(0,0,66,11,5,x.lin('#C7A98F','#9F8370',0)))+T(50,62,22,R_(0,0,66,11,5,x.lin('#BCA08A','#957A68',0)))+P('M50 62C32 52 38 34 48 28C46 38 56 36 54 20C68 32 70 54 50 62Z',x.lin('#FFD98E','#F9A97F'))+P('M50 58C42 52 46 42 50 38C52 44 58 46 50 58Z','#FFF1C4'),
+ 线香:x=>C(50,70,18,x.grad('#E7E4EA','#BDB9C4'))+C(50,70,13,'#F3F1EE')+[[44,-14],[50,0],[56,14]].map(([X,r])=>T(X,70,r,R_(0,-24,1.7,50,.8,'#C9A58B')+C(0,-49,1.5,'#EF9E8A'))).join('')+P('M38 18C32 12 42 8 38 3M50 16C44 10 54 6 50 2M62 18C56 12 66 8 62 3','none','#DAD8E2',1.4,.85),
+ 茉莉花茶:x=>F.tealeaf(x,'#D9E7A8','#B7CF8A')+[[36,38],[64,62],[60,32]].map(([X,Y])=>[0,1,2,3,4].map(i=>T(X,Y,i*72,petal(8,3.2,'#FFFEF8'))).join('')+C(X,Y,1.5,'#F3DE93')).join(''),
+ 陈皮:x=>[[34,38,20],[60,36,95],[66,62,170],[36,66,260]].map(([X,Y,r])=>T(X,Y,r,P('M-19 -5Q-2 -19 18 -8Q16 11 -3 17Q-15 12 -19 -5Z',x.lin('#E5A873','#C07F52'))+P('M-12 -3Q0 -10 12 -5','none','#F5D9B4',2,.8)+P('M-8 5L-3 2M4 7L8 3','none','#A56F4A',.9,.7))).join(''),
+ 折断的茎:x=>T(46,52,28,R_(0,18,9,50,3,x.lin('#BCE29B','#93CC83',0))+P('M-4.5 -7L-1 -11L2 -6L4.5 -10V-5H-4.5Z','#E8F7CF'))+T(58,26,-18,R_(0,-6,8,28,3,x.lin('#C4E7A3','#9AD18A',0)))+E(50,44,3,4.2,0,'#F6FBE4')+E(46,56,1.7,2.8,0,'#F6FBE4'),
+ 打火石:x=>P('M20 62C14 44 34 32 46 42C54 50 46 72 34 74C28 74 23 70 20 62Z',x.grad('#CBC8D3','#8F8A9C'))+P('M52 44C56 28 78 24 84 40C88 54 72 66 62 62C54 60 50 52 52 44Z',x.grad('#DAD5DC','#A19BA9'))+[[50,28,-30],[60,18,0],[42,18,30]].map(([X,Y,r])=>T(X,Y,r,R_(0,0,1.8,9,1,'#FFD98E'))).join('')+C(51,42,2.4,'#FFF1C4'),
+ 铁锈:x=>R_(50,50,70,70,9,x.lin('#D9D6D4','#B7B3B3'))+[...Array(18)].map(()=>C(x.rr(20,80),x.rr(20,80),x.rr(3,10),x.grad('#E9A77E','#C07F5C'),.8)).join('')+[...Array(24)].map(()=>C(x.rr(18,82),x.rr(18,82),.9,'#A86C4B',.7)).join(''),
+ 竹筒:x=>C(50,50,34,x.lin('#BFE3A5','#8FC68C'))+C(50,50,29,x.grad('#F5EFD3','#E3D7AE',.5,.5))+C(50,50,21,x.grad('#FFFEF6','#F0F2E2',.5,.5))+[...Array(16)].map((_,i)=>{const[X,Y]=sun(i,16,17);return E(X,Y,2.6,1.3,x.rr(0,180),'#EFEADA');}).join(''),
+ 台风前的风:x=>C(50,50,36,x.grad('#E5E6EC','#BDC3CF'))+P('M50 50C56 44 62 52 56 58C46 66 34 56 38 44C44 28 68 28 74 46C80 66 58 80 40 74C24 68 16 50 22 36','none','#FBFBFD',3,.95)+P('M28 24Q40 18 50 18','none','#FBFBFD',1.6,.7),
+ 梅雨季的墙:x=>R_(50,50,72,72,4,x.lin('#F1EFE8','#DEDBD0'))+[...Array(14)].map(()=>C(x.rr(18,82),x.rr(40,84),x.rr(1.5,6.5),'#A9B6A8',.45)).join('')+P('M20 16V40M38 14V30M62 16V46M80 14V34','none','#D0D6D6',2.2,.7),
+ 夏夜的蚊香:x=>{let d='M50 50';for(let i=1;i<=56;i++){const a=i*.42,r=1+i*.58;d+=`L${(50+Math.cos(a)*r).toFixed(1)} ${(50+Math.sin(a)*r).toFixed(1)}`;}return P(d,'none',x.lin('#A8D3A6','#7FB98F'),4.4)+C(50,50,3.2,'#BBDDB8')+P('M81 42C77 36 86 32 82 26','none','#D9D7E2',1.5,.8);},
+ 秋天烧落叶:x=>[[34,62,'#F7C58E',-20],[56,66,'#EFA77F',30],[46,50,'#F9D49A',70],[66,50,'#E8B27E',120],[30,44,'#E9A986',150]].map(([X,Y,f,r])=>T(X,Y,r,petal(20,8,x.lin(lt(f,.2),f))+P('M0 0V-18','none',dk(f,.3),.6,.7))).join('')+P('M50 44C42 34 58 26 50 16C46 10 56 6 52 2','none','#D6D3DD',2.4,.8),
+ 三伏天的西瓜皮:x=>T(50,52,-14,P('M-36 16A38 38 0 0 1 36 16Q0 -6 -36 16Z',x.lin('#A6D88F','#7FC188',0))+P('M-31 13A33 33 0 0 1 31 13Q0 -6 -31 13Z',x.lin('#F1F9D8','#E0F2C4',0))+P('M-25 11A27 27 0 0 1 25 11Q0 -5 -25 11Z',x.lin('#FBD0C8','#F7B2AE',0)))+[[28,72],[44,76],[62,74]].map(([X,Y])=>E(X,Y,1.4,2.4,0,'#E7C6A8')).join(''),
+ 清早起雾的操场:x=>{const o=(rx,ry,c,w)=>`<ellipse cx="50" cy="50" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="${w}"/>`;return `<ellipse cx="50" cy="50" rx="39" ry="27" fill="#EFA99A"/>`+o(38,26,'#FFF',.7)+o(33,21,'#FFF',.7)+`<ellipse cx="50" cy="50" rx="27" ry="15" fill="#BFE4A6"/>`+P('M6 38Q30 28 54 36T96 32','none','#fff',8,.5)+P('M4 66Q30 58 58 64T96 62','none','#fff',7,.55);},
+ 理发店的地板:x=>[0,1,2,3,4,5,6,7,8].map(i=>R_(26+(i%3)*24,26+Math.floor(i/3)*24,24,24,0,i%2?'#E5E2EC':'#FCFBFD')).join('')+[...Array(13)].map(()=>{const X=x.rr(20,80),Y=x.rr(20,80),a=x.rr(-14,14),b=x.rr(-14,14);return P(`M${X} ${Y}q${a} ${b} ${b} ${a}`,'none','#8B7F88',.8,.75);}).join(''),
+ 机场免税店:x=>[[32,34,'#FBD0DA'],[64,30,'#FFE8B0'],[28,66,'#CFE7F5'],[56,62,'#D8CCF2'],[78,58,'#CFEBCF']].map(([X,Y,f])=>R_(X,Y,17,17,4,'#F7F8FA',45)+C(X,Y,6.6,x.grad(lt(f,.3),f))).join('')+P('M12 84H88','none','#E7EAF0',1.2),
+ 外婆的衣柜:x=>[[-20,'#EFE1D0'],[-5,'#D9E2EB'],[10,'#F1D6DA'],[25,'#E1E6D1']].map(([Y,f])=>R_(50,50+Y-6,66,15,4,x.lin(lt(f,.3),f))).join('')+C(74,76,8,x.grad('#FFFFFF','#E5E9EE'))+C(60,82,6,x.grad('#FFFFFF','#E5E9EE'))+C(30,80,4,'#FFFFFF'),
+ 午后的教室:x=>R_(50,50,72,72,3,x.lin('#FAE9CF','#EFD3A9'))+P('M14 30L46 14H70L14 62ZM14 80L80 14H86V26L26 86H14Z','#FFF8E3',0,0,.8)+R_(36,62,26,16,1,'#F7DDB6')+R_(70,44,20,16,1,'#F7DDB6'),
+ 寺庙门口:x=>C(50,50,34,x.grad('#E2E0DF','#BDBAB8'))+C(50,50,24,x.grad('#EFE9E0','#D8CFC2'))+[...Array(14)].map(()=>C(x.rr(34,66),x.rr(34,66),.9,'#A8A09A',.7)).join('')+[[43,-8],[50,4],[58,14]].map(([X,r])=>T(X,50,r,R_(0,-13,1.5,26,.7,'#D9A998')+C(0,-26,1.3,'#EF9E8A'))).join(''),
+ 海边旅馆的床单:x=>R_(50,50,74,70,6,x.lin('#FDFEFF','#E4EDF3'))+P('M16 34Q32 26 50 34T84 32M16 54Q34 46 52 54T84 52','none','#D5E2EA',1.6,.9)+P('M16 72Q26 66 36 72T56 72T84 72','none','#ABD9EC',2.4,.9),
+ 自助洗衣房:x=>R_(50,50,72,72,8,x.lin('#FAFBFC','#E0E4E9'))+C(50,54,25,x.lin('#EEF1F5','#C8D0D9'))+C(50,54,20,x.grad('#E1F2F9','#BEE2EF'))+P('M34 56C42 48 54 62 66 52','none','#fff',2.2,.9)+C(26,24,3,'#F5B8BF')+R_(60,24,26,4,2,'#CBD2DA'),
+ 信封的胶水:x=>T(50,50,-8,R_(0,0,72,50,3,x.lin('#FDFBF5','#EFE9DA'))+P('M-36 -25L0 4L36 -25','none','#D7CFBE',1.2)+P('M-36 -25L0 4L36 -25Z','#FBF7EC')+P('M-30 -22L0 2L30 -22','none','#EADFA8',3,.8)),
+ 打字机色带:x=>[[32,'#D8D5DE'],[68,'#D8D5DE']].map(([X])=>C(X,44,17,x.lin('#FAFAFC','#D3D2DC'))+C(X,44,11,'#6F6A7C')+C(X,44,4.4,'#F5F4F8')).join('')+P('M32 61H68','none','#6F6A7C',4)+P('M32 66H68','none','#E58F96',3.6)+[...Array(5)].map((_,i)=>R_(32+i*9,78,6,6,1.5,x.grad('#FFFFFF','#D9D8E0'))).join(''),
+ 刚划的火柴:x=>T(42,60,24,R_(0,10,4.4,54,1,x.lin('#FBE3BC','#EDC690',0))+E(0,-20,4.6,6,0,'#EF9E8A'))+P('M32 34C22 22 30 12 34 6C34 14 44 14 42 2C50 14 50 30 32 34Z',x.lin('#FFE6A0','#FBA98A'))+P('M64 44C58 38 68 34 64 28','none','#D9D7E2',1.5,.7),
+ 攥在手里的硬币:x=>[[38,42,23,'#F9DEA5','#E2B66F'],[66,64,18,'#EFD3B7','#CB9F80']].map(([X,Y,R,a,b])=>C(X,Y,R,x.grad(lt(a,.2),b))+P(`M${X-R*.76} ${Y}A${R*.76} ${R*.76} 0 1 1 ${X+R*.76} ${Y}A${R*.76} ${R*.76} 0 1 1 ${X-R*.76} ${Y}`,'none',lt(a,.5),1.1,.9)+C(X,Y,R*.28,'none')+P(`M${X} ${Y-R*.3}V${Y+R*.3}`,'none',dk(b,.2),1.4,.6)).join(''),
+ 封蜡:x=>P('M50 16C62 14 66 22 76 26C86 32 82 44 86 54C88 66 76 70 70 78C60 88 50 80 38 82C26 84 22 72 16 64C10 54 18 44 18 34C20 22 38 18 50 16Z',x.grad('#F7A9A9','#DB6B78'))+C(50,50,20,x.grad('#E98C92','#F2A9AE',.6,.6))+P('M50 38C42 44 42 52 50 62C58 52 58 44 50 38Z','none','#FBD5D6',1.4),
+ 钢笔墨水:x=>P('M30 28C50 18 74 28 78 48C82 70 60 84 42 78C22 72 14 40 30 28Z',x.grad('#A9B6DC','#7384BD'))+[[20,24,3],[86,30,2],[84,74,2.6],[18,74,1.8]].map(([X,Y,R])=>C(X,Y,R,'#8E9DCB')).join('')+T(58,44,28,P('M-6 -22H6L5 4L0 20L-5 4Z',x.lin('#F7F8FA','#C5CCD6',0))+C(0,2,1.6,'#6c7a9e')+P('M0 3V19','none','#6c7a9e',.7)),
+ 旧钥匙:x=>T(50,50,-40,C(0,-24,15,x.grad('#F2D69A','#D3A766'))+C(0,-24,7.6,'#fff')+R_(0,14,7,50,2,x.lin('#EFCE90','#CFA463',0))+R_(8,28,10,6,1,'#D9AF6E')+R_(7,37,8,6,1,'#D9AF6E')),
+ 后颈:x=>C(50,54,31,x.grad('#FFE9DD','#F7CFBC'))+P('M22 40C24 14 76 14 78 40C68 28 60 30 50 28C40 30 32 28 22 40Z',x.lin('#B8A79F','#8F7F7D'))+P('M50 62V78','none','#EDBFAA',1,.6)+[[34,30],[66,30],[44,28]].map(([X,Y])=>P(`M${X} ${Y}q2 8 -1 13`,'none','#9F8F8A',.7,.8)).join(''),
+ 刚洗的头发:x=>[...Array(8)].map((_,i)=>P(`M${14+i*10} 12C${6+i*10} 32 ${28+i*10} 44 ${16+i*10} 62S${20+i*10} 84 ${14+i*10} 90`,'none',i%2?'#B9AAA8':'#A29190',3.6)).join('')+[[26,50],[58,34],[72,66],[44,74]].map(([X,Y])=>E(X,Y,2.2,3.4,0,'#E4F3FA')).join(''),
+ 手心的汗:x=>C(50,54,32,x.grad('#FFEADF','#F8D2C2'))+P('M30 44Q50 34 70 48M28 58Q46 52 62 66M46 30Q44 50 54 74','none','#EDBFAA',1.2,.8)+[[36,36],[62,38],[40,70],[70,62],[52,52]].map(([X,Y])=>E(X,Y,2.4,3.4,0,'#E7F4FA')+E(X-.6,Y-1,.7,1,0,'#fff')).join(''),
+ 口红:x=>T(50,52,-24,R_(0,20,24,34,3,x.lin('#F8E9C8','#DDC08E',0))+R_(0,-3,19,16,1,x.lin('#FAFAFB','#DADDE3',0))+P('M-8 -10V-30Q-2 -38 8 -40V-10Z',x.lin('#F7A1AF','#E97A92',0))+R_(-5,14,3,28,1.5,'#fff',0,.6)),
+ 别人的外套:x=>P('M50 14L70 20C82 30 86 58 88 86H12C14 58 18 30 30 20Z',x.lin('#E7DAC8','#CDBAA3'))+P('M50 16V86','none','#B8A58F',.9)+P('M50 16L36 40L46 52L50 42L54 52L64 40Z','#F1E7DA')+C(58,62,1.8,'#A99681')+C(58,74,1.8,'#A99681')+R_(30,70,14,1.6,.8,'#B8A58F'),
+};
+
+const SPEC={
+佛手柑:['wheel','#D9E79A','#F4EFA0'],柠檬:['wheel','#FFE98E','#FFF1A8'],青柠:['wheel','#BDE28E','#DDF0A6'],甜橙:['wheel','#FFC97E','#FFD99A'],苦橙:['wheel','#F7BE85','#FBD3A0'],血橙:['wheel','#F9AE8C','#F58C8C'],葡萄柚:['wheel','#FFC6A3','#FBA7A0'],日本柚子:['fruit','#FFEB99','#F7D66E',{R:27,leaf:1,dimple:1.6}],红橘:['fruit','#FFB98A','#F7945F',{R:26,leaf:1,dimple:2}],金橘:['fruit','#FFD585','#F9B65A',{n:5,R:11,dimple:1}],香橼:['fruit','#FBEB9C','#E9D97A',{R:28,dimple:2}],苦橙叶:['leaves','#C8E5A8','#9ACF93',{n:5,L:42,W:10}],
+胡椒薄荷:['sprig','#B7E5C4','#8FD3AE',{n:5,L:20,W:8}],留兰香:['sprig','#C9EEC7','#A2DDAA',{n:5,L:18,W:8}],罗勒:['leaves','#BDE6A7','#8ED088',{n:4,L:36,W:15}],迷迭香:['sprig','#A8D8B8','#83C4A3',{n:14,L:13,W:1.7}],百里香:['sprig','#C2DFB4','#9CCB9F',{n:10,L:8,W:3}],快乐鼠尾草:['leaves','#CFE3C3','#A9CDB0',{n:3,L:44,W:12}],真薰衣草:['bunch','#CDBDF0','#A995E0'],龙蒿:['sprig','#CDE7AE','#A3D09A',{n:12,L:16,W:1.8}],紫苏:['leaves','#CBB9E0','#A58FCB',{n:3,L:40,W:17}],柠檬草:['grass','#DDEE9C','#B9DC82',{band:'#EEF3C7'}],桉叶:['leaves','#BFE0D2','#94C9BC',{n:5,L:46,W:8}],茶树:['sprig','#BCE0C2','#92CDAE',{n:14,L:11,W:1.5}],苦艾:['sprig','#D6E5D0','#AEC9B4',{n:7,L:15,W:4}],蜡菊:['beads','#FFE28F','#F7C75F',{n:12,R:7,sp:24}],
+番茄叶:['lobed','#BDDFA0','#92C884'],紫罗兰叶:['leaves','#B8DCAF','#8ECB9D',{n:3,L:38,W:18}],白松香:['resin','#D3EBB4','#A7D391'],割过的青草:['grass','#BFEA9C','#8FD67F',{n:11}],无花果叶:['lobed','#C6E6A4','#97CF88'],蕨草:['fern','#BFE3AC','#8FCB92'],竹叶:['leaves','#CFEBB0','#A5D993',{n:4,L:46,W:6}],
+黑胡椒:['pods','#A99AA4','#7E6F7B',{n:30,R:4.6}],粉红胡椒:['pods','#FBC3CF','#F39AB0',{n:26,R:5}],小豆蔻:['pods','#CCE7B3','#A7D396',{n:11,R:7,len:1.6,crease:1}],肉桂:['quill','#F4CDA6','#E3A87B'],丁香花蕾:['clove','#D6AE91','#B98F78'],肉豆蔻:['pods','#E5C8A9','#CDA988',{n:5,R:12,len:1.2,crease:1,sp:20}],姜:['ginger','#F9E3B4','#EBC88A'],芫荽籽:['pods','#EFDDB3','#D9BF8E',{n:22,R:5.6}],孜然:['pods','#DCCCA6','#BBA680',{n:30,R:3,len:2.1,crease:1}],藏红花:['threads','#F88A6C','#F9B15E'],八角:['star','#DFA98C','#C58C70'],杜松子:['pods','#A7B4E0','#7F8FCB',{n:14,R:7.6}],花椒:['pods','#E5927E','#C86F66',{n:22,R:5.6,crease:1}],
+大花茉莉:['bloom','#FFFFFF','#F7EEDA','#F8DE97',{count:4,n:5,L:18,W:7}],小花茉莉:['bloom','#FFFFFF','#F4F0DF','#F3E0A3',{count:6,n:7,L:12,W:4.6,layers:2}],晚香玉:['spike','#FFFDF6','#F9EFD8',{n:15}],橙花:['bloom','#FFFEFA','#F9F3E2','#F7D977',{count:4,n:5,L:17,W:8}],橙花净油:['bloom','#FFF7E3','#FBE7C2','#F7C96A',{count:3,n:5,L:22,W:10,layers:2}],依兰依兰:['bloom','#FBF1A8','#EFE07C','#D6CC6C',{n:6,L:37,W:6}],栀子:['bloom','#FFFEFB','#F5F3E5','#F4E9AF',{n:6,L:30,W:13,layers:3}],金银花:['bloom','#FFF4C4','#FFE093','#F0C867',{count:4,n:5,L:19,W:3.6}],铃兰:['bells'],木兰:['bloom','#FFFAF6','#FBE4E1','#F5D9A5',{n:7,L:33,W:13,layers:2}],水仙:['bloom','#FFFEF8','#F6F3DF','#F9C65F',{n:6,L:30,W:11}],风信子:['spike','#C9D9F5','#A9C0EE'],紫丁香:['beads','#DCCFF7','#BFAAEE',{n:44,R:4.8,sp:30}],
+大马士革玫瑰:['rose','#FFD7E0','#F18CA8'],千叶玫瑰:['rose','#FFE3E8','#F7ABC0',{sc:1.05}],天竺葵:['lobed','#C8E6B2','#A0D59D'],牡丹:['rose','#FFE7EE','#F9BBD0',{sc:1.15}],紫罗兰花:['bloom','#D3C2F3','#A68DE3','#F7DE8E',{count:4,n:5,L:17,W:8}],鸢尾根:['rhizome','#EDE3D3','#D3C3AF'],康乃馨:['rose','#FFC9D2','#F58D9F',{sc:.95}],含羞草:['beads','#FFE98F','#F9D65E',{n:16,R:7.4,sp:26}],桂花:['beads','#FFD698','#FBB867',{n:30,R:3.4,sp:26}],樱花:['bloom','#FFE7EE','#FBC9D8','#F6A2B7',{count:3,n:5,L:21,W:9.5}],荷花:['bloom','#FFE3EC','#F9B9CF','#F7E08E',{n:9,L:34,W:9.5,layers:2}],睡莲:['bloom','#D8E9FB','#ABCDF3','#F7DE8E',{n:9,L:33,W:8,layers:2}],
+桃子:['fruit','#FFD6C0','#F9A99A',{R:27,cleft:1,leaf:1}],杏:['half','#FBC48C','#FFDDA6','#D6A67E'],李子:['fruit','#C7ACDF','#9A7FC6',{n:3,R:16}],黑加仑芽:['currant','#A99CCF','#7F71B0'],覆盆子:['berry','#FBB9C9','#EE7C9C'],草莓:['strawberry','#FBAEB3','#F27C8C'],青苹果:['fruit','#DDF1A9','#B9DE86',{R:28,dimple:2.2,leaf:1}],梨:['pear','#F0EFAA','#DCDD86'],荔枝:['lychee','#F7BAC0','#E98E9D'],菠萝:['pine','#FFEA9E','#F2CC65'],椰子:['coconut'],无花果肉:['half','#C7ACD3','#FBB4B8','#FFF0C9',{seeds:1}],蜜瓜:['melon','#D6EDB2','#FFDBA9'],
+香草:['vanilla','#C3A4B8','#957389'],零陵香豆:['pods','#BDA6A7','#957D84',{n:9,R:5.5,len:2.4,crease:1}],苦杏仁:['pods','#F3DCC0','#D9B38E',{n:7,R:9,len:1.6,crease:1,sp:22}],蜂蜜:['honey','#FFE19A','#F7BE5C'],焦糖:['spoon','#FBD49B','#E9A968'],可可:['powder','#D9B9A6','#B8927E'],咖啡:['pods','#BFA090','#957465',{n:15,R:7.4,len:1.25,crease:1}],甘草:['sticks','#DDBD9E','#BB9676'],麦芽:['pods','#FBE7B0','#EDCC85',{n:22,R:4.4,len:1.8}],牛奶内酯:['glassTop','#FFFFFF','#FFF4E2'],烤栗子:['pods','#D9AE8D','#B4846A',{n:6,R:11,len:1.1,crease:1,sp:20}],蜂蜡:['stone','#FFEDB5','#F5D588'],榛子:['pods','#E5C49F','#C79E7A',{n:7,R:9.6,sp:21}],朗姆酒:['glassTop','#F9C38C','#E9A06C'],干邑:['glassTop','#FBD79A','#F0B971'],
+绿茶:['tealeaf','#CDE7A8','#A1D088'],红茶:['tealeaf','#D99F85','#B87C69'],正山小种:['tealeaf','#B59188','#8E6E70'],乌龙:['tealeaf','#D5D69C','#B4B97A'],马黛茶:['chips','#CFD9A5','#A9BA80'],
+'醛 C-12':['amp','#FAEFF2','#F1D9E8'],'醛 C-11':['amp','#EEF4FB','#D3E2F4'],'醛 C-10':['amp','#FFF4E3','#FBDFB9'],西瓜酮:['shell','#FDE0D6','#F9BFB3'],臭氧感:['cloud','#E1F0F9','#CFD9F7'],海藻净油:['kelp','#A7D7BA','#7FBCA4'],海盐:['salt','#E5F4F9'],土臭素:['clod','#C7B7B5','#A08F92'],金属感:['metal'],
+檀香:['sticks','#F2D8B3','#E3BE92'],弗吉尼亚雪松:['sticks','#F4C8A9','#E0A586'],大西洋雪松:['chips','#EDCFAE','#D5AF8C'],柏木:['chips','#E4D4B5','#C9B590'],松针:['sprig','#ACD9B3','#85C49E',{n:14,L:16,W:1.3}],冷杉香脂:['resin','#D7EBC5','#ABD4A5'],岩兰草:['roots','#DDC6A3','#BDA17E'],愈创木:['chips','#DCBC9D','#BB957A'],沉香:['chips','#BCA191','#907869'],白桦:['block','#FBFAF3','#E3DFD5'],花梨木:['block','#F9D0BB','#E9AE99'],橡木:['block','#EBCFA5','#D3AE80'],纸莎草:['grass','#E5E5AD','#C5CB88',{band:'#F4EFC9'}],降龙涎醚:['crystal','#F7EFE0','#E4CFA9'],龙涎酮:['vial','#F3EBDD','#E5D6BB'],
+橡木苔:['lichen','#C9DFC0','#A7CCAE'],树苔:['moss','#BFD8B3','#94BFA0'],广藿香:['leaves','#BFCBA3','#93A880',{n:4,L:38,W:15}],蘑菇:['mushroom','#F4E8DA','#DCC8B1'],黑松露:['truffle','#9A8D9B','#6F6275'],甘松:['roots','#C4AFA0','#9D877C'],
+岩蔷薇:['resin','#E7BE85','#C99664'],安息香:['resin','#FBE0AB','#F0BF7C'],乳香:['resin','#FCF0C4','#F4DA94'],没药:['resin','#F4B98A','#D88D66'],红没药:['resin','#F9CB91','#E5A06C'],秘鲁香脂:['honey','#D99A78','#B26F5A'],吐鲁香脂:['honey','#EBB787','#CF8E67'],苏合香:['resin','#E8D5A7','#C3AE7F'],
+桦木焦油:['tar','#8F8498','#5E5468'],杜松焦油:['tar','#9A8A8C','#6A5C60'],烟草叶:['tobacco','#E5CF9E','#C8AA7A'],皮革:['leather','#D8AE90','#B7876D'],绒面革:['leather','#EFD3BA','#DAB498',{suede:1}],冷烟灰:['ash','#D8D5DE','#ADA8B8'],
+白麝香:['fluff','#ECEDF3'],黄葵籽:['pods','#D9C49F','#BBA47F',{n:18,R:5.6,len:1.2,crease:1}],海狸香:['fluff','#E2CDB9'],麝猫香:['powder','#E6D6C5','#C9B5A1'],龙涎香:['stone','#EFE9DC','#D3CABA'],吲哚:['crystal','#FFFFFF','#E7E3F5',{n:7}],
+
+泥煤威士忌:['glassTop','#F5DFAE','#DDAE6E'],红酒:['glassTop','#EDB3BF','#BC6A82'],苦艾酒:['glassTop','#DDF0B8','#AED891'],清酒酒粕:['powder','#FBF6EC','#EDE2CF'],黄酒:['cup','#F2C98E','#D9A066'],
+燕麦:['pods','#F5EBD3','#E0CFAF',{n:14,R:7.4,len:1.25,crease:1}],热牛奶皮:['cup','#FFFBF0','#F8EFD9',{film:1}],黄油:['block','#FFEFB0','#F9DE87'],鲜奶油:['fluff','#FFF6E2'],芝麻:['pods','#F7EBCF','#E3CFA6',{n:32,R:3.4,len:1.5}],
+黄瓜:['half','#A9D88E','#EAF6C9','#D2E6A4',{seeds:1}],大黄:['sticks','#F7B5C0','#E88BA0'],胡萝卜籽:['pods','#EFD7A8','#D2B480',{n:24,R:4.8,len:1.5}],芹菜籽:['pods','#D7D3A2','#B3AF7E',{n:30,R:3.8,len:1.4}],甜菜根:['half','#C76C8A','#E8A0B6','#B8557C',{pit:6}],青椒:['fruit','#C6E7A6','#94CF84',{R:27,cleft:1,leaf:1}],
+'Iso E Super':['mol','#EAD9C4','#C9AE90'],Hedione:['mol','#FDF1CF','#F3DDA6'],Cashmeran:['mol','#F3DED0','#DDB8A0'],Galaxolide:['mol','#E3EAF8','#C2CFEA'],乙基麦芽酚:['crystal','#FFF3E0','#F9DDB2'],覆盆子酮:['crystal','#FCDCE4','#F3B6C8'],紫罗兰酮:['mol','#E6DCF8','#C2B0EA'],大马酮:['mol','#FBD6DE','#EFA7B8'],粪臭素:['crystal','#F1E8D6','#D8C8AC',{n:6}],二氢月桂烯醇:['mol','#DAF1EC','#A8DBD0'],
+白茶:['tealeaf','#EFEDD6','#D4D3B0'],抹茶:['powder','#C9E3A2','#A2CB7E'],焙茶:['tealeaf','#CFAE8E','#A98768'],普洱:['tealeaf','#A98B7C','#7F6560'],
+腐叶土:['leaves','#D9B98E','#B4906B',{n:5,L:34,W:13}],泥炭:['block','#A99184','#7F6A62'],牛肝菌:['mushroom','#E7C9A0','#BE9670'],黏土:['stone','#E7C5AE','#C9A18A'],
+榄香脂:['resin','#F5F0BE','#DFD78F'],古巴香脂:['honey','#F7DFA6','#E3BC78'],松脂:['resin','#FBE9A8','#EDC768'],龙血:['resin','#E89A94','#B8565C'],
+炭:['chips','#A9A2AE','#6F6875'],火药:['powder','#BDB9C4','#8B8695'],马鞍:['leather','#E3BB98','#C2926F'],
+蹄兔石:['stone','#C2AE9A','#927E6E'],羊毛脂:['fluff','#F5EBCB'],
+黑醋栗:['currant','#9E92C9','#6F62A6'],石榴:['half','#F7B6A9','#F59BAA','#E26A83',{seeds:1}],芒果:['pear','#FFDD92','#F9AE74'],百香果:['half','#C7A5D4','#FBE59A','#7E6A88',{seeds:1}],樱桃:['fruit','#F59AA6','#D8607A',{n:3,R:16}],葡萄:['currant','#BBA5DE','#8E76C4'],柿子:['fruit','#FFC388','#F59A5E',{R:27,leaf:1,dimple:2}],
+夜来香:['bloom','#F3F6D8','#DDE8B0','#E8D98A',{count:5,n:5,L:13,W:5}],鸡蛋花:['bloom','#FFFDF5','#FCEDB8','#F9D264',{n:5,L:33,W:13}],白兰:['spike','#FFFDF4','#F7EFD3',{n:8}],百合:['bloom','#FFFEF8','#F9EDE0','#E3A46A',{n:6,L:35,W:10}],
+紫藤:['spike','#D9C8F3','#B59FE6',{n:17}],金雀花:['beads','#FFEA8C','#F5D25A',{n:20,R:6.4}],小苍兰:['bloom','#FFF2B8','#F9DEA0','#F2C55E',{count:3,n:6,L:18,W:7}],玫瑰果:['fruit','#FBAF96','#EE7C68',{n:4,R:13}],
+泰国青柠叶:['leaves','#A6D38C','#7DBB7C',{n:2,L:38,W:13}],
+柠檬马鞭草:['leaves','#D3EDAB','#ABD98F',{n:5,L:40,W:8}],月桂叶:['leaves','#BBD1A0','#94B283',{n:3,L:44,W:14}],艾草:['sprig','#C7DBC0','#A0BFA8',{n:7,L:17,W:4}],莳萝:['sprig','#C7E8A6','#9CD18E',{n:14,L:14,W:1}],猫薄荷:['leaves','#CFE9BF','#A6D4A5',{n:4,L:30,W:15}],
+常春藤:['lobed','#A8D59D','#7FBF8C'],青核桃皮:['fruit','#C6DF9C','#9CC47E',{R:28}],
+木姜子:['pods','#BCD99A','#93BF80',{n:26,R:5}],辣椒:['pods','#F7A18F','#E5705F',{n:6,R:8,len:3,crease:1,sp:22}],葫芦巴:['pods','#EFD39B','#D3B074',{n:26,R:4.2,len:1.5}],草果:['pods','#C9A994','#9F7F6E',{n:6,R:11,len:1.4,crease:1,sp:20}],
+枫糖:['honey','#F7C98A','#D6935C'],黑糖:['crystal','#BFA08C','#8F6F5E',{n:9}],棉花糖:['fluff','#FFE9F0'],话梅:['fruit','#C58F88','#925E62',{n:3,R:15}],
+湿石头:['stone','#C9D6DB','#97ACB6'],碘:['amp','#E9D5B3','#B88F5F'],温泉硫磺:['powder','#FFF2A6','#F3DC6E'],
+樟木:['chips','#F1D9B0','#D7B283'],桧木:['block','#FBEFD2','#EBD3A5'],漂流木:['sticks','#E4DFD8','#BFB8AF'],
+};
+
+/* 写一味时可以选的样子 */
+const PICK=[['bloom','花'],['rose','玫瑰'],['beads','小花'],['leaves','叶子'],['sprig','枝'],['grass','草'],['wheel','柑橘'],['fruit','果'],['pods','籽'],['resin','树脂'],['chips','木片'],['sticks','木条'],['roots','根'],['moss','苔'],['powder','粉'],['crystal','晶'],['stone','石'],['fluff','绒'],['vial','小瓶'],['glassTop','一杯'],['honey','蜜'],['cloud','云'],['tar','黑油'],['ash','灰']];
+const PICKARGS={bloom:(a,b)=>[a,b,'#F7DE8E',{n:6,L:30,W:11}],beads:(a,b)=>[a,b,{n:26,R:4.6}],leaves:(a,b)=>[a,b,{n:3,L:42,W:14}],sprig:(a,b)=>[a,b,{n:6,L:16,W:5}],pods:(a,b)=>[a,b,{n:16,R:6.4}]};
+
+function draw(name,spec){
+  const x=Ctx(name);let inner='';
+  if(O[name]&&!spec) inner=O[name](x);
+  else{const s=spec||SPEC[name]||['stone','#EDE7F3','#D3CBE3'];inner=F[s[0]](x,...s.slice(1));}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${x.defs}<filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.7" flood-color="#6a5560" flood-opacity=".3"/></filter></defs><g filter="url(#s)">${inner}</g></svg>`;
+}
+const cache=new Map();
+function uri(name,spec){const k=name+(spec?JSON.stringify(spec):'');if(!cache.has(k))cache.set(k,'data:image/svg+xml,'+encodeURIComponent(draw(name,spec)));return cache.get(k);}
+return {uri,draw,PICK,PICKARGS,lt,dk,mix,hash:H,SPEC,O};
+})();
+</script>
+<script>
+let MATS=[];
+const FAMS=['柑橘','草本','绿叶','菜蔬','辛香','白花','粉花','果','甘味','米和奶','酒','茶','水矿','分子','木','苔土','树脂','烟革','肤兽','时令','地方','物件','身上'];
+const MINE='我加的';
+const TINT={柑橘:['#FFF0B8','#FFD78E'],草本:['#D6EFD2','#ABDDB8'],绿叶:['#E6F4C0','#C3E6A2'],辛香:['#FFDCC6','#FBB79E'],白花:['#FFFBEE','#FBEBC9'],粉花:['#FDE0EA','#F6B9D0'],果:['#FFD9CF','#FBB0AE'],甘味:['#FDEBCF','#F6CF9E'],茶:['#EFEDBD','#D5DA92'],水矿:['#D9F0F7','#ABDBEE'],木:['#F8E7D2','#EEC8A6'],苔土:['#DCEEDF','#B3DAC2'],树脂:['#FDE5B2','#F8C985'],烟革:['#E6E1F4','#C6BDE6'],肤兽:['#FBEAE6','#F2CCC8'],菜蔬:['#E3F2CF','#BCDFA4'],米和奶:['#FFF6E2','#F5E3BE'],酒:['#F8DCE0','#E8B3C1'],分子:['#EEF0F8','#D2D7EA'],时令:['#DFEDFA','#B9D6F2'],地方:['#F2E6F5','#DBC4E6'],物件:['#F5EEDD','#E3D3B4'],身上:['#FFE8DF','#F9CCBE'],[MINE]:['#FFE7F0','#F7C6DA']};
+const SW=[['#FFF0B8','#FFD78E'],['#FFD9CF','#FBB0AE'],['#FDE0EA','#F6B9D0'],['#E9E5FB','#CAC4F4'],['#D9F0F7','#ABDBEE'],['#D6EFD2','#ABDDB8'],['#E6F4C0','#C3E6A2'],['#FDEBCF','#F6CF9E'],['#F4F2F7','#D9D5E3'],['#FBEAE6','#F2CCC8']];
+
+const LAY={前:['前','前中'],中:['前中','中','中尾'],尾:['中尾','尾']};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+let mine=[];
+let BY={};
+function reindex(){BY={};MATS.forEach(m=>BY[m.名]=m);mine.forEach(m=>BY[m.名]=m);}
+reindex();
+const pic=m=>m.art?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(m.art):ART.uri(m.名,m.form||undefined);
+
+/* ---------- 配方、判定 ---------- */
+let rec={};try{rec=JSON.parse(localStorage.getItem('xg-rec')||'{}')||{};}catch(e){}
+let unlocked=new Map(),cur=null;
+const saveRec=()=>{try{localStorage.setItem('xg-rec',JSON.stringify(rec));}catch(e){}};
+async function api(path,body,method){
+  const r=await fetch('../api/tiaoxiang/'+path,body===undefined?{cache:'no-store'}:{method:method||'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  let d=null;try{d=await r.json();}catch(e){}
+  if(!r.ok)throw new Error((d&&d.error)||'没连上，再试一下');
+  return d;
+}
+const itemsOf=r=>Object.entries(r).filter(([n])=>BY[n]).map(([n,d])=>({m:BY[n],d,w:d*BY[n].强})).sort((a,b)=>b.w-a.w);
+const total=r=>Object.values(r).reduce((a,b)=>a+b,0);
+
+/* ---------- 转盘布局 ---------- */
+let W,H,U,CX,CY,RS,DS,cells=[],famMarks=[],TOTAL=360,angle=0,vel=0,raf=0;
+function buildCells(){
+  cells=[];famMarks=[];
+  let start=0;const gap=6;
+  const fams=[...FAMS,MINE];
+  fams.forEach(f=>{
+    const list=f===MINE?[...mine,{add:1,名:'写一味',类:MINE}]:MATS.filter(m=>m.类===f);
+    const step=RS.map((r,k)=>(DS[k]+33*U)/r*180/Math.PI);
+    let w=step[0],cap;
+    do{cap=step.map(s=>Math.max(1,Math.floor(w/s)));if(cap.reduce((a,b)=>a+b,0)>=list.length)break;w+=.5;}while(w<720);
+    /* 多出来的格子先从里圈减，里圈最挤 */
+    let over=cap.reduce((a,b)=>a+b,0)-list.length;
+    for(let k=RS.length-1;k>=0&&over>0;k--){const cut=Math.min(over,cap[k]);cap[k]-=cut;over-=cut;}
+    let idx=0;
+    cap.forEach((c,k)=>{for(let j=0;j<c;j++){cells.push({m:list[idx++],k,th:start+(j+.5)/c*w,fam:f});}});
+    famMarks.push({f,th:start+w/2,start,w,n:f===MINE?mine.length:list.length});
+    start+=w+gap;
+  });
+  TOTAL=start;
+}
+const pool=new Map(),famEls=new Map();let RIM=0;
+function dishEl(c){
+  const id=c.m.add?'__add':c.m.名;
+  let el=pool.get(id);
+  if(el&&el.cell!==c){el.cell=c;}
+  if(el)return el;
+  el=document.createElement('button');
+  el.className='dish'+(c.m.add?' add':'');el.dataset.id=id;el.cell=c;
+  const d=DS[c.k];
+  if(c.m.add){el.innerHTML=`<span class="plate" style="width:${d}px;height:${d}px">+</span><span class="lab">写一味</span>`;el._lab=el.querySelector('.lab');}
+  else{
+    el.innerHTML=`<span class="plate" style="width:${d}px;height:${d}px;--pool:${(TINT[c.m.类]||TINT[MINE])[1]}40"><img alt="" loading="lazy" decoding="async" src="${pic(c.m)}"></span><span class="lab">${esc(c.m.名)}<u hidden></u><i hidden></i></span>`;
+    el._img=el.querySelector('img');el._lab=el.querySelector('.lab');
+    el.setAttribute('aria-label',c.m.名);
+  }
+  el.style.width=(d+18*U)+'px';el.hidden=true;
+  $('items').appendChild(el);pool.set(id,el);
+  return el;
+}
+const norm=a=>{a=((a+TOTAL/2)%TOTAL+TOTAL)%TOTAL-TOTAL/2;return a;};
+function layout(){
+  const seen=new Set();
+  for(const c of cells){
+    const phi=norm(c.th-angle);
+    if(Math.abs(phi)>98)continue;
+    const r=RS[c.k],rad=phi*Math.PI/180,x=CX-Math.cos(rad)*r,y=CY+Math.sin(rad)*r;
+    const d=DS[c.k];
+    if(x<-d||x>W+d||y<-d-30||y>H+d+30)continue;
+    const el=dishEl(c),w=d+18*U;seen.add(el);
+    if(el.hidden)el.hidden=false;
+    const k=Math.min(1,Math.abs(phi)/72),sc=1-.17*k*k;
+    el.style.transform=`translate3d(${(x-w/2).toFixed(1)}px,${(y-d/2).toFixed(1)}px,0) scale(${sc.toFixed(3)})`;
+    if(el._img)el._img.style.transform=`rotate(${(-phi*.55).toFixed(1)}deg)`;
+    if(el._lab)el._lab.style.opacity=(1-.42*k*k).toFixed(2);
+  }
+  pool.forEach(el=>{if(!seen.has(el)&&!el.hidden)el.hidden=true;});
+  famEls.forEach(e=>{e._on=false;});
+  for(const f of famMarks){
+    const phi=norm(f.start+f.w/2-angle);if(Math.abs(phi)>84)continue;
+    const rad=phi*Math.PI/180,x=CX-Math.cos(rad)*RIM,y=CY+Math.sin(rad)*RIM;
+    if(x>W+20||y<-30||y>H+30)continue;
+    let e=famEls.get(f.f);if(!e){e=document.createElement('span');e.className='fam';e.textContent=f.f;$('items').appendChild(e);famEls.set(f.f,e);}
+    e._on=true;e.hidden=false;e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${(-phi).toFixed(1)}deg)`;
+  }
+  famEls.forEach(e=>{if(!e._on&&!e.hidden)e.hidden=true;});
+  const tg=$('tickG');if(tg)tg.setAttribute('transform',`rotate(${(angle%360).toFixed(2)} ${CX} ${CY})`);
+  /* 现在正对着左边的是哪个香族 */
+  const nowF=famMarks.find(f=>{const p=norm(angle-f.start);return p>=-3&&p<=f.w+3;})||famMarks[0];
+  if(nowF&&$('famBtn').dataset.f!==nowF.f){$('famBtn').dataset.f=nowF.f;$('famBtn').innerHTML=`${nowF.f}<i>${nowF.n}</i>`;}
+}
+function measure(){
+  const st=$('stage').getBoundingClientRect();W=st.width;H=st.height;
+  U=Math.min(1.26,W/390);document.documentElement.style.setProperty('--u',U);
+  CX=W+70*U;CY=Math.max(H*.57,270*U+150);
+  RS=[306*U,232*U,158*U];DS=[55*U,50*U,45*U];
+  const R0=RS[0]+DS[0]/2+30*U;
+  const disc=$('disc');disc.style.width=disc.style.height=R0*2+'px';disc.style.left=CX-R0+'px';disc.style.top=CY-R0+'px';
+  const tr=$('tracks');tr.style.left=tr.style.top='0';tr.setAttribute('width',W);tr.setAttribute('height',H);
+  RIM=R0-17*U;
+  const dash=(r,n,on)=>{const c=2*Math.PI*r/n;return `${on} ${(c-on).toFixed(3)}`;};
+  const r1=R0-2.4*U,r2=R0-3.6*U;
+  tr.innerHTML=RS.map((r,k)=>`<circle cx="${CX}" cy="${CY}" r="${r+DS[0]*.6}" fill="none" stroke="rgba(100,84,80,${k?.07:.2})" stroke-width=".5"/>`).join('')
+   +`<g id="tickG"><circle cx="${CX}" cy="${CY}" r="${r1}" fill="none" stroke="rgba(100,84,80,.34)" stroke-width="${3*U}" stroke-dasharray="${dash(r1,360,.5)}"/><circle cx="${CX}" cy="${CY}" r="${r2}" fill="none" stroke="rgba(100,84,80,.5)" stroke-width="${5.4*U}" stroke-dasharray="${dash(r2,72,.6)}"/></g>`;
+  /* 烧杯放在转盘上方留出来的左上角，配方纸放在左下角 */
+  const b=Math.min(136*U,CY-R0*Math.sin(Math.acos(Math.min(1,(CX-160*U)/R0)))-68);
+  const bs=Math.max(104,b);
+  const beaker=$('beaker');beaker.style.width=beaker.style.height=bs+'px';beaker.style.left=max16()+4+'px';beaker.style.top=`calc(var(--sa-top,env(safe-area-inset-top,0px)) + ${50}px)`;
+  const pip=$('pipette');pip.style.width=20*U+'px';pip.style.height=78*U+'px';pip.style.left=max16()+bs+10*U+'px';pip.style.top=`calc(var(--sa-top,env(safe-area-inset-top,0px)) + ${58}px)`;pip.style.transform='rotate(22deg)';
+  const note=$('note');const nw=Math.min(134*U,W*.36);note.style.width=nw+'px';note.style.left=max16()+'px';note.style.bottom=`calc(var(--sa-bottom,env(safe-area-inset-bottom,0px)) + ${46}px)`;
+  const tl=$('tools');tl.style.left=max16()+2+'px';tl.style.bottom=`calc(var(--sa-bottom,env(safe-area-inset-bottom,0px)) + ${16}px)`;
+  pool.forEach(el=>el.remove());pool.clear();famEls.forEach(e=>e.remove());famEls.clear();
+  buildCells();layout();renderMarks();
+}
+const max16=()=>16;
+
+/* ---------- 拨动 ---------- */
+let drag=null;
+const angAt=(x,y)=>{const s=$('stage').getBoundingClientRect();return Math.atan2(y-s.top-CY,CX-(x-s.left))*180/Math.PI;};
+const inDisc=(x,y)=>{const s=$('stage').getBoundingClientRect(),dx=x-s.left-CX,dy=y-s.top-CY;return Math.hypot(dx,dy)<RS[0]+DS[0]/2+22*U;};
+$('stage').addEventListener('pointerdown',e=>{
+  if(!inDisc(e.clientX,e.clientY)||e.target.closest('#head,#note,#tools,#beaker'))return;
+  cancelAnimationFrame(raf);vel=0;
+  drag={a0:angAt(e.clientX,e.clientY),ang0:angle,x:e.clientX,y:e.clientY,moved:false,t:performance.now(),lastA:angle,tgt:e.target.closest('.dish')};
+  try{$('stage').setPointerCapture(e.pointerId);}catch(_){}
+});
+$('stage').addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+  drag.moved=true;
+  const now=performance.now();
+  let da=angAt(e.clientX,e.clientY)-drag.a0;
+  const next=drag.ang0-da;
+  const dt=Math.max(8,now-drag.t);
+  vel=vel*.55+((next-drag.lastA)/dt)*.45;
+  drag.lastA=next;drag.t=now;angle=next;layout();
+});
+function coast(){
+  let last=performance.now();
+  cancelAnimationFrame(raf);
+  const step=t=>{
+    const dt=Math.min(40,t-last);last=t;
+    angle+=vel*dt;vel*=Math.pow(.9955,dt);layout();
+    if(Math.abs(vel)>.004)raf=requestAnimationFrame(step);
+  };
+  raf=requestAnimationFrame(step);
+}
+function endDrag(e){
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(!d.moved){if(d.tgt){if(d.tgt.classList.contains('add'))openAdd();else openCard(d.tgt.dataset.id);}return;}
+  if(!calm&&performance.now()-d.t<90&&Math.abs(vel)>.01)coast();
+}
+$('stage').addEventListener('pointerup',endDrag);
+$('stage').addEventListener('pointercancel',()=>{drag=null;});
+$('stage').addEventListener('wheel',e=>{e.preventDefault();angle+=e.deltaY*.06;layout();},{passive:false});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('smellView').hidden)closeSmell();else if(!$('card').hidden)closeCard();else if(!$('pop').hidden)closePop();return;}
+  if($('card').hidden&&$('smellView').hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){spinBy(e.key==='ArrowDown'?12:-12);}
+});
+function spinTo(target){
+  const from=angle;let delta=norm(target-from);
+  if(calm){angle=from+delta;layout();return;}
+  const t0=performance.now(),dur=620;cancelAnimationFrame(raf);
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);angle=from+delta*e;layout();if(k<1)raf=requestAnimationFrame(step);};
+  raf=requestAnimationFrame(step);
+}
+const spinBy=d=>spinTo(angle+d);
+
+/* ---------- 台面：烧杯、配方纸 ---------- */
+const STOPS=()=>{const t=itemsOf(rec).map(i=>TINT[i.m.类]||TINT[MINE]);return t.length?t.slice(0,2):null;};
+function drawBeaker(drop){
+  const XN=document.documentElement.classList.contains('xg-night');const T=total(rec),s=STOPS();
+  const c1=s?s[0][0]:'#fff',c2=s?(s[1]?s[1][1]:s[0][1]):'#fff',op=Math.min(.86,.46+T*.03);
+  const grads=[...Array(17)].map((_,i)=>{const a=205+i*8,long=i%4===0;return `<path d="M60 ${long?13.5:15.5}V18" stroke="${XN?'rgba(255,255,255,':'rgba(80,64,70,'}${long?.42:.26})" stroke-width=".45" transform="rotate(${a} 60 60)"/>`;}).join('');
+  $('beakerSvg').innerHTML=`<defs>
+    <radialGradient id="liq" cx=".36" cy=".32" r=".85"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${XN?.24:.98}"/><stop offset=".5" stop-color="#fff" stop-opacity="${XN?.03:.34}"/><stop offset="1" stop-color="#fff" stop-opacity="${XN?.14:.8}"/></linearGradient>
+    <filter id="caus" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+   <circle cx="66" cy="71" r="52" fill="#6a5560" opacity=".13" filter="url(#caus)"/>
+   ${T?`<circle cx="72" cy="78" r="44" fill="${c2}" opacity=".62" filter="url(#caus)"/>`:''}
+   <g transform="rotate(42 60 60)"><path d="M51 7.4Q60 -2.4 69 7.4" fill="rgba(255,255,255,${XN?.14:.72})" stroke="${XN?'rgba(255,255,255,.3)':'rgba(90,70,80,.26)'}" stroke-width=".45"/></g>
+   <circle cx="60" cy="60" r="54" fill="url(#wall)" stroke="${XN?'rgba(255,255,255,.34)':'rgba(90,70,80,.26)'}" stroke-width=".45"/>
+   <circle cx="60" cy="60" r="50" fill="rgba(255,255,255,${XN?.03:.3})" stroke="${XN?'rgba(255,255,255,.18)':'rgba(90,70,80,.2)'}" stroke-width=".4"/>
+   ${T?`<circle cx="60" cy="60" r="48.6" fill="url(#liq)" opacity="${op.toFixed(2)}"/><circle cx="74" cy="76" r="24" fill="${c1}" opacity=".42" filter="url(#soft)"/><circle cx="60" cy="60" r="47.6" fill="none" stroke="#fff" stroke-width="1" opacity=".62"/>`:''}
+   ${grads}
+   <path d="M18.6 36A47.6 47.6 0 0 1 43 15.6" fill="none" stroke="#fff" stroke-width="${XN?1.6:2.6}" stroke-linecap="round" opacity="${XN?.5:.95}"/>
+   <path d="M26 33A40 40 0 0 1 36 25" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="${XN?.26:.7}"/>
+   <path d="M100 84A47.6 47.6 0 0 1 84 100" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="${XN?.3:.7}"/>
+   ${drop?`<circle class="ripple" cx="60" cy="60" r="44" fill="none" stroke="#fff" stroke-width="1.6"/><circle class="ripple" cx="60" cy="60" r="24" fill="none" stroke="#fff" stroke-width="1.1" style="animation-delay:.14s"/>`:''}`;
+  $('beakerN').innerHTML=T?`<b>${T}</b>滴`:'还是空的';
+}
+function renderMarks(){
+  pool.forEach(el=>{
+    if(el.dataset.id==='__add')return;
+    const n=el.dataset.id,d=rec[n]||0,num=el.querySelector('.lab i'),dot=el.querySelector('.lab u');
+    el.classList.toggle('on',d>0);
+    if(num){num.hidden=!d;num.textContent=d;}
+    if(dot)dot.hidden=![...unlocked.values()].some(f=>f.names.includes(n));
+  });
+}
+function renderNote(){
+  saveRec();
+  const es=Object.entries(rec);
+  const show=es.slice(0,4);
+  $('lines').innerHTML=es.length?show.map(([n,d])=>`<li><button data-n="${esc(n)}">${esc(n)}</button><i>${d}</i></li>`).join('')+(es.length>4?`<li class="more">还有 ${es.length-4} 味</li>`:''):'<li class="none">拨转盘，点一碟</li>';
+  $('smellBtn').disabled=!es.length;
+  renderMarks();
+}
+$('lines').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openCard(b.dataset.n);});
+$('clearBtn').onclick=()=>{rec={};renderNote();drawBeaker();};
+$('smellBtn').onclick=openSmell;
+$('beaker').onclick=()=>{if(total(rec))openSmell();};
+$('addBtn').onclick=()=>openAdd();
+$('famBtn').onclick=()=>{
+  const p=$('pop');
+  p.innerHTML=famMarks.map(f=>{const first=f.f===MINE?mine[0]:MATS.find(m=>m.类===f.f);return `<button data-th="${f.start+f.w/2}" data-f="${f.f}">${first?`<img alt="" src="${pic(first)}">`:'<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">'}<span>${f.f}<i> ${f.n}</i></span></button>`;}).join('');
+  p.hidden=false;$('scrim').hidden=false;
+  p.onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();spinTo(+b.dataset.th);};
+};
+function closePop(){$('pop').hidden=true;if($('card').hidden)$('scrim').hidden=true;}
+$('scrim').onclick=()=>{if(!$('pop').hidden)closePop();else closeCard();};
+
+/* ---------- 标本页 ---------- */
+function pairsHtml(m){
+  const got=[...unlocked.values()].filter(f=>f.names.includes(m.名));
+  if(!got.length)return '<p class="blank">还没闻出什么。</p>';
+  return got.map(f=>f.type==='放多'?`<p><b>放多了</b>${esc(f.line)}</p>`:(f.type==='点睛'?`<p><b>一滴</b>${esc(f.line)}</p>`:`<p><b>遇到 ${esc(f.names.filter(n=>n!==m.名).join('、'))}</b>${esc(f.line)}</p>`)).join('');
+}
+/* 居中的句子按逗号句号断行，不把一个词拆到两行 */
+const phr=t=>esc(t).split(/(?<=[，。；：！？])/).map(x=>`<span style="display:inline-block">${x}</span>`).join('');
+function openCard(n){
+  const m=BY[n];if(!m)return;cur=n;
+  const t=TINT[m.类]||TINT[MINE],d=rec[n]||0,idx=MATS.indexOf(m);
+  const hrs=m.留分钟<90?`${m.留分钟} 分钟`:`${Math.round(m.留分钟/60)} 小时`;
+  const card=$('card');card.style.setProperty('--wash',ART.mix(t[0],'#ffffff',.25));card.style.setProperty('--b1',t[0]);card.style.setProperty('--b2',t[1]);
+  const zones=[['前',20],['中',37.7],['尾',42.3]];
+  const len=Math.min(100,Math.max(7,Math.sqrt(m.留分钟/720)*100)),thick=5+m.强*3;
+  const band=ART.mix(t[1],'#7d5f68',.12);
+  card.innerHTML=`<button class="shut" id="cx" aria-label="关上"></button>
+   <div class="hero"><img class="spec" alt="" src="${pic(m)}"><h3 class="${[...m.名].length>6?'long':''}">${esc(m.名)}</h3><p class="meta"><i>${m.by?'你写的':'№ '+String(idx+1).padStart(3,'0')}</i>${esc(m.类)}</p></div>
+   <p class="smell1">${phr(m.闻)}</p>
+   <div class="life"><div class="lifeTop"><span>留香<b>${hrs}</b></span><span>力度<b>${'一二三四五'[m.强-1]||m.强}</b></span></div>
+    <div class="lifeBar"><i style="width:${len.toFixed(1)}%;height:${thick}px;background:linear-gradient(90deg,${band},${ART.mix(t[0],'#ffffff',.2)})"></i></div>
+    <div class="lifeZ">${zones.map(([l,w])=>`<span style="width:${w}%" class="${LAY[l].includes(m.层)?'y':''}">${l}调</span>`).join('')}</div></div>
+   ${m.变?`<div class="kv"><span>过一阵</span><p>${esc(m.变)}</p></div>`:''}
+   ${m.来历?`<div class="kv"><span>${m.真实?'来历':'怎么来的'}</span><p>${esc(m.来历)}</p></div>`:''}
+   <div class="kv pairs"><span>配合</span><div>${pairsHtml(m)}${m.by?'<button class="peek" id="rmBtn">拿掉这味</button>':''}</div></div>
+   <div class="dropRow"><button class="less" id="cless" aria-label="收回一滴" ${d?'':'hidden'}></button><span class="cnt" id="cnt">${d?`<b>${d}</b>滴`:''}</span><button class="big" id="cadd">滴一滴</button></div>`;
+  $('scrim').hidden=false;$('card').hidden=false;$('card').scrollTop=0;
+  $('cx').onclick=closeCard;
+  $('cadd').onclick=()=>{rec[n]=(rec[n]||0)+1;renderNote();drawBeaker(true);upd();};
+  $('cless').onclick=()=>{if(rec[n]>1)rec[n]--;else delete rec[n];renderNote();drawBeaker();upd();};
+  if($('rmBtn'))$('rmBtn').onclick=async()=>{try{await api('mat',{name:n},'DELETE');}catch(e){toast(e.message);return;}delete rec[n];await loadMats();closeCard();measure();renderNote();drawBeaker();};
+}
+function upd(){const d=rec[cur]||0;$('cnt').innerHTML=d?`<b>${d}</b>滴`:'';$('cless').hidden=!d;}
+function closeCard(){$('card').hidden=true;$('scrim').hidden=true;cur=null;}
+
+/* ---------- 闻 ---------- */
+let smellBusy=0;
+async function openSmell(){
+  if(!total(rec)||smellBusy)return;
+  smellBusy=1;
+  const v=$('smellView'),its=itemsOf(rec),tone=l=>{const c=its.filter(i=>LAY[l].includes(i.m.层));return c.length?(TINT[c[0].m.类]||TINT[MINE]):null;};
+  const c=['前','中','尾'].map(tone),f=c[0]||c[1]||c[2],g=c[1]||f,h=c[2]||g;
+  const XN=document.documentElement.classList.contains('xg-night'),XM=XN?'#141216':'#ffffff';v.style.background=`linear-gradient(180deg,${ART.mix(f[1],XM,XN?.84:.3)} 0%,${ART.mix(g[0],XM,XN?.88:.2)} 48%,${ART.mix(h[1],XM,XN?.84:.42)} 100%)`;
+  drawBeaker();
+  const row=its.map(i=>`<span class="ing"><img alt="" src="${pic(i.m)}">${esc(i.m.名)}<i>${i.d}</i></span>`).join('');
+  const top=name=>`<div class="vTop"><svg class="vBeaker" viewBox="0 0 120 120" aria-hidden="true">${$('beakerSvg').innerHTML}</svg><h2 class="vName">${esc(name)}</h2><div class="row">${row}</div></div>`;
+  v.innerHTML=`<div class="in"><button class="shut" id="vx" aria-label="回到台面"></button>${top('这一杯')}<p class="say smelling">闻一闻</p></div>`;
+  v.hidden=false;v.scrollTop=0;$('vx').onclick=closeSmell;
+  let a;
+  try{a=await api('smell',{rec});}catch(e){smellBusy=0;v.querySelector('.smelling').textContent=e.message;return;}
+  smellBusy=0;
+  if(v.hidden)return;
+  a.fired.forEach(x=>unlocked.set(x.key,x));
+  const dots=[[8,.62],[6,.42],[4,.26]];
+  v.innerHTML=`<div class="in"><button class="shut" id="vx" aria-label="回到台面"></button>${top(a.name||'这一杯')}
+    <ol class="flow">${['刚喷上','过一阵','很久以后'].map((t,i)=>`<li style="--s:${dots[i][0]}px;--o:${dots[i][1]}"><b>${t}</b><p>${esc(a.lines[i]||'这一段没有东西，是空的。')}</p></li>`).join('')}</ol>
+    <div class="vSay"><p class="say">${esc(a.verdict)}</p><p class="lasts">${esc(a.lasts)}</p>${a.problem?`<p class="lasts">模型没写成，这回先用料自己的句子</p>`:(!a.model&&TiaoXiang.standalone?`<p class="lasts"><a href="${TiaoXiang.keep('settings.html')}" style="color:inherit">接上小模型，闻的文字会更好</a></p>`:'')}</div>
+    ${a.fired.length?`<ul class="found">${a.fired.map(x=>`<li><b>${esc(x.type)}</b>${esc(x.line)}${x.fresh?'<em>刚闻出来</em>':''}</li>`).join('')}</ul>`:''}
+    <div class="vBtns"><button id="backBtn">回到台面</button>${a.dup?`<span class="dupNote">这个配方做过了：《${esc(a.dup.name)}》</span>`:'<button id="sealBtn">装瓶</button>'}</div>
+  </div>`;
+  v.scrollTop=0;
+  $('backBtn').onclick=closeSmell;$('vx').onclick=closeSmell;
+  if($('sealBtn'))$('sealBtn').onclick=()=>{location.href=TiaoXiang.keep('shelf.html','seal='+encodeURIComponent(JSON.stringify({rec:a.rec,tint:a.tint})));};
+  renderMarks();
+}
+function closeSmell(){$('smellView').hidden=true;}
+
+/* ---------- 写一味 ---------- */
+let draft=null;
+function specOf(dr){const [a,b]=SW[dr.sw],f=dr.form;if(ART.PICKARGS[f])return [f,...ART.PICKARGS[f](a,b)];if(f==='bloom')return [f,a,b,'#F7DE8E'];return [f,mixDeep(a,b,f),b];}
+const mixDeep=(a,b,f)=>f==='wheel'?b:a;
+function openAdd(){
+  draft={name:'',smell:'',form:'bloom',sw:2,layer:'中',pow:3};
+  const forms=ART.PICK.map(([f,label])=>`<button data-f="${f}" aria-pressed="${f===draft.form}"><span class="plate"><img alt="" data-prev="${f}"></span>${label}</button>`).join('');
+  const card=$('card');card.style.setProperty('--wash','#fbf3f6');
+  card.innerHTML=`<button class="shut" id="cx" aria-label="关上"></button>
+   <div class="hero"><img class="spec" id="prevImg" alt="" style="width:96px;height:96px"><h3 id="prevName" style="color:var(--faint)">写一味</h3><p class="meta">放进「我加的」</p></div>
+   <label class="fld"><span>叫什么</span><input id="aName" maxlength="12" placeholder="比如：下雨天的公交车" autocomplete="off"></label>
+   <label class="fld"><span>闻起来是什么</span><textarea id="aSmell" rows="2" maxlength="60" placeholder="写具体一点，像你真的闻到了"></textarea></label>
+   <div class="fld"><span>长什么样</span><div class="formsRow" id="aForms">${forms}</div></div>
+   <div class="fld"><span>颜色</span><div class="swatches" id="aSw">${SW.map((s,i)=>`<button data-i="${i}" aria-label="颜色 ${i+1}" aria-pressed="${i===draft.sw}" style="background:linear-gradient(135deg,${s[0]},${s[1]})"></button>`).join('')}</div></div>
+   <div class="two">
+    <div class="fld"><span>什么时候闻得到</span><div class="seg" id="aLay">${[['前','一上来'],['中','中间'],['尾','留到最后']].map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===draft.layer}">${t}</button>`).join('')}</div></div>
+    <div class="fld"><span>多冲</span><div class="seg" id="aPow">${[1,2,3,4,5].map(i=>`<button data-k="${i}" aria-pressed="${i===draft.pow}">${i}</button>`).join('')}</div></div>
+   </div>
+   <div class="dropRow"><button class="big" id="aSave" disabled style="opacity:.4">放上转盘</button></div>`;
+  $('scrim').hidden=false;$('card').hidden=false;$('card').scrollTop=0;
+  $('cx').onclick=closeCard;
+  refreshDraft();
+  $('aName').oninput=e=>{draft.name=e.target.value.trim();refreshDraft();};
+  $('aSmell').oninput=e=>{draft.smell=e.target.value.trim();refreshDraft();};
+  const pick=(id,fn)=>{$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;fn(b);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));refreshDraft();};};
+  pick('aForms',b=>draft.form=b.dataset.f);
+  pick('aSw',b=>draft.sw=+b.dataset.i);
+  pick('aLay',b=>draft.layer=b.dataset.k);
+  pick('aPow',b=>draft.pow=+b.dataset.k);
+  $('aSave').onclick=saveDraft;
+}
+function refreshDraft(){
+  const sp=specOf(draft),key='__draft';
+  $('prevImg').src=ART.uri(key+draft.sw+draft.form,sp);
+  document.querySelectorAll('[data-prev]').forEach(img=>{const f=img.dataset.prev,s=specOf({...draft,form:f});img.src=ART.uri(key+draft.sw+f,s);});
+  const nm=$('prevName');nm.textContent=draft.name||'写一味';nm.style.color=draft.name?'':'var(--faint)';
+  const ok=draft.name&&draft.smell&&!BY[draft.name];
+  $('aSave').disabled=!ok;$('aSave').style.opacity=ok?1:.4;const[sa,sb]=SW[draft.sw];$('card').style.setProperty('--b1',sa);$('card').style.setProperty('--b2',sb);$('card').style.setProperty('--wash',ART.mix(sa,'#ffffff',.3));
+  $('aSave').textContent=draft.name&&BY[draft.name]?'这个名字有了':'放上转盘';
+}
+async function saveDraft(){
+  const name=draft.name;
+  $('aSave').disabled=true;$('aSave').textContent='放上去…';
+  try{await api('mat',{name,smell:draft.smell,layer:draft.layer,power:draft.pow,form:specOf(draft)});}
+  catch(e){$('aSave').disabled=false;$('aSave').textContent=e.message;return;}
+  await loadMats();closeCard();measure();
+  const c=cells.find(x=>x.m.名===name);if(c)spinTo(c.th);
+  renderNote();drawBeaker();openCard(name);
+}
+
+/* ---------- 开始 ---------- */
+async function loadMats(){
+  const d=await api('mats');
+  MATS=d.mats.filter(m=>!m.by&&FAMS.includes(m.类));mine=d.mats.filter(m=>m.by||!FAMS.includes(m.类));
+  (d.book||[]).forEach(x=>unlocked.set(x.key,x));
+  reindex();
+  Object.keys(rec).forEach(n=>{if(!BY[n])delete rec[n];});
+}
+function xgUp(){
+  const st=$('stage');if(st.classList.contains('xg-up'))return;
+  const imgs=[...document.querySelectorAll('#items .dish:not([hidden]) img')];
+  Promise.race([Promise.allSettled(imgs.map(i=>{i.loading='eager';return i.decode();})),new Promise(r=>setTimeout(r,450))]).then(()=>{
+    st.classList.add('xg-up');requestAnimationFrame(()=>requestAnimationFrame(()=>{try{TiaoXiang.tell({type:'ready'});}catch(e){}}));
+  });
+}
+function toast(t){const n=$('xgToast');n.textContent=t;n.classList.add('on');clearTimeout(n._t);n._t=setTimeout(()=>n.classList.remove('on'),1800);}
+$('xgBack').onclick=()=>{location.href=TiaoXiang.keep('shelf.html');};
+addEventListener('tiaoxiang-error',e=>toast(e.detail));
+loadMats().then(()=>{
+  measure();
+  angle=(famMarks[0]?famMarks[0].start+famMarks[0].w/2:0);layout();
+  renderNote();drawBeaker();xgUp();
+}).catch(e=>{$('head').querySelector('h1').textContent=e.message;$('stage').classList.add('xg-up');try{TiaoXiang.tell({type:'ready'});}catch(e){}});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{measure();renderNote();drawBeaker();},120);});
+</script>
+
+<script>
+(function () {
+  const sheet = document.createElement('aside'); sheet.id = 'xgM';
+  sheet.innerHTML = '<div class="hd"><div id="mTabs"><button id="tMat" type="button">料</button><button id="tRec" type="button">配方</button><button id="tBook" type="button">配合簿</button></div><button id="mX" type="button">收起</button></div><div id="mSearch"><input id="mQ" type="search" autocomplete="off" placeholder="名字或气味" aria-label="找料"></div><div id="mBody"></div><div id="mFoot" hidden><button id="mClear" type="button">清空</button><button id="mSmell" type="button">闻一下</button></div>';
+  document.body.appendChild(sheet);
+  const shade = document.createElement('div'); shade.id = 'xgMShade'; shade.hidden = true; document.body.appendChild(shade);
+  let tab = 'mat';
+  const used = () => { try { return JSON.parse(localStorage.getItem('xg-used') || '[]'); } catch (e) { return []; } };
+  function remember() { try { const u = used().filter(n => !rec[n]); localStorage.setItem('xg-used', JSON.stringify(Object.keys(rec).concat(u).slice(0, 12))); } catch (e) {} }
+  const _rn = renderNote; renderNote = function () { _rn(); remember(); };
+  const stepper = n => { const d = rec[n] || 0; return `<span class="mStep"><button type="button" data-less="${esc(n)}" ${d ? '' : 'hidden'} aria-label="收回一滴">−</button><i>${d || ''}</i><button type="button" data-add="${esc(n)}" aria-label="滴一滴">+</button></span>`; };
+  const row = m => `<div class="mRow"><img alt="" loading="lazy" src="${pic(m)}"><button class="mTx" type="button" data-open="${esc(m.名)}"><b>${esc(m.名)}</b><span>${esc(m.闻 || '')}</span></button>${stepper(m.名)}</div>`;
+  function draw() {
+    ['Mat', 'Rec', 'Book'].forEach(t => document.getElementById('t' + t).setAttribute('aria-pressed', tab === t.toLowerCase()));
+    const q = document.getElementById('mQ').value.trim(), body = document.getElementById('mBody');
+    document.getElementById('mSearch').hidden = tab !== 'mat';
+    document.getElementById('mFoot').hidden = tab !== 'rec' || !Object.keys(rec).length;
+    if (tab === 'rec') {
+      const ks = Object.keys(rec);
+      body.innerHTML = ks.length ? ks.map(n => BY[n] ? row(BY[n]) : '').join('') : '<div class="mNone">还是空的</div>';
+    } else if (tab === 'book') {
+      const v = [...unlocked.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
+      const one = f => `<div class="mBook"><b>${esc((f.names || []).join(' + '))}${f.names.length > 1 ? `<em>${esc(f.type)}</em>` : ''}</b><span>${esc(f.line || '')}</span></div>`;
+      const pair = v.filter(f => f.names.length > 1), much = v.filter(f => f.names.length === 1), st = v.filter(f => !f.names.length);
+      body.innerHTML = v.length ? (pair.length ? '<h3>配到一起</h3>' + pair.map(one).join('') : '')
+        + (much.length ? '<h3>放多了</h3>' + much.map(one).join('') : '')
+        + (st.length ? '<h3>三段之间</h3>' + st.map(f => `<div class="mBook"><span>${esc(f.line || '')}</span></div>`).join('') : '') : '<div class="mNone">还没闻出配合</div>';
+    } else if (!q) {
+      const u = used().map(n => BY[n]).filter(Boolean);
+      body.innerHTML = (u.length ? '<h3>用过的</h3>' + u.map(row).join('') : '') + '<h3>全部</h3>' + MATS.map(row).join('');
+    } else {
+      const hit = MATS.filter(m => [m.名, m.闻, m.变, m.类, m.来历].some(s => s && String(s).includes(q)));
+      body.innerHTML = hit.length ? hit.map(row).join('') : '<div class="mNone">没有这样的料</div>';
+    }
+  }
+  function open(t) { tab = t; document.getElementById('mQ').value = ''; draw(); shade.hidden = false; sheet.classList.add('on'); document.getElementById('mBody').scrollTop = 0; }
+  function close() { sheet.classList.remove('on'); shade.hidden = true; }
+  shade.onclick = close;
+  document.getElementById('mX').onclick = close;
+  document.getElementById('mQ').oninput = draw;
+  document.getElementById('tMat').onclick = () => { tab = 'mat'; draw(); };
+  document.getElementById('tRec').onclick = () => { tab = 'rec'; draw(); };
+  document.getElementById('tBook').onclick = () => { tab = 'book'; draw(); };
+  document.getElementById('mClear').onclick = () => { rec = {}; renderNote(); drawBeaker(); draw(); };
+  document.getElementById('mSmell').onclick = () => { close(); openSmell(); };
+  document.getElementById('mBody').addEventListener('click', e => {
+    const a = e.target.closest('[data-add]'), l = e.target.closest('[data-less]'), o = e.target.closest('[data-open]');
+    if (a) { const n = a.dataset.add; rec[n] = (rec[n] || 0) + 1; renderNote(); drawBeaker(true); step(a, n); }
+    else if (l) { const n = l.dataset.less; if (rec[n] > 1) rec[n]--; else delete rec[n]; renderNote(); drawBeaker(); if (tab === 'rec' && !rec[n]) draw(); else step(l, n); }
+    else if (o) { close(); openCard(o.dataset.open); }
+  });
+  function step(btn, n) { const s = btn.closest('.mStep'); if (s) s.outerHTML = stepper(n); }
+  const tools = document.getElementById('tools');
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = '找料'; b.onclick = () => open('mat'); tools.prepend(b);
+  const c = document.createElement('button'); c.type = 'button'; c.textContent = '配合簿'; c.onclick = () => open('book'); tools.append(c);
+  /* 配方纸点一下，整张拿起来改 */
+  document.getElementById('note').addEventListener('click', e => {
+    if (e.target.closest('.acts')) return;
+    e.stopImmediatePropagation(); e.stopPropagation();
+    open('rec');
+  }, true);
+})();
+</script>

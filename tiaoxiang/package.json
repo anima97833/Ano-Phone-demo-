@@ -1,0 +1,14 @@
+{
+  "name": "tiaoxiang",
+  "version": "0.1.0",
+  "description": "调香台：315 味料的调香游戏，可以嵌进你自己的前端",
+  "license": "MIT",
+  "main": "src/core.js",
+  "files": ["data", "src", "web", "fonts", "vendor", "embed.js", "index.html", "licenses", "NOTICE"],
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test test/engine.test.mjs test/core.test.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "example:server": "node examples/node-server.mjs"
+  }
+}
