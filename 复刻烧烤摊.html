@@ -4724,20 +4724,39 @@ function openStallLedgerModal() {
       btn.onclick = () => { activeTab = btn.dataset.ltab; renderLedger(); };
     });
     const fwdBtn = mask.querySelector('#btn-fwd-ledger');
+    const fwdSel = mask.querySelector('#ledger-fwd-char');
+    if (fwdSel && fwdBtn) {
+      fwdSel.onchange = () => {
+        fwdBtn.disabled = false;
+        fwdBtn.textContent = '战报发往传讯';
+      };
+    }
     if (fwdBtn) {
       fwdBtn.onclick = async () => {
         const sel = mask.querySelector('#ledger-fwd-char');
         const cid = sel && sel.value;
         if (!cid) return;
+        const selOpt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+        const cname = selOpt ? String(selOpt.textContent || '').trim() : '';
         const stallName = (document.getElementById('stallTitleText') && document.getElementById('stallTitleText').textContent) || '东汉夜市摊';
         const topStr = hots[0] ? `，招牌销冠「${hots[0].name}」（售出 ${hots[0].count} 份）` : '';
         const text = `【${stallName} · 今日夜市营业战报】今日进账 ${sum.todayRevenue || 0} 钱，累计售出工坊手作特调 ${sum.craftDrinksSold || 0} 杯${topStr}。今晚要不要来摊上尝一杯？`;
         fwdBtn.disabled = true;
+        fwdBtn.textContent = '发送中…';
         try {
-          await callStallHostRpc('WORKSHOP_STALL_FORWARD_LEDGER', { charId: cid, text }, 15000);
-          fwdBtn.textContent = '已发往传讯';
+          const r = await callStallHostRpc('WORKSHOP_STALL_FORWARD_LEDGER', {
+            charId: cid,
+            charName: cname,
+            stallName: stallName,
+            text: text,
+            summary: sum,
+            topItems: hots.slice(0, 3),
+            topGuests: guests.slice(0, 3)
+          }, 15000);
+          fwdBtn.textContent = (r && r.hasCardImage) ? '战报卡片已入传讯' : '已发往传讯';
         } catch (_) {
-          fwdBtn.textContent = '发送失败';
+          fwdBtn.disabled = false;
+          fwdBtn.textContent = '发送失败，重试';
         }
       };
     }
@@ -4879,6 +4898,9 @@ function openShiftSummaryModal(summary) {
             <div style="font-size:11.5px;font-weight:700;margin-top:4px;color:#7D5338;">错单 ${s.wrongCount || 0} · 火候 ${s.burntCount || 0} · 超时 ${s.timeoutCount || 0}</div>
           </div>
         </div>
+        <div id="shift-treasury-status" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#F7EFE2;border:1px solid #E2CCA8;font-size:11.5px;color:#6E4B23;text-align:center;">
+          ${window.__STALL_HOST && window.__STALL_HOST.isHosted ? '正在同步本夜营收至「隐私与安全 · 我的金库」…' : '独立预览模式（未连接主屏幕金库）'}
+        </div>
       </div>
       <div class="stall-modal-foot">
         <button type="button" class="stall-pill-btn" id="btn-open-ledger-from-sum">查看账本</button>
@@ -4909,6 +4931,23 @@ function openShiftSummaryModal(summary) {
     }
   };
   mask.classList.add('show');
+  if (window.__STALL_HOST && window.__STALL_HOST.isHosted) {
+    callStallHostRpc('WORKSHOP_STALL_SETTLE_SHIFT', { reason: 'shift_close' }, 8000).then((res) => {
+      const box = mask.querySelector('#shift-treasury-status');
+      if (!box) return;
+      if (res && res.settled && res.amount > 0) {
+        box.textContent = `已同步入库「我的金库」+${res.amount} 铢（共 ${Math.max(1, res.orderCount || 1)} 单，当前余额 ${res.nextBalance} 铢）`;
+        box.style.background = '#EAF4EE';
+        box.style.borderColor = '#B6D6C4';
+        box.style.color = '#2B5B45';
+      } else {
+        box.textContent = '本夜暂无新增营收可入库';
+      }
+    }).catch(() => {
+      const box = mask.querySelector('#shift-treasury-status');
+      if (box) box.textContent = '返回工坊时将自动补结入库';
+    });
+  }
 }
 
 function startNightStallSimulation() {

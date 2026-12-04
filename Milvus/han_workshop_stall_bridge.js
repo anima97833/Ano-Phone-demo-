@@ -12,7 +12,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000244";
+  var PAGE_VERSION = "1795720000308";
   var PAGE_SRC = encodeURI("./复刻烧烤摊.html") + "?v=" + PAGE_VERSION;
   var AI_REPLY_PREF_KEY = "milvus_stall_ai_reply_enabled";
   var AI_EVENT_THROTTLE_MS = 12000;
@@ -972,28 +972,279 @@
     };
   }
 
-  async function forwardLedgerToChat(payload) {
-    var charId = String((payload && payload.charId) || "").trim();
-    var text = String((payload && payload.text) || "").trim();
-    if (!charId || !text) throw new Error("请选择传讯对象并确保战报内容非空");
+  function renderLedgerCardPoster(payload) {
+    try {
+      if (typeof document === "undefined" || typeof document.createElement !== "function") return "";
+      var canvas = document.createElement("canvas");
+      if (!canvas || typeof canvas.getContext !== "function") return "";
+      var W = 640;
+      var H = 440;
+      canvas.width = W;
+      canvas.height = H;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return "";
 
-    var msgObj = {
-      id: "stall_fwd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      text: text,
-      isMe: true,
-      timestamp: Date.now(),
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    };
+      var p = payload || {};
+      var stallName = String(p.stallName || "东汉夜市摊").trim().slice(0, 18);
+      var sum = (p.summary && typeof p.summary === "object") ? p.summary : {};
+      var todayRev = Math.max(0, Math.round(Number(sum.todayRevenue) || 0));
+      var totalRev = Math.max(0, Math.round(Number(sum.totalRevenue) || 0));
+      var drinksSold = Math.max(0, Math.round(Number(sum.craftDrinksSold) || 0));
+      var topItems = Array.isArray(p.topItems) ? p.topItems.slice(0, 3) : [];
+      var topGuests = Array.isArray(p.topGuests) ? p.topGuests.slice(0, 2) : [];
 
-    if (global.chatMessageStore && typeof global.chatMessageStore.addMessage === "function") {
-      await global.chatMessageStore.addMessage(charId, msgObj);
-    } else if (global.localStorage) {
-      var k = "t8_chat_messages_" + charId;
-      var arr = safeJsonParse(global.localStorage.getItem(k) || "[]", []);
-      arr.push(msgObj);
-      global.localStorage.setItem(k, JSON.stringify(arr));
+      // 宣纸渐变底色
+      var bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, "#FBF4E4");
+      bgGrad.addColorStop(0.55, "#F4E8CF");
+      bgGrad.addColorStop(1, "#EAD8B8");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 双层朱砂边框
+      ctx.strokeStyle = "#8C2D23";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+      ctx.strokeStyle = "rgba(140,45,35,0.42)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(23, 23, W - 46, H - 46);
+
+      // 顶部标题与印章
+      ctx.fillStyle = "#3A2218";
+      ctx.font = "bold 24px 'Songti SC','STSong','Noto Serif SC',serif";
+      ctx.fillText(stallName + " · 营业战报", 40, 68);
+
+      var nowD = new Date();
+      var dateStr = nowD.getFullYear() + "." + String(nowD.getMonth() + 1).padStart(2, "0") + "." + String(nowD.getDate()).padStart(2, "0");
+      ctx.fillStyle = "#7A5D47";
+      ctx.font = "13px 'Songti SC','STSong',sans-serif";
+      ctx.fillText("东汉工坊夜市司账  |  " + dateStr, 40, 92);
+
+      // 右上角朱砂印
+      ctx.save();
+      ctx.translate(W - 76, 62);
+      ctx.rotate(-0.08);
+      ctx.strokeStyle = "#9E2A22";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-30, -18, 60, 36);
+      ctx.fillStyle = "#9E2A22";
+      ctx.font = "bold 14px 'Songti SC','STSong',serif";
+      ctx.textAlign = "center";
+      ctx.fillText("夜市司账", 0, 5);
+      ctx.restore();
+
+      // 分隔线
+      ctx.strokeStyle = "rgba(122,93,71,0.38)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(40, 108);
+      ctx.lineTo(W - 40, 108);
+      ctx.stroke();
+
+      // 三宫格核心营收卡片
+      var cards = [
+        { label: "今日进账", val: todayRev + " 钱", clr: "#9E2A22" },
+        { label: "累计营收", val: totalRev + " 钱", clr: "#7D4E1D" },
+        { label: "工坊特调已售", val: drinksSold + " 杯", clr: "#355E52" }
+      ];
+      var cw = 176;
+      var ch = 84;
+      for (var i = 0; i < cards.length; i++) {
+        var cx = 40 + i * (cw + 16);
+        var cy = 124;
+        ctx.fillStyle = "rgba(255,252,244,0.86)";
+        ctx.fillRect(cx, cy, cw, ch);
+        ctx.strokeStyle = "rgba(155,123,88,0.45)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx, cy, cw, ch);
+        ctx.fillStyle = "#7D6450";
+        ctx.font = "13px 'Songti SC','STSong',sans-serif";
+        ctx.fillText(cards[i].label, cx + 14, cy + 28);
+        ctx.fillStyle = cards[i].clr;
+        ctx.font = "bold 24px 'Songti SC','STSong',serif";
+        ctx.fillText(cards[i].val, cx + 14, cy + 64);
+      }
+
+      // 招牌热销榜
+      ctx.fillStyle = "#4A2E20";
+      ctx.font = "bold 15px 'Songti SC','STSong',serif";
+      ctx.fillText("招牌热销", 40, 242);
+      ctx.font = "14px 'Songti SC','STSong',sans-serif";
+      if (topItems.length === 0) {
+        ctx.fillStyle = "#8C7560";
+        ctx.fillText("暂未上榜，今夜烟火正待开张。", 40, 268);
+      } else {
+        for (var j = 0; j < topItems.length; j++) {
+          var it = topItems[j];
+          var rowY = 268 + j * 28;
+          ctx.fillStyle = "#3A2218";
+          ctx.fillText("第 " + (j + 1) + " 名  " + String(it.name || "夜市招牌").slice(0, 14), 40, rowY);
+          ctx.fillStyle = "#8C4D27";
+          ctx.textAlign = "right";
+          ctx.fillText("售出 " + (Number(it.count) || 0) + " 份  |  " + (Number(it.revenue) || 0) + " 钱", W - 40, rowY);
+          ctx.textAlign = "left";
+        }
+      }
+
+      // 回头客摘要
+      var guestY = 366;
+      ctx.strokeStyle = "rgba(122,93,71,0.28)";
+      ctx.beginPath();
+      ctx.moveTo(40, guestY - 18);
+      ctx.lineTo(W - 40, guestY - 18);
+      ctx.stroke();
+
+      ctx.fillStyle = "#6E523D";
+      ctx.font = "13px 'Songti SC','STSong',sans-serif";
+      if (topGuests.length > 0) {
+        var gStr = topGuests.map(function (g) {
+          return String(g.charName || "食客").slice(0, 8) + "（光顾" + (Number(g.visits) || 1) + "次）";
+        }).join("、");
+        ctx.fillText("常客榜：" + gStr, 40, guestY + 4);
+      } else {
+        ctx.fillText("今晚烟火正暖，静候故人来摊小酌。", 40, guestY + 4);
+      }
+
+      ctx.fillStyle = "#947B65";
+      ctx.font = "12px 'Songti SC','STSong',sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("东汉工坊 · 东汉夜市摊", W - 40, H - 34);
+      ctx.textAlign = "left";
+
+      return canvas.toDataURL("image/jpeg", 0.88);
+    } catch (_) {
+      return "";
     }
-    return { ok: true, message: "已将夜市营业战报发往传讯" };
+  }
+
+  async function forwardLedgerToChat(payload) {
+    var rawCharId = String((payload && payload.charId) || "").trim();
+    var text = String((payload && payload.text) || "").trim();
+    if (!rawCharId || !text) throw new Error("请选择传讯对象并确保战报内容非空");
+
+    var chStore = global.chatHistoryStore;
+    if (!chStore || (typeof chStore.saveMessage !== "function" && typeof chStore.saveMessages !== "function")) {
+      throw new Error("未检测到传讯消息存储模块");
+    }
+
+    // 反查真实名士对象以保持 id 类型（数字/字符串）与私聊存储完全一致
+    var targetChar = null;
+    try {
+      if (global.chatCharacterStore && typeof global.chatCharacterStore.getAll === "function") {
+        var allChars = await global.chatCharacterStore.getAll();
+        if (Array.isArray(allChars)) {
+          targetChar = allChars.find(function (c) {
+            return c && (String(c.id) === rawCharId || (payload.charName && String(c.name) === String(payload.charName)));
+          }) || null;
+        }
+      }
+    } catch (_) {}
+    if (!targetChar) {
+      try {
+        var lsChars = safeJsonParse((global.localStorage && global.localStorage.getItem("t8_chat_list")) || "[]", []);
+        if (Array.isArray(lsChars)) {
+          targetChar = lsChars.find(function (c) {
+            return c && (String(c.id) === rawCharId || (payload.charName && String(c.name) === String(payload.charName)));
+          }) || null;
+        }
+      } catch (_) {}
+    }
+
+    var targetId = (targetChar && targetChar.id !== undefined) ? targetChar.id : rawCharId;
+    var targetName = (targetChar && (targetChar.name || targetChar.nickname)) || (payload && payload.charName) || "好友";
+
+    var now = Date.now();
+    var d = new Date(now);
+    var timeStr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    var stallName = String((payload && payload.stallName) || "东汉夜市摊").trim();
+    var todayRev = Math.max(0, Math.round(Number(payload && payload.summary && payload.summary.todayRevenue) || 0));
+    var posterDataUrl = renderLedgerCardPoster(payload);
+
+    var msgObj = posterDataUrl
+      ? {
+          id: now,
+          type: "image",
+          isEmoji: false,
+          isMe: true,
+          sender: "user",
+          time: timeStr,
+          timestamp: now,
+          text: text,
+          content: posterDataUrl
+        }
+      : {
+          id: now,
+          type: "text",
+          isMe: true,
+          sender: "user",
+          time: timeStr,
+          timestamp: now,
+          text: text
+        };
+
+    if (typeof chStore.saveMessage === "function") {
+      await chStore.saveMessage(targetId, msgObj);
+    } else {
+      var prevRes = typeof chStore.getMessages === "function" ? await chStore.getMessages(targetId, 1, 200) : null;
+      var prevList = (prevRes && Array.isArray(prevRes.messages)) ? prevRes.messages : [];
+      await chStore.saveMessages(targetId, prevList.concat([msgObj]));
+    }
+
+    // 同步兼容旧版 localStorage 聊天历史缓存
+    try {
+      var lsHistKey = "t8_chat_history_" + targetId;
+      var rawHist = global.localStorage && global.localStorage.getItem(lsHistKey);
+      if (rawHist) {
+        var histArr = safeJsonParse(rawHist, null);
+        if (Array.isArray(histArr)) {
+          histArr.push(msgObj);
+          global.localStorage.setItem(lsHistKey, JSON.stringify(histArr));
+        }
+      }
+    } catch (_) {}
+
+    // 同步传讯会话列表预览
+    var previewText = "[夜市战报] " + stallName + " 今日进账 " + todayRev + " 钱";
+    try {
+      var listRaw = global.localStorage && global.localStorage.getItem("t8_chat_list");
+      if (listRaw) {
+        var list = safeJsonParse(listRaw, null);
+        if (Array.isArray(list)) {
+          var nextList = list.map(function (c) {
+            return c && String(c.id) === String(targetId)
+              ? Object.assign({}, c, { lastMessage: previewText, lastTime: timeStr, time: timeStr, updatedAt: now })
+              : c;
+          });
+          global.localStorage.setItem("t8_chat_list", JSON.stringify(nextList));
+        }
+      }
+    } catch (_) {}
+    try {
+      if (targetChar && global.chatCharacterStore && typeof global.chatCharacterStore.save === "function") {
+        targetChar.lastMessage = previewText;
+        targetChar.lastTime = timeStr;
+        targetChar.time = timeStr;
+        targetChar.updatedAt = now;
+        await global.chatCharacterStore.save(targetChar);
+      }
+    } catch (_) {}
+
+    // 派发传讯刷新事件，确保私聊页与列表页实时展示
+    if (typeof global.dispatchEvent === "function" && typeof global.CustomEvent === "function") {
+      global.dispatchEvent(new global.CustomEvent("reloadChats"));
+      global.dispatchEvent(new global.CustomEvent("milvus-forum-share-sent", { detail: { charId: String(targetId), msg: msgObj } }));
+      global.dispatchEvent(new global.CustomEvent("chatHistoryUpdated", { detail: { chatId: String(targetId) } }));
+      global.dispatchEvent(new global.CustomEvent("milvus-chat-updated", { detail: { charId: String(targetId), msg: msgObj } }));
+      global.dispatchEvent(new global.CustomEvent("t8-chat-updated", { detail: { charId: String(targetId), msg: msgObj } }));
+    }
+
+    return {
+      ok: true,
+      hasCardImage: Boolean(posterDataUrl),
+      charId: String(targetId),
+      charName: targetName,
+      message: "已将夜市营业战报卡片发往「" + targetName + "」的传讯私聊"
+    };
   }
 
   // ==================== 4. 宿主全屏 iframe 容器 + 热插拔注册 ====================
@@ -1056,6 +1307,17 @@
           return;
         }
 
+        if (data.type === "WORKSHOP_STALL_SETTLE_SHIFT") {
+          var settleRes = { settled: false, amount: 0, orderCount: 0, nextBalance: null };
+          try {
+            if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.settleSession === "function") {
+              settleRes = global.HanWorkshopStallTreasury.settleSession("shift_close") || settleRes;
+            }
+          } catch (_) {}
+          replyToFrame("WORKSHOP_STALL_SETTLE_SHIFT_RES", reqId, { ok: true, data: settleRes });
+          return;
+        }
+
         if (data.type === "WORKSHOP_STALL_INIT" || data.type === "WORKSHOP_STALL_REFRESH_DRINKS") {
           Promise.all([
             loadMessengerCustomers(),
@@ -1111,14 +1373,16 @@
 
         if (data.type === "WORKSHOP_STALL_RECORD_SALE") {
           var salePayload = data.payload || data;
+          var initialRecAmt = 0;
           if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.recordSale === "function") {
-            global.HanWorkshopStallTreasury.recordSale(salePayload);
+            var recInfo = global.HanWorkshopStallTreasury.recordSale(salePayload);
+            initialRecAmt = (recInfo && recInfo.recorded) ? (Number(recInfo.amount) || 0) : 0;
           }
           // 限制并发排队，避免连点爆 API 限流
           if (_reactQueue.length >= 2) {
             _reactQueue.shift();
           }
-          _reactQueue.push({ reqId: reqId, payload: salePayload });
+          _reactQueue.push({ reqId: reqId, payload: salePayload, initialRecAmt: initialRecAmt });
           (async function drain() {
             if (_reactBusy) return;
             _reactBusy = true;
@@ -1127,6 +1391,13 @@
                 var task = _reactQueue.shift();
                 try {
                   var res = await recordSaleAndReact(task.payload);
+                  // 若名士 AI 品评追加了更高小费，补记差额进当场入库池
+                  var finalPaid = Number(res && res.sale && res.sale.totalPaid) || 0;
+                  if (finalPaid > (task.initialRecAmt || 0)) {
+                    if (global.HanWorkshopStallTreasury && typeof global.HanWorkshopStallTreasury.recordTipDelta === "function") {
+                      global.HanWorkshopStallTreasury.recordTipDelta(finalPaid - (task.initialRecAmt || 0));
+                    }
+                  }
                   var latestLedger = await listSalesLedger(120);
                   replyToFrame("WORKSHOP_STALL_RECORD_SALE_RES", task.reqId, {
                     ok: true,

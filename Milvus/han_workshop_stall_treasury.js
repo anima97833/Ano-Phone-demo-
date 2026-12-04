@@ -47,10 +47,19 @@
 
   function parseCleanAmount(saleRec) {
     if (!saleRec || typeof saleRec !== "object") return 0;
-    var raw = saleRec.paid !== undefined ? saleRec.paid
-      : (saleRec.totalPaid !== undefined ? saleRec.totalPaid
+    var raw = saleRec.totalPaid !== undefined ? saleRec.totalPaid
+      : (saleRec.paid !== undefined ? saleRec.paid
       : (saleRec.revenue !== undefined ? saleRec.revenue
-      : (saleRec.amount !== undefined ? saleRec.amount : saleRec.price)));
+      : (saleRec.amount !== undefined ? saleRec.amount : undefined)));
+    if (raw === undefined && saleRec.basePrice !== undefined) {
+      var base = Math.max(0, Number(saleRec.basePrice) || 0);
+      var tipRaw = saleRec.tipAmount !== undefined ? saleRec.tipAmount : saleRec.systemTip;
+      var tip = Math.max(0, Number(tipRaw) || 0);
+      raw = base + tip;
+    }
+    if (raw === undefined && saleRec.price !== undefined) {
+      raw = saleRec.price;
+    }
     var num = Math.round(Number(raw) || 0);
     if (!isFinite(num) || num <= 0) return 0;
     return Math.min(num, 999999);
@@ -154,10 +163,13 @@
     }
 
     var isRecovery = Boolean(opts && opts.isRecovery);
+    var isShiftClose = Boolean(opts && opts.reason === "shift_close");
     var topText = buildTopItemsText(sess.itemCounts);
     var source = isRecovery
       ? ("东汉夜市摊 · 补结营收（共 " + Math.max(1, count) + " 单" + topText + "）")
-      : ("东汉夜市摊 · 收摊营收（共 " + Math.max(1, count) + " 单" + topText + "）");
+      : (isShiftClose
+        ? ("东汉夜市摊 · 打烊日结营收（共 " + Math.max(1, count) + " 单" + topText + "）")
+        : ("东汉夜市摊 · 收摊营收（共 " + Math.max(1, count) + " 单" + topText + "）"));
 
     var res = creditTreasury(total, source);
     if (res.ok && !(opts && opts.silent)) {
@@ -223,13 +235,35 @@
     };
   }
 
+  function recordTipDelta(deltaAmount) {
+    var delta = Math.round(Number(deltaAmount) || 0);
+    if (!isFinite(delta) || delta <= 0) return { recorded: false, amount: 0 };
+    if (!activeSession || activeSession.settled) {
+      beginSession();
+    }
+    activeSession.totalEarned += Math.min(delta, 9999);
+    writePending(activeSession);
+    return {
+      recorded: true,
+      amount: delta,
+      sessionTotal: activeSession.totalEarned,
+      orderCount: activeSession.orderCount
+    };
+  }
+
   function settleSession(reason, opts) {
+    var mergedOpts = Object.assign({ reason: reason || "" }, opts || {});
     if (!activeSession) {
-      return recoverPendingIfAny(opts);
+      return recoverPendingIfAny(mergedOpts);
     }
     var sess = activeSession;
     activeSession = null;
-    return commitSessionObj(sess, opts || {});
+    var res = commitSessionObj(sess, mergedOpts);
+    // 打烊日结后立即准备下一场空会话，防止后续「再开一夜」漏记，同时不重复入账
+    if (reason === "shift_close") {
+      beginSession();
+    }
+    return res;
   }
 
   function getActiveSessionSummary() {
@@ -251,9 +285,10 @@
   recoverPendingIfAny({ silent: true });
 
   global.HanWorkshopStallTreasury = {
-    version: "1.0.0",
+    version: "1.1.0",
     beginSession: beginSession,
     recordSale: recordSale,
+    recordTipDelta: recordTipDelta,
     settleSession: settleSession,
     recoverPendingIfAny: recoverPendingIfAny,
     getActiveSessionSummary: getActiveSessionSummary
