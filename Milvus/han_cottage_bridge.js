@@ -16,7 +16,7 @@
   if (global.__MILVUS_HAN_COTTAGE_BRIDGE_LOADED__) return;
   global.__MILVUS_HAN_COTTAGE_BRIDGE_LOADED__ = true;
 
-  var PAGE_VERSION = "1795720000284";
+  var PAGE_VERSION = "1795720000300";
   var PAGE_SRC = encodeURI("./栖霞小筑.html") + "?v=" + PAGE_VERSION;
 
   var DB_NAME = "milvus_han_cottage_idb";
@@ -182,6 +182,109 @@
     } catch (_) { }
   }
 
+  async function listBoundSoulVisitors() {
+    var store = global.HomeDollPetStore;
+    if (!store || typeof store.listAllPets !== "function") return [];
+    try {
+      var all = await store.listAllPets();
+      if (!Array.isArray(all) || !all.length) return [];
+      var souls = all.filter(function (p) {
+        return p && p.type === "soul3d" && p.meta && p.meta.boundCharId;
+      });
+      souls.sort(function (a, b) {
+        var ta = Number((a.meta && a.meta.createdAt) || a.createdAt || 0);
+        var tb = Number((b.meta && b.meta.createdAt) || b.createdAt || 0);
+        return tb - ta;
+      });
+      var seenChar = {};
+      var out = [];
+      for (var i = 0; i < souls.length; i++) {
+        var p = souls[i];
+        var cid = String(p.meta.boundCharId);
+        if (seenChar[cid]) continue;
+        seenChar[cid] = true;
+        out.push({
+          id: String(p.id),
+          boundCharId: cid,
+          boundCharName: String(p.meta.boundCharName || p.name || "名士").trim(),
+          title: String(p.meta.title || p.name || "小魂").trim(),
+          thumbnail: String(p.thumbnail || p.preview || ""),
+          waveThumbnail: String(p.meta.waveThumbnail || ""),
+          createdAt: Number(p.meta.createdAt || p.createdAt || 0)
+        });
+        if (out.length >= 6) break;
+      }
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function generateSoulVisitorLine(payload) {
+    var p = payload || {};
+    var charId = String(p.charId || "").trim();
+    var charName = String(p.charName || "名士").trim();
+    var placeLabel = String(p.placeLabel || "栖霞小筑").trim();
+    if (typeof global.sendToLLM !== "function") {
+      return { ok: false, text: "未检测到 AI 接口，已使用小筑本地台词。" };
+    }
+    var styleText = "";
+    var personalityText = "";
+    try {
+      if (global.chatCharacterStore && typeof global.chatCharacterStore.getAll === "function") {
+        var allC = await global.chatCharacterStore.getAll();
+        var found = Array.isArray(allC) ? allC.find(function (c) { return c && String(c.id) === charId; }) : null;
+        if (found) {
+          var prof = found.profile || found;
+          charName = String(found.name || prof.name || charName);
+          styleText = String(prof.languageStyle || prof.speechStyle || "").slice(0, 180);
+          personalityText = String(prof.personality || "").slice(0, 180);
+        }
+      }
+    } catch (_) {}
+
+    // 严格读取新版记忆胶囊 CompanionMemoryEngine
+    var capsuleText = "";
+    try {
+      if (charId && global.CompanionMemoryEngine && typeof global.CompanionMemoryEngine.getCapsules === "function") {
+        var caps = await global.CompanionMemoryEngine.getCapsules(charId);
+        if (Array.isArray(caps) && caps.length) {
+          capsuleText = caps.slice(0, 4).map(function (x) {
+            return String(x && (x.content || x.summary || x.text) || "").trim();
+          }).filter(Boolean).join("；").slice(0, 360);
+        }
+      }
+    } catch (_) {}
+
+    var sysPrompt = [
+      "你现在就是「" + charName + "」的 Q 版 3D 小魂魂，正在「栖霞小筑」里串门逛宅。",
+      personalityText ? "性格：" + personalityText : "",
+      styleText ? "语言风格（严格贴合）：" + styleText : "",
+      capsuleText ? "共同记忆胶囊：" + capsuleText : "",
+      "只输出 1 句 14~38 字的纯中文台词，严禁 Emoji，严禁引号外的多余解释。"
+    ].filter(Boolean).join("\n");
+
+    var userPrompt = "你此刻正停在「" + placeLabel + "」旁玩耍，玩家刚刚轻轻戳了戳你。请用你的口吻说一句自然、可爱又贴合人设的即兴感言。";
+
+    try {
+      var replyText = await new Promise(function (resolve, reject) {
+        global.sendToLLM(
+          [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: userPrompt }
+          ],
+          { disableMCP: true, temperature: 0.85, max_tokens: 120 },
+          function (res) { resolve(String(res || "")); },
+          function (err) { reject(new Error(String(err || "LLM_ERR"))); }
+        );
+      });
+      var clean = replyText.replace(/[\r\n]+/g, " ").replace(/^["“”「」]+|["“”「」]+$/g, "").trim().slice(0, 68);
+      return { ok: true, text: clean || ("这处" + placeLabel + "倒是挺有意思。") };
+    } catch (e) {
+      return { ok: false, text: "这处" + placeLabel + "很合心意，多陪我逛一会儿吧。" };
+    }
+  }
+
   function CottageHostModal(props) {
     var React = global.React;
     if (!React) return null;
@@ -203,14 +306,16 @@
       var results = await Promise.all([
         loadCottageState(),
         listBackpackArtworks(),
-        listCharactersLight()
+        listCharactersLight(),
+        listBoundSoulVisitors()
       ]);
       win.postMessage({
         type: "WORKSHOP_COTTAGE_SYNC",
         payload: {
           savedState: results[0],
           artworks: results[1],
-          characters: results[2]
+          characters: results[2],
+          soulVisitors: results[3]
         }
       }, "*");
     }
@@ -243,6 +348,9 @@
         } else if (data.type === "WORKSHOP_COTTAGE_HARVEST_REWARD") {
           var hRes = creditFarmHarvest(p);
           win.postMessage({ type: "WORKSHOP_COTTAGE_HARVEST_RES", requestId: reqId, result: hRes }, "*");
+        } else if (data.type === "WORKSHOP_COTTAGE_SOUL_SAY") {
+          var sRes = await generateSoulVisitorLine(p);
+          win.postMessage({ type: "WORKSHOP_COTTAGE_ACTION_RES", requestId: reqId, result: sRes }, "*");
         }
       };
       global.addEventListener("message", onMessage);
@@ -298,11 +406,13 @@
   registerNow();
 
   global.HanCottageBridge = {
-    version: "1.0.0",
+    version: "1.1.0",
     pageSrc: PAGE_SRC,
     loadCottageState: loadCottageState,
     saveCottageState: saveCottageState,
     listBackpackArtworks: listBackpackArtworks,
+    listBoundSoulVisitors: listBoundSoulVisitors,
+    generateSoulVisitorLine: generateSoulVisitorLine,
     creditFarmHarvest: creditFarmHarvest,
     registerNow: registerNow
   };

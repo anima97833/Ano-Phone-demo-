@@ -328,9 +328,13 @@
     var savedList = [];
 
     function isGrassSpotValid(x, z) {
-      if (x < -10.2 || x > 10.2 || z < -9.2 || z > 9.4) return false;
+      if (x < -10.2 || x > 10.2 || z < -17.4 || z > 9.4) return false;
       // 避开栖霞高楼基座与台阶
       if (x >= -4.25 && x <= 4.25 && z >= -6.7 && z <= 0.2) return false;
+      // 避开西厢·霓裳寝殿基座
+      if (x >= -9.9 && x <= -4.5 && z >= -8.8 && z <= -3.5) return false;
+      // 避开北后庭·竹韵戏坊戏台基座
+      if (x >= -2.7 && x <= 2.7 && z >= -15.4 && z <= -11.4) return false;
       // 避开正中青石官道
       if (x >= -1.45 && x <= 1.45 && z >= 0.0 && z <= 9.5) return false;
       // 避开曲水锦园深水莲池

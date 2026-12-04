@@ -43,6 +43,7 @@
   function getPetTypeBadge(pet) {
     if (!pet) return "桌宠";
     if (pet.type === "cotton") return "棉花娃娃";
+    if (pet.type === "soul3d") return "3D 魂魂";
     if (pet.type === "live2d") return "Live2D";
     if (pet.type === "glb") {
       return (pet.meta && pet.meta.isVrm) || (pet.files && pet.files.isVrm) ? "3D VRM" : "3D GLB";
@@ -58,6 +59,8 @@
     switch (String(type || "")) {
       case "cotton":
         return { anchorScale: 1.04, anchorOffsetX: 0, anchorOffsetY: -0.02 };
+      case "soul3d":
+        return { anchorScale: 1.08, anchorOffsetX: 0, anchorOffsetY: 0.02 };
       case "live2d":
         return { anchorScale: 1.22, anchorOffsetX: 0, anchorOffsetY: -0.14 };
       case "glb":
@@ -85,6 +88,13 @@
         scale: Math.max(0.65, Math.min(3.2, 1.18 * sc)),
         offsetX: ox * 0.6,
         offsetY: -0.04 + oy * 0.55
+      };
+    }
+    if (type === "soul3d") {
+      return {
+        scale: Math.max(0.65, Math.min(2.6, 1.06 * sc)),
+        offsetX: ox * 0.55,
+        offsetY: oy * 0.5
       };
     }
     if (type === "live2d") {
@@ -119,7 +129,7 @@
     return "";
   }
 
-  var TYPE_PRIORITY = { cotton: 0, live2d: 1, glb: 2, spine: 3, frames: 4 };
+  var TYPE_PRIORITY = { cotton: 0, soul3d: 0.5, live2d: 1, glb: 2, spine: 3, frames: 4 };
 
   async function listAvailablePets() {
     var store = global.HomeDollPetStore;
@@ -135,7 +145,9 @@
             name: String(p.name || "未命名桌宠").trim(),
             type: String(p.type),
             typeBadge: getPetTypeBadge(p),
-            previewUrl: extractPreviewUrl(p)
+            previewUrl: extractPreviewUrl(p),
+            boundCharId: p.meta && p.meta.boundCharId ? String(p.meta.boundCharId) : "",
+            boundCharName: p.meta && p.meta.boundCharName ? String(p.meta.boundCharName) : ""
           };
         })
         .sort(function (a, b) {

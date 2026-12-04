@@ -34,6 +34,30 @@
       var tStep = 1 - (z + 0.55) / 0.95;
       return 0.16 + clamp(tStep, 0, 1) * 0.8;
     }
+    // 2b. 西厢·霓裳寝殿室内（中心 -7.2, -6.2，宽 5.2 深 4.8 => x∈[-9.6,-4.8], z∈[-8.4,-3.8]）
+    if (x >= -9.6 && x <= -4.8 && z >= -8.4 && z <= -3.8) {
+      return 0.46;
+    }
+    if (x >= -8.4 && x <= -6.0 && z > -3.8 && z <= -3.1) {
+      var tWest = 1 - (z + 3.8) / 0.7;
+      return 0.16 + clamp(tWest, 0, 1) * 0.3;
+    }
+    // 2c. 北后庭·竹韵戏坊戏台（中心 0, -13.6，宽 4.8 深 3.1 => x∈[-2.4,2.4], z∈[-15.1,-12.0]）
+    if (x >= -2.4 && x <= 2.4 && z >= -15.1 && z <= -12.0) {
+      return 0.56;
+    }
+    if (x >= -0.85 && x <= 0.85 && z > -12.0 && z <= -11.3) {
+      var tTh = 1 - (z + 12.0) / 0.7;
+      return 0.16 + clamp(tTh, 0, 1) * 0.4;
+    }
+    // 2d. 北后庭观花高台与五阶石梯（world x ∈ [2.6, 5.2], z ∈ [-15.4, -12.6]）
+    if (x >= 2.6 && x <= 5.2 && z >= -15.4 && z <= -14.0) {
+      return 0.94;
+    }
+    if (x >= 3.1 && x <= 4.7 && z > -14.0 && z <= -12.6) {
+      var tFl = 1 - (z + 14.0) / 1.4;
+      return 0.16 + clamp(tFl, 0, 1) * 0.78;
+    }
     // 3. 曲水锦园青石拱桥（garden 位于 x = 6.8, z = 1.4，桥在 local z=0.4 => world z=1.8，宽 5.0）
     if (x >= 4.2 && x <= 9.4 && z >= 1.0 && z <= 2.6) {
       var relX = (x - 6.8) / 2.5;
@@ -46,13 +70,16 @@
 
   // 软碰撞检测：判断是否允许踏入 (x, z)
   function isWalkable(x, z) {
-    // 王府四周围墙范围
-    if (x < -9.9 || x > 9.9 || z < -8.8 || z > 10.6) return false;
+    // 王府四周围墙范围（含北后庭竹韵戏坊 z ∈ [-17.3, 10.6]）
+    if (x < -9.9 || x > 9.9 || z < -17.3 || z > 10.6) return false;
     // 栖霞高楼后墙与左墙实体阻挡
     if (x >= -4.1 && x <= 4.1 && z <= -6.15 && z >= -6.8) return false;
     if (x <= -3.1 && x >= -4.1 && z >= -6.4 && z <= -0.8) return false;
     // 栖霞高楼高台左右边缘（非台阶处不能直接穿墙爬上）
     if (x >= -4.1 && x <= 4.1 && z > -0.65 && z < 0.05 && Math.abs(x) > 1.45) return false;
+    // 西厢北后墙与西墙实体阻挡（南廊自由出入）
+    if (x >= -9.8 && x <= -4.6 && z <= -8.2 && z >= -8.7) return false;
+    if (x <= -9.45 && x >= -9.9 && z >= -8.6 && z <= -3.9) return false;
     // 曲水锦园深水莲池（x ∈ [4.5, 9.1], z ∈ [-1.6, 5.2]，但拱桥区 z ∈ [1.0, 2.6] 可通行！）
     if (x >= 4.5 && x <= 9.1 && z >= -1.6 && z <= 5.2 && (z < 1.0 || z > 2.6)) return false;
     return true;
@@ -94,8 +121,10 @@
         manor:  { x: 0,    z: 1.6,   yaw: 0,     pitch: 0.08,  floor: 1 },
         garden: { x: 3.4,  z: 1.8,   yaw: -1.52, pitch: -0.04, floor: 1 },
         farm:   { x: -3.2, z: 1.8,   yaw: 1.52,  pitch: -0.06, floor: 1 },
-        inside: { x: 0,    z: -1.2,  yaw: 0,     pitch: 0.0,   floor: 1 },
-        floor2: { x: 0.18, z: -2.05, yaw: 0,     pitch: -0.06, floor: 2 }
+        inside:   { x: 0,    z: -1.2,  yaw: 0,     pitch: 0.0,   floor: 1 },
+        westwing: { x: -7.2, z: -4.2,  yaw: 0,     pitch: 0.02,  floor: 1 },
+        theater:  { x: 0,    z: -9.8,  yaw: 0,     pitch: 0.04,  floor: 1 },
+        floor2:   { x: 0.18, z: -2.05, yaw: 0,     pitch: -0.06, floor: 2 }
       };
       var sp = spawns[spawnKey] || spawns.gate;
       currentFloor = sp.floor || 1;

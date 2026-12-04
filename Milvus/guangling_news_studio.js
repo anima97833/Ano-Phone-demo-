@@ -1228,20 +1228,34 @@
         return;
       }
       const ch = characters.find((c) => String(c.id) === String(charId));
+      // 优先匹配该传讯角色专属绑定的 3D 魂魂主播
+      const boundSoulPet = Array.isArray(availablePets)
+        ? availablePets.find((p) => p && p.type === "soul3d" && String(p.boundCharId || "") === String(charId))
+        : null;
       const keepPetMode = settings.anchorMode === "pet" && settings.anchorPetId;
-      const next = await updateSetting(
-        {
-          anchorCharId: String(charId),
-          anchorName: (ch && ch.name) || "广陵主播",
-          anchorMode: keepPetMode ? "pet" : "mansion",
-          anchorSpriteIndex: 0
-        },
-        true
-      );
+      const patch = boundSoulPet
+        ? {
+            anchorCharId: String(charId),
+            anchorName: (ch && ch.name) || "广陵主播",
+            anchorMode: "pet",
+            anchorPetId: String(boundSoulPet.id),
+            anchorPetType: "soul3d",
+            anchorScale: 1.08,
+            anchorOffsetX: 0,
+            anchorOffsetY: 0.02,
+            anchorSpriteIndex: 0
+          }
+        : {
+            anchorCharId: String(charId),
+            anchorName: (ch && ch.name) || "广陵主播",
+            anchorMode: keepPetMode ? "pet" : "mansion",
+            anchorSpriteIndex: 0
+          };
+      const next = await updateSetting(patch, true);
       if (episode && episode.source !== "custom") {
         await handleRegenerateRandom(next, true);
       }
-      flash(`已指定「${next.anchorName}」担任主播`);
+      flash(boundSoulPet ? `已指定「${next.anchorName}」并自动启用其专属 3D 魂魂主播` : `已指定「${next.anchorName}」担任主播`);
     };
 
     const handleToggleSource = async (sourceId) => {

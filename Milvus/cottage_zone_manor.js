@@ -177,6 +177,17 @@
         seed: 4412
       });
     }
+    var wardrobeCtrl = null;
+    if (CW.EstateProps && typeof CW.EstateProps.buildWardrobeRack === "function") {
+      wardrobeCtrl = CW.EstateProps.buildWardrobeRack(floor2Group, {
+        position: [1.48, 0.26, -1.64],
+        rotY: -0.58
+      });
+    }
+    var gateStatuesCtrl = null;
+    if (CW.EstateProps && typeof CW.EstateProps.buildGateStatues === "function") {
+      gateStatuesCtrl = CW.EstateProps.buildGateStatues(manorRoot, { baseY: 0.02 });
+    }
 
     /* ========================================================================
      * D. 顶层重檐歇山黛瓦屋顶（InstancedMesh 批处理，支持独立掀顶）
@@ -204,6 +215,16 @@
     if (cabinetCtrl && cabinetCtrl.interactiveMeshes) {
       for (var ci = 0; ci < cabinetCtrl.interactiveMeshes.length; ci++) {
         manorInteractiveMeshes.push(cabinetCtrl.interactiveMeshes[ci]);
+      }
+    }
+    if (wardrobeCtrl && wardrobeCtrl.interactiveMeshes) {
+      for (var wi = 0; wi < wardrobeCtrl.interactiveMeshes.length; wi++) {
+        manorInteractiveMeshes.push(wardrobeCtrl.interactiveMeshes[wi]);
+      }
+    }
+    if (gateStatuesCtrl && gateStatuesCtrl.interactiveMeshes) {
+      for (var gi = 0; gi < gateStatuesCtrl.interactiveMeshes.length; gi++) {
+        manorInteractiveMeshes.push(gateStatuesCtrl.interactiveMeshes[gi]);
       }
     }
     var bathPoolCtrl = null;
@@ -452,6 +473,14 @@
         var lRes = bathPoolCtrl.toggleLamp();
         return lRes ? { action: act, message: lRes.message } : null;
       }
+      if (act === "gate_statue" && gateStatuesCtrl) {
+        var stRes = gateStatuesCtrl.tapStatue(hit.object.userData.statueIndex);
+        return stRes ? { action: act, message: stRes.message } : null;
+      }
+      if (act === "wardrobe_rack" && wardrobeCtrl) {
+        var wrRes = wardrobeCtrl.cycleOutfit();
+        return wrRes ? { action: act, message: wrRes.message } : null;
+      }
       if (upperStudyCtrl) {
         var uRes = upperStudyCtrl.handleInteract(hit);
         if (uRes) return uRes;
@@ -467,9 +496,11 @@
         lv.rotation.z = Math.sin(t * 1.3 + lv.userData.phase) * 0.05;
         lv.rotation.x = Math.cos(t * 1.0 + lv.userData.phase) * 0.022;
       }
-      // 二层观星书阁、抽屉柜与一层汤泉浴池帧更新
+      // 二层观星书阁、抽屉柜、衣架、门前石雕与一层汤泉浴池帧更新
       if (upperStudyCtrl) upperStudyCtrl.update(t, stepDt);
       if (cabinetCtrl) cabinetCtrl.update(stepDt);
+      if (wardrobeCtrl) wardrobeCtrl.update(t, stepDt);
+      if (gateStatuesCtrl) gateStatuesCtrl.update(t, stepDt);
       if (bathPoolCtrl) bathPoolCtrl.update(t, stepDt);
       // 博山香炉青烟
       for (var j = 0; j < incenseWisps.length; j++) {

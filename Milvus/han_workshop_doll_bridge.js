@@ -352,7 +352,8 @@
   }
 
   global.HanWorkshopDollBridge = {
-    version: "1.0.0",
+    version: "1.0.1",
+    HostModal: DollWorkshopHostModal,
     saveDollToBackpack: saveDollToBackpack,
     sendDollToChat: sendDollToChat
   };

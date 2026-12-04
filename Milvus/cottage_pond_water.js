@@ -112,7 +112,6 @@
   ].join("\n");
 
   var WATER_FRAGMENT_SHADER = [
-    "precision mediump float;",
     "uniform float uTime;",
     "uniform vec2 uPondSize;",
     "uniform vec3 uShallowColor;",

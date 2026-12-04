@@ -189,6 +189,57 @@
     box-shadow: 0 6px 16px rgba(24, 18, 12, 0.18);
   }
   .fp-floor-btn.show { display: inline-block; }
+  /* 绑定名士 3D 魂魂访客气泡与抽屉项 */
+  .soul-bubble {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translateX(-50%);
+    z-index: 48;
+    width: min(90vw, 360px);
+    background: rgba(28, 22, 42, 0.86);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(235, 211, 158, 0.45);
+    border-radius: 14px;
+    padding: 10px 14px;
+    color: #f7f2ea;
+    box-shadow: 0 10px 26px rgba(10, 6, 20, 0.42);
+    display: none;
+  }
+  .soul-bubble.show { display: block; }
+  .soul-bubble-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #f3d79b;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .soul-bubble-text {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #f9f5ee;
+  }
+  .soul-bubble-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .soul-visitor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(235, 211, 158, 0.18);
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
 </style>
 </head>
 <body>
@@ -217,6 +268,8 @@
     <div class="drawer-grid" id="camGroup">
       <button type="button" class="btn-pill active" data-cam="overview">全景沙盘</button>
       <button type="button" class="btn-pill" data-cam="manor">栖霞高楼</button>
+      <button type="button" class="btn-pill" data-cam="westwing">西厢寝殿</button>
+      <button type="button" class="btn-pill" data-cam="theater">竹韵戏坊</button>
       <button type="button" class="btn-pill" data-cam="garden">曲水锦园</button>
       <button type="button" class="btn-pill" data-cam="farm">青畦良田</button>
       <button type="button" class="btn-pill" data-cam="gate">朱门双阙</button>
@@ -245,10 +298,35 @@
     <div class="drawer-grid">
       <button type="button" class="btn-pill active" id="porchLightBtn">府灯：亮</button>
       <button type="button" class="btn-pill" id="weatherBtn">天色：晴</button>
+      <button type="button" class="btn-pill" id="groundModeBtn" style="grid-column:1/-1;">点地模式：点草生花（点击切换撒粮喂禽）</button>
       <button type="button" class="btn-pill" id="openArtBtn" style="grid-column:1/-1;">墙画陈列（我的背包）</button>
     </div>
   </div>
+  <div>
+    <div class="drawer-sec-label">名士魂魂访客</div>
+    <div class="drawer-grid" style="margin-bottom:8px;">
+      <button type="button" class="btn-pill active" id="soulModeRoamBtn">全员自由逛宅</button>
+      <button type="button" class="btn-pill" id="soulModeFollowBtn">全员跟随我</button>
+      <button type="button" class="btn-pill" id="soulSummonBtn" style="grid-column:1/-1;">召唤魂魂到身旁</button>
+    </div>
+    <div id="soulVisitorsList" style="font-size:11.5px;color:rgba(245,236,222,0.72);">
+      暂无绑定名士的 3D 魂魂（在「3D 魂魂捏捏 → 纪念卡」绑定传讯角色后自动来访）
+    </div>
+  </div>
 </aside>
+
+<!-- 魂魂访客点击互动气泡 -->
+<div class="soul-bubble" id="soulBubble">
+  <div class="soul-bubble-head">
+    <span id="soulBubbleTitle">名士小魂</span>
+    <button type="button" class="btn-pill" id="soulBubbleClose" style="padding:2px 8px;font-size:11px;">收起</button>
+  </div>
+  <div class="soul-bubble-text" id="soulBubbleText"></div>
+  <div class="soul-bubble-actions">
+    <button type="button" class="btn-pill" id="soulBubbleModeBtn" style="padding:4px 10px;font-size:11px;">跟着我逛</button>
+    <button type="button" class="btn-pill active" id="soulBubbleAiBtn" style="padding:4px 10px;font-size:11px;">听 TA 说一句</button>
+  </div>
+</div>
 
 <!-- 第一视角左下角虚拟摇杆 -->
 <button type="button" class="fp-floor-btn" id="fpFloorBtn">登二楼书阁</button>
@@ -307,17 +385,25 @@
 
 <script src="./tiaoxiang/vendor/three.min.js"></script>
 <script src="./Milvus/cottage_world_materials.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_crop_models.js?v=1795720000284"></script>
-<script src="./Milvus/cottage_first_person.js?v=1795720000283"></script>
+<script src="./Milvus/cottage_crop_models.js?v=1795720000288"></script>
+<script src="./Milvus/cottage_first_person.js?v=1795720000290"></script>
 <script src="./Milvus/cottage_plum_engine.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_pond_water.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_pond_water.js?v=1795720000300"></script>
 <script src="./Milvus/cottage_manor_interior.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_stargaze_dome.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_bath_cabinet.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_study_upper.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_zone_manor.js?v=1795720000284"></script>
+<script src="./Milvus/cottage_stargaze_catalog.js?v=1795720000293"></script>
+<script src="./Milvus/cottage_stargaze_dome.js?v=1795720000293"></script>
+<script src="./Milvus/cottage_bath_cabinet.js?v=1795720000286"></script>
+<script src="./Milvus/cottage_estate_props.js?v=1795720000286"></script>
+<script src="./Milvus/cottage_study_upper.js?v=1795720000286"></script>
+<script src="./Milvus/cottage_zone_manor.js?v=1795720000286"></script>
+<script src="./Milvus/cottage_zone_westwing.js?v=1795720000287"></script>
+<script src="./Milvus/cottage_north_waterworks.js?v=1795720000300"></script>
+<script src="./Milvus/cottage_north_flora.js?v=1795720000291"></script>
+<script src="./Milvus/cottage_birds_engine.js?v=1795720000291"></script>
+<script src="./Milvus/cottage_zone_theater.js?v=1795720000292"></script>
 <script src="./Milvus/cottage_zone_garden.js?v=1795720000282"></script>
 <script src="./Milvus/cottage_zone_farm.js?v=1795720000282"></script>
+<script src="./Milvus/cottage_soul_visitors.js?v=1795720000299"></script>
 <script>
 (function () {
   "use strict";
@@ -380,26 +466,83 @@
   var worldRoot = new THREE.Group();
   scene.add(worldRoot);
 
-  addBox(worldRoot, 22.4, 0.65, 20.4, 0, -0.325, 0, mats.walnut, true, true);
-  var grassGroundMesh = addBox(worldRoot, 21.6, 0.14, 19.6, 0, 0.07, 0, mats.ground, false, true);
-  addBox(worldRoot, 2.8, 0.06, 9.4, 0, 0.15, 4.7, mats.stone, false, true);
+  addBox(worldRoot, 22.4, 0.65, 28.6, 0, -0.325, -4.1, mats.walnut, true, true);
+  var grassGroundMesh = addBox(worldRoot, 21.6, 0.14, 27.8, 0, 0.07, -4.1, mats.ground, false, true);
+  var stoneRoadMesh = addBox(worldRoot, 2.8, 0.06, 9.4, 0, 0.15, 4.7, mats.stone, false, true);
+  // 通往北后庭戏坊的东西青石竹径
+  addBox(worldRoot, 1.2, 0.05, 6.2, 4.35, 0.145, -7.8, mats.stoneDark, false, true);
+  addBox(worldRoot, 6.4, 0.05, 1.3, 1.2, 0.145, -10.5, mats.stoneDark, false, true);
   var gardenGrassMesh = addBox(worldRoot, 6.2, 0.04, 11.2, 6.8, 0.14, 1.8, new THREE.MeshStandardMaterial({ color: "#6E8274", roughness: 0.94 }), false, true);
   addBox(worldRoot, 6.2, 0.04, 11.2, -6.8, 0.14, 1.8, new THREE.MeshStandardMaterial({ color: "#826B53", roughness: 0.95 }), false, true);
 
-  addBox(worldRoot, 21.4, 1.35, 0.28, 0, 0.75, -9.6, mats.plaster);
-  addBox(worldRoot, 21.6, 0.14, 0.48, 0, 1.48, -9.6, mats.roofBase);
-  addBox(worldRoot, 0.28, 1.35, 19.2, -10.6, 0.75, 0, mats.plaster);
-  addBox(worldRoot, 0.48, 0.14, 19.4, -10.6, 1.48, 0, mats.roofBase);
-  addBox(worldRoot, 0.28, 1.35, 19.2, 10.6, 0.75, 0, mats.plaster);
-  addBox(worldRoot, 0.48, 0.14, 19.4, 10.6, 1.48, 0, mats.roofBase);
+  addBox(worldRoot, 21.4, 1.35, 0.28, 0, 0.75, -17.8, mats.plaster);
+  addBox(worldRoot, 21.6, 0.14, 0.48, 0, 1.48, -17.8, mats.roofBase);
+  addBox(worldRoot, 0.28, 1.35, 27.4, -10.6, 0.75, -4.1, mats.plaster);
+  addBox(worldRoot, 0.48, 0.14, 27.6, -10.6, 1.48, -4.1, mats.roofBase);
+  addBox(worldRoot, 0.28, 1.35, 27.4, 10.6, 0.75, -4.1, mats.plaster);
+  addBox(worldRoot, 0.48, 0.14, 27.6, 10.6, 1.48, -4.1, mats.roofBase);
 
   var manor = CW.ManorZone.build(worldRoot, palette, { position: [0, 0.14, -3.5] });
+  var westWing = CW.WestWingZone ? CW.WestWingZone.build(worldRoot, palette, { position: [-7.2, 0.14, -6.2] }) : null;
+  var theater = CW.TheaterZone ? CW.TheaterZone.build(worldRoot, palette, { position: [0, 0.14, -13.6] }) : null;
   var garden = CW.GardenZone ? CW.GardenZone.build(worldRoot, palette, { position: [6.8, 0.14, 1.4] }) : null;
   var farmGate = CW.FarmGateZone ? CW.FarmGateZone.build(worldRoot, palette, { farmPosition: [-6.8, 0.14, 1.4], gatePosition: [0, 0.14, 8.8] }) : null;
+  var soulVisitors = null;
+  var activeBubbleVisitor = null;
+  var pendingSoulSayReqs = {};
+  var soulSaySeq = 1;
+  var soulBubbleEl = document.getElementById("soulBubble");
+  var soulBubbleTitleEl = document.getElementById("soulBubbleTitle");
+  var soulBubbleTextEl = document.getElementById("soulBubbleText");
+  var soulBubbleModeBtn = document.getElementById("soulBubbleModeBtn");
+  var soulBubbleAiBtn = document.getElementById("soulBubbleAiBtn");
+  var soulVisitorsListEl = document.getElementById("soulVisitorsList");
+
+  function showSoulBubble(info) {
+    if (!info || !soulBubbleEl) return;
+    activeBubbleVisitor = info;
+    if (soulBubbleTitleEl) soulBubbleTitleEl.textContent = (info.displayName || info.charName || "名士小魂") + " · " + (info.placeLabel || "栖霞小筑");
+    if (soulBubbleTextEl) soulBubbleTextEl.textContent = info.lastLine || "这里风景真不错。";
+    if (soulBubbleModeBtn) soulBubbleModeBtn.textContent = info.mode === "follow" ? "让 TA 自由逛宅" : "跟着我逛";
+    soulBubbleEl.classList.add("show");
+  }
+
+  function renderSoulVisitorsDrawer() {
+    if (!soulVisitorsListEl || !soulVisitors) return;
+    var list = soulVisitors.listVisitorsState();
+    soulVisitorsListEl.innerHTML = "";
+    if (!list.length) {
+      soulVisitorsListEl.textContent = "暂无绑定名士的 3D 魂魂（在「3D 魂魂捏捏 → 纪念卡」绑定传讯角色后自动来访）";
+      return;
+    }
+    list.forEach(function (v) {
+      var row = document.createElement("div");
+      row.className = "soul-visitor-row";
+      var label = document.createElement("span");
+      label.textContent = v.displayName + "（" + (v.mode === "follow" ? "跟随中" : v.placeLabel) + "）";
+      label.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      var toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn-pill" + (v.enabled ? " active" : "");
+      toggleBtn.style.cssText = "padding:3px 8px;font-size:11px;flex-shrink:0;";
+      toggleBtn.textContent = v.enabled ? "在园中" : "已请回";
+      toggleBtn.addEventListener("click", function () {
+        soulVisitors.setVisitorEnabled(v.id, !v.enabled);
+        renderSoulVisitorsDrawer();
+      });
+      row.appendChild(label);
+      row.appendChild(toggleBtn);
+      soulVisitorsListEl.appendChild(row);
+    });
+  }
   var fpCtrl = CW.FirstPerson ? CW.FirstPerson.create(camera) : null;
   var wildflowerGarden = (CW.CropModels && CW.CropModels.createWildflowerGarden)
     ? CW.CropModels.createWildflowerGarden(worldRoot)
     : null;
+  var birdsEngine = (CW.BirdsEngine && CW.BirdsEngine.create)
+    ? CW.BirdsEngine.create(worldRoot)
+    : null;
+  var groundTapMode = "flower"; // flower | feed
 
   /* ==========================================================================
    * 3. 细雨与初雪粒子
@@ -458,6 +601,8 @@
   var CAM_PRESETS = {
     overview: { yaw: 0.58, pitch: 0.54, dist: 27.5, look: [0, 1.4, -0.5] },
     manor:    { yaw: 0.42, pitch: 0.42, dist: 14.2, look: [0, 2.4, -3.5] },
+    westwing: { yaw: 0.46, pitch: 0.56, dist: 10.2, look: [-7.2, 1.25, -6.2] },
+    theater:  { yaw: 0.36, pitch: 0.46, dist: 11.8, look: [0, 1.35, -13.4] },
     garden:   { yaw: -0.45, pitch: 0.5, dist: 14.5, look: [6.4, 1.0, 1.8] },
     farm:     { yaw: 0.48, pitch: 0.5, dist: 14.5, look: [-6.4, 1.0, 1.8] },
     gate:     { yaw: 0.12, pitch: 0.38, dist: 14.0, look: [0, 1.2, 6.8] }
@@ -482,10 +627,12 @@
 
   function flyToCamera(key) {
     if (fpCtrl && fpCtrl.isActive()) {
+      if (westWing) westWing.setRoofVisible(true);
       fpCtrl.teleport(key === "overview" ? "gate" : key);
       setHint("已步入对应区域，左侧摇杆漫步、划屏环顾四周");
       return;
     }
+    if (westWing) westWing.setRoofVisible(key !== "westwing");
     var p = CAM_PRESETS[key] || CAM_PRESETS.overview;
     camState.targetYaw = p.yaw;
     camState.targetPitch = p.pitch;
@@ -494,6 +641,9 @@
     document.querySelectorAll("#camGroup .btn-pill").forEach(function (b) {
       b.classList.toggle("active", b.dataset.cam === key);
     });
+    if (key === "westwing") {
+      setHint("已掀顶赏西厢·霓裳寝殿：可点云贝双人榻、大衣帽间、杠铃架与冰鲜鱼箱互动");
+    }
   }
 
   function updateOrbitCamera() {
@@ -545,6 +695,7 @@
       selectFurniture(null);
       closePlotDock();
       manor.setCutawayMode("full");
+      if (westWing) westWing.setRoofVisible(true);
       document.querySelectorAll("#cutawayGroup .btn-pill").forEach(function (b) { b.classList.toggle("active", b.dataset.cut === "full"); });
       if (farmGate) farmGate.setGateOpen(true);
       camera.fov = 58;
@@ -567,6 +718,7 @@
       setHint("已步下木梯回到一层栖霞正堂");
     } else {
       manor.setCutawayMode("full");
+      if (westWing) westWing.setRoofVisible(true);
       fpCtrl.setFloor(2);
       fpFloorBtn.textContent = "回一层正堂";
       setHint("已登临二层观星书阁：可漫步回廊俯瞰庭院，或点击浑天仪、宣纸、书架与抽屉柜互动");
@@ -831,11 +983,43 @@
       return;
     }
 
+    if (soulVisitors) {
+      var svHit = soulVisitors.handleClick(raycaster);
+      if (svHit) return;
+    }
+
     if (manor && manor.interactiveMeshes && manor.interactiveMeshes.length) {
       var mHits = raycaster.intersectObjects(manor.interactiveMeshes, false);
       if (mHits.length) {
         var mRes = manor.handleInteract(mHits[0]);
         if (mRes && mRes.message) setHint(mRes.message);
+        return;
+      }
+    }
+
+    if (westWing && westWing.interactiveMeshes && westWing.interactiveMeshes.length) {
+      var wHits2 = raycaster.intersectObjects(westWing.interactiveMeshes, false);
+      if (wHits2.length) {
+        var wRes = westWing.handleInteract(wHits2[0]);
+        if (wRes && wRes.message) setHint(wRes.message);
+        return;
+      }
+    }
+
+    if (birdsEngine && birdsEngine.interactiveMeshes && birdsEngine.interactiveMeshes.length) {
+      var bHits = raycaster.intersectObjects(birdsEngine.interactiveMeshes, false);
+      if (bHits.length) {
+        var bRes = birdsEngine.handleInteract(bHits[0]);
+        if (bRes && bRes.message) setHint(bRes.message);
+        return;
+      }
+    }
+
+    if (theater && theater.interactiveMeshes && theater.interactiveMeshes.length) {
+      var tHits = raycaster.intersectObjects(theater.interactiveMeshes, false);
+      if (tHits.length) {
+        var tRes = theater.handleInteract(tHits[0]);
+        if (tRes && tRes.message) setHint(tRes.message);
         return;
       }
     }
@@ -869,6 +1053,28 @@
             if (fRes.message) setHint(fRes.message);
           }
         }
+        return;
+      }
+    }
+    if (groundTapMode === "rabbit" && theater && theater.feedRabbitsAtWorld) {
+      var rabHits = raycaster.intersectObjects([grassGroundMesh, gardenGrassMesh, stoneRoadMesh], false);
+      if (rabHits.length) {
+        var rp = rabHits[0].point;
+        var rRes = theater.feedRabbitsAtWorld(rp.x, rp.z);
+        if (rRes && rRes.message) setHint(rRes.message);
+        selectFurniture(null);
+        closePlotDock();
+        return;
+      }
+    }
+    if (groundTapMode === "feed" && birdsEngine) {
+      var feedHits = raycaster.intersectObjects([grassGroundMesh, gardenGrassMesh, stoneRoadMesh], false);
+      if (feedHits.length) {
+        var fp = feedHits[0].point;
+        var fRes2 = birdsEngine.scatterFood(fp.x, fp.y, fp.z);
+        if (fRes2 && fRes2.message) setHint(fRes2.message);
+        selectFurniture(null);
+        closePlotDock();
         return;
       }
     }
@@ -926,11 +1132,13 @@
       if (fpCtrl && fpCtrl.isActive()) {
         if (mode === "floor2") {
           manor.setCutawayMode("full");
+      if (westWing) westWing.setRoofVisible(true);
           fpCtrl.setFloor(2);
           fpFloorBtn.textContent = "回一层正堂";
           setHint("已登临二层观星书阁");
         } else if (mode === "floor1") {
           manor.setCutawayMode("full");
+      if (westWing) westWing.setRoofVisible(true);
           fpCtrl.setFloor(1);
           fpFloorBtn.textContent = "登二楼书阁";
           setHint("已回到一层栖霞正堂");
@@ -956,6 +1164,25 @@
   });
 
   var porchBtn = document.getElementById("porchLightBtn");
+  var groundModeBtn = document.getElementById("groundModeBtn");
+  if (groundModeBtn) {
+    groundModeBtn.onclick = function () {
+      var order = ["flower", "feed", "rabbit"];
+      groundTapMode = order[(order.indexOf(groundTapMode) + 1) % order.length];
+      groundModeBtn.classList.toggle("active", groundTapMode !== "flower");
+      if (groundTapMode === "feed") {
+        groundModeBtn.textContent = "点地模式：撒粮喂禽（点地洒谷粒）";
+        setHint("已切至撒粮喂禽：轻点任意地面洒谷粒，孔雀与麻雀会闻香聚拢");
+      } else if (groundTapMode === "rabbit") {
+        groundModeBtn.textContent = "点地模式：喂兔胡萝卜/白菜（点后庭投喂）";
+        setHint("已切至喂兔模式：轻点后庭地面即交替投下胡萝卜与嫩白菜");
+      } else {
+        groundModeBtn.textContent = "点地模式：点草生花（点击切换喂禽/喂兔）";
+        setHint("已切回点草生花模式");
+      }
+      setDrawerOpen(false);
+    };
+  }
   porchBtn.onclick = function () {
     porchLightOn = !porchLightOn;
     porchBtn.classList.toggle("active", porchLightOn);
@@ -1146,7 +1373,18 @@
         backpackArtworks = p.artworks;
         if (artModalEl.classList.contains("show")) renderArtworkGrid();
       }
+      if (Array.isArray(p.soulVisitors) && soulVisitors) {
+        soulVisitors.setVisitors(p.soulVisitors);
+        renderSoulVisitorsDrawer();
+        if (p.soulVisitors.length > 0) {
+          setHint("已有 " + p.soulVisitors.length + " 只绑定名士的 3D 魂魂来栖霞小筑串门啦，点击可戳捏互动");
+        }
+      }
       if (p.savedState) window.__CottageAPI.importState(p.savedState);
+    } else if (d.type === "WORKSHOP_COTTAGE_ACTION_RES" && d.requestId && pendingSoulSayReqs[d.requestId]) {
+      var cb = pendingSoulSayReqs[d.requestId];
+      delete pendingSoulSayReqs[d.requestId];
+      cb(d.result);
     } else if (d.type === "WORKSHOP_COTTAGE_ACTION_RES" && Array.isArray(d.result)) {
       backpackArtworks = d.result;
       if (artModalEl.classList.contains("show")) renderArtworkGrid();
@@ -1172,6 +1410,73 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
+  if (window.CottageSoulVisitors && typeof window.CottageSoulVisitors.create === "function") {
+    soulVisitors = window.CottageSoulVisitors.create(THREE, {
+      worldRoot: worldRoot,
+      zones: { manor: manor, westWing: westWing, theater: theater, birdsCtrl: birdsEngine },
+      onVisitorSpeak: function (evInfo) {
+        if (evInfo && evInfo.charName && evInfo.text) {
+          setHint(evInfo.charName + "（" + evInfo.placeLabel + "）：" + evInfo.text);
+        }
+        renderSoulVisitorsDrawer();
+      },
+      onVisitorClick: function (info) {
+        showSoulBubble(info);
+      }
+    });
+  }
+
+  document.getElementById("soulBubbleClose")?.addEventListener("click", function () {
+    if (soulBubbleEl) soulBubbleEl.classList.remove("show");
+  });
+  soulBubbleModeBtn?.addEventListener("click", function () {
+    if (!activeBubbleVisitor || !soulVisitors) return;
+    var nextMode = activeBubbleVisitor.mode === "follow" ? "roam" : "follow";
+    soulVisitors.setVisitorMode(activeBubbleVisitor.id, nextMode);
+    activeBubbleVisitor.mode = nextMode;
+    showSoulBubble(activeBubbleVisitor);
+    renderSoulVisitorsDrawer();
+  });
+  soulBubbleAiBtn?.addEventListener("click", function () {
+    if (!activeBubbleVisitor || !window.parent || window.parent === window) return;
+    var reqId = "soul_say_" + (soulSaySeq++) + "_" + Date.now();
+    if (soulBubbleTextEl) soulBubbleTextEl.textContent = "正在听「" + activeBubbleVisitor.charName + "」开口...";
+    soulBubbleAiBtn.disabled = true;
+    pendingSoulSayReqs[reqId] = function (res) {
+      soulBubbleAiBtn.disabled = false;
+      if (soulBubbleTextEl) soulBubbleTextEl.textContent = (res && res.text) || activeBubbleVisitor.lastLine;
+    };
+    window.parent.postMessage({
+      type: "WORKSHOP_COTTAGE_SOUL_SAY",
+      requestId: reqId,
+      payload: {
+        charId: activeBubbleVisitor.charId,
+        charName: activeBubbleVisitor.charName,
+        placeLabel: activeBubbleVisitor.placeLabel
+      }
+    }, "*");
+  });
+  document.getElementById("soulModeRoamBtn")?.addEventListener("click", function () {
+    if (soulVisitors) soulVisitors.setVisitorMode("", "roam");
+    document.getElementById("soulModeRoamBtn")?.classList.add("active");
+    document.getElementById("soulModeFollowBtn")?.classList.remove("active");
+    renderSoulVisitorsDrawer();
+    setHint("所有名士魂魂已切换为自由逛宅并自主互动");
+  });
+  document.getElementById("soulModeFollowBtn")?.addEventListener("click", function () {
+    if (soulVisitors) soulVisitors.setVisitorMode("", "follow");
+    document.getElementById("soulModeFollowBtn")?.classList.add("active");
+    document.getElementById("soulModeRoamBtn")?.classList.remove("active");
+    renderSoulVisitorsDrawer();
+    setHint("所有名士魂魂正乖巧跟在你身旁游览小筑");
+  });
+  document.getElementById("soulSummonBtn")?.addEventListener("click", function () {
+    if (!soulVisitors) return;
+    var anchorPos = (fpCtrl && fpCtrl.isActive()) ? camera.position : { x: camState.lookAt.x, y: 0.14, z: camState.lookAt.z };
+    soulVisitors.summonToPosition("", anchorPos);
+    setHint("已将园中的名士魂魂召唤到身旁");
+  });
+
   var clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
@@ -1181,9 +1486,16 @@
     else updateOrbitCamera();
 
     manor.update(t, dt);
+    if (westWing) westWing.update(t, dt);
+    if (theater) theater.update(t, dt);
     if (garden) garden.update(t, dt);
     if (farmGate) farmGate.update(t, dt);
     if (wildflowerGarden) wildflowerGarden.update(t, dt);
+    if (birdsEngine) birdsEngine.update(t, dt);
+    if (soulVisitors) {
+      var pAnchor = (fpCtrl && fpCtrl.isActive()) ? camera.position : { x: camState.lookAt.x, y: 0.14, z: camState.lookAt.z };
+      soulVisitors.update(dt, t, camera, pAnchor);
+    }
 
     if (weatherPoints.visible) {
       var pos = pGeo.attributes.position.array;
