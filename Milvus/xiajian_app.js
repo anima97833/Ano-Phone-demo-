@@ -1090,7 +1090,17 @@
       // Top Header & Metadata Table (图1 复古观测报告表头)
       h(
         "div",
-        null,
+        {
+          style: {
+            position: "relative",
+            zIndex: 1,
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            WebkitOverflowScrolling: "touch",
+            paddingRight: "2px"
+          }
+        },
         h(
           "div",
           { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1.5px solid #6E5840", paddingBottom: "8px", paddingLeft: "18px" } },
@@ -1193,7 +1203,7 @@
       // Bottom Stamp Row (图1 底部朱红 CONFIDENTIAL/绝密 印章 + 页码)
       h(
         "div",
-        { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "12px" } },
+        { style: { position: "relative", zIndex: 1, flexShrink: 0, display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "10px", paddingBottom: "2px" } },
         h(
           "div",
           {
@@ -1241,7 +1251,8 @@
     return '<svg viewBox="0 0 180 120" style="position:absolute;right:8px;bottom:20px;width:140px;height:86px;opacity:0.22;pointer-events:none"><path d="M18 20 L158 84 M28 40 L166 100 M12 60 L144 112" stroke="#4B2B23" stroke-width="2.2" stroke-linecap="round"/></svg>';
   }
 
-  function buildObservationPageHtml(log, anomaly) {
+  function buildObservationPageHtml(log, anomaly, renderOpts) {
+    var autoHeight = !!(renderOpts && renderOpts.autoHeight);
     var isCorrupt = log.checkState === "corrupted" || log.checkState === "breach";
     var isUneasy = log.checkState === "uneasy";
     var bg = isCorrupt
@@ -1263,13 +1274,17 @@
       ? '<div style="margin-top:8px;padding:6px 8px;border-left:2.5px solid #9A261E;color:#8E1F18;font-size:11.5px;font-weight:700;font-style:italic;line-height:1.5;transform:rotate(-1.2deg)">' + escHtml(log.corruptWhisper) + "</div>"
       : "";
     var bodyRot = isCorrupt ? "rotate(-0.8deg)" : isUneasy ? "rotate(0.4deg)" : "none";
+    var outerHeightStyle = autoHeight ? "height:auto;min-height:456px;" : "height:100%;";
+    var bodyWrapStyle = autoHeight
+      ? "position:relative;z-index:1;flex:1;"
+      : "position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px;";
 
     return (
-      '<div style="position:relative;width:100%;height:100%;box-sizing:border-box;padding:16px 16px 18px;background:' + bg +
+      '<div style="position:relative;width:100%;' + outerHeightStyle + 'box-sizing:border-box;padding:15px 15px 20px;background:' + bg +
       ';color:#2C221A;font-family:\'Songti SC\',\'STSong\',\'Noto Serif SC\',Georgia,serif;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:inset 14px 0 22px rgba(70,48,28,0.16),inset -4px 0 12px rgba(70,48,28,0.12);user-select:none">' +
       '<svg width="22" height="34" viewBox="0 0 22 36" style="position:absolute;top:-4px;left:10px;pointer-events:none"><path d="M7 2 v24 a4 4 0 0 0 8 0 V8 a2 2 0 0 0 -4 0 v16" fill="none" stroke="#5C4C3E" stroke-width="2.2" stroke-linecap="round"/></svg>' +
       buildCorruptGlyphSvgHtml(log.glyphType) +
-      '<div style="position:relative;z-index:1;overflow:hidden">' +
+      '<div class="xj-obs-scroll-body" style="' + bodyWrapStyle + '">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5px solid #6E5840;padding-bottom:8px;padding-left:18px">' +
           '<div><div style="font-size:15px;font-weight:900;letter-spacing:2px;color:#2A1F17">仙人观测手札</div>' +
           '<div style="font-size:10px;color:#68533E;letter-spacing:1px;margin-top:2px">狭间司隙司 · ' + escHtml(log.formCode || anomaly.code) + "</div></div>" +
@@ -1284,11 +1299,11 @@
         "</div>" +
         '<div style="margin-top:10px;border-top:1px solid #8F7A60;padding-top:9px">' +
           '<div style="font-size:12px;font-weight:900;color:' + (isCorrupt ? "#8C1D18" : "#3E2E20") + ';margin-bottom:5px">' + escHtml(log.summaryTitle || "观测记事") + "</div>" +
-          '<div style="font-size:12px;line-height:1.72;color:' + (isCorrupt ? "#3B1B18" : "#2D221A") + ';transform:' + bodyRot + '">' + escHtml(log.body) + "</div>" +
+          '<div style="font-size:12px;line-height:1.72;color:' + (isCorrupt ? "#3B1B18" : "#2D221A") + ';word-break:break-word;transform:' + bodyRot + '">' + escHtml(log.body) + "</div>" +
           whisperHtml +
         "</div>" +
       "</div>" +
-      '<div style="position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px">' +
+      '<div style="position:relative;z-index:1;flex-shrink:0;display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;padding-bottom:2px">' +
         '<div style="border:2px solid #962A22;color:#962A22;padding:2px 8px;font-size:10.5px;font-weight:900;letter-spacing:2px;transform:rotate(-6deg);opacity:0.82">' + (isCorrupt ? "污 染 封 存" : "绝 密 归 档") + "</div>" +
         '<div style="font-size:10.5px;color:#6E5A44;font-weight:700">第 ' + escHtml(log.pageNo || 1) + " 页</div>" +
       "</div></div>"
@@ -1335,7 +1350,28 @@
         host.innerHTML = "";
         var availW = wrap ? Math.floor(wrap.clientWidth) : 340;
         var pageW = Math.max(260, Math.min(availW || 340, 372));
-        var pageH = 446;
+        // Measure natural page height at actual mobile/desktop width so text and bottom seal never clip
+        var maxNaturalH = pageW < 340 ? 488 : 456;
+        try {
+          var measureWrap = document.createElement("div");
+          measureWrap.style.position = "absolute";
+          measureWrap.style.left = "-9999px";
+          measureWrap.style.top = "0";
+          measureWrap.style.width = pageW + "px";
+          measureWrap.style.visibility = "hidden";
+          measureWrap.style.pointerEvents = "none";
+          document.body.appendChild(measureWrap);
+          for (var m = 0; m < logs.length; m++) {
+            var mDiv = document.createElement("div");
+            mDiv.style.width = pageW + "px";
+            mDiv.innerHTML = buildObservationPageHtml(logs[m], anomaly, { autoHeight: true });
+            measureWrap.appendChild(mDiv);
+            var hVal = Math.ceil(mDiv.scrollHeight || mDiv.offsetHeight || 0);
+            if (hVal > maxNaturalH) maxNaturalH = hVal;
+          }
+          document.body.removeChild(measureWrap);
+        } catch (_) { }
+        var pageH = Math.max(456, Math.min(maxNaturalH + 12, 680));
 
         host.style.width = pageW + "px";
         host.style.height = pageH + "px";
@@ -1525,7 +1561,8 @@
             {
               style: {
                 width: "100%",
-                height: "446px",
+                minHeight: "456px",
+                height: "auto",
                 borderRadius: "6px",
                 overflow: "hidden",
                 boxShadow: "0 12px 28px rgba(0,0,0,0.48)"

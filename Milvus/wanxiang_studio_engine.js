@@ -1599,6 +1599,66 @@ title: 主题名称
               }
             }
           ]
+        : []),
+      ...(global.CharBagPeekEngine
+        ? [
+            {
+              id: "char_bag_peek",
+              name: "翻包",
+              desc: "随身行囊·今日拾遗",
+              icon: React.createElement(
+                "svg",
+                { viewBox: "0 0 28 28", width: 26, height: 26, fill: "none", stroke: "#7B4B27", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" },
+                React.createElement("path", { d: "M9.5 6.5 C11.5 4.2 13 6 14 8 C15 6 16.5 4.2 18.5 6.5", fill: "#E5C69A" }),
+                React.createElement("path", { d: "M9.5 10 C5.5 13 4.5 19.5 6.5 22.8 C8.2 25 11 25.2 14 25.2 C17 25.2 19.8 25 21.5 22.8 C23.5 19.5 22.5 13 18.5 10 Z", fill: "#D9B17E" }),
+                React.createElement("rect", { x: 9, y: 8.5, width: 10, height: 2.6, rx: 1.3, fill: "#B33F35", stroke: "#6D221C", strokeWidth: 1.2 }),
+                React.createElement("path", { d: "M12.5 11.2 L10.2 15.2 M15.5 11.2 L17.8 15.2", stroke: "#A8362D", strokeWidth: 1.6 })
+              ),
+              bg: "linear-gradient(135deg, #FBF4E6 0%, #EFE0C4 100%)",
+              border: "#D8BE94",
+              onClick: () => {
+                props.onClose && props.onClose();
+                const cd = props.chatData || {};
+                global.CharBagPeekEngine.openModal({
+                  charId: cd.id !== undefined ? cd.id : props.charId,
+                  charName: cd.name || (cd.profile && cd.profile.name) || props.charName || "名士",
+                  chatData: cd,
+                  recentMessages: props.recentMessages || [],
+                  userName: props.userName || "主公"
+                });
+              }
+            }
+          ]
+        : []),
+      ...(global.CharRouteMapEngine
+        ? [
+            {
+              id: "char_route_map",
+              name: "路线",
+              desc: "活点地图·预计行迹",
+              icon: React.createElement(
+                "svg",
+                { viewBox: "0 0 28 28", width: 26, height: 26, fill: "none", stroke: "#486B38", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
+                React.createElement("path", { d: "M4 11 L23 9.5 Q26 11 26 15.5 L24.5 21 Q23 23.5 18 24 L9 24.5 Q4.5 24 3.5 19.5 L3 14 Q3 11.5 4 11 Z", fill: "#9FD86B" }),
+                React.createElement("path", { d: "M7.5 19.5 Q13.5 13 20.5 16.5", stroke: "#F6EFD6", strokeWidth: 3.4 }),
+                React.createElement("path", { d: "M7.5 19.5 Q13.5 13 20.5 16.5", stroke: "#C94336", strokeWidth: 1.4, strokeDasharray: "2.2 2.2" }),
+                React.createElement("circle", { cx: 20.5, cy: 16.5, r: 2.2, fill: "#C94336", stroke: "#FFFDF7", strokeWidth: 1 })
+              ),
+              bg: "linear-gradient(135deg, #EEF6E6 0%, #DFEDD2 100%)",
+              border: "#BFD6AE",
+              onClick: () => {
+                props.onClose && props.onClose();
+                const cd = props.chatData || {};
+                global.CharRouteMapEngine.openModal({
+                  charId: cd.id !== undefined ? cd.id : props.charId,
+                  charName: cd.name || (cd.profile && cd.profile.name) || props.charName || "名士",
+                  chatData: cd,
+                  recentMessages: props.recentMessages || [],
+                  userName: props.userName || "主公"
+                });
+              }
+            }
+          ]
         : [])
     ];
 

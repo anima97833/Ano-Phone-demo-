@@ -75,7 +75,7 @@
           };
         }
       }
-    } catch (_) {}
+    } catch (_) { }
     return { presetId: STYLE_PRESETS[0].id, customStyle: "" };
   }
 
@@ -87,7 +87,7 @@
           JSON.stringify({ presetId: typeof presetId === "string" ? presetId : "", customStyle: String(customStyle || "").trim() })
         );
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // Dedicated artifact/anomaly subject dictionary (avoids Moments' scenic dict turning 竹简 into a garden bridge!)
@@ -134,12 +134,46 @@
   }
 
   /**
+   * Local Chinese-to-English art style keyword mapper used when built-in free Flux mode
+   * runs offline (zero configured LLM/image API calls).
+   */
+  function translateCustomStyleOffline(customStyle) {
+    var raw = String(customStyle || "").trim();
+    if (!raw) return "";
+    var out = [];
+    var styleMap = [
+      { re: /油画|厚涂/, en: "impasto dark oil painting style" },
+      { re: /水墨|国画|丹青/, en: "traditional Chinese ink wash painting" },
+      { re: /工笔|岩彩|壁画/, en: "ancient Chinese gongbi mineral pigment mural" },
+      { re: /版画|木刻|黑白/, en: "high-contrast monochrome woodblock engraving print" },
+      { re: /胶片|摄影|写实|纪实/, en: "vintage grainy 35mm archival documentary photography" },
+      { re: /赛博|霓虹|科幻/, en: "cyberpunk neon dark sci-fi aesthetic" },
+      { re: /道教|符箓|志怪|克苏鲁|诡异/, en: "eerie occult Taoist folk horror aesthetic" },
+      { re: /二次元|动漫|日系|插画/, en: "refined anime dark fantasy illustration" },
+      { re: /水彩|淡彩/, en: "delicate moody watercolor illustration" },
+      { re: /素描|铅笔|手绘/, en: "detailed graphite field sketch on aged paper" },
+      { re: /像素/, en: "atmospheric dark pixel art" },
+      { re: /暗黑|哥特/, en: "dark gothic chiaroscuro atmosphere" }
+    ];
+    for (var i = 0; i < styleMap.length; i++) {
+      if (styleMap[i].re.test(raw)) out.push(styleMap[i].en);
+    }
+    var asciiStyle = raw.replace(/[\u4e00-\u9fa5]/g, " ").replace(/\s+/g, " ").trim();
+    if (asciiStyle.length >= 3) out.push(asciiStyle);
+    return out.join(", ");
+  }
+
+  /**
    * Builds a strictly accurate English visual prompt for the specific anomaly artifact/entity
-   * + optional preset/custom art style. Uses window.sendToLLM with a 12s timeout (focused on
-   * exact physical subject, NEVER substituting landscapes/bridges), falling back to our
-   * artifact-specific keyword dictionary.
+   * + optional preset/custom art style.
+   * - In "builtin_flux" mode (内置免费生图): NEVER calls user-configured LLM API (window.sendToLLM);
+   *   constructs the English prompt 100% locally via our artifact & style dictionaries.
+   * - In "commercial_ai" mode: uses window.sendToLLM with a 12s timeout if configured, falling
+   *   back to the local artifact dictionary.
    */
   async function buildAnomalyVisualPrompt(anomaly, opts) {
+    var mode = (opts && opts.mode) || "commercial_ai";
+    var allowLlmTranslate = mode !== "builtin_flux" && !(opts && opts.skipLLM);
     var presetId = opts && typeof opts.presetId === "string" ? opts.presetId : "";
     var customStyle = String((opts && opts.customStyle) || "").trim();
     var preset = presetId
@@ -151,7 +185,7 @@
     var descCn = String((anomaly && anomaly.description) || "").trim().slice(0, 180);
 
     var translated = "";
-    if (typeof global.sendToLLM === "function" && hasConfiguredTextApi()) {
+    if (allowLlmTranslate && typeof global.sendToLLM === "function" && hasConfiguredTextApi()) {
       try {
         translated = await new Promise(function (resolve) {
           var settled = false;
@@ -189,7 +223,7 @@
             }
           );
         });
-      } catch (_) {}
+      } catch (_) { }
     }
 
     var cleanedEn = String(translated || "")
@@ -202,10 +236,11 @@
 
     var parts = [];
     if (preset && preset.enPrompt) parts.push(preset.enPrompt);
-    // If customStyle has English tokens and LLM wasn't used, keep its ASCII portion
+    // If customStyle wasn't translated by LLM (e.g. builtin_flux free mode or offline fallback),
+    // map common Chinese art styles + preserve ASCII tokens locally without touching any API.
     if (customStyle && cleanedEn.length < 16) {
-      var asciiStyle = customStyle.replace(/[\u4e00-\u9fa5]/g, " ").replace(/\s+/g, " ").trim();
-      if (asciiStyle.length >= 3) parts.push(asciiStyle);
+      var localStyleEn = translateCustomStyleOffline(customStyle);
+      if (localStyleEn) parts.push(localStyleEn);
     }
     parts.push(subjectEn);
     parts.push("centered vertical portrait composition, dramatic chiaroscuro lighting, highly detailed, no text, no letters, no watermark");
@@ -491,44 +526,44 @@
           },
           previewUrl
             ? h("img", {
-                src: previewUrl,
-                alt: anomaly.name,
-                onLoad: function () { setImgLoading(false); },
-                onError: function () {
-                  setImgLoading(false);
-                  setStatusMsg("外链显影超时，可点击内置绘图重掷或上传本地图片");
-                },
-                style: {
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  filter: "contrast(1.04) sepia(0.14)"
-                }
-              })
-            : h(
-                "div",
-                { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: "#A89E92", fontSize: "12px" } },
-                MediaSvg(h, "image", 26, "#A89E92"),
-                "当前相框留空 · 选择画风后按需采录"
-              ),
-          (busyMode || imgLoading) &&
-            h(
-              "div",
-              {
-                style: {
-                  position: "absolute",
-                  inset: 0,
-                  background: "rgba(18, 15, 14, 0.72)",
-                  color: "#F3E6D0",
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }
+              src: previewUrl,
+              alt: anomaly.name,
+              onLoad: function () { setImgLoading(false); },
+              onError: function () {
+                setImgLoading(false);
+                setStatusMsg("外链显影超时，可点击内置绘图重掷或上传本地图片");
               },
-              "影像显影中，请稍候…"
-            )
+              style: {
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                filter: "contrast(1.04) sepia(0.14)"
+              }
+            })
+            : h(
+              "div",
+              { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: "#A89E92", fontSize: "12px" } },
+              MediaSvg(h, "image", 26, "#A89E92"),
+              "当前相框留空 · 选择画风后按需采录"
+            ),
+          (busyMode || imgLoading) &&
+          h(
+            "div",
+            {
+              style: {
+                position: "absolute",
+                inset: 0,
+                background: "rgba(18, 15, 14, 0.72)",
+                color: "#F3E6D0",
+                fontSize: "12px",
+                fontWeight: 700,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }
+            },
+            "影像显影中，请稍候…"
+          )
         ),
 
         // Art Style Presets (click again to deselect) + Free Custom Style Input
@@ -677,48 +712,48 @@
             "本地上传图片（存 IndexedDB）"
           ),
           previewUrl &&
-            h(
-              "button",
-              {
-                type: "button",
-                disabled: !!busyMode,
-                onClick: handleClearImage,
-                title: "清除影像恢复留空",
-                style: {
-                  width: "40px",
-                  height: "36px",
-                  border: "1px solid #D4B5AF",
-                  borderRadius: "8px",
-                  background: "#FDF3F1",
-                  color: "#9A221C",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer"
-                }
-              },
-              MediaSvg(h, "trash", 15, "#9A221C")
-            )
+          h(
+            "button",
+            {
+              type: "button",
+              disabled: !!busyMode,
+              onClick: handleClearImage,
+              title: "清除影像恢复留空",
+              style: {
+                width: "40px",
+                height: "36px",
+                border: "1px solid #D4B5AF",
+                borderRadius: "8px",
+                background: "#FDF3F1",
+                color: "#9A221C",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer"
+              }
+            },
+            MediaSvg(h, "trash", 15, "#9A221C")
+          )
         ),
 
         statusMsg &&
-          h(
-            "div",
-            { style: { fontSize: "11px", color: "#6E5A48", background: "#ECE4D6", borderRadius: "6px", padding: "6px 9px", lineHeight: 1.5 } },
-            statusMsg
-          ),
+        h(
+          "div",
+          { style: { fontSize: "11px", color: "#6E5A48", background: "#ECE4D6", borderRadius: "6px", padding: "6px 9px", lineHeight: 1.5 } },
+          statusMsg
+        ),
         previewMeta && previewMeta.sourceMode &&
-          h(
-            "div",
-            { style: { fontSize: "10.5px", color: "#8C7E70", textAlign: "right" } },
-            "当前来源：" +
-              (previewMeta.sourceMode === "local_upload"
-                ? "本地上传"
-                : previewMeta.sourceMode === "builtin_flux"
-                ? "内置免费 Flux"
-                : "作图 AI") +
-              (previewMeta.styleLabel ? " ｜ 画风：" + previewMeta.styleLabel : "")
-          )
+        h(
+          "div",
+          { style: { fontSize: "10.5px", color: "#8C7E70", textAlign: "right" } },
+          "当前来源：" +
+          (previewMeta.sourceMode === "local_upload"
+            ? "本地上传"
+            : previewMeta.sourceMode === "builtin_flux"
+              ? "内置免费 Flux"
+              : "作图 AI") +
+          (previewMeta.styleLabel ? " ｜ 画风：" + previewMeta.styleLabel : "")
+        )
       )
     );
   }
