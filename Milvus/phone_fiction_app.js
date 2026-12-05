@@ -1683,6 +1683,17 @@ ${modeRule}
       }
     };
 
+    const handleForwardToMessenger = () => {
+      if (global.XiuyiForwardEngine && typeof global.XiuyiForwardEngine.openPhoneFictionForwardPicker === "function") {
+        global.XiuyiForwardEngine.openPhoneFictionForwardPicker({
+          title: theme.chatTitleOverride || ("与 " + contact.name + " 的对话记录"),
+          contactName: contact.name,
+          mode: theme.mode || "online",
+          messages
+        });
+      }
+    };
+
     const handleSendImage = async (e) => {
       const file = e.target.files?.[0];
       e.target.value = "";
@@ -2404,6 +2415,7 @@ ${modeRule}
               { label: "🎙 语音", fn: () => insertQuickItem("voice") },
               { label: "🧧 转账", fn: () => insertQuickItem("transfer") },
               { label: isExporting ? "导出中…" : "📸 导出长图", fn: handleExportLongImage },
+              { label: "转发传讯", accent: true, fn: handleForwardToMessenger },
               { label: copied ? "已复制 ✓" : "📋 复制文本", fn: handleCopyScript }
             ].map((btn, i) =>
               h(
