@@ -9,7 +9,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000227";
+  var PAGE_VERSION = "1795720000315";
   var PAGE_SRC = encodeURI("./星屿.html") + "?v=" + PAGE_VERSION;
 
   function setDesktopPetPaused(flag) {
@@ -190,6 +190,27 @@
           global.StarIslePostAI.saveLetterToBackpack(data.letter).then(
             function (item) { reply({ ok: true, data: item }); },
             function (err) { reply({ ok: false, error: (err && err.message) || "POST_BACKPACK_FAILED" }); }
+          );
+          return;
+        }
+        if (data.type === "STAR_ISLE_POST_FORWARD_LETTERS" && global.StarIsleLetterForwardEngine) {
+          global.StarIsleLetterForwardEngine.openLetterForwardPicker({
+            ownerName: data.ownerName || "我",
+            partnerName: data.partnerName || "远方笔友",
+            letters: data.letters || []
+          }).then(
+            function (res) { reply({ ok: true, data: res }); },
+            function (err) { reply({ ok: false, error: (err && err.message) || "POST_FORWARD_FAILED" }); }
+          );
+          return;
+        }
+        if (data.type === "STAR_ISLE_SEA_FORWARD_BOTTLE" && global.StarIsleLetterForwardEngine) {
+          global.StarIsleLetterForwardEngine.openBottleForwardPicker({
+            bottle: data.bottle || null,
+            isFished: Boolean(data.isFished)
+          }).then(
+            function (res) { reply({ ok: true, data: res }); },
+            function (err) { reply({ ok: false, error: (err && err.message) || "SEA_FORWARD_FAILED" }); }
           );
           return;
         }

@@ -276,6 +276,8 @@
     var giftNote = _s10[0], setGiftNote = _s10[1];
     var _s11 = React.useState(true);
     var keepCopy = _s11[0], setKeepCopy = _s11[1];
+    var _s12 = React.useState(null);
+    var readingItem = _s12[0], setReadingItem = _s12[1];
 
     var fileInputRef = React.useRef(null);
 
@@ -726,6 +728,12 @@
             h(
               "div",
               {
+                onClick: function () {
+                  var fullTxt = String(selectedItem.fullContent || selectedItem.desc || selectedItem.description || "");
+                  if (selectedItem.fullContent || selectedItem.type === "star_letter" || fullTxt.length > 48) {
+                    setReadingItem(selectedItem);
+                  }
+                },
                 style: {
                   fontSize: "12px",
                   color: "#5A554C",
@@ -734,10 +742,11 @@
                   display: "-webkit-box",
                   WebkitLineClamp: 2,
                   WebkitBoxOrient: "vertical",
-                  overflow: "hidden"
+                  overflow: "hidden",
+                  cursor: (selectedItem.fullContent || selectedItem.type === "star_letter" || String(selectedItem.desc || selectedItem.description || "").length > 48) ? "pointer" : "default"
                 }
               },
-              selectedItem.desc || selectedItem.description || "妥帖收在行囊中的珍藏物什。"
+              selectedItem.fullContent || selectedItem.desc || selectedItem.description || "妥帖收在行囊中的珍藏物什。"
             )
           )
         ),
@@ -745,10 +754,129 @@
         h(
           "div",
           { style: { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" } },
+          (selectedItem.fullContent || selectedItem.type === "star_letter" || String(selectedItem.desc || selectedItem.description || "").length > 48) &&
+            h("button", { type: "button", style: actionBtnStyle(false, false), onClick: function () { setReadingItem(selectedItem); } },
+              (selectedItem.fullContent || selectedItem.type === "star_letter" || String(selectedItem.id || "").indexOf("star_letter_") === 0) ? "展信细读" : "查看全文"
+            ),
           selImgUrl && h("button", { type: "button", style: actionBtnStyle(false, false), onClick: function () { setLightboxUrl(selImgUrl); } }, "查看大图"),
           h("button", { type: "button", style: actionBtnStyle(false, false), onClick: function () { if (fileInputRef.current) fileInputRef.current.click(); } }, selImgUrl ? "更换图片" : "上传实拍图"),
           h("button", { type: "button", style: actionBtnStyle(true, false), onClick: function () { setGiftOpen(true); } }, "赠予传讯好友"),
           h("button", { type: "button", style: actionBtnStyle(false, true), onClick: handleRemoveSelected }, "丢弃")
+        )
+      ),
+      // 完整书信 / 长文物品阅读浮层（彻底杜绝 2 行截断）
+      readingItem && h(
+        "div",
+        {
+          onClick: function (e) { if (e.target === e.currentTarget) setReadingItem(null); },
+          style: {
+            position: "fixed",
+            inset: 0,
+            zIndex: 99997,
+            background: "rgba(22, 18, 16, 0.72)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            boxSizing: "border-box"
+          }
+        },
+        h(
+          "div",
+          {
+            style: {
+              width: "min(92vw, 396px)",
+              maxHeight: "82vh",
+              borderRadius: "16px",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              background: "#FAF4E8",
+              border: "1.5px solid #CBB692",
+              boxShadow: "0 20px 52px rgba(0,0,0,0.44)",
+              fontFamily: "'Noto Serif SC', 'Songti SC', serif"
+            }
+          },
+          h(
+            "div",
+            {
+              style: {
+                padding: "13px 16px",
+                borderBottom: "1px solid #E6D9C2",
+                background: "#F5ECDA",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: "10px"
+              }
+            },
+            h(
+              "div",
+              { style: { minWidth: 0 } },
+              h("div", { style: { fontSize: "15px", fontWeight: 800, color: "#33251A", lineHeight: 1.4 } }, readingItem.name || "行囊珍藏"),
+              h(
+                "div",
+                { style: { fontSize: "11px", color: "#87725D", marginTop: "3px" } },
+                [
+                  readingItem.from ? ("寄信 / 来源：" + readingItem.from) : (readingItem.category || ""),
+                  readingItem.postmark ? ("驿站：" + readingItem.postmark) : "",
+                  readingItem.stampName ? ("邮票：" + readingItem.stampName) : ""
+                ].filter(Boolean).join(" · ")
+              )
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: function () { setReadingItem(null); },
+                style: {
+                  border: "1px solid #D3C3A8",
+                  background: "#FFFDF9",
+                  color: "#5C4735",
+                  borderRadius: "999px",
+                  padding: "4px 11px",
+                  fontSize: "11.5px",
+                  cursor: "pointer",
+                  flexShrink: 0
+                }
+              },
+              "收起"
+            )
+          ),
+          h(
+            "div",
+            { style: { padding: "15px 16px 18px", overflowY: "auto", flex: 1, background: "#FBF6EC" } },
+            h(
+              "div",
+              {
+                style: {
+                  fontSize: "13.5px",
+                  lineHeight: 1.82,
+                  color: "#33251A",
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word"
+                }
+              },
+              readingItem.fullContent || readingItem.desc || readingItem.description || "暂无正文内容"
+            ),
+            readingItem.keepsake && h(
+              "div",
+              {
+                style: {
+                  marginTop: "12px",
+                  padding: "8px 11px",
+                  borderRadius: "10px",
+                  background: "rgba(166,120,66,0.1)",
+                  border: "1px solid rgba(166,120,66,0.24)",
+                  fontSize: "12px",
+                  color: "#6E4A22"
+                }
+              },
+              "随信附赠小物：",
+              h("strong", null, readingItem.keepsake)
+            )
+          )
         )
       ),
       // 全屏高清灯箱

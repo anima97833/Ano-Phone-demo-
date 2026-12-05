@@ -4900,11 +4900,12 @@ const App = {
         </div>
       </div>
 
-      <div class="action-row" style="justify-content:space-between">
-        <div style="display:flex;gap:6px">
+      <div class="action-row" style="justify-content:space-between;align-items:center;gap:6px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button class="icon-btn" id="btn-bottle-star" title="星标珍藏">${b.starred ? '⭐' : '☆'}</button>
           <button class="icon-btn" id="btn-bottle-hang" title="挂上梦境树">🏮</button>
           <button class="icon-btn" id="btn-bottle-edit" title="编辑内容">✏️</button>
+          <button class="pill-btn gold" id="btn-bottle-forward" style="padding:5px 10px;font-size:11.5px;">转发传讯</button>
         </div>
         <button class="icon-btn" id="btn-bottle-del" title="销毁漂流瓶" style="color:var(--rose)">🗑️</button>
       </div>
@@ -5000,6 +5001,23 @@ const App = {
       modal.querySelector('#btn-bottle-edit').onclick = () => {
         this.openThrowBottleModal(b);
       };
+      const fwdBottleBtn = modal.querySelector('#btn-bottle-forward');
+      if (fwdBottleBtn) {
+        fwdBottleBtn.onclick = async () => {
+          try {
+            const res = await this.callHostRpc('STAR_ISLE_SEA_FORWARD_BOTTLE', {
+              bottle: b,
+              isFished: Boolean(isFished)
+            }, 300000);
+            if (res && res.ok) {
+              SoundFX.play('chime');
+              this.toast(`已将漂流瓶转发至「${res.charName || '名士'}」的传讯私聊`);
+            }
+          } catch (err) {
+            this.toast('转发失败：' + ((err && err.message) || '请在小手机内使用'));
+          }
+        };
+      }
       modal.querySelector('#btn-bottle-del').onclick = async () => {
         await db.delete('bottles', b.id);
         this.bottles = this.bottles.filter(x => x.id !== b.id);
@@ -5518,30 +5536,132 @@ const App = {
   openPenpalThreadModal(grp) {
     const ordered = grp.letters.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     const lastLetter = ordered[ordered.length - 1];
-    const itemsHtml = ordered.map(l => `
-      <div class="glass-card interactive thread-letter-row" data-lid="${l.id}" style="padding:10px 12px;margin-bottom:8px;cursor:pointer;">
-        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-sub);margin-bottom:5px;">
-          <span><strong>${this.escape(l.fromName)}</strong> → ${this.escape(l.toName)}</span>
-          <span>${this.formatTime(l.createdAt)}</span>
+    const curPersona = this.getCurrentPersona ? this.getCurrentPersona() : { name: '我' };
+    let selectMode = false;
+    const selectedSet = new Set();
+
+    const buildRowsHtml = () => ordered.map(l => {
+      const sealed = Boolean(l.waxSealed && !l.read);
+      const checked = selectedSet.has(String(l.id));
+      return `
+        <div class="glass-card interactive thread-letter-row" data-lid="${l.id}" data-sealed="${sealed ? '1' : '0'}" style="padding:10px 12px;margin-bottom:8px;cursor:pointer;display:flex;gap:9px;align-items:flex-start;${checked ? 'border-color:var(--gold);background:rgba(231,200,139,0.1);' : ''}${selectMode && sealed ? 'opacity:0.55;' : ''}">
+          ${selectMode ? `<input type="checkbox" class="thread-sel-chk" data-lid="${l.id}" ${checked ? 'checked' : ''} ${sealed ? 'disabled' : ''} style="margin-top:3px;accent-color:var(--gold);flex-shrink:0;">` : ''}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-sub);margin-bottom:5px;gap:6px;">
+              <span><strong>${this.escape(l.fromName)}</strong> → ${this.escape(l.toName)}</span>
+              <span>${this.formatTime(l.createdAt)}</span>
+            </div>
+            <div style="font-size:12.5px;line-height:1.65;color:var(--text-main);">${sealed ? '火漆封缄慢信（需先拆印展阅后才可转发）' : this.escape(l.content.slice(0, 120))}</div>
+            ${!sealed && l.keepsake ? `<div style="font-size:10.5px;color:var(--gold);margin-top:4px;">随信小物：${this.escape(l.keepsake)}</div>` : ''}
+          </div>
         </div>
-        <div style="font-size:12.5px;line-height:1.65;color:var(--text-main);">${l.waxSealed && !l.read ? '火漆封缄慢信，点击破印展阅' : this.escape(l.content.slice(0, 120))}</div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
     this.openModal(`${StarIcons.svg('postmark', 16)}<span>笔友书信集 · ${this.escape(grp.partnerName)}</span>`, `
-      <div style="max-height:56vh;overflow-y:auto;padding-right:2px;">${itemsHtml}</div>
-      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
-        <button class="pill-btn primary" id="btn-thread-reply" style="font-size:12px;padding:7px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <span id="thread-sel-hint" style="font-size:11px;color:var(--text-sub);">共 ${ordered.length} 封往来 · 点击书信可展阅</span>
+        <div style="display:flex;gap:6px;">
+          <button class="pill-btn" id="btn-thread-select-all" style="display:none;font-size:11px;padding:4px 9px;">全选</button>
+          <button class="pill-btn" id="btn-thread-toggle-sel" style="font-size:11px;padding:4px 10px;">多选转发</button>
+        </div>
+      </div>
+      <div id="thread-letters-list" style="max-height:52vh;overflow-y:auto;padding-right:2px;">${buildRowsHtml()}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;">
+        <button class="pill-btn gold" id="btn-thread-forward-chat" style="display:none;font-size:12px;padding:7px 13px;">
+          <span>转发所选 (0) 至传讯</span>
+        </button>
+        <button class="pill-btn primary" id="btn-thread-reply" style="font-size:12px;padding:7px 14px;margin-left:auto;">
           ${StarIcons.svg('quill', 14)}<span>给此笔友写新信</span>
         </button>
       </div>
     `, (modal) => {
-      modal.querySelectorAll('.thread-letter-row').forEach(el => {
-        el.onclick = () => this.openLetterDetailModal(el.dataset.lid);
-      });
+      const listEl = modal.querySelector('#thread-letters-list');
+      const hintEl = modal.querySelector('#thread-sel-hint');
+      const toggleBtn = modal.querySelector('#btn-thread-toggle-sel');
+      const selAllBtn = modal.querySelector('#btn-thread-select-all');
+      const fwdBtn = modal.querySelector('#btn-thread-forward-chat');
+
+      const syncToolbar = () => {
+        toggleBtn.textContent = selectMode ? '退出多选' : '多选转发';
+        selAllBtn.style.display = selectMode ? 'inline-flex' : 'none';
+        fwdBtn.style.display = selectMode ? 'inline-flex' : 'none';
+        fwdBtn.querySelector('span').textContent = `转发所选 (${selectedSet.size}) 至传讯`;
+        hintEl.textContent = selectMode
+          ? `已选 ${selectedSet.size} 封 · 勾选后可转发卡片至传讯名士`
+          : `共 ${ordered.length} 封往来 · 点击书信可展阅`;
+      };
+
+      const bindRows = () => {
+        listEl.innerHTML = buildRowsHtml();
+        listEl.querySelectorAll('.thread-letter-row').forEach(el => {
+          el.onclick = (e) => {
+            if (!selectMode) {
+              this.openLetterDetailModal(el.dataset.lid);
+              return;
+            }
+            if (el.dataset.sealed === '1') {
+              this.toast('未拆封火漆信需先拆印展阅后才可转发');
+              return;
+            }
+            const lid = String(el.dataset.lid);
+            if (selectedSet.has(lid)) selectedSet.delete(lid);
+            else selectedSet.add(lid);
+            bindRows();
+            syncToolbar();
+          };
+        });
+      };
+
+      toggleBtn.onclick = () => {
+        selectMode = !selectMode;
+        if (!selectMode) selectedSet.clear();
+        bindRows();
+        syncToolbar();
+      };
+
+      selAllBtn.onclick = () => {
+        const selectable = ordered.filter(l => !(l.waxSealed && !l.read));
+        if (selectedSet.size === selectable.length) {
+          selectedSet.clear();
+        } else {
+          selectable.forEach(l => selectedSet.add(String(l.id)));
+        }
+        bindRows();
+        syncToolbar();
+      };
+
+      fwdBtn.onclick = async () => {
+        const picked = ordered.filter(l => selectedSet.has(String(l.id)) && !(l.waxSealed && !l.read));
+        if (picked.length === 0) {
+          this.toast('请先勾选至少一封已拆封的往来书信');
+          return;
+        }
+        try {
+          const res = await this.callHostRpc('STAR_ISLE_POST_FORWARD_LETTERS', {
+            ownerName: (curPersona && curPersona.name) || '我',
+            partnerName: grp.partnerName,
+            letters: picked
+          }, 300000);
+          if (res && res.ok) {
+            SoundFX.play('chime');
+            selectMode = false;
+            selectedSet.clear();
+            bindRows();
+            syncToolbar();
+            this.toast(`已转发 ${picked.length} 封往来书信至「${res.charName || '名士'}」`);
+          }
+        } catch (err) {
+          this.toast('转发失败：' + ((err && err.message) || '请在小手机内使用'));
+        }
+      };
+
       modal.querySelector('#btn-thread-reply').onclick = () => {
         this.openComposeLetterModal(lastLetter);
       };
+
+      bindRows();
+      syncToolbar();
     });
   },
 
@@ -6004,9 +6124,13 @@ const App = {
       if (bpBtn) {
         bpBtn.onclick = async () => {
           try {
-            await this.callHostRpc('STAR_ISLE_POST_SAVE_BACKPACK', { letter: l });
+            const res = await this.callHostRpc('STAR_ISLE_POST_SAVE_BACKPACK', { letter: l });
             SoundFX.play('chime');
-            this.toast('已存入小手机行囊（设置 · 隐私 · 我的背包）');
+            if (res && res.keepsakeItem && res.keepsakeItem.name) {
+              this.toast(`已存入行囊：完整书信 + 随信小物「${res.keepsakeItem.name}」`);
+            } else {
+              this.toast('已将完整书信存入小手机行囊（我的背包可展信细读）');
+            }
           } catch (err) {
             this.toast('存入行囊失败：' + ((err && err.message) || '请在小手机内使用'));
           }

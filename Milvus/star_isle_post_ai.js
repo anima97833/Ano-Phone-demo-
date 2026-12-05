@@ -440,7 +440,7 @@
   }
 
   /**
-   * 4) 存入小手机行囊（严格使用 backpackStore.addItems([item])）
+   * 4) 存入小手机行囊（完整保存信件全文不截断 + 随信附赠小物件独立入包）
    */
   async function saveLetterToBackpack(letter) {
     if (!letter || !letter.content) throw new Error("无效的信件");
@@ -448,18 +448,52 @@
       throw new Error("未检测到行囊存储模块（backpackStore）");
     }
     var fromLabel = letter.revealed && letter.secretRealName ? letter.secretRealName : (letter.fromName || "匿名笔友");
-    var item = {
-      id: "star_letter_" + (letter.id || Date.now()),
+    var lid = String(letter.id || Date.now());
+    var now = Date.now();
+    var fullText = String(letter.content || "").trim();
+    var keepsakeName = String(letter.keepsake || "").trim();
+
+    var letterItem = {
+      id: "star_letter_" + lid,
       name: "《星屿慢信 · " + fromLabel + "》",
       category: "星屿邮局",
-      desc: (letter.keepsake ? "【随信小物】" + letter.keepsake + " · " : "") + String(letter.content).slice(0, 120),
-      icon: "✉️",
+      type: "star_letter",
+      desc: fullText,
+      fullContent: fullText,
+      postmark: String(letter.postmark || "").trim(),
+      stampName: String(letter.stampName || "").trim(),
+      keepsake: keepsakeName,
+      toName: String(letter.toName || "").trim(),
       image: letter.image || "",
       from: fromLabel,
-      createdAt: Date.now()
+      acquiredAt: now,
+      createdAt: now
     };
-    await global.backpackStore.addItems([item]);
-    return item;
+
+    var itemsToAdd = [letterItem];
+    var keepsakeItem = null;
+    if (keepsakeName) {
+      keepsakeItem = {
+        id: "star_keepsake_" + lid,
+        name: keepsakeName.slice(0, 26),
+        category: "星屿随信小物",
+        type: "keepsake",
+        desc: "来自「" + fromLabel + "」星屿慢信的随信附赠小物件：" + keepsakeName + (letter.postmark ? ("（寄自" + letter.postmark + "）") : "") + "。",
+        from: fromLabel,
+        sourceLetterId: letterItem.id,
+        acquiredAt: now + 1,
+        createdAt: now + 1
+      };
+      itemsToAdd.push(keepsakeItem);
+    }
+
+    await global.backpackStore.addItems(itemsToAdd);
+    return {
+      item: letterItem,
+      letterItem: letterItem,
+      keepsakeItem: keepsakeItem,
+      count: itemsToAdd.length
+    };
   }
 
   global.StarIslePostAI = {

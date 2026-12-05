@@ -1710,11 +1710,11 @@ title: 主题名称
   function PrivatePlusDrawer(props) {
     const React = global.React;
     if (!React || !props || !props.open) return null;
+    const [pageIdx, setPageIdx] = React.useState(0);
     const apps = [
       {
         id: "wanxiang",
         name: "万象",
-        desc: "气泡·工具栏·头像框",
         icon: "🎨",
         bg: "linear-gradient(135deg, #F5EFE2 0%, #E7EEDF 100%)",
         border: "#D5DFCC",
@@ -1728,7 +1728,6 @@ title: 主题名称
             {
               id: "thirteen_provinces",
               name: "十三州密卷",
-              desc: "画像·金兰契·卷宗",
               icon: "🗺️",
               bg: "linear-gradient(135deg, #FAF0E8 0%, #F5E1DC 100%)",
               border: "#E3C3BC",
@@ -1749,10 +1748,9 @@ title: 主题名称
             {
               id: "char_bag_peek",
               name: "翻包",
-              desc: "随身行囊·今日拾遗",
               icon: React.createElement(
                 "svg",
-                { viewBox: "0 0 28 28", width: 26, height: 26, fill: "none", stroke: "#7B4B27", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" },
+                { viewBox: "0 0 28 28", width: 25, height: 25, fill: "none", stroke: "#7B4B27", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" },
                 React.createElement("path", { d: "M9.5 6.5 C11.5 4.2 13 6 14 8 C15 6 16.5 4.2 18.5 6.5", fill: "#E5C69A" }),
                 React.createElement("path", { d: "M9.5 10 C5.5 13 4.5 19.5 6.5 22.8 C8.2 25 11 25.2 14 25.2 C17 25.2 19.8 25 21.5 22.8 C23.5 19.5 22.5 13 18.5 10 Z", fill: "#D9B17E" }),
                 React.createElement("rect", { x: 9, y: 8.5, width: 10, height: 2.6, rx: 1.3, fill: "#B33F35", stroke: "#6D221C", strokeWidth: 1.2 }),
@@ -1779,10 +1777,9 @@ title: 主题名称
             {
               id: "char_route_map",
               name: "路线",
-              desc: "活点地图·预计行迹",
               icon: React.createElement(
                 "svg",
-                { viewBox: "0 0 28 28", width: 26, height: 26, fill: "none", stroke: "#486B38", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
+                { viewBox: "0 0 28 28", width: 25, height: 25, fill: "none", stroke: "#486B38", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
                 React.createElement("path", { d: "M4 11 L23 9.5 Q26 11 26 15.5 L24.5 21 Q23 23.5 18 24 L9 24.5 Q4.5 24 3.5 19.5 L3 14 Q3 11.5 4 11 Z", fill: "#9FD86B" }),
                 React.createElement("path", { d: "M7.5 19.5 Q13.5 13 20.5 16.5", stroke: "#F6EFD6", strokeWidth: 3.4 }),
                 React.createElement("path", { d: "M7.5 19.5 Q13.5 13 20.5 16.5", stroke: "#C94336", strokeWidth: 1.4, strokeDasharray: "2.2 2.2" }),
@@ -1803,8 +1800,44 @@ title: 主题名称
               }
             }
           ]
+        : []),
+      ...(global.ChatDocReaderEngine
+        ? [
+            {
+              id: "chat_doc_reader",
+              name: "传书",
+              icon: React.createElement(
+                "svg",
+                { viewBox: "0 0 28 28", width: 25, height: 25, fill: "none", stroke: "#3A5463", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
+                React.createElement("path", { d: "M6 5.5 C6 4.7 6.7 4 7.5 4 H20.5 C21.3 4 22 4.7 22 5.5 V22.5 C22 23.3 21.3 24 20.5 24 H7.5 C6.7 24 6 23.3 6 22.5 Z", fill: "#EBF3F7" }),
+                React.createElement("line", { x1: 9.5, y1: 4, x2: 9.5, y2: 24, stroke: "#7C97A6", strokeWidth: 1.4 }),
+                React.createElement("line", { x1: 12.5, y1: 10, x2: 18.5, y2: 10 }),
+                React.createElement("line", { x1: 12.5, y1: 14, x2: 18.5, y2: 14 }),
+                React.createElement("line", { x1: 12.5, y1: 18, x2: 16.5, y2: 18 })
+              ),
+              bg: "linear-gradient(135deg, #EEF4F8 0%, #DFEAEF 100%)",
+              border: "#BFD0DA",
+              onClick: () => {
+                props.onClose && props.onClose();
+                const cd = props.chatData || {};
+                global.ChatDocReaderEngine.openUploadModal({
+                  charId: cd.id !== undefined ? cd.id : props.charId,
+                  charName: cd.name || (cd.profile && cd.profile.name) || props.charName || "名士",
+                  chatData: cd
+                });
+              }
+            }
+          ]
         : [])
     ];
+
+    const PAGE_SIZE = 8;
+    const totalPages = Math.max(1, Math.ceil(apps.length / PAGE_SIZE));
+    const safePage = Math.min(pageIdx, totalPages - 1);
+    const pageApps = apps.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+    // 每页严格呈现 8 格（4 列 × 2 行）占位节奏，视觉工整
+    const slots = pageApps.slice();
+    while (slots.length < PAGE_SIZE) slots.push(null);
 
     return React.createElement(
       "div",
@@ -1814,56 +1847,90 @@ title: 主题名称
           backdropFilter: "blur(14px)",
           WebkitBackdropFilter: "blur(14px)",
           borderTop: "1px solid rgba(94, 103, 86, 0.14)",
-          padding: "16px 18px calc(16px + env(safe-area-inset-bottom, 0px))",
-          minHeight: "152px",
-          maxHeight: "230px",
-          overflowY: "auto"
+          padding: "14px 18px calc(14px + env(safe-area-inset-bottom, 0px))"
         }
       },
       React.createElement(
         "div",
-        { style: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "14px" } },
-        apps.map((app) =>
-          React.createElement(
-            "button",
-            {
-              key: app.id,
+        { style: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", rowGap: "12px", columnGap: "12px" } },
+        slots.map((app, idx) =>
+          app
+            ? React.createElement(
+                "button",
+                {
+                  key: app.id,
+                  type: "button",
+                  onClick: app.onClick,
+                  style: {
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "5px",
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "2px"
+                  }
+                },
+                React.createElement(
+                  "div",
+                  {
+                    style: {
+                      width: "52px",
+                      height: "52px",
+                      borderRadius: "15px",
+                      background: app.bg,
+                      border: `1px solid ${app.border}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "23px",
+                      boxShadow: "0 3px 10px rgba(60, 55, 45, 0.06)"
+                    }
+                  },
+                  app.icon
+                ),
+                React.createElement(
+                  "span",
+                  {
+                    style: {
+                      fontSize: "11.5px",
+                      fontWeight: 600,
+                      color: "#3A3630",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      maxWidth: "100%"
+                    }
+                  },
+                  app.name
+                )
+              )
+            : React.createElement("div", { key: "empty_" + idx, style: { height: "72px", pointerEvents: "none" } })
+        )
+      ),
+      totalPages > 1 &&
+        React.createElement(
+          "div",
+          { style: { display: "flex", justifyContent: "center", gap: "6px", marginTop: "10px" } },
+          Array.from({ length: totalPages }).map((_, i) =>
+            React.createElement("button", {
+              key: i,
               type: "button",
-              onClick: app.onClick,
+              onClick: () => setPageIdx(i),
               style: {
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "6px",
-                background: "transparent",
+                width: i === safePage ? "16px" : "6px",
+                height: "6px",
+                borderRadius: "999px",
                 border: "none",
+                background: i === safePage ? "#5E6756" : "rgba(94, 103, 86, 0.28)",
                 cursor: "pointer",
-                padding: "4px 2px"
+                padding: 0,
+                transition: "all 0.2s ease"
               }
-            },
-            React.createElement(
-              "div",
-              {
-                style: {
-                  width: "54px",
-                  height: "54px",
-                  borderRadius: "16px",
-                  background: app.bg,
-                  border: `1px solid ${app.border}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "24px",
-                  boxShadow: "0 3px 10px rgba(60, 55, 45, 0.06)"
-                }
-              },
-              app.icon
-            ),
-            React.createElement("span", { style: { fontSize: "12px", fontWeight: 600, color: "#3A3630" } }, app.name),
-            React.createElement("span", { style: { fontSize: "10px", color: "#8C8577", whiteSpace: "nowrap" } }, app.desc)
+            })
           )
         )
-      )
     );
   }
 
