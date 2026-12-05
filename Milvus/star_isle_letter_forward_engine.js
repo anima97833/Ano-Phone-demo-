@@ -313,14 +313,16 @@
     };
   }
 
-  async function sendStarLetterCardToCharacter(charItem, cardMsg) {
+  async function sendStarLetterCardToCharacter(charItem, cardMsg, timelineOpt) {
     if (!charItem || !cardMsg) throw new Error("缺少转发目标或书信卡片");
     var chStore = global.chatHistoryStore;
     if (!chStore || (typeof chStore.saveMessage !== "function" && typeof chStore.saveMessages !== "function")) {
       throw new Error("未检测到传讯消息存储模块");
     }
 
-    var targetId = charItem.rawId !== undefined ? charItem.rawId : charItem.idStr;
+    var baseId = charItem.rawId !== undefined ? charItem.rawId : charItem.idStr;
+    var tl = timelineOpt && timelineOpt.storageId ? timelineOpt : { storageId: baseId, branchId: "main", isBranch: false, timelineLabel: "主线" };
+    var targetId = tl.storageId;
     var targetName = charItem.name || "名士";
     var now = cardMsg.timestamp || Date.now();
     var timeStr = cardMsg.time || nowTimeStr(now);
@@ -349,43 +351,49 @@
       await chStore.saveMessages(targetId, prevList.concat(msgsToSave));
     }
 
-    try {
-      var lsHistKey = "t8_chat_history_" + targetId;
-      var rawHist = global.localStorage && global.localStorage.getItem(lsHistKey);
-      if (rawHist) {
-        var histArr = safeJsonParse(rawHist, null);
-        if (Array.isArray(histArr)) {
-          for (var j = 0; j < msgsToSave.length; j++) histArr.push(msgsToSave[j]);
-          global.localStorage.setItem(lsHistKey, JSON.stringify(histArr));
-        }
-      }
-    } catch (_) {}
-
     var previewText = cardMsg.text || "[星屿书信集]";
-    try {
-      var listRaw = global.localStorage && global.localStorage.getItem("t8_chat_list");
-      if (listRaw) {
-        var list = safeJsonParse(listRaw, null);
-        if (Array.isArray(list)) {
-          var nextList = list.map(function (c) {
-            return c && String(c.id) === String(targetId)
-              ? Object.assign({}, c, { lastMessage: previewText, lastTime: timeStr, time: timeStr, updatedAt: now })
-              : c;
-          });
-          global.localStorage.setItem("t8_chat_list", JSON.stringify(nextList));
+    if (tl.isBranch) {
+      if (global.ChatBranchTimelineEngine && typeof global.ChatBranchTimelineEngine.updateBranchPreviewAfterForward === "function") {
+        await global.ChatBranchTimelineEngine.updateBranchPreviewAfterForward(baseId, tl.branchId, previewText, now);
+      }
+    } else {
+      try {
+        var lsHistKey = "t8_chat_history_" + targetId;
+        var rawHist = global.localStorage && global.localStorage.getItem(lsHistKey);
+        if (rawHist) {
+          var histArr = safeJsonParse(rawHist, null);
+          if (Array.isArray(histArr)) {
+            for (var j = 0; j < msgsToSave.length; j++) histArr.push(msgsToSave[j]);
+            global.localStorage.setItem(lsHistKey, JSON.stringify(histArr));
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
 
-    try {
-      if (charItem.rawObj && global.chatCharacterStore && typeof global.chatCharacterStore.save === "function") {
-        charItem.rawObj.lastMessage = previewText;
-        charItem.rawObj.lastTime = timeStr;
-        charItem.rawObj.time = timeStr;
-        charItem.rawObj.updatedAt = now;
-        await global.chatCharacterStore.save(charItem.rawObj);
-      }
-    } catch (_) {}
+      try {
+        var listRaw = global.localStorage && global.localStorage.getItem("t8_chat_list");
+        if (listRaw) {
+          var list = safeJsonParse(listRaw, null);
+          if (Array.isArray(list)) {
+            var nextList = list.map(function (c) {
+              return c && String(c.id) === String(targetId)
+                ? Object.assign({}, c, { lastMessage: previewText, lastTime: timeStr, time: timeStr, updatedAt: now })
+                : c;
+            });
+            global.localStorage.setItem("t8_chat_list", JSON.stringify(nextList));
+          }
+        }
+      } catch (_) {}
+
+      try {
+        if (charItem.rawObj && global.chatCharacterStore && typeof global.chatCharacterStore.save === "function") {
+          charItem.rawObj.lastMessage = previewText;
+          charItem.rawObj.lastTime = timeStr;
+          charItem.rawObj.time = timeStr;
+          charItem.rawObj.updatedAt = now;
+          await global.chatCharacterStore.save(charItem.rawObj);
+        }
+      } catch (_) {}
+    }
 
     if (typeof global.dispatchEvent === "function" && typeof global.CustomEvent === "function") {
       global.dispatchEvent(new global.CustomEvent("reloadChats"));
@@ -395,7 +403,7 @@
       global.dispatchEvent(new global.CustomEvent("t8-chat-updated", { detail: { charId: String(targetId), msg: cardMsg } }));
     }
 
-    return { ok: true, charId: String(targetId), charName: targetName, msgId: cardMsg.id };
+    return { ok: true, charId: String(targetId), charName: targetName, timelineLabel: tl.timelineLabel, msgId: cardMsg.id };
   }
 
   // ==================== 2. LLM 语境格式化器 ====================
@@ -695,6 +703,10 @@
               sending = true;
               var note = noteInp ? noteInp.value : "";
               try {
+                var tl = (global.ChatBranchTimelineEngine && typeof global.ChatBranchTimelineEngine.pickTimelineForChar === "function")
+                  ? await global.ChatBranchTimelineEngine.pickTimelineForChar(c)
+                  : null;
+                if (tl === null && global.ChatBranchTimelineEngine) { sending = false; return; }
                 var cardMsg = await buildStarLetterForwardMessage({
                   ownerName: ownerName,
                   partnerName: partnerName,
@@ -702,9 +714,9 @@
                   letters: letters,
                   forwardNote: note
                 });
-                var sentRes = await sendStarLetterCardToCharacter(c, cardMsg);
+                var sentRes = await sendStarLetterCardToCharacter(c, cardMsg, tl);
                 mask.remove();
-                flashToast("已将书信集转发至「" + c.name + "」的传讯私聊");
+                flashToast("已将书信集转发至「" + c.name + "」" + (sentRes && sentRes.timelineLabel ? "（" + sentRes.timelineLabel + "）" : ""));
                 finish(sentRes);
               } catch (err) {
                 sending = false;
@@ -815,15 +827,19 @@
               sending = true;
               var note = noteInp ? noteInp.value : "";
               try {
+                var tl = (global.ChatBranchTimelineEngine && typeof global.ChatBranchTimelineEngine.pickTimelineForChar === "function")
+                  ? await global.ChatBranchTimelineEngine.pickTimelineForChar(c)
+                  : null;
+                if (tl === null && global.ChatBranchTimelineEngine) { sending = false; return; }
                 var cardMsg = await buildStarBottleForwardMessage({
                   bottle: b,
                   isFished: Boolean(o.isFished),
                   title: title,
                   forwardNote: note
                 });
-                var sentRes = await sendStarLetterCardToCharacter(c, cardMsg);
+                var sentRes = await sendStarLetterCardToCharacter(c, cardMsg, tl);
                 mask.remove();
-                flashToast("已将漂流瓶转发至「" + c.name + "」的传讯私聊");
+                flashToast("已将漂流瓶转发至「" + c.name + "」" + (sentRes && sentRes.timelineLabel ? "（" + sentRes.timelineLabel + "）" : ""));
                 finish(sentRes);
               } catch (err) {
                 sending = false;
