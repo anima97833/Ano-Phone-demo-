@@ -48,11 +48,91 @@
     return "[" + prefix + ":" + String(itemName || "物件").trim().slice(0, 22) + "]";
   }
 
+  var WORKSHOP_PREFIXES = [
+    "cake_", "drink_", "perfume_", "tanghulu_", "snowman_", "sachet_", "skewer_",
+    "bead_", "fan_", "jewelry_", "kite_", "lantern_", "umbrella_", "tassel_",
+    "scabbard_", "box_", "doll_", "porcelain_", "soul3d_"
+  ];
+
+  function resolveItemName(it) {
+    if (!it || typeof it !== "object") return "";
+    return String(it.name || it.title || it.item || "").trim();
+  }
+
+  function resolveItemImage(it) {
+    if (!it || typeof it !== "object") return "";
+    if (global.BackpackVisualEngine && typeof global.BackpackVisualEngine.getItemImage === "function") {
+      try {
+        var img = global.BackpackVisualEngine.getItemImage(it);
+        if (img) return img;
+      } catch (_) {}
+    }
+    var cands = [it.image, it.posterDataUrl, it.spriteDataUrl, it.img, it.cover, it.imageUrl, it.thumbnail];
+    for (var i = 0; i < cands.length; i++) {
+      if (typeof cands[i] === "string" && cands[i].trim().length >= 6) return cands[i].trim();
+    }
+    return "";
+  }
+
+  function classifyItem(it) {
+    if (!it || typeof it !== "object") return "goods";
+    var cat = String(it.category || "");
+    var id = String(it.id || "").toLowerCase();
+    if (cat.indexOf("东汉工坊") >= 0 || cat.indexOf("工坊") >= 0) return "workshop";
+    for (var i = 0; i < WORKSHOP_PREFIXES.length; i++) {
+      if (id.indexOf(WORKSHOP_PREFIXES[i]) === 0) return "workshop";
+    }
+    if (it.type === "food") return "food";
+    if (it.type === "ticket") return "ticket";
+    if (it.type === "shopping" || it.type === "secondhand") return "goods";
+    return "goods";
+  }
+
+  function isTaijichiItem(it) {
+    if (!it || typeof it !== "object") return false;
+    if (classifyItem(it) === "workshop") return false;
+    var t = String(it.type || "").toLowerCase();
+    if (t === "food" || t === "shopping" || t === "secondhand" || t === "ticket") return true;
+    var id = String(it.id || "");
+    if (id.indexOf("item_") === 0) return true;
+    return false;
+  }
+
+  function sortAndFilterItems(items, category, query) {
+    var list = Array.isArray(items) ? items.slice() : [];
+    // 按获得时间倒序，最新在太疾驰收货或工坊手作的物件排在最前
+    list.sort(function (a, b) {
+      var ta = Number((a && (a.acquiredAt || a.createdAt)) || 0);
+      var tb = Number((b && (b.acquiredAt || b.createdAt)) || 0);
+      return tb - ta;
+    });
+    var q = String(query || "").trim().toLowerCase();
+    var cat = String(category || "all");
+    return list.filter(function (it) {
+      var nm = resolveItemName(it);
+      if (!nm) return false;
+      if (cat === "taijichi") {
+        if (!isTaijichiItem(it)) return false;
+      } else if (cat !== "all") {
+        if (classifyItem(it) !== cat) return false;
+      }
+      if (!q) return true;
+      var hay = (
+        nm + " " +
+        String(it.merchant || it.shop || it.from || "") + " " +
+        String(it.type || it.category || "") + " " +
+        String(it.description || it.desc || "")
+      ).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    }).slice(0, 120);
+  }
+
   function stageProp(chatId, item, action) {
-    if (!item || !item.name) return "";
+    var cleanName = resolveItemName(item);
+    if (!item || !cleanName) return "";
     var key = getChatKey(chatId);
     if (!pendingByChat[key]) pendingByChat[key] = [];
-    var token = buildToken(action, item.name);
+    var token = buildToken(action, cleanName);
     // 去重替换同 token 暂存
     pendingByChat[key] = pendingByChat[key].filter(function (x) { return x.token !== token; });
     pendingByChat[key].push({
@@ -61,11 +141,11 @@
       attachVision: Boolean(visionOptIn),
       item: {
         id: item.id !== undefined ? item.id : "",
-        name: String(item.name || "").trim().slice(0, 26),
+        name: cleanName.slice(0, 26),
         merchant: String(item.merchant || item.shop || item.from || "随身行囊").trim().slice(0, 24),
         type: String(item.type || item.category || "随身物件").trim().slice(0, 16),
         description: String(item.description || item.desc || "").trim().slice(0, 140),
-        image: String(item.image || item.img || "")
+        image: resolveItemImage(item)
       }
     });
     if (pendingByChat[key].length > 6) pendingByChat[key] = pendingByChat[key].slice(-6);
@@ -273,27 +353,64 @@
     var action = actPair[0], setAction = actPair[1];
     var visPair = useState(visionOptIn);
     var useVis = visPair[0], setUseVis = visPair[1];
+    var catPair = useState("all");
+    var category = catPair[0], setCategory = catPair[1];
+    var pendOrdPair = useState([]);
+    var pendingOrders = pendOrdPair[0], setPendingOrders = pendOrdPair[1];
+    var claimingPair = useState(false);
+    var claiming = claimingPair[0], setClaiming = claimingPair[1];
 
-    useEffect(function () {
-      var alive = true;
-      (async function () {
+    function loadBagAndOrders(aliveRef) {
+      return (async function () {
+        try {
+          if (global.deliveryOrderStore && typeof global.deliveryOrderStore.checkAutoDelivery === "function") {
+            await global.deliveryOrderStore.checkAutoDelivery();
+          }
+          if (global.deliveryOrderStore && typeof global.deliveryOrderStore.getAll === "function") {
+            var ords = await global.deliveryOrderStore.getAll();
+            var selfDelivered = (Array.isArray(ords) ? ords : []).filter(function (o) {
+              return o && o.status === "delivered" && o.recipientType !== "character";
+            });
+            if (!aliveRef || aliveRef.alive) setPendingOrders(selfDelivered);
+          }
+        } catch (_) {}
         try {
           if (global.backpackStore && typeof global.backpackStore.getAll === "function") {
             var all = await global.backpackStore.getAll();
-            if (alive && Array.isArray(all)) setItems(all);
+            if ((!aliveRef || aliveRef.alive) && Array.isArray(all)) setItems(all);
           }
         } catch (_) {}
       })();
-      return function () { alive = false; };
+    }
+
+    useEffect(function () {
+      var aliveRef = { alive: true };
+      loadBagAndOrders(aliveRef);
+      return function () { aliveRef.alive = false; };
     }, [props.open]);
 
     var q = String(props.query || "").trim().toLowerCase();
-    var filtered = items.filter(function (it) {
-      if (!it || !it.name) return false;
-      if (!q) return true;
-      var hay = (String(it.name) + " " + String(it.merchant || "") + " " + String(it.type || "") + " " + String(it.description || "")).toLowerCase();
-      return hay.indexOf(q) >= 0;
-    }).slice(0, 18);
+    var filtered = sortAndFilterItems(items, category, q);
+    var CAT_TABS = [
+      { id: "all", label: "全部" },
+      { id: "taijichi", label: "太疾驰" },
+      { id: "workshop", label: "工坊" },
+      { id: "food", label: "食饮" },
+      { id: "goods", label: "杂货" },
+      { id: "ticket", label: "票务" }
+    ];
+
+    async function handleClaimDelivered() {
+      if (claiming || !pendingOrders.length || !global.deliveryOrderStore || typeof global.deliveryOrderStore.completeOrder !== "function") return;
+      setClaiming(true);
+      try {
+        for (var i = 0; i < pendingOrders.length; i++) {
+          await global.deliveryOrderStore.completeOrder(pendingOrders[i].id);
+        }
+        await loadBagAndOrders(null);
+      } catch (_) {}
+      setClaiming(false);
+    }
 
     return h(
       "div",
@@ -306,7 +423,7 @@
           borderRadius: "16px",
           boxShadow: "0 10px 28px rgba(38, 22, 10, 0.18)",
           padding: "10px 12px",
-          maxHeight: "230px",
+          maxHeight: "276px",
           display: "flex",
           flexDirection: "column",
           fontFamily: "'Noto Serif SC', 'Songti SC', serif"
@@ -386,14 +503,88 @@
           )
         )
       ),
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center", gap: "5px", marginBottom: "7px", overflowX: "auto", flexShrink: 0 } },
+        CAT_TABS.map(function (tb) {
+          var active = category === tb.id;
+          return h(
+            "button",
+            {
+              key: tb.id,
+              type: "button",
+              onClick: function () { setCategory(tb.id); },
+              style: {
+                border: "1px solid " + (active ? "#8f6038" : "rgba(143,96,56,0.24)"),
+                background: active ? "rgba(143,96,56,0.16)" : "#fffdf9",
+                color: active ? "#4a2c17" : "#7c5f47",
+                borderRadius: "999px",
+                padding: "2px 9px",
+                fontSize: "11px",
+                fontWeight: active ? 700 : 500,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0
+              }
+            },
+            tb.label
+          );
+        }),
+        h("span", { style: { marginLeft: "auto", fontSize: "10.5px", color: "#967860", whiteSpace: "nowrap", flexShrink: 0 } }, "共 " + filtered.length + " 件")
+      ),
+      pendingOrders.length > 0 &&
+        h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              marginBottom: "7px",
+              padding: "5px 9px",
+              borderRadius: "10px",
+              background: "rgba(184,59,50,0.08)",
+              border: "1px solid rgba(184,59,50,0.24)",
+              fontSize: "11px",
+              color: "#7a2c24",
+              flexShrink: 0
+            }
+          },
+          h("span", null, "太疾驰有 " + pendingOrders.length + " 笔已送达订单待收货入包"),
+          h(
+            "button",
+            {
+              type: "button",
+              disabled: claiming,
+              onClick: handleClaimDelivered,
+              style: {
+                border: "1px solid #b83b32",
+                background: "#b83b32",
+                color: "#fff8f0",
+                borderRadius: "999px",
+                padding: "2px 9px",
+                fontSize: "10.5px",
+                fontWeight: 700,
+                cursor: claiming ? "wait" : "pointer",
+                whiteSpace: "nowrap"
+              }
+            },
+            claiming ? "入包中…" : "一键收货"
+          )
+        ),
       filtered.length === 0
         ? h("div", { style: { fontSize: "12px", color: "#8a6b52", textAlign: "center", padding: "16px 6px" } },
-            items.length === 0 ? "你的随身背包空空如也，先去东汉工坊手作或太疾驰坊市置办几件物件吧。" : "未找到匹配「" + q + "」的背包物件。"
+            items.length === 0
+              ? "你的随身背包空空如也，先去东汉工坊手作或太疾驰坊市置办几件物件吧。"
+              : (q ? "未找到匹配「" + q + "」的背包物件。" : "当前分类下暂无背包物件。")
           )
         : h(
             "div",
             { style: { overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "7px" } },
             filtered.map(function (it, idx) {
+              var itName = resolveItemName(it);
+              var itImg = resolveItemImage(it);
               return h(
                 "button",
                 {
@@ -415,14 +606,14 @@
                     textAlign: "left"
                   }
                 },
-                it.image
-                  ? h("img", { src: it.image, alt: it.name, style: { width: "36px", height: "36px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid rgba(143,96,56,0.18)" } })
-                  : h("div", { style: { width: "36px", height: "36px", borderRadius: "8px", background: "#f2e5d0", color: "#7a5130", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 700, flexShrink: 0 } }, String(it.name || "物").slice(0, 1)),
+                itImg
+                  ? h("img", { src: itImg, alt: itName, style: { width: "36px", height: "36px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid rgba(143,96,56,0.18)" } })
+                  : h("div", { style: { width: "36px", height: "36px", borderRadius: "8px", background: "#f2e5d0", color: "#7a5130", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 700, flexShrink: 0 } }, itName.slice(0, 1) || "物"),
                 h(
                   "div",
                   { style: { flex: 1, minWidth: 0 } },
-                  h("div", { style: { fontSize: "12px", fontWeight: 700, color: "#3c2518", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, it.name),
-                  h("div", { style: { fontSize: "10px", color: "#8c6d54", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: "2px" } }, it.merchant || it.type || "随身行囊")
+                  h("div", { style: { fontSize: "12px", fontWeight: 700, color: "#3c2518", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, itName),
+                  h("div", { style: { fontSize: "10px", color: "#8c6d54", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: "2px" } }, it.merchant || it.shop || it.type || "随身行囊")
                 )
               );
             })
@@ -472,8 +663,10 @@
   }
 
   return {
-    version: "1.0.0",
+    version: "1.1.0",
     matchHashTrigger: matchHashTrigger,
+    sortAndFilterItems: sortAndFilterItems,
+    isTaijichiItem: isTaijichiItem,
     stageProp: stageProp,
     attachPropsToMessage: attachPropsToMessage,
     enrichApiMessages: enrichApiMessages,

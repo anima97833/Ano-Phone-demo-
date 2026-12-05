@@ -684,6 +684,141 @@
     }
   ];
 
+  function createDefaultAvatarFrameSlot() {
+    return {
+      enabled: false,
+      builtinId: "none",
+      blobId: "",
+      x: 50,
+      y: 50,
+      scale: 1.24,
+      rotate: 0,
+      customCss: ""
+    };
+  }
+
+  function normalizeAvatarFrame(rawAf) {
+    const defSlot = createDefaultAvatarFrameSlot();
+    if (!rawAf || typeof rawAf !== "object") {
+      return {
+        enabled: false,
+        target: "both",
+        them: { ...defSlot },
+        me: { ...defSlot }
+      };
+    }
+    // 新版双槽位结构（已包含 them / me）
+    if ((rawAf.them && typeof rawAf.them === "object") || (rawAf.me && typeof rawAf.me === "object")) {
+      const them = { ...defSlot, ...(rawAf.them || {}) };
+      const me = { ...defSlot, ...(rawAf.me || {}) };
+      const hasThem = Boolean(them.enabled && ((them.builtinId && them.builtinId !== "none") || them.blobId || (them.customCss && String(them.customCss).trim())));
+      const hasMe = Boolean(me.enabled && ((me.builtinId && me.builtinId !== "none") || me.blobId || (me.customCss && String(me.customCss).trim())));
+      them.enabled = Boolean(them.enabled);
+      me.enabled = Boolean(me.enabled);
+      return {
+        enabled: Boolean(hasThem || hasMe || them.enabled || me.enabled),
+        target: rawAf.target || (hasThem && !hasMe ? "them" : !hasThem && hasMe ? "me" : "both"),
+        them,
+        me
+      };
+    }
+    // 旧版单槽位存档自动无损迁移至 them / me 双槽
+    const legacyTarget = rawAf.target === "them" || rawAf.target === "me" ? rawAf.target : "both";
+    const legacyEnabled = Boolean(rawAf.enabled);
+    const legacySlot = {
+      enabled: legacyEnabled,
+      builtinId: rawAf.builtinId || "none",
+      blobId: rawAf.blobId || "",
+      x: rawAf.x !== undefined ? Number(rawAf.x) : 50,
+      y: rawAf.y !== undefined ? Number(rawAf.y) : 50,
+      scale: rawAf.scale !== undefined ? Number(rawAf.scale) : 1.24,
+      rotate: rawAf.rotate !== undefined ? Number(rawAf.rotate) : 0,
+      customCss: String(rawAf.customCss || "")
+    };
+    return {
+      enabled: legacyEnabled,
+      target: legacyTarget,
+      them: legacyTarget === "them" || legacyTarget === "both" ? { ...legacySlot } : { ...defSlot },
+      me: legacyTarget === "me" || legacyTarget === "both" ? { ...legacySlot } : { ...defSlot }
+    };
+  }
+
+  function rewriteBubbleCssForSide(cssText, targetSide) {
+    const raw = String(cssText || "").trim();
+    if (!raw) return "";
+    if (targetSide === "them") {
+      return raw.replace(/\.msg-bubble\.me\b/g, ".msg-bubble.them");
+    }
+    if (targetSide === "me") {
+      return raw.replace(/\.msg-bubble\.them\b/g, ".msg-bubble.me");
+    }
+    return raw;
+  }
+
+  function applyBubblePresetToSide(prevBubble, presetPayload, applyTarget) {
+    const base = { ...createDefaultDraft().bubble, ...(prevBubble || {}) };
+    const src = presetPayload || {};
+    const target = applyTarget === "them" || applyTarget === "me" ? applyTarget : "both";
+    const srcMe = src.me && typeof src.me === "object" ? src.me : null;
+    const srcThem = src.them && typeof src.them === "object" ? src.them : null;
+    const presetId = src.id || src.presetId || "";
+
+    if (target === "both") {
+      return {
+        ...base,
+        presetId: presetId,
+        themPresetId: presetId,
+        mePresetId: presetId,
+        enabled: true,
+        me: srcMe ? { ...base.me, ...srcMe, enabled: true, customCss: srcMe.customCss || "" } : base.me,
+        them: srcThem ? { ...base.them, ...srcThem, enabled: true, customCss: srcThem.customCss || "" } : base.them,
+        customCss: src.customCss !== undefined ? src.customCss : ""
+      };
+    }
+
+    if (target === "them") {
+      const picked = srcThem || srcMe || {};
+      const nextCss = rewriteBubbleCssForSide(picked.customCss || src.customCss || "", "them");
+      return {
+        ...base,
+        presetId: "",
+        themPresetId: presetId,
+        enabled: true,
+        them: { ...base.them, ...picked, enabled: true, customCss: nextCss },
+        customCss: ""
+      };
+    }
+
+    // target === "me"
+    const picked = srcMe || srcThem || {};
+    const nextCss = rewriteBubbleCssForSide(picked.customCss || src.customCss || "", "me");
+    return {
+      ...base,
+      presetId: "",
+      mePresetId: presetId,
+      enabled: true,
+      me: { ...base.me, ...picked, enabled: true, customCss: nextCss },
+      customCss: ""
+    };
+  }
+
+  function applyAvatarFramePresetToSide(prevAf, presetPayload, applyTarget) {
+    const cur = normalizeAvatarFrame(prevAf);
+    const src = normalizeAvatarFrame(presetPayload);
+    const target = applyTarget === "them" || applyTarget === "me" ? applyTarget : "both";
+    if (target === "both") {
+      const pickedThem = src.them.enabled ? { ...src.them } : { ...src.me };
+      const pickedMe = src.me.enabled ? { ...src.me } : { ...src.them };
+      return normalizeAvatarFrame({ target: "both", them: pickedThem, me: pickedMe });
+    }
+    if (target === "them") {
+      const picked = src.them.enabled ? { ...src.them } : { ...src.me };
+      return normalizeAvatarFrame({ target: "both", them: picked, me: { ...cur.me } });
+    }
+    const picked = src.me.enabled ? { ...src.me } : { ...src.them };
+    return normalizeAvatarFrame({ target: "both", them: { ...cur.them }, me: picked });
+  }
+
   function createDefaultDraft() {
     return {
       version: 1,
@@ -705,14 +840,9 @@
       },
       avatarFrame: {
         enabled: false,
-        target: "both", // "them" | "me" | "both"
-        builtinId: "none",
-        blobId: "",
-        x: 50,
-        y: 50,
-        scale: 1.24,
-        rotate: 0,
-        customCss: ""
+        target: "both",
+        them: createDefaultAvatarFrameSlot(),
+        me: createDefaultAvatarFrameSlot()
       },
       partCss: {
         header: "",
@@ -868,33 +998,33 @@
       }
     }
 
-    // 3. 头像框样式（.role-avatar 为对方名士，.user-avatar 为我方，pointer-events: none 不挡点击）
-    if (draft.avatarFrame && draft.avatarFrame.enabled) {
-      const af = draft.avatarFrame;
-      let frameUrl = resolvedFrameUrl || "";
-      let builtinHit = null;
-      if (!frameUrl && af.builtinId && af.builtinId !== "none") {
-        builtinHit = BUILTIN_AVATAR_FRAMES.find((f) => f.id === af.builtinId) || null;
-        if (builtinHit) frameUrl = builtinHit.url;
-      }
-      const targetSelectors = [];
-      if (af.target === "them" || af.target === "both") {
-        targetSelectors.push(`${scopeSelector} .role-avatar`, `${scopeSelector} .wx-preview-ai-avatar`);
-      }
-      if (af.target === "me" || af.target === "both") {
-        targetSelectors.push(`${scopeSelector} .user-avatar`, `${scopeSelector} .wx-preview-me-avatar`);
-      }
-      if (frameUrl && targetSelectors.length > 0) {
-        const hostSel = targetSelectors.join(", ");
-        const beforeSel = targetSelectors.map((t) => `${t}::before`).join(", ");
-        const afterSel = targetSelectors.map((t) => `${t}::after`).join(", ");
-        const x = Number(af.x === undefined ? 50 : af.x);
-        const y = Number(af.y === undefined ? 50 : af.y);
-        const scale = Number(af.scale === undefined ? 1.24 : af.scale);
-        const rotate = Number(af.rotate === undefined ? 0 : af.rotate);
-        parts.push(`${hostSel} { position: relative !important; overflow: visible !important; z-index: 1 !important; }`);
-        if (builtinHit && builtinHit.effect === "peach") {
-          parts.push(`${beforeSel} {
+    // 3. 头像框样式（支持对方 .role-avatar 与我方 .user-avatar 各自独立佩戴不同头像框，完全兼容旧版单槽位）
+    if (draft.avatarFrame) {
+      const af = normalizeAvatarFrame(draft.avatarFrame);
+      const urlMap =
+        resolvedFrameUrl && typeof resolvedFrameUrl === "object"
+          ? { them: String(resolvedFrameUrl.them || ""), me: String(resolvedFrameUrl.me || "") }
+          : { them: String(resolvedFrameUrl || ""), me: String(resolvedFrameUrl || "") };
+
+      const compileFrameSlot = (slot, targetSelectors, fallbackSel, slotUrl) => {
+        if (!slot || !slot.enabled) return;
+        let frameUrl = slotUrl || "";
+        let builtinHit = null;
+        if (!frameUrl && slot.builtinId && slot.builtinId !== "none") {
+          builtinHit = BUILTIN_AVATAR_FRAMES.find((f) => f.id === slot.builtinId) || null;
+          if (builtinHit) frameUrl = builtinHit.url;
+        }
+        if (frameUrl && targetSelectors.length > 0) {
+          const hostSel = targetSelectors.join(", ");
+          const beforeSel = targetSelectors.map((t) => `${t}::before`).join(", ");
+          const afterSel = targetSelectors.map((t) => `${t}::after`).join(", ");
+          const x = Number(slot.x === undefined ? 50 : slot.x);
+          const y = Number(slot.y === undefined ? 50 : slot.y);
+          const scale = Number(slot.scale === undefined ? 1.24 : slot.scale);
+          const rotate = Number(slot.rotate === undefined ? 0 : slot.rotate);
+          parts.push(`${hostSel} { position: relative !important; overflow: visible !important; z-index: 1 !important; }`);
+          if (builtinHit && builtinHit.effect === "peach") {
+            parts.push(`${beforeSel} {
   content: "" !important;
   position: absolute !important;
   inset: 0 !important;
@@ -914,8 +1044,8 @@
   0% { background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px; }
   100% { background-position: 14px 28px, -16px 34px, 20px 42px, -12px 30px; }
 }`);
-        } else if (builtinHit && builtinHit.effect === "snow") {
-          parts.push(`${beforeSel} {
+          } else if (builtinHit && builtinHit.effect === "snow") {
+            parts.push(`${beforeSel} {
   content: "" !important;
   position: absolute !important;
   inset: 0 !important;
@@ -935,8 +1065,8 @@
   0% { background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px; }
   100% { background-position: 0px 30px, 0px 30px, 0px 50px, 0px 50px; }
 }`);
-        } else if (builtinHit && builtinHit.effect === "bamboo") {
-          parts.push(`${beforeSel} {
+          } else if (builtinHit && builtinHit.effect === "bamboo") {
+            parts.push(`${beforeSel} {
   content: "" !important;
   position: absolute !important;
   inset: 0 !important;
@@ -956,8 +1086,8 @@
   0% { background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px; }
   100% { background-position: 18px 30px, -20px 35px, 25px 45px, -15px 32px; }
 }`);
-        }
-        parts.push(`${afterSel} {
+          }
+          parts.push(`${afterSel} {
   content: "" !important;
   position: absolute !important;
   left: ${x}% !important;
@@ -972,14 +1102,17 @@
   pointer-events: none !important;
   z-index: 6 !important;
 }`);
-      }
-      if (af.customCss && String(af.customCss).trim()) {
-        const rawAf = String(af.customCss).trim();
-        const fallbackAfSel = af.target === "them" ? ".role-avatar" : af.target === "me" ? ".user-avatar" : ".role-avatar, .user-avatar";
-        const wrappedAf = rawAf.includes("{") ? rawAf : `${fallbackAfSel} {\n${rawAf}\n}`;
-        const extra = prefixScopedCss(wrappedAf, scopeSelector);
-        if (extra) parts.push(extra);
-      }
+        }
+        if (slot.customCss && String(slot.customCss).trim()) {
+          const rawAf = String(slot.customCss).trim();
+          const wrappedAf = rawAf.includes("{") ? rawAf : `${fallbackSel} {\n${rawAf}\n}`;
+          const extra = prefixScopedCss(wrappedAf, scopeSelector);
+          if (extra) parts.push(extra);
+        }
+      };
+
+      compileFrameSlot(af.them, [`${scopeSelector} .role-avatar`, `${scopeSelector} .wx-preview-ai-avatar`], ".role-avatar", urlMap.them);
+      compileFrameSlot(af.me, [`${scopeSelector} .user-avatar`, `${scopeSelector} .wx-preview-me-avatar`], ".user-avatar", urlMap.me);
     }
 
     // 4. 分部件专框 CSS（顶栏 / 输入栏 / 发送按钮，支持裸属性或完整选择器）
@@ -1065,7 +1198,7 @@
       next.toolbar = { ...next.toolbar, ...p.toolbar };
     }
     if (p.avatarFrame && typeof p.avatarFrame === "object") {
-      next.avatarFrame = { ...next.avatarFrame, ...p.avatarFrame };
+      next.avatarFrame = normalizeAvatarFrame(p.avatarFrame);
     }
     if (p.partCss && typeof p.partCss === "object") {
       next.partCss = { ...(next.partCss || { header: "", input: "", sendBtn: "" }), ...p.partCss };
@@ -1313,7 +1446,12 @@
     const el = document.getElementById(RUNTIME_STYLE_ID);
     if (el) el.remove();
     if (_activeFrameObjUrl) {
-      try { URL.revokeObjectURL(_activeFrameObjUrl); } catch (e) {}
+      if (typeof _activeFrameObjUrl === "string") {
+        try { URL.revokeObjectURL(_activeFrameObjUrl); } catch (e) {}
+      } else if (typeof _activeFrameObjUrl === "object") {
+        try { if (_activeFrameObjUrl.them) URL.revokeObjectURL(_activeFrameObjUrl.them); } catch (e) {}
+        try { if (_activeFrameObjUrl.me) URL.revokeObjectURL(_activeFrameObjUrl.me); } catch (e) {}
+      }
       _activeFrameObjUrl = "";
     }
   }
@@ -1325,18 +1463,24 @@
       clearRuntimeStyle();
       return;
     }
-    let frameUrl = "";
-    if (draft.avatarFrame && draft.avatarFrame.enabled && draft.avatarFrame.blobId) {
-      const blob = await loadFrameBlob(draft.avatarFrame.blobId);
-      if (blob) {
-        if (_activeFrameObjUrl) {
-          try { URL.revokeObjectURL(_activeFrameObjUrl); } catch (e) {}
-        }
-        _activeFrameObjUrl = URL.createObjectURL(blob);
-        frameUrl = _activeFrameObjUrl;
-      }
+    const af = normalizeAvatarFrame(draft.avatarFrame);
+    const frameUrls = { them: "", me: "" };
+    if (_activeFrameObjUrl && typeof _activeFrameObjUrl === "object") {
+      try { if (_activeFrameObjUrl.them) URL.revokeObjectURL(_activeFrameObjUrl.them); } catch (e) {}
+      try { if (_activeFrameObjUrl.me) URL.revokeObjectURL(_activeFrameObjUrl.me); } catch (e) {}
+    } else if (_activeFrameObjUrl && typeof _activeFrameObjUrl === "string") {
+      try { URL.revokeObjectURL(_activeFrameObjUrl); } catch (e) {}
     }
-    const css = compileDecorationCss(draft, `.chat-detail-overlay.chat-${chatId}`, frameUrl);
+    if (af.them && af.them.enabled && af.them.blobId) {
+      const bThem = await loadFrameBlob(af.them.blobId);
+      if (bThem) frameUrls.them = URL.createObjectURL(bThem);
+    }
+    if (af.me && af.me.enabled && af.me.blobId) {
+      const bMe = await loadFrameBlob(af.me.blobId);
+      if (bMe) frameUrls.me = URL.createObjectURL(bMe);
+    }
+    _activeFrameObjUrl = frameUrls;
+    const css = compileDecorationCss(draft, `.chat-detail-overlay.chat-${chatId}`, frameUrls);
     let el = document.getElementById(RUNTIME_STYLE_ID);
     if (!el) {
       el = document.createElement("style");
@@ -1740,8 +1884,10 @@ title: 主题名称
 
     const [tab, setTab] = useState("bubble"); // bubble | toolbar | frame | ai
     const [bubbleSide, setBubbleSide] = useState("them"); // them | me
+    const [bubbleApplyScope, setBubbleApplyScope] = useState("both"); // both | them | me
+    const [frameSide, setFrameSide] = useState("them"); // them | me | both
     const [draft, setDraft] = useState(createDefaultDraft);
-    const [previewFrameUrl, setPreviewFrameUrl] = useState("");
+    const [previewFrameUrls, setPreviewFrameUrls] = useState({ them: "", me: "" });
     const [toast, setToast] = useState("");
     const [showLibrary, setShowLibrary] = useState(false);
     const [presets, setPresets] = useState([]);
@@ -1772,10 +1918,17 @@ title: 主题名称
         if (!alive) return;
         const d = saved ? mergeArtifactIntoDraft(createDefaultDraft(), { payload: saved }) : createDefaultDraft();
         setDraft(d);
-        if (d.avatarFrame && d.avatarFrame.blobId) {
-          const b = await loadFrameBlob(d.avatarFrame.blobId);
-          if (alive && b) setPreviewFrameUrl(URL.createObjectURL(b));
+        const afNorm = normalizeAvatarFrame(d.avatarFrame);
+        const nextUrls = { them: "", me: "" };
+        if (afNorm.them && afNorm.them.blobId) {
+          const bt = await loadFrameBlob(afNorm.them.blobId);
+          if (bt) nextUrls.them = URL.createObjectURL(bt);
         }
+        if (afNorm.me && afNorm.me.blobId) {
+          const bm = await loadFrameBlob(afNorm.me.blobId);
+          if (bm) nextUrls.me = URL.createObjectURL(bm);
+        }
+        if (alive) setPreviewFrameUrls(nextUrls);
       });
       idbGetAll(STORE_PRESETS).then((list) => alive && setPresets(list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))));
       idbGet(STORE_COLLAB, charId || "global").then((rec) => alive && rec && Array.isArray(rec.logs) && setAiLogs(rec.logs));
@@ -1827,8 +1980,8 @@ title: 主题名称
     };
 
     const previewCss = useMemo(() => {
-      return compileDecorationCss(draft, ".wx-preview-stage", previewFrameUrl);
-    }, [draft, previewFrameUrl]);
+      return compileDecorationCss(draft, ".wx-preview-stage", previewFrameUrls);
+    }, [draft, previewFrameUrls]);
 
     const handleApply = async (scope) => {
       const targetId = scope === "global" ? "global" : charId || "global";
@@ -1840,10 +1993,23 @@ title: 主题名称
     const handleReset = async () => {
       const def = createDefaultDraft();
       setDraft(def);
-      setPreviewFrameUrl("");
+      setPreviewFrameUrls({ them: "", me: "" });
       await clearBinding(charId);
       await applyForChat(charId);
-      flash("已恢复默认外观 ✓");
+      flash("已恢复默认外观");
+    };
+
+    const updateAvatarFrameSlot = (patch, targetOverride) => {
+      const side = targetOverride || frameSide || "them";
+      setDraft((prev) => {
+        const cur = normalizeAvatarFrame(prev.avatarFrame);
+        const nextThem = side === "them" || side === "both" ? { ...cur.them, ...patch } : cur.them;
+        const nextMe = side === "me" || side === "both" ? { ...cur.me, ...patch } : cur.me;
+        return {
+          ...prev,
+          avatarFrame: normalizeAvatarFrame({ target: "both", them: nextThem, me: nextMe })
+        };
+      });
     };
 
     const handleUploadFrame = async (ev) => {
@@ -1853,12 +2019,14 @@ title: 主题名称
       if (file.size > 10 * 1024 * 1024) return flash("头像框图片请控制在 10MB 以内");
       const blobId = await saveFrameBlob(file);
       const url = URL.createObjectURL(file);
-      setPreviewFrameUrl(url);
-      setDraft((prev) => ({
-        ...prev,
-        avatarFrame: { ...prev.avatarFrame, enabled: true, builtinId: "none", blobId }
+      const side = frameSide || "them";
+      setPreviewFrameUrls((prev) => ({
+        them: side === "them" || side === "both" ? url : prev.them,
+        me: side === "me" || side === "both" ? url : prev.me
       }));
-      flash("透明头像框已载入，可用滑杆微调位置 ✓");
+      updateAvatarFrameSlot({ enabled: true, builtinId: "none", blobId }, side);
+      const sideLabel = side === "them" ? charName : side === "me" ? "我的头像" : "双方头像";
+      flash(`已为「${sideLabel}」载入透明头像框，可用滑杆微调位置`);
     };
 
     const handleSavePreset = async () => {
@@ -1902,12 +2070,14 @@ title: 主题名称
       return rec;
     };
 
-    const handleLoadPartPreset = async (item) => {
+    const handleLoadPartPreset = async (item, applyTarget) => {
       if (!item || !item.payload) return;
+      const side = applyTarget === "them" || applyTarget === "me" ? applyTarget : "both";
+      const sideTip = side === "them" ? `给「${charName}」` : side === "me" ? "给「我」" : "给双方";
       if (item.scope === "bubble") {
         setDraft((prev) => ({
           ...prev,
-          bubble: { ...createDefaultDraft().bubble, ...item.payload, enabled: true }
+          bubble: applyBubblePresetToSide(prev.bubble, item.payload, side)
         }));
       } else if (item.scope === "toolbar") {
         setDraft((prev) => ({
@@ -1915,16 +2085,28 @@ title: 主题名称
           toolbar: { ...createDefaultDraft().toolbar, ...item.payload, enabled: true }
         }));
       } else if (item.scope === "frame") {
-        const nextFrame = { ...createDefaultDraft().avatarFrame, ...item.payload };
-        if (nextFrame.blobId) {
-          const b = await loadFrameBlob(nextFrame.blobId);
-          setPreviewFrameUrl(b ? URL.createObjectURL(b) : "");
-        } else {
-          setPreviewFrameUrl("");
+        const nextFrame = applyAvatarFramePresetToSide(draft.avatarFrame, item.payload, side);
+        const nextUrls = { ...previewFrameUrls };
+        if (side === "them" || side === "both") {
+          if (nextFrame.them && nextFrame.them.blobId) {
+            const bt = await loadFrameBlob(nextFrame.them.blobId);
+            nextUrls.them = bt ? URL.createObjectURL(bt) : "";
+          } else {
+            nextUrls.them = "";
+          }
         }
+        if (side === "me" || side === "both") {
+          if (nextFrame.me && nextFrame.me.blobId) {
+            const bm = await loadFrameBlob(nextFrame.me.blobId);
+            nextUrls.me = bm ? URL.createObjectURL(bm) : "";
+          } else {
+            nextUrls.me = "";
+          }
+        }
+        setPreviewFrameUrls(nextUrls);
         setDraft((prev) => ({ ...prev, avatarFrame: nextFrame }));
       }
-      flash(`已载入预设「${item.title}」，点右上角「应用」生效 ✓`);
+      flash(`已载入预设「${item.title}」${item.scope === "toolbar" ? "" : sideTip}，点右上角「应用」生效`);
     };
 
     const handleUploadPartCssFile = async (ev) => {
@@ -2066,22 +2248,39 @@ title: 主题名称
                   ),
                   React.createElement(
                     "div",
-                    { style: { display: "flex", gap: "5px", flexShrink: 0 } },
-                    React.createElement(
-                      "button",
-                      {
-                        type: "button",
-                        onClick: () => handleLoadPartPreset(item),
-                        style: { ...pillStyle(true), padding: "3px 9px", fontSize: "11px" }
-                      },
-                      "载入"
-                    ),
+                    { style: { display: "flex", gap: "4px", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" } },
+                    scope === "bubble" || scope === "frame"
+                      ? [
+                          ["them", "给对方"],
+                          ["me", "给自己"],
+                          ["both", "双方"]
+                        ].map(([sideKey, label]) =>
+                          React.createElement(
+                            "button",
+                            {
+                              key: sideKey,
+                              type: "button",
+                              onClick: () => handleLoadPartPreset(item, sideKey),
+                              style: { ...pillStyle(sideKey === "both"), padding: "3px 7px", fontSize: "10.5px" }
+                            },
+                            label
+                          )
+                        )
+                      : React.createElement(
+                          "button",
+                          {
+                            type: "button",
+                            onClick: () => handleLoadPartPreset(item, "both"),
+                            style: { ...pillStyle(true), padding: "3px 9px", fontSize: "11px" }
+                          },
+                          "载入"
+                        ),
                     React.createElement(
                       "button",
                       {
                         type: "button",
                         onClick: () => setPendingDeletePreset(item),
-                        style: { ...pillStyle(false), padding: "3px 8px", fontSize: "11px", color: "#B54534", borderColor: "#E5C6C0" }
+                        style: { ...pillStyle(false), padding: "3px 7px", fontSize: "10.5px", color: "#B54534", borderColor: "#E5C6C0" }
                       },
                       "删除"
                     )
@@ -2116,12 +2315,21 @@ title: 主题名称
       try {
         const text = await file.text();
         const parsed = parseImportedPack(text);
-        let nextDraft = parsed.draft;
+        let nextDraft = mergeArtifactIntoDraft(createDefaultDraft(), { payload: parsed.draft });
         if (parsed.embeddedFrameDataUrl) {
           const b = await dataUrlToBlob(parsed.embeddedFrameDataUrl);
           const blobId = await saveFrameBlob(b);
-          nextDraft = { ...nextDraft, avatarFrame: { ...nextDraft.avatarFrame, blobId } };
-          setPreviewFrameUrl(URL.createObjectURL(b));
+          const objUrl = URL.createObjectURL(b);
+          const normAf = normalizeAvatarFrame(nextDraft.avatarFrame);
+          nextDraft = {
+            ...nextDraft,
+            avatarFrame: normalizeAvatarFrame({
+              target: "both",
+              them: { ...normAf.them, enabled: true, blobId },
+              me: { ...normAf.me, enabled: true, blobId }
+            })
+          };
+          setPreviewFrameUrls({ them: objUrl, me: objUrl });
         }
         setDraft(nextDraft);
         flash(`已载入装扮包「${parsed.title}」，点击右上角应用生效`);
@@ -2490,9 +2698,38 @@ title: 主题名称
                     ),
                   React.createElement(
                     "div",
+                    { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11px", color: "#6E675C" } },
+                    React.createElement("span", null, "预设作用于："),
+                    [
+                      ["both", "双方套用"],
+                      ["them", `仅给${charName}`],
+                      ["me", "仅给我"]
+                    ].map(([scopeId, lb]) =>
+                      React.createElement(
+                        "button",
+                        {
+                          key: scopeId,
+                          type: "button",
+                          onClick: () => {
+                            setBubbleApplyScope(scopeId);
+                            if (scopeId === "them" || scopeId === "me") setBubbleSide(scopeId);
+                          },
+                          style: { ...pillStyle(bubbleApplyScope === scopeId), padding: "3px 9px", fontSize: "11px" }
+                        },
+                        lb
+                      )
+                    )
+                  ),
+                  React.createElement(
+                    "div",
                     { style: { display: "flex", gap: "6px", flexWrap: "wrap" } },
                     BUBBLE_PRESETS.map((p) => {
-                      const isActive = draft.bubble && draft.bubble.presetId === p.id;
+                      const isActive =
+                        bubbleApplyScope === "them"
+                          ? draft.bubble && draft.bubble.themPresetId === p.id
+                          : bubbleApplyScope === "me"
+                          ? draft.bubble && draft.bubble.mePresetId === p.id
+                          : draft.bubble && draft.bubble.presetId === p.id;
                       return React.createElement(
                         "button",
                         {
@@ -2501,16 +2738,10 @@ title: 主题名称
                           onClick: () => {
                             setDraft((prev) => ({
                               ...prev,
-                              bubble: {
-                                ...prev.bubble,
-                                presetId: p.id,
-                                enabled: true,
-                                me: { ...p.me, enabled: true, customCss: p.me.customCss || "" },
-                                them: { ...p.them, enabled: true, customCss: p.them.customCss || "" },
-                                customCss: ""
-                              }
+                              bubble: applyBubblePresetToSide(prev.bubble, p, bubbleApplyScope)
                             }));
-                            flash(`已套用「${p.name}」气泡预设，点右上角「应用」生效`);
+                            const scopeLabel = bubbleApplyScope === "them" ? `（仅${charName}）` : bubbleApplyScope === "me" ? "（仅我）" : "（双方）";
+                            flash(`已套用「${p.name}」气泡预设${scopeLabel}，点右上角「应用」生效`);
                           },
                           style: { ...pillStyle(isActive), display: "inline-flex", alignItems: "center", gap: "5px", padding: "5px 10px" }
                         },
@@ -2630,35 +2861,53 @@ title: 主题名称
                   renderPartPresetSection("toolbar")
                 ),
               tab === "frame" &&
-                React.createElement(
-                  "div",
-                  { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-                  React.createElement(
+                (() => {
+                  const afNorm = normalizeAvatarFrame(draft.avatarFrame);
+                  const activeFrameSlot = frameSide === "me" ? afNorm.me : afNorm.them;
+                  const describeSlot = (sl) => {
+                    if (!sl || !sl.enabled) return "无";
+                    if (sl.blobId) return "自定义图片";
+                    const hit = BUILTIN_AVATAR_FRAMES.find((f) => f.id === sl.builtinId);
+                    return hit ? hit.name : "自定义样式";
+                  };
+                  return React.createElement(
                     "div",
-                    { style: { background: "#FFF", borderRadius: "14px", border: "1px solid #E5DFD3", padding: "12px", display: "grid", gap: "10px", fontSize: "12px" } },
+                    { style: { display: "flex", flexDirection: "column", gap: "10px" } },
                     React.createElement(
                       "div",
-                      { style: { display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" } },
-                      "佩戴对象：",
-                      [["both", "双方"], ["them", charName], ["me", "仅我"]].map(([id, lb]) =>
-                        React.createElement("button", { key: id, type: "button", onClick: () => setDraft((p) => ({ ...p, avatarFrame: { ...p.avatarFrame, target: id } })), style: { ...pillStyle(draft.avatarFrame.target === id), padding: "3px 10px", fontSize: "11px" } }, lb)
-                      )
-                    ),
-                    React.createElement(
-                      "div",
-                      { style: { display: "flex", gap: "6px", flexWrap: "wrap" } },
-                      BUILTIN_AVATAR_FRAMES.map((f) =>
-                        React.createElement(
-                          "button",
-                          {
-                            key: f.id,
-                            type: "button",
-                            onClick: () => {
-                              setPreviewFrameUrl("");
-                              setDraft((p) => ({
-                                ...p,
-                                avatarFrame: {
-                                  ...p.avatarFrame,
+                      { style: { background: "#FFF", borderRadius: "14px", border: "1px solid #E5DFD3", padding: "12px", display: "grid", gap: "10px", fontSize: "12px" } },
+                      React.createElement(
+                        "div",
+                        { style: { display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" } },
+                        "编辑对象：",
+                        [
+                          ["them", `${charName}头像框`],
+                          ["me", "我的头像框"],
+                          ["both", "双方同步"]
+                        ].map(([id, lb]) =>
+                          React.createElement("button", { key: id, type: "button", onClick: () => setFrameSide(id), style: { ...pillStyle(frameSide === id), padding: "3px 10px", fontSize: "11px" } }, lb)
+                        )
+                      ),
+                      React.createElement(
+                        "div",
+                        { style: { fontSize: "11px", color: "#7B7468", background: "#FAF8F3", borderRadius: "8px", padding: "5px 9px", border: "1px solid #EDE7DA" } },
+                        `当前混搭：${charName}【${describeSlot(afNorm.them)}】 ｜ 我【${describeSlot(afNorm.me)}】`
+                      ),
+                      React.createElement(
+                        "div",
+                        { style: { display: "flex", gap: "6px", flexWrap: "wrap" } },
+                        BUILTIN_AVATAR_FRAMES.map((f) =>
+                          React.createElement(
+                            "button",
+                            {
+                              key: f.id,
+                              type: "button",
+                              onClick: () => {
+                                setPreviewFrameUrls((prev) => ({
+                                  them: frameSide === "them" || frameSide === "both" ? "" : prev.them,
+                                  me: frameSide === "me" || frameSide === "both" ? "" : prev.me
+                                }));
+                                updateAvatarFrameSlot({
                                   enabled: f.id !== "none",
                                   builtinId: f.id,
                                   blobId: "",
@@ -2666,66 +2915,66 @@ title: 主题名称
                                   y: f.defaultY !== undefined ? f.defaultY : 50,
                                   scale: f.defaultScale !== undefined ? f.defaultScale : 1.24,
                                   rotate: 0
-                                }
-                              }));
+                                });
+                              },
+                              style: pillStyle(activeFrameSlot.builtinId === f.id && !activeFrameSlot.blobId)
                             },
-                            style: pillStyle(draft.avatarFrame.builtinId === f.id && !draft.avatarFrame.blobId)
-                          },
-                          f.name
-                        )
-                      )
-                    ),
-                    React.createElement(
-                      "div",
-                      null,
-                      React.createElement("button", { type: "button", onClick: () => fileInputRef.current && fileInputRef.current.click(), style: pillStyle(!!draft.avatarFrame.blobId) }, "📤 上传透明头像框 (PNG / WebP / GIF)"),
-                      React.createElement("input", { ref: fileInputRef, type: "file", accept: "image/*", style: { display: "none" }, onChange: handleUploadFrame })
-                    ),
-                    draft.avatarFrame.enabled &&
-                      React.createElement(
-                        "div",
-                        { style: { display: "grid", gap: "8px", paddingTop: "4px", borderTop: "1px solid #EFEAE0" } },
-                        [
-                          ["x", "左右位置", 20, 80, 1],
-                          ["y", "上下位置", 20, 80, 1],
-                          ["scale", "缩放比例", 0.8, 2.0, 0.02],
-                          ["rotate", "旋转角度", -180, 180, 2]
-                        ].map(([key, label, min, max, step]) =>
-                          React.createElement(
-                            "label",
-                            { key, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" } },
-                            `${label} ${draft.avatarFrame[key]}`,
-                            React.createElement("input", {
-                              type: "range",
-                              min,
-                              max,
-                              step,
-                              value: Number(draft.avatarFrame[key]),
-                              onChange: (e) => setDraft((p) => ({ ...p, avatarFrame: { ...p.avatarFrame, [key]: Number(e.target.value) } })),
-                              style: { flex: 1 }
-                            })
+                            f.name
                           )
                         )
                       ),
-                    React.createElement(
-                      "details",
-                      null,
-                      React.createElement("summary", { style: { fontSize: "11.5px", color: "#7B7468", cursor: "pointer" } }, `进阶头像框自定义 CSS（当前对象：${draft.avatarFrame.target === "them" ? charName : draft.avatarFrame.target === "me" ? "仅我" : "双方"}）`),
-                      React.createElement("textarea", {
-                        rows: 3,
-                        value: draft.avatarFrame.customCss || "",
-                        placeholder: draft.avatarFrame.target === "them"
-                          ? ".role-avatar { border: 2px solid #D4AF37 !important; box-shadow: 0 0 10px rgba(212,175,55,0.45) !important; }"
-                          : draft.avatarFrame.target === "me"
-                          ? ".user-avatar { border: 2px solid #D4AF37 !important; box-shadow: 0 0 10px rgba(212,175,55,0.45) !important; }"
-                          : ".role-avatar, .user-avatar { border: 2px solid #D4AF37 !important; box-shadow: 0 0 10px rgba(212,175,55,0.45) !important; }",
-                        onChange: (e) => setDraft((p) => ({ ...p, avatarFrame: { ...p.avatarFrame, enabled: true, customCss: e.target.value } })),
-                        style: { ...inputStyle, marginTop: "6px", fontFamily: "monospace" }
-                      })
-                    )
-                  ),
-                  renderPartPresetSection("frame")
-                ),
+                      React.createElement(
+                        "div",
+                        null,
+                        React.createElement("button", { type: "button", onClick: () => fileInputRef.current && fileInputRef.current.click(), style: pillStyle(!!activeFrameSlot.blobId) }, "上传透明头像框 (PNG / WebP / GIF)"),
+                        React.createElement("input", { ref: fileInputRef, type: "file", accept: "image/*", style: { display: "none" }, onChange: handleUploadFrame })
+                      ),
+                      activeFrameSlot.enabled &&
+                        React.createElement(
+                          "div",
+                          { style: { display: "grid", gap: "8px", paddingTop: "4px", borderTop: "1px solid #EFEAE0" } },
+                          [
+                            ["x", "左右位置", 20, 80, 1],
+                            ["y", "上下位置", 20, 80, 1],
+                            ["scale", "缩放比例", 0.8, 2.0, 0.02],
+                            ["rotate", "旋转角度", -180, 180, 2]
+                          ].map(([key, label, min, max, step]) =>
+                            React.createElement(
+                              "label",
+                              { key, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" } },
+                              `${label} ${activeFrameSlot[key]}`,
+                              React.createElement("input", {
+                                type: "range",
+                                min,
+                                max,
+                                step,
+                                value: Number(activeFrameSlot[key]),
+                                onChange: (e) => updateAvatarFrameSlot({ [key]: Number(e.target.value) }),
+                                style: { flex: 1 }
+                              })
+                            )
+                          )
+                        ),
+                      React.createElement(
+                        "details",
+                        null,
+                        React.createElement("summary", { style: { fontSize: "11.5px", color: "#7B7468", cursor: "pointer" } }, `进阶头像框自定义 CSS（当前编辑：${frameSide === "them" ? charName : frameSide === "me" ? "仅我" : "双方同步"}）`),
+                        React.createElement("textarea", {
+                          rows: 3,
+                          value: activeFrameSlot.customCss || "",
+                          placeholder: frameSide === "them"
+                            ? ".role-avatar { border: 2px solid #D4AF37 !important; box-shadow: 0 0 10px rgba(212,175,55,0.45) !important; }"
+                            : frameSide === "me"
+                            ? ".user-avatar { border: 2px solid #D4AF37 !important; box-shadow: 0 0 10px rgba(212,175,55,0.45) !important; }"
+                            : ".role-avatar, .user-avatar { border: 2px solid #D4AF37 !important; box-shadow: 0 0 10px rgba(212,175,55,0.45) !important; }",
+                          onChange: (e) => updateAvatarFrameSlot({ enabled: true, customCss: e.target.value }),
+                          style: { ...inputStyle, marginTop: "6px", fontFamily: "monospace" }
+                        })
+                      )
+                    ),
+                    renderPartPresetSection("frame")
+                  );
+                })(),
               tab === "css" &&
                 React.createElement(
                   "div",
@@ -3123,6 +3372,9 @@ title: 主题名称
     BUILTIN_AVATAR_FRAMES,
     ADVANCED_CSS_TEMPLATES,
     createDefaultDraft,
+    normalizeAvatarFrame,
+    applyBubblePresetToSide,
+    applyAvatarFramePresetToSide,
     validateScopedCss,
     compileDecorationCss,
     parseWanxiangArtifact,
