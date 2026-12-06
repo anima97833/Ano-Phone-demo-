@@ -59,61 +59,34 @@
 
 <body class="flex justify-center items-start min-h-screen select-none">
   <div id="app" class="w-full max-w-md bg-slate-50 h-screen flex flex-col shadow-2xl relative overflow-hidden">
-    <!-- ==================== 顶部全局控制台（切身份 & 装修入口） ==================== -->
-    <div v-if="showGlobalTopBar"
-      class="bg-slate-950 text-white px-3 py-1.5 flex justify-between items-center text-xs shrink-0 z-30 border-b border-white/10">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <button v-if="isEmbeddedInPhone" @click="closeToHostPhone"
-          class="bg-white/15 hover:bg-white/25 text-white font-bold px-2 py-0.5 rounded flex items-center gap-1 shrink-0 transition"
-          title="返回小手机桌面">
-          ← 小手机
-        </button>
-        <span class="text-slate-400 shrink-0">身份:</span>
+    <!-- ==================== 顶部一体化导航栏（流式布局 · 零遮挡零重叠） ==================== -->
+    <header
+      class="bg-slate-950 text-white px-2.5 h-11 flex items-center gap-2 text-xs shrink-0 z-30 border-b border-white/10">
+      <button v-if="isEmbeddedInPhone" @click="closeToHostPhone"
+        class="bg-white/10 hover:bg-white/20 text-white font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shrink-0 transition"
+        title="返回小手机桌面">
+        <span>←</span>
+        <span>返回</span>
+      </button>
+      <div class="flex-1 min-w-0 flex items-center">
         <select v-model="activeProfileIndex" @change="onProfileSwitch"
-          class="bg-slate-800 text-white font-bold px-2 py-0.5 rounded border border-white/15 focus:outline-none max-w-[125px] truncate">
+          class="w-full min-w-0 bg-slate-800/90 text-white font-bold px-2.5 py-1 rounded-lg border border-white/15 focus:outline-none truncate text-xs">
           <option v-for="(p, idx) in profiles" :key="p.id" :value="idx">
             {{ p.profileName }}
           </option>
         </select>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button v-if="currentTab === 'home'" @click="showSplash = true"
-          class="bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded text-[11px]">
-          预览
-        </button>
         <button @click="openEditor"
-          class="bg-emerald-500 text-slate-950 font-bold px-2 py-0.5 rounded flex items-center gap-1 hover:bg-emerald-400 transition">
-          ⚙️ 装修
+          class="bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded-lg hover:bg-emerald-400 transition shrink-0">
+          装修
         </button>
-        <!-- 新增：系统设置按钮 -->
         <button @click="showSettingsPanel = true"
-          class="bg-blue-500 text-white font-bold px-2 py-0.5 rounded flex items-center gap-1 hover:bg-blue-400 transition ml-0.5">
-          🛠️ 设置
-        </button>
-        <!-- 隐藏按钮 -->
-        <button @click="showGlobalTopBar = false" class="text-slate-400 hover:text-white px-1 ml-0.5 text-lg"
-          title="收起顶栏">
-          ×
+          class="bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1 rounded-lg transition shrink-0">
+          设置
         </button>
       </div>
-    </div>
-
-    <!-- 1A 沉浸式内嵌悬浮胶囊栏（折叠黑色工具栏时展示：左侧返回小手机 + 右侧装修/身份胶囊） -->
-    <div v-if="!showGlobalTopBar && isEmbeddedInPhone" class="fixed top-3 left-3 z-40 flex items-center gap-1.5">
-      <button @click="closeToHostPhone"
-        class="bg-black/45 backdrop-blur-md border border-white/20 text-white px-3 py-1 rounded-full flex items-center gap-1 text-xs font-bold hover:bg-black/65 transition shadow-lg">
-        <span>←</span>
-        <span>返回小手机</span>
-      </button>
-    </div>
-
-    <div v-if="!showGlobalTopBar" class="fixed top-3 right-3 z-40 flex items-center gap-1.5">
-      <button @click="showGlobalTopBar = true"
-        class="bg-black/45 backdrop-blur-md border border-white/20 text-white px-3 py-1 rounded-full flex items-center gap-1 text-xs font-bold hover:bg-black/65 transition shadow-lg">
-        <span>⚙️</span>
-        <span>装修/身份</span>
-      </button>
-    </div>
+    </header>
 
     <!-- ==================== 开屏营销弹窗 (Splash Modal) ==================== -->
     <div v-if="showSplash && currentProfile.home.splashEnabled"
@@ -159,7 +132,7 @@
           <div class="flex items-center gap-3">
             <div
               class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-2xl shrink-0">
-              {{ tileModal.tile.icon || '📌' }}
+              <hand-icon :name="tileModal.tile.icon || 'pin'" :size="22"></hand-icon>
             </div>
             <div class="min-w-0">
               <span v-if="tileModal.tile.tag"
@@ -228,7 +201,7 @@
             <div>
               <div class="text-base font-black text-slate-900 flex items-center justify-between">
                 <span>{{ currentProfile.shop.pickupName }}</span>
-                <span class="text-lg">⚡</span>
+                <hand-icon name="bolt" :size="18"></hand-icon>
               </div>
               <p class="text-[11px] text-slate-400 mt-1">
                 {{ currentProfile.shop.pickupDesc }}
@@ -245,7 +218,7 @@
             <div>
               <div class="text-base font-black flex items-center justify-between">
                 <span>{{ currentProfile.shop.deliveryName }}</span>
-                <span class="text-lg">🚀</span>
+                <hand-icon name="delivery" :size="18"></hand-icon>
               </div>
               <p class="text-[11px] text-slate-400 mt-1">
                 {{ currentProfile.shop.deliveryDesc }}
@@ -272,8 +245,7 @@
                 </span>
               </div>
               <div class="text-[10px] text-slate-400 mt-0.5">
-                余额: {{ currentProfile.shop.currency }}{{
-                currentProfile.user.balance }}
+                {{ hostSyncState.connected ? '我的金库: ' : '余额: ' }}{{ currentProfile.shop.currency }}{{ displayBalance }}
               </div>
             </div>
           </div>
@@ -320,7 +292,7 @@
                 </span>
               </div>
               <div class="text-2xl shrink-0 bg-slate-50 w-10 h-10 rounded-lg flex items-center justify-center">
-                {{ tile.icon || '📌' }}
+                <hand-icon :name="tile.icon || 'pin'" :size="18"></hand-icon>
               </div>
             </div>
           </div>
@@ -353,7 +325,7 @@
                   currentProfile.shop.name }}
                 </span>
                 <span class="text-[11px] text-slate-400 truncate">
-                  📍 {{
+                  <hand-icon name="pin" :size="12" class="mr-0.5"></hand-icon> {{
                   currentProfile.shop.branches[activeBranchIndex]?.distance ||
                   currentProfile.shop.distance }}
                 </span>
@@ -382,7 +354,7 @@
           <div v-if="currentProfile.shop.menuBanner"
             class="flex-1 min-w-0 bg-amber-50 border border-amber-200/70 rounded-lg px-2.5 py-1.5 flex items-center text-[11px] text-amber-900">
             <div class="truncate">
-              📢
+              <hand-icon name="megaphone" :size="14" class="text-amber-600 mr-1"></hand-icon>
               <span class="font-medium">{{ currentProfile.shop.menuBanner }}</span>
             </div>
           </div>
@@ -496,7 +468,7 @@
         <div class="bg-slate-900 text-white rounded-full h-12 flex items-center justify-between pl-4 pr-1.5 shadow-xl">
           <div @click="cartDrawerOpen = !cartDrawerOpen" class="flex items-center gap-3 cursor-pointer flex-1">
             <div class="relative bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center">
-              <span>🛍️</span>
+              <hand-icon name="bag" :size="18"></hand-icon>
               <span
                 class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
                 {{ totalCartCount }}
@@ -548,10 +520,9 @@
             </div>
           </div>
           <div class="text-right">
-            <div class="text-[10px] text-slate-400">账户余额</div>
+            <div class="text-[10px] text-slate-400">{{ hostSyncState.connected ? '我的金库（实时同步）' : '账户余额' }}</div>
             <div class="text-lg font-black text-amber-400">
-              {{ currentProfile.shop.currency }}{{ currentProfile.user.balance
-              }}
+              {{ currentProfile.shop.currency }}{{ displayBalance }}
             </div>
           </div>
         </div>
@@ -559,7 +530,7 @@
         <!-- 会员专属权益卡横向轮播 -->
         <div>
           <div class="text-[11px] text-slate-400 mb-2 flex justify-between">
-            <span>✨ 会员专属权益卡 (左右滑动)</span>
+            <span class="inline-flex items-center gap-1"><hand-icon name="sparkle" :size="13"></hand-icon><span>会员专属权益卡 (左右滑动)</span></span>
             <span>共 {{ currentProfile.vip.cards.length }} 张</span>
           </div>
           <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
@@ -589,11 +560,11 @@
       </div>
 
       <div class="px-4 space-y-5">
-        <!-- 模块 A：会员在线储值页 -->
+        <!-- 模块 A：会员礼遇兑换 / 在线储值页 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3.5">
           <div class="flex justify-between items-center">
-            <h3 class="font-black text-sm text-slate-900">💎 账户储值中心</h3>
-            <span class="text-[11px] text-slate-400">储值即时到账</span>
+            <h3 class="font-black text-sm text-slate-900">{{ hostSyncState.connected ? '金库礼遇兑换中心' : '账户储值中心' }}</h3>
+            <span class="text-[11px] text-slate-400">{{ hostSyncState.connected ? '消耗金库 · 计入收支明细' : '储值即时到账' }}</span>
           </div>
 
           <!-- 储值档位网格卡片 -->
@@ -624,11 +595,11 @@
             </label>
             <button @click="handleRecharge"
               class="w-full bg-slate-900 text-white font-bold text-xs py-3 rounded-xl shadow hover:bg-slate-800 active:scale-[0.99] transition">
-              立即储值 {{
+              {{ hostSyncState.connected ? '金库支付 ' : '立即储值 ' }}{{
               currentProfile.vip.rechargeTiers[selectedRechargeIdx] ?
               currentProfile.shop.currency +
               currentProfile.vip.rechargeTiers[selectedRechargeIdx].amount :
-              '' }}
+              '' }}{{ hostSyncState.connected ? ' 兑换礼遇' : '' }}
             </button>
           </div>
         </div>
@@ -636,7 +607,7 @@
         <!-- 模块 B：活动中心 (真实网格日历) -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex justify-between items-center">
-            <h3 class="font-black text-sm text-slate-900">📅 活动日历</h3>
+            <h3 class="font-black text-sm text-slate-900 inline-flex items-center gap-1.5"><hand-icon name="calendar" :size="15"></hand-icon><span>活动日历</span></h3>
             <div class="flex items-center gap-2 text-slate-600">
               <button @click="changeMonth(-1)" class="bg-slate-100 px-2 rounded hover:bg-slate-200">
                 ◀
@@ -718,32 +689,32 @@
 
         <!-- 模块 C：我的专属 (快捷功能) -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-          <h3 class="font-black text-sm text-slate-900">✨ 我的专属</h3>
+          <h3 class="font-black text-sm text-slate-900 inline-flex items-center gap-1.5"><hand-icon name="sparkle" :size="15"></hand-icon><span>我的专属</span></h3>
           <div class="grid grid-cols-4 gap-3 text-center">
             <div class="flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-75" @click="subPage = 'mall'">
-              <div class="w-10 h-10 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-lg">
-                🛍️
+              <div class="w-10 h-10 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center">
+                <hand-icon name="bag" :size="20"></hand-icon>
               </div>
               <span class="text-[10px] font-bold text-slate-600">周边商城</span>
             </div>
             <div class="flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-75" @click="subPage = 'signin'">
               <div
-                class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center text-lg">
-                📅
+                class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                <hand-icon name="calendar" :size="20"></hand-icon>
               </div>
               <span class="text-[10px] font-bold text-slate-600">签到有礼</span>
             </div>
             <div class="flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-75"
-              @click="alert('当前客服联络专线正忙，请稍后再试。')">
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center text-lg">
-                🎧
+              @click="showToast('当前客服联络专线正忙，请稍后再试')">
+              <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center">
+                <hand-icon name="headset" :size="20"></hand-icon>
               </div>
               <span class="text-[10px] font-bold text-slate-600">在线客服</span>
             </div>
             <div class="flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-75"
               @click="subPage = 'badges'; activeBadgeCat = currentProfile.exclusive.badges.categories[0] || ''">
-              <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-500 flex items-center justify-center text-lg">
-                🎖️
+              <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-500 flex items-center justify-center">
+                <hand-icon name="medal" :size="20"></hand-icon>
               </div>
               <span class="text-[10px] font-bold text-slate-600">电子勋章</span>
             </div>
@@ -752,84 +723,138 @@
       </div>
     </main>
 
-    <!-- ==================== TAB IV：订单中心区 (ORDERS) ==================== -->
-    <main v-if="currentTab === 'orders'" class="flex-1 overflow-y-auto no-scrollbar p-3.5 pb-24 space-y-3">
-      <!-- 顶部筛选栏 -->
-      <div class="flex justify-between items-center bg-white p-1.5 rounded-xl border border-slate-100">
-        <div class="flex gap-1 text-xs">
+    <!-- ==================== TAB IV：订单中心区 (ORDERS · 简约大气重设计) ==================== -->
+    <main v-if="currentTab === 'orders'" class="flex-1 overflow-y-auto no-scrollbar p-3.5 pb-24 space-y-3.5">
+      <!-- 顶部筛选与快捷操作栏 -->
+      <div class="flex justify-between items-center gap-2 bg-white px-2 py-1.5 rounded-2xl border border-slate-200/70 shadow-sm">
+        <div class="flex gap-1 text-xs bg-slate-100/90 p-0.5 rounded-xl shrink-0">
           <button v-for="f in ['全部', '进行中', '已完成']" :key="f" @click="orderFilter = f"
-            :class="orderFilter === f ? 'bg-slate-900 text-white font-bold' : 'text-slate-500'"
-            class="px-3 py-1 rounded-lg transition">
+            :class="orderFilter === f ? 'bg-slate-900 text-white font-bold shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+            class="px-2.5 py-1 rounded-lg transition whitespace-nowrap">
             {{ f }}
           </button>
         </div>
-        <button @click="createNewMockOrder" class="text-[11px] text-emerald-600 font-bold px-2">
-          + 手动记一单
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button v-if="currentProfile.orders.some(o => o.isCompleted)" @click="clearCompletedOrders"
+            class="text-[11px] text-rose-500 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 transition whitespace-nowrap">
+            清空已完成
+          </button>
+          <button @click="createNewMockOrder"
+            class="text-[11px] text-slate-700 font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 transition whitespace-nowrap">
+            + 记一单
+          </button>
+        </div>
       </div>
 
-      <div v-if="filteredOrders.length === 0" class="text-center py-16 text-slate-400 text-xs">
-        暂无相关订单记录，去【点单】页下一单吧！
+      <div v-if="filteredOrders.length === 0" class="text-center py-20 text-slate-400 text-xs space-y-2">
+        <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <hand-icon name="receipt" :size="20"></hand-icon>
+        </div>
+        <div>暂无相关订单记录，去「点单」页挑选心仪之物吧</div>
       </div>
 
       <!-- 订单卡片列表 -->
       <div v-for="(ord, oIdx) in filteredOrders" :key="ord.id"
-        class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-        <div class="flex justify-between items-start border-b border-slate-100 pb-2.5">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] bg-slate-900 text-white px-1.5 py-0.5 rounded font-bold">{{ ord.modeName
-                }}</span>
-              <span class="font-bold text-xs text-slate-800">{{ ord.shopName }}</span>
+        class="bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)] border border-slate-200/70 space-y-3">
+        <!-- 1. 门店与状态行 -->
+        <div class="flex justify-between items-start gap-2 pb-2.5 border-b border-slate-100">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-md font-bold tracking-wide shrink-0 whitespace-nowrap">{{ ord.modeName }}</span>
+              <span class="font-bold text-sm text-slate-900 truncate">{{ ord.shopName }}</span>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1">
-              单号 #{{ ord.orderNo }} · {{ ord.timestamp }}
+            <div class="text-[11px] text-slate-400 mt-1 font-mono tracking-tight">
+              #{{ ord.orderNo }} · {{ ord.timestamp }}
             </div>
           </div>
-          <span @click="toggleOrderStatus(ord)"
-            :class="ord.isCompleted ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
-            class="text-[11px] font-bold px-2.5 py-0.5 rounded-full cursor-pointer">
-            {{ ord.statusText }} ↻
+          <button v-if="!ord.isHostCharManaged" @click="toggleOrderStatus(ord)"
+            :class="ord.isCompleted ? 'bg-slate-100 text-slate-500 border border-slate-200/70' : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center gap-1 transition hover:opacity-85">
+            <span>{{ ord.statusText }}</span>
+            <hand-icon name="refresh" :size="11"></hand-icon>
+          </button>
+          <span v-else
+            :class="ord.status === 'rejected' ? 'bg-rose-50 text-rose-700 border border-rose-200' : (ord.isCompleted ? 'bg-slate-100 text-slate-500 border border-slate-200/70' : (ord.status === 'questioning' ? 'bg-orange-50 text-orange-700 border border-orange-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'))"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap">
+            {{ ord.statusText }}
           </span>
         </div>
 
-        <!-- 配送/执行进度条 -->
-        <div class="bg-slate-50 rounded-xl p-2.5 text-[11px] flex items-center justify-between text-slate-600">
-          <span>🚚 状态追踪：<strong>{{ ord.deliveryNote || '特派员正火速前往目标地点' }}</strong></span>
+        <!-- 2. 极简状态追踪条 -->
+        <div class="bg-slate-50/90 border-l-2 border-slate-800 rounded-r-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2 text-slate-600">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <hand-icon name="delivery" :size="14" class="text-slate-500 shrink-0"></hand-icon>
+            <span class="truncate">{{ ord.ownerNote ? ('店主批注：' + ord.ownerNote) : (ord.deliveryNote || '门店已接单，正在悉心备制中') }}</span>
+          </div>
+          <span v-if="ord.syncedToBackpack"
+            class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
+            已入行囊
+          </span>
+          <span v-else-if="ord.refundedAt"
+            class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
+            已退回金库
+          </span>
+        </div>
+        <div v-if="ord.bonusItems && ord.bonusItems.length > 0"
+          class="bg-amber-50/80 border border-amber-200/70 rounded-xl px-3 py-1.5 text-[11px] text-amber-800 font-medium">
+          店主加赠：{{ ord.bonusItems.join('、') }}
         </div>
 
-        <!-- 订单内商品摘要 -->
-        <div class="space-y-1.5">
-          <div v-for="(it, iIdx) in ord.items" :key="iIdx" class="flex justify-between text-xs">
-            <div class="text-slate-700 truncate pr-2">
-              <span class="font-bold">{{ it.name }}</span>
-              <span class="text-slate-400 text-[11px] ml-1">({{ it.specSummary }})</span>
+        <!-- 3. 商品清单 -->
+        <div class="space-y-1.5 px-0.5">
+          <div v-for="(it, iIdx) in ord.items" :key="iIdx" class="flex justify-between items-baseline gap-2 text-xs">
+            <div class="text-slate-800 truncate min-w-0">
+              <span class="font-semibold">{{ it.name }}</span>
+              <span v-if="it.specSummary" class="text-slate-400 text-[11px] ml-1.5">{{ it.specSummary }}</span>
             </div>
-            <div class="text-slate-500 shrink-0">x{{ it.qty }}</div>
+            <div class="text-slate-400 font-mono text-[11px] shrink-0 whitespace-nowrap">×{{ it.qty }}</div>
           </div>
         </div>
 
-        <div class="flex justify-between items-center pt-2 border-t border-slate-100">
-          <div class="text-xs text-slate-500">
-            客户:
-            <span class="font-bold text-slate-700">{{ ord.clientName }}</span>
+        <!-- 4. 双层留白底栏：信息汇总行 + 整齐操作按钮行（绝不换行挤压） -->
+        <div class="pt-2.5 border-t border-slate-100 space-y-2.5">
+          <div class="flex justify-between items-baseline gap-2">
+            <div class="text-xs text-slate-500 truncate min-w-0">
+              客户 · <span class="font-semibold text-slate-800">{{ ord.clientName }}</span>
+            </div>
+            <div class="flex items-baseline gap-1 shrink-0 whitespace-nowrap">
+              <span class="text-[11px] text-slate-400">实付</span>
+              <span class="text-base font-black text-slate-900 tracking-tight">{{ currentProfile.shop.currency }}{{ ord.totalPrice }}</span>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-sm font-black text-slate-900 mr-1">{{ currentProfile.shop.currency }}{{ ord.totalPrice
-              }}</span>
+
+          <div class="flex items-center justify-end gap-2 flex-wrap">
+            <button v-if="ord.isHostCharManaged && (ord.status === 'shipped' || ord.status === 'ready_pickup')"
+              @click="confirmOrderDelivery(ord)"
+              class="inline-flex items-center gap-1 text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl font-semibold transition whitespace-nowrap shrink-0">
+              <span>{{ ord.orderMode === 'pickup' ? '确认当面取货' : '确认收货入囊' }}</span>
+            </button>
+            <button v-if="ord.isHostCharManaged && (ord.status === 'pending' || ord.status === 'questioning')"
+              @click="cancelOrderWithRefund(ord)"
+              class="inline-flex items-center gap-1 text-xs bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 px-3 py-1.5 rounded-xl font-medium transition whitespace-nowrap shrink-0">
+              <span>撤单退款</span>
+            </button>
+            <button @click="deleteOrder(ord.id)"
+              class="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 px-3 py-1.5 rounded-xl font-medium transition whitespace-nowrap shrink-0">
+              <hand-icon name="trash" :size="13"></hand-icon>
+              <span>删除</span>
+            </button>
             <button @click="openReviewModal(ord)"
-              :class="ord.review ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'"
-              class="text-xs px-2.5 py-1 rounded-full font-bold">
-              {{ ord.review ? `⭐ ${ord.review.rating}分` : '✍️ 评价' }}
+              :class="ord.review ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
+              class="inline-flex items-center gap-1 text-xs border px-3 py-1.5 rounded-xl font-medium transition whitespace-nowrap shrink-0">
+              <hand-icon name="pen" :size="13"></hand-icon>
+              <span>{{ ord.review ? `${ord.review.rating}分已评` : '评价' }}</span>
             </button>
             <button @click="openOrderReceipt(ord)"
-              class="text-xs bg-slate-900 text-white px-3 py-1 rounded-full font-medium">
-              查看凭证
+              class="inline-flex items-center gap-1 text-xs bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-xl font-semibold transition whitespace-nowrap shrink-0">
+              <hand-icon name="receipt" :size="13"></hand-icon>
+              <span>查看凭证</span>
             </button>
           </div>
         </div>
-        <div v-if="ord.review" class="bg-amber-50/60 border border-amber-100 rounded-xl p-2.5 text-[11px] text-slate-700">
-          <span class="font-bold text-amber-800">我的评价 ({{ '★'.repeat(ord.review.rating) }})：</span>{{ ord.review.content }}
+
+        <div v-if="ord.review" class="bg-amber-50/70 border border-amber-200/60 rounded-xl px-3 py-2 text-[11px] text-slate-700 leading-relaxed">
+          <span class="font-bold text-amber-800">我的评价（{{ ord.review.rating }}分）：</span>{{ ord.review.content }}
         </div>
       </div>
     </main>
@@ -843,13 +868,13 @@
           ← 返回
         </button>
         <h2 class="font-bold text-sm">
-          <span v-if="subPage === 'mall'">🛍️ 周边商城</span>
-          <span v-else-if="subPage === 'signin'">📅 签到有礼</span>
-          <span v-else>🎖️ 电子勋章馆</span>
+          <span v-if="subPage === 'mall'" class="inline-flex items-center gap-1.5"><hand-icon name="bag" :size="15"></hand-icon><span>周边商城</span></span>
+          <span v-else-if="subPage === 'signin'" class="inline-flex items-center gap-1.5"><hand-icon name="calendar" :size="15"></hand-icon><span>签到有礼</span></span>
+          <span v-else class="inline-flex items-center gap-1.5"><hand-icon name="medal" :size="15"></hand-icon><span>电子勋章馆</span></span>
         </h2>
         <button @click="openEditor('exclusive')"
           class="bg-emerald-500 text-slate-950 font-bold text-xs px-2.5 py-1 rounded-full">
-          ⚙️ 装修
+          <hand-icon name="settings" :size="13" class="mr-0.5"></hand-icon>装修
         </button>
       </header>
 
@@ -862,12 +887,12 @@
           </div>
           <button @click="showMyPrizes = !showMyPrizes"
             class="bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full text-[11px] font-bold">
-            🎁 奖品库 ({{ currentProfile.exclusive.signin.myPrizes.length }})
+            <hand-icon name="gift" :size="13" class="mr-1"></hand-icon>奖品库 ({{ currentProfile.exclusive.signin.myPrizes.length }})
           </button>
         </div>
 
         <div v-if="showMyPrizes" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1.5">
-          <div class="font-bold text-amber-900">🎁 我的已兑换/领取奖品</div>
+          <div class="font-bold text-amber-900 inline-flex items-center gap-1.5"><hand-icon name="gift" :size="14"></hand-icon><span>我的已兑换/领取奖品</span></div>
           <div v-if="currentProfile.exclusive.signin.myPrizes.length === 0" class="text-amber-700/70">暂无奖品，快去下单攒积分兑换或每日签到吧！</div>
           <div v-else class="flex flex-wrap gap-1.5">
             <span v-for="(p, pIdx) in currentProfile.exclusive.signin.myPrizes" :key="pIdx"
@@ -892,7 +917,7 @@
               <div class="h-36 bg-slate-100 relative">
                 <img v-if="item.img" :src="item.img" class="w-full h-full object-cover" />
                 <div v-else class="w-full h-full flex items-center justify-center text-3xl">
-                  🎁
+                  <hand-icon name="gift" :size="22"></hand-icon>
                 </div>
                 <span class="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full font-bold"
                   :class="item.type === '限定周边' ? 'bg-amber-400 text-slate-950' : 'bg-slate-900/80 text-white'">
@@ -933,14 +958,20 @@
             </div>
             <button @click="showMyPrizes = true"
               class="bg-white/15 hover:bg-white/25 text-xs px-3 py-1.5 rounded-full font-bold flex items-center gap-1">
-              🎁 我的奖品 ({{ currentProfile.exclusive.signin.myPrizes.length
+              <hand-icon name="gift" :size="13"></hand-icon><span>我的奖品 (</span>{{ currentProfile.exclusive.signin.myPrizes.length
               }})
             </button>
           </div>
-          <button @click="doSignIn"
-            class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-3 rounded-xl shadow transition">
-            ✨ 今日立即签到 (+1天)
-          </button>
+          <div class="space-y-1.5">
+            <button @click="doSignIn" :disabled="hasSignedToday"
+              :class="hasSignedToday ? 'bg-slate-700 text-slate-300 cursor-not-allowed' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'"
+              class="w-full font-black text-xs py-3 rounded-xl shadow transition">
+              {{ hasSignedToday ? '今日已签到（明日再来）' : '今日立即签到 (+1天)' }}
+            </button>
+            <div v-if="currentProfile.exclusive.signin.lastSignDate" class="text-[10px] text-slate-400 text-center">
+              最近签到日期：{{ currentProfile.exclusive.signin.lastSignDate }}
+            </div>
+          </div>
         </div>
 
         <!-- 累计签到奖励列表 -->
@@ -954,7 +985,7 @@
               <img v-if="rew.img" :src="rew.img" class="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0" />
               <div v-else
                 class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-xl shrink-0">
-                🎁
+                <hand-icon name="gift" :size="20"></hand-icon>
               </div>
               <div class="min-w-0">
                 <div class="text-[10px] font-bold text-emerald-600">
@@ -985,7 +1016,7 @@
           <div class="bg-white w-full max-w-xs rounded-2xl p-4 space-y-3 animate-fade-in">
             <div class="flex justify-between items-center border-b pb-2">
               <h3 class="font-bold text-sm text-slate-900">
-                🎁 我的签到奖品库
+                <hand-icon name="gift" :size="15" class="mr-1"></hand-icon>我的签到奖品库
               </h3>
               <button @click="showMyPrizes = false" class="text-slate-400">
                 ✕
@@ -998,7 +1029,7 @@
             <div class="space-y-2 max-h-60 overflow-y-auto">
               <div v-for="(p, idx) in currentProfile.exclusive.signin.myPrizes" :key="idx"
                 class="bg-slate-50 p-2.5 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>🏅 {{ p }}</span>
+                <span class="inline-flex items-center gap-1.5"><hand-icon name="medal" :size="14" class="text-amber-600"></hand-icon><span>{{ p }}</span></span>
                 <span class="text-[10px] text-emerald-600">已入库</span>
               </div>
             </div>
@@ -1025,7 +1056,7 @@
             <div class="w-16 h-16 rounded-full flex items-center justify-center overflow-hidden mb-2 border-2"
               :class="b.unlocked ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-slate-100 grayscale opacity-50'">
               <img v-if="b.img" :src="b.img" class="w-full h-full object-cover" />
-              <span v-else class="text-2xl">🎖️</span>
+              <hand-icon v-else name="medal" :size="24"></hand-icon>
             </div>
             <div class="font-bold text-xs text-slate-800 truncate w-full">
               {{ b.name }}
@@ -1044,7 +1075,7 @@
             <div class="w-20 h-20 rounded-full mx-auto overflow-hidden border-4 flex items-center justify-center"
               :class="activeBadge.unlocked ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-slate-100 grayscale'">
               <img v-if="activeBadge.img" :src="activeBadge.img" class="w-full h-full object-cover" />
-              <span v-else class="text-4xl">🎖️</span>
+              <hand-icon v-else name="medal" :size="36"></hand-icon>
             </div>
             <div>
               <span class="text-[10px] bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">{{ activeBadge.category
@@ -1053,8 +1084,8 @@
                 {{ activeBadge.name }}
               </h3>
               <p class="text-xs font-bold mt-1" :class="activeBadge.unlocked ? 'text-emerald-600' : 'text-slate-400'">
-                <span v-if="activeBadge.unlocked">✨ 已达成解锁条件</span>
-                <span v-else>🔒 尚未解锁该勋章</span>
+                <span v-if="activeBadge.unlocked" class="inline-flex items-center gap-1"><hand-icon name="sparkle" :size="13"></hand-icon><span>已达成解锁条件</span></span>
+                <span v-else class="inline-flex items-center gap-1"><hand-icon name="lock" :size="13"></hand-icon><span>尚未解锁该勋章</span></span>
               </p>
             </div>
             <div class="bg-slate-50 rounded-xl p-3.5 text-left space-y-1 border border-slate-100">
@@ -1078,12 +1109,12 @@
     <nav class="bg-white border-t border-slate-200 h-14 grid grid-cols-4 items-center shrink-0 z-30">
       <button @click="switchTab('home')" :class="currentTab === 'home' ? 'text-slate-950 font-black' : 'text-slate-400'"
         class="flex flex-col items-center justify-center gap-0.5">
-        <span class="text-base leading-none">🏛️</span>
+        <hand-icon name="home" :size="18"></hand-icon>
         <span class="text-[10px]">首页</span>
       </button>
       <button @click="switchTab('menu')" :class="currentTab === 'menu' ? 'text-slate-950 font-black' : 'text-slate-400'"
         class="flex flex-col items-center justify-center gap-0.5 relative">
-        <span class="text-base leading-none">📋</span>
+        <hand-icon name="menu" :size="18"></hand-icon>
         <span class="text-[10px]">点单</span>
         <span v-if="totalCartCount > 0"
           class="absolute top-0 right-6 bg-red-500 text-white text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center">
@@ -1092,13 +1123,13 @@
       </button>
       <button @click="switchTab('vip')" :class="currentTab === 'vip' ? 'text-slate-950 font-black' : 'text-slate-400'"
         class="flex flex-col items-center justify-center gap-0.5">
-        <span class="text-base leading-none">👑</span>
+        <hand-icon name="crown" :size="18"></hand-icon>
         <span class="text-[10px]">会员</span>
       </button>
       <button @click="switchTab('orders')"
         :class="currentTab === 'orders' ? 'text-slate-950 font-black' : 'text-slate-400'"
         class="flex flex-col items-center justify-center gap-0.5 relative">
-        <span class="text-base leading-none">📦</span>
+        <hand-icon name="orders" :size="18"></hand-icon>
         <span class="text-[10px]">订单</span>
         <span v-if="currentProfile.orders.length > 0"
           class="absolute top-0 right-6 bg-emerald-500 text-white text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center">
@@ -1115,7 +1146,7 @@
         <div class="flex justify-between items-start border-b border-slate-100 pb-3">
           <div>
             <span class="inline-block text-[10px] font-bold bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full mb-1">
-              🎟️ 限时特惠券包
+              <hand-icon name="ticket" :size="15" class="mr-1"></hand-icon>限时特惠券包
             </span>
             <h3 class="font-black text-base text-slate-900">
               {{ currentProfile.shop.couponPack.name }}
@@ -1136,14 +1167,14 @@
         </div>
 
         <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1.5">
-          <div class="text-xs font-bold text-slate-800">📜 券包使用规则与须知</div>
+          <div class="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5"><hand-icon name="scroll" :size="14"></hand-icon><span>券包使用规则与须知</span></div>
           <div class="text-[11px] text-slate-600 whitespace-pre-line leading-relaxed">
             {{ currentProfile.shop.couponPack.rules || '1. 下单结算时可勾选抵扣\n2. 最终解释权归本店所有' }}
           </div>
         </div>
 
         <div class="flex items-center justify-between text-xs text-slate-500 px-1">
-          <span>当前账户余额：<strong class="text-slate-900">{{ currentProfile.shop.currency }}{{ currentProfile.user.balance }}</strong></span>
+          <span>{{ hostSyncState.connected ? '我的金库余额：' : '当前账户余额：' }}<strong class="text-slate-900">{{ currentProfile.shop.currency }}{{ displayBalance }}</strong></span>
           <span>当前持有：{{ currentProfile.user.coupons }} 张</span>
         </div>
 
@@ -1160,7 +1191,7 @@
       @click.self="agreementModalOpen = false">
       <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 pb-7 space-y-4 max-h-[80vh] flex flex-col animate-slide-up shadow-2xl">
         <div class="flex justify-between items-center border-b border-slate-100 pb-3 shrink-0">
-          <h3 class="font-black text-sm text-slate-900">📜 《{{ currentProfile.vip.agreementText }}》</h3>
+          <h3 class="font-black text-sm text-slate-900 inline-flex items-center gap-1.5"><hand-icon name="scroll" :size="15"></hand-icon><span>《{{ currentProfile.vip.agreementText }}》</span></h3>
           <button @click="agreementModalOpen = false" class="text-slate-400 text-lg">✕</button>
         </div>
         <div class="flex-1 overflow-y-auto text-xs text-slate-600 leading-relaxed whitespace-pre-line bg-slate-50 p-3.5 rounded-xl border border-slate-100">
@@ -1212,7 +1243,7 @@
       @click.self="reviewModal.open = false">
       <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl space-y-4 text-xs">
         <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
-          <h3 class="font-black text-sm text-slate-900">✍️ 评价订单 #{{ reviewModal.order.orderNo }}</h3>
+          <h3 class="font-black text-sm text-slate-900 inline-flex items-center gap-1.5"><hand-icon name="pen" :size="15"></hand-icon><span>评价订单 #{{ reviewModal.order.orderNo }}</span></h3>
           <button @click="reviewModal.open = false" class="text-slate-400 text-base">✕</button>
         </div>
         <div class="flex items-center justify-center gap-2 py-1">
@@ -1262,7 +1293,7 @@
                   {{ br.name }}
                 </div>
                 <div class="text-[10px] text-slate-400 mt-0.5">
-                  📍 {{ br.distance }}
+                  <hand-icon name="pin" :size="12" class="mr-0.5"></hand-icon>{{ br.distance }}
                 </div>
               </div>
             </div>
@@ -1357,7 +1388,7 @@
         <div class="flex justify-between items-center pb-2.5 border-b border-slate-100">
           <span class="text-xs font-bold text-slate-700">已选项目明细</span>
           <button @click="cart = []; cartDrawerOpen = false" class="text-xs text-red-500">
-            🗑️ 清空
+            <hand-icon name="trash" :size="13" class="mr-0.5"></hand-icon>清空
           </button>
         </div>
         <div class="overflow-y-auto divide-y divide-slate-100 flex-1">
@@ -1388,7 +1419,7 @@
         <!-- 优惠券抵扣选择条 -->
         <div class="pt-3 border-t border-slate-100 mt-2 flex items-center justify-between text-xs">
           <div class="flex items-center gap-1.5">
-            <span>🎟️</span>
+            <hand-icon name="ticket" :size="14" class="text-amber-600"></hand-icon>
             <span class="font-bold text-slate-700">{{ currentProfile.user.couponLabel || '特权券' }}</span>
             <span class="text-[11px] text-slate-400">(余 {{ currentProfile.user.coupons }} 张 · 享8折)</span>
           </div>
@@ -1407,7 +1438,7 @@
     <div v-if="activeReceiptOrder"
       class="fixed inset-0 bg-black/70 z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
       <div class="w-full max-w-sm space-y-3 my-auto">
-        <div class="flex justify-between items-center">
+        <div class="flex justify-between items-center sticky top-0 z-20 bg-black/50 backdrop-blur-sm px-2 py-1.5 rounded-full">
           <button @click="activeReceiptOrder = null"
             class="text-xs bg-white px-3 py-1.5 rounded-full font-bold text-slate-700">
             ← 关闭凭证
@@ -1419,7 +1450,7 @@
             </button>
             <button @click="exportOrderImage"
               class="text-xs bg-emerald-400 text-slate-950 px-3.5 py-1.5 rounded-full font-bold shadow">
-              📸 导出长图
+              导出长图
             </button>
           </div>
         </div>
@@ -1451,7 +1482,7 @@
                 }}</span>
             </div>
             <div class="text-[11px] text-slate-500 flex items-center gap-1">
-              <span>🚚 进度:</span>
+              <span class="inline-flex items-center gap-1"><hand-icon name="delivery" :size="13"></hand-icon><span>进度:</span></span>
               <input v-model="activeReceiptOrder.deliveryNote"
                 class="flex-1 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none text-slate-700 font-medium" />
             </div>
@@ -1514,7 +1545,7 @@
           class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full">
           ← 返回
         </button>
-        <h2 class="font-bold text-sm">🛠️ 系统底层设置</h2>
+        <h2 class="font-bold text-sm inline-flex items-center gap-1.5"><hand-icon name="sliders" :size="15"></hand-icon><span>系统底层设置</span></h2>
         <div class="w-10"></div>
       </header>
 
@@ -1536,7 +1567,7 @@
             :class="hostSyncState.apiReady ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'">
             <div class="space-y-0.5">
               <div class="font-bold text-xs flex items-center gap-1.5">
-                <span>{{ hostSyncState.apiReady ? '🟢 已直连小手机全局 AI 通道' : '🟡 小手机已连接（等待宿主配置 API）' }}</span>
+                <span class="inline-flex items-center gap-1.5"><hand-icon name="dot" :size="10" :class="hostSyncState.apiReady ? 'text-emerald-500' : 'text-amber-500'"></hand-icon><span>{{ hostSyncState.apiReady ? '已直连小手机全局 AI 通道' : '小手机已连接（等待宿主配置 API）' }}</span></span>
               </div>
               <div class="text-[11px] opacity-80">
                 已同步传讯名士 {{ hostSyncState.characters.length }} 位 · 世界书 {{ hostSyncState.worldBookEntries.length }}
@@ -1545,7 +1576,7 @@
             </div>
             <button @click="requestHostSync(true)"
               class="bg-white/90 hover:bg-white text-slate-800 border border-black/10 px-2.5 py-1.5 rounded-lg font-bold shrink-0 shadow-sm transition">
-              🔄 刷新同步
+              <hand-icon name="refresh" :size="12" class="mr-1"></hand-icon>刷新同步
             </button>
           </div>
 
@@ -1598,7 +1629,7 @@
               </button>
               <button @click="saveApiConfig"
                 class="flex-1 bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-500 transition">
-                💾 保存配置
+                <hand-icon name="save" :size="13" class="mr-1"></hand-icon>保存配置
               </button>
             </div>
           </div>
@@ -1606,7 +1637,7 @@
           <!-- API 存储库 -->
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <h3 class="font-bold text-sm text-slate-800 border-b pb-2">
-              🗄️ API 存储库
+              <hand-icon name="save" :size="13" class="mr-1"></hand-icon>API 存储库
             </h3>
             <div v-if="savedApis.length === 0" class="text-slate-400 text-center py-4">
               暂无保存的 API 配置
@@ -1640,12 +1671,12 @@
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <div class="flex justify-between items-center border-b pb-2 gap-2">
               <h3 class="font-bold text-sm text-slate-800">
-                📖 世界书设定 (Worldbook)
+                <hand-icon name="book" :size="13" class="mr-1"></hand-icon>世界书设定 (Worldbook)
               </h3>
               <div class="flex items-center gap-1.5">
                 <button v-if="hostSyncState.worldBookEntries.length > 0" @click="importHostWorldbooks"
                   class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-2.5 py-1 rounded text-xs hover:bg-indigo-100 transition">
-                  📥 导入小手机世界书 ({{ hostSyncState.worldBookEntries.length }})
+                  <hand-icon name="import" :size="12" class="mr-1"></hand-icon>导入小手机世界书 ({{ hostSyncState.worldBookEntries.length }})
                 </button>
                 <button
                   @click="currentProfile.aiConfig.worldbook.unshift({id:'wb_'+Date.now(), title:'新设定条目', content:'', enabled:true, _collapsed:false})"
@@ -1701,13 +1732,13 @@
             <div class="flex justify-between items-center border-b pb-2 gap-2">
               <h3 class="font-bold text-sm text-slate-800 cursor-pointer flex items-center gap-1.5"
                 @click="editorUI.charMe = !editorUI.charMe">
-                <span>👤 个人设定 (店主/主控)</span>
+                <span class="inline-flex items-center gap-1"><hand-icon name="user" :size="14"></hand-icon><span>个人设定 (店主/主控)</span></span>
                 <span class="text-slate-400 text-xs" :class="editorUI.charMe ? '-rotate-90' : ''">▼</span>
               </h3>
               <select v-if="hostSyncState.characters.length > 0"
                 @change="importHostCharAsMe($event.target.value); $event.target.value = ''"
                 class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-2 py-1 rounded text-xs focus:outline-none max-w-[170px] truncate">
-                <option value="">📥 从传讯导入为店主...</option>
+                <option value="">从传讯导入为店主...</option>
                 <option v-for="hc in hostSyncState.characters" :key="hc.id || hc.name"
                   :value="String(hc.id || hc.name)">
                   {{ hc.name || hc.nickname }}
@@ -1753,19 +1784,19 @@
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <div class="flex justify-between items-center border-b pb-2 gap-2">
               <h3 class="font-bold text-sm text-slate-800">
-                👥 其他角色设定 (NPC/常客)
+                <hand-icon name="users" :size="14" class="mr-1"></hand-icon>其他角色设定 (NPC/常客)
               </h3>
               <div class="flex items-center gap-1.5">
                 <select v-if="hostSyncState.characters.length > 0 || hostSyncState.activeUserPersona"
                   @change="importHostCharAsNpc($event.target.value); $event.target.value = ''"
                   class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-2 py-1 rounded text-xs focus:outline-none max-w-[145px] truncate">
-                  <option value="">📥 导入传讯角色...</option>
+                  <option value="">导入传讯角色...</option>
                   <option v-if="hostSyncState.activeUserPersona" value="__ACTIVE_USER_PERSONA__">
-                    👤 玩家：{{ hostSyncState.activeUserPersona.name || '主控身份' }}
+                    玩家：{{ hostSyncState.activeUserPersona.name || '主控身份' }}
                   </option>
                   <option v-for="hc in hostSyncState.characters" :key="hc.id || hc.name"
                     :value="String(hc.id || hc.name)">
-                    ✨ {{ hc.name || hc.nickname }}
+                    {{ hc.name || hc.nickname }}
                   </option>
                 </select>
                 <button
@@ -1832,11 +1863,11 @@
     <div v-if="editorOpen" class="fixed inset-0 bg-slate-100 z-50 flex flex-col max-w-md mx-auto">
       <!-- 编辑器顶栏 -->
       <header class="bg-slate-900 text-white px-4 py-3 flex justify-between items-center shrink-0">
-        <h2 class="font-bold text-sm">⚙️ 装修后台</h2>
+        <h2 class="font-bold text-sm"><hand-icon name="settings" :size="13" class="mr-0.5"></hand-icon>装修后台</h2>
         <div class="flex items-center gap-2">
           <button @click="aiGenModal.open = true"
             class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1 hover:opacity-90 transition">
-            <span>✨ AI 一键建店</span>
+            <span class="inline-flex items-center gap-1"><hand-icon name="wand" :size="13"></hand-icon><span>AI 一键建店</span></span>
           </button>
           <button @click="saveAndCloseEditor"
             class="bg-emerald-500 text-slate-950 text-xs font-bold px-3.5 py-1.5 rounded-full">
@@ -1852,7 +1883,7 @@
         <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4 text-xs">
           <div class="flex justify-between items-center border-b pb-2.5">
             <h3 class="font-black text-sm text-slate-900 flex items-center gap-1.5">
-              <span>✨ AI 灵感织造 · 全域自动建店</span>
+              <span class="inline-flex items-center gap-1.5"><hand-icon name="wand" :size="15"></hand-icon><span>AI 灵感织造 · 全域自动建店</span></span>
             </h3>
             <button v-if="!aiGenModal.loading" @click="aiGenModal.open = false" class="text-slate-400 text-base">
               ✕
@@ -1873,7 +1904,7 @@
                 </div>
                 <span v-if="hostSyncState.connected && hostSyncState.apiReady"
                   class="text-[10px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">
-                  🟢 小手机 AI 直连
+                  <hand-icon name="dot" :size="10" class="text-emerald-400 mr-1"></hand-icon>小手机 AI 直连
                 </span>
               </div>
 
@@ -1881,7 +1912,7 @@
               <div v-if="hostSyncState.characters.length > 0"
                 class="bg-white p-2.5 rounded-lg border border-indigo-100 space-y-1.5">
                 <label class="text-[11px] font-bold text-indigo-900 block">
-                  📱 一键导入传讯名士当店主 (自动带入人设与近期聊天)
+                  <hand-icon name="phone" :size="13" class="mr-1"></hand-icon>一键导入传讯名士当店主 (自动带入人设与近期聊天)
                 </label>
                 <select v-model="aiGenModal.selectedHostCharId" @change="onSelectHostCharInModal"
                   class="w-full border border-indigo-200 rounded-lg px-2.5 py-1.5 bg-indigo-50/50 text-slate-800 font-bold focus:outline-none focus:border-indigo-500">
@@ -1913,7 +1944,7 @@
 
             <div v-if="aiGenModal.loading"
               class="bg-indigo-50 border border-indigo-100 text-indigo-700 p-3 rounded-xl text-center space-y-1 animate-pulse">
-              <div class="font-bold">🧠 AI 正在全力构思全套店铺数据...</div>
+              <div class="font-bold inline-flex items-center gap-1.5"><hand-icon name="wand" :size="15"></hand-icon><span>AI 正在全力构思全套店铺数据...</span></div>
               <div class="text-[11px] opacity-80">
                 {{ aiGenModal.statusText }}
               </div>
@@ -1928,7 +1959,7 @@
             <button @click="generateStoreWithAI" :disabled="aiGenModal.loading"
               class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-2.5 rounded-xl shadow disabled:opacity-50">
               <span v-if="aiGenModal.loading">生成中，请勿关闭...</span>
-              <span v-else>🚀 立即生成全店数据</span>
+              <span v-else class="inline-flex items-center gap-1.5"><hand-icon name="wand" :size="14"></hand-icon><span>立即生成全店数据</span></span>
             </button>
           </div>
         </div>
@@ -2007,7 +2038,7 @@
               </div>
               <div class="col-span-2 space-y-2 border-t pt-2 mt-1">
                 <div class="flex justify-between items-center">
-                  <label class="text-slate-600 font-bold">📍 营业分店与位置管理</label>
+                  <label class="text-slate-600 font-bold inline-flex items-center gap-1"><hand-icon name="pin" :size="13"></hand-icon><span>营业分店与位置管理</span></label>
                   <button @click="currentProfile.shop.branches.push({name:'新分店', distance:'距离未知'})"
                     class="text-[10px] bg-slate-100 text-slate-700 px-2 py-1 rounded">
                     + 新增分店据点
@@ -2188,7 +2219,7 @@
               <span class="text-slate-400" :class="editorUI.tiles ? '-rotate-90' : ''">▼</span>
             </div>
             <div v-show="!editorUI.tiles" class="space-y-3 pt-2 border-t">
-              <button @click="currentProfile.home.tiles.push({title:'新入口', subtitle:'描述说明', tag:'NEW', icon:'✨'})"
+              <button @click="currentProfile.home.tiles.push({title:'新入口', subtitle:'描述说明', tag:'NEW', icon:'sparkle'})"
                 class="bg-slate-900 text-white px-2.5 py-1 rounded">
                 + 新增磁贴
               </button>
@@ -2261,7 +2292,7 @@
 
           <div class="flex justify-between items-center">
             <button @click="clearAllCategories" class="bg-red-500 text-white px-3 py-1.5 rounded-lg font-bold">
-              🗑️ 一键清空所有商品
+              <hand-icon name="trash" :size="13" class="mr-1"></hand-icon>一键清空所有商品
             </button>
             <button @click="addCategory" class="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold">
               + 新增左侧分类
@@ -2373,16 +2404,25 @@
 
         <!-- 面板 4：会员权益、活动日历与储值档位 -->
         <div v-if="activeEditorTab === 'vip'" class="space-y-4">
-          <!-- 账户余额直接改 -->
+          <!-- 账户余额（接通小手机后自动同步真实金库） -->
           <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5">
             <div class="flex justify-between items-center cursor-pointer" @click="editorUI.vipBal = !editorUI.vipBal">
-              <h3 class="font-bold text-slate-800">当前账户储值余额</h3>
+              <h3 class="font-bold text-slate-800">{{ hostSyncState.connected ? '我的金库余额（实时同步）' : '当前账户储值余额' }}</h3>
               <span class="text-slate-400" :class="editorUI.vipBal ? '-rotate-90' : ''">▼</span>
             </div>
-            <div v-show="!editorUI.vipBal" class="flex justify-between items-center pt-2 border-t">
-              <span class="text-slate-500">余额数值</span>
-              <input v-model.number="currentProfile.user.balance" type="number"
-                class="border rounded px-3 py-1 w-32 text-right font-bold" />
+            <div v-show="!editorUI.vipBal" class="pt-2 border-t space-y-1.5">
+              <div v-if="hostSyncState.connected" class="flex justify-between items-center">
+                <span class="text-slate-500">当前金库余额</span>
+                <span class="font-black text-slate-900 text-sm">{{ currentProfile.shop.currency }}{{ displayBalance }}</span>
+              </div>
+              <div v-if="hostSyncState.connected" class="text-[11px] text-slate-400">
+                已与小手机「设置 - 隐私与安全 - 我的金库」实时同步，下单消费自动扣款并记入收支明细。
+              </div>
+              <div v-else class="flex justify-between items-center">
+                <span class="text-slate-500">余额数值</span>
+                <input v-model.number="currentProfile.user.balance" type="number"
+                  class="border rounded px-3 py-1 w-32 text-right font-bold" />
+              </div>
             </div>
           </div>
 
@@ -2639,6 +2679,12 @@
         </div>
       </div>
     </div>
+
+    <!-- 全局非阻塞轻提示 Toast -->
+    <div v-if="toastState.visible"
+      class="fixed left-1/2 -translate-x-1/2 top-5 z-[999] bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-amber-400/40 max-w-[88vw] text-center pointer-events-none">
+      {{ toastState.text }}
+    </div>
   </div>
 
   <script>
@@ -2715,25 +2761,25 @@
             title: "加入暗网联络群",
             subtitle: "获取每日悬赏暗号",
             tag: "加密频道",
-            icon: "📡",
+            icon: "sparkle",
           },
           {
             title: "事务所月度动态",
             subtitle: "本月已完美结案 42 起",
             tag: "战报",
-            icon: "📰",
+            icon: "scroll",
           },
           {
             title: "邀请同行入驻",
             subtitle: "双方各得 200 悬赏金",
             tag: "裂变悬赏",
-            icon: "🤝",
+            icon: "users",
           },
           {
             title: "善后理赔中心",
             subtitle: "任务意外险全额赔付",
             tag: "保障",
-            icon: "🛡️",
+            icon: "shield",
           },
         ],
       },
@@ -3014,7 +3060,7 @@
       });
     };
 
-    createApp({
+    const app = createApp({
       setup() {
         // 初始化响应式数据（先用默认值）
         const profiles = reactive([createDefaultProfile()]);
@@ -3035,8 +3081,87 @@
           worldBookEntries: [],
           chatHistories: {},
           activeUserPersona: null,
+          vaultCoins: null,
         });
         const pendingHostLLMMap = new Map();
+        const pendingHostTxMap = new Map();
+        const pendingHostActionMap = new Map();
+        const toastState = reactive({ visible: false, text: "" });
+        let toastTimer = null;
+
+        const showToast = (msg, duration = 2600) => {
+          const text = String(msg || "").trim();
+          if (!text) return;
+          toastState.text = text;
+          toastState.visible = true;
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastState.visible = false;
+          }, duration);
+        };
+
+        const commitHostTransaction = (txPayload) =>
+          new Promise((resolve) => {
+            if (!isEmbeddedInPhone.value || !hostSyncState.connected || !window.parent || window.parent === window) {
+              return resolve({ ok: true, standalone: true });
+            }
+            const requestId =
+              "oc_tx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+            const timer = setTimeout(() => {
+              if (pendingHostTxMap.has(requestId)) {
+                pendingHostTxMap.delete(requestId);
+                resolve({ ok: false, reason: "timeout", message: "宿主金库同步超时，请重试" });
+              }
+            }, 12000);
+            pendingHostTxMap.set(requestId, { resolve, timer });
+            window.parent.postMessage(
+              {
+                type: "OC_ORDER_TX_COMMIT",
+                requestId,
+                ...(txPayload || {}),
+              },
+              "*",
+            );
+          });
+
+        const sendOrderUserAction = (action, orderId) =>
+          new Promise((resolve) => {
+            if (!isEmbeddedInPhone.value || !hostSyncState.connected || !window.parent || window.parent === window) {
+              return resolve({ ok: false, message: "未连接小手机宿主" });
+            }
+            const requestId = "oc_act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+            const timer = setTimeout(() => {
+              if (pendingHostActionMap.has(requestId)) {
+                pendingHostActionMap.delete(requestId);
+                resolve({ ok: false, message: "宿主响应超时" });
+              }
+            }, 10000);
+            pendingHostActionMap.set(requestId, { resolve, timer });
+            window.parent.postMessage({ type: "OC_ORDER_USER_ACTION", requestId, action, orderId }, "*");
+          });
+
+        const applyOrderLedgerSync = (ledgerMap) => {
+          if (!ledgerMap || typeof ledgerMap !== "object") return;
+          let changed = false;
+          profiles.forEach((pf) => {
+            if (!pf || !Array.isArray(pf.orders)) return;
+            pf.orders.forEach((ord) => {
+              const live = ledgerMap[ord.id];
+              if (!live) return;
+              ord.isHostCharManaged = true;
+              ord.orderMode = live.orderMode || ord.orderMode || "delivery";
+              ord.status = live.status || ord.status;
+              ord.statusText = live.statusText || ord.statusText;
+              ord.ownerNote = live.ownerNote || "";
+              ord.bonusItems = Array.isArray(live.bonusItems) ? live.bonusItems : [];
+              ord.syncedToBackpack = Boolean(live.deliveredAt > 0);
+              ord.refundedAt = Number(live.refundedAt || 0);
+              ord.isCompleted = live.status === "completed" || live.status === "rejected";
+              changed = true;
+            });
+          });
+          if (changed) saveToStorage();
+        };
 
         const closeToHostPhone = () => {
           if (window.parent && window.parent !== window) {
@@ -3168,6 +3293,9 @@
           if (info.avatar) {
             currentProfile.value.shop.avatar = info.avatar;
           }
+          if (hc && hc.id !== undefined && hc.id !== null) {
+            currentProfile.value.shop.ownerCharId = String(hc.id);
+          }
           if (
             hostSyncState.activeUserPersona &&
             hostSyncState.activeUserPersona.avatar
@@ -3185,7 +3313,7 @@
           saveToStorage();
           if (!silent) {
             alert(
-              `✅ 已将传讯名士「${info.name}」导入为当前店主（主控）设定！`,
+              `已将传讯名士「${info.name}」导入为当前店主（主控）设定！`,
             );
           }
         };
@@ -3209,7 +3337,7 @@
               _collapsed: false,
             });
             saveToStorage();
-            alert(`✅ 已将玩家身份「${up.name || "主控"}」导入为关联角色！`);
+            alert(`已将玩家身份「${up.name || "主控"}」导入为关联角色！`);
             return;
           }
           const hc = hostSyncState.characters.find(
@@ -3230,7 +3358,7 @@
             _collapsed: false,
           });
           saveToStorage();
-          alert(`✅ 已将传讯名士「${info.name}」导入为关联角色 (NPC)！`);
+          alert(`已将传讯名士「${info.name}」导入为关联角色 (NPC)！`);
         };
 
         const importHostWorldbooks = () => {
@@ -3261,7 +3389,7 @@
           saveToStorage();
           alert(
             added > 0
-              ? `✅ 已成功从「小手机世界书」导入 ${added} 条开启设定！`
+              ? `已成功从「小手机世界书」导入 ${added} 条开启设定！`
               : "当前身份已包含小手机开启的全部世界书条目。",
           );
         };
@@ -3287,10 +3415,84 @@
                 : [];
               hostSyncState.chatHistories = p.chatHistories || {};
               hostSyncState.activeUserPersona = p.activeUserPersona || null;
+              if (typeof p.vaultCoins === "number" && Number.isFinite(p.vaultCoins)) {
+                hostSyncState.vaultCoins = p.vaultCoins;
+                profiles.forEach((pf) => {
+                  if (pf && pf.user) pf.user.balance = p.vaultCoins;
+                });
+              }
+              if (p.activeUserPersona) {
+                const pName = String(p.activeUserPersona.name || "").trim();
+                const rawPAvatar = String(p.activeUserPersona.avatar || "").trim();
+                const isSafeAvatarUrl =
+                  rawPAvatar &&
+                  !rawPAvatar.startsWith("idb:") &&
+                  (rawPAvatar.startsWith("data:image") ||
+                    rawPAvatar.startsWith("http://") ||
+                    rawPAvatar.startsWith("https://") ||
+                    rawPAvatar.startsWith("blob:") ||
+                    rawPAvatar.startsWith("./") ||
+                    rawPAvatar.startsWith("/"));
+                const defaultNames = ["特工 K", "广陵王", "匿名顾客", "贵宾", "访客"];
+                profiles.forEach((pf) => {
+                  if (!pf || !pf.user) return;
+                  if (pName && (!pf.user.name || defaultNames.includes(String(pf.user.name).trim()))) {
+                    pf.user.name = pName;
+                  }
+                  if (pf.user.avatar && String(pf.user.avatar).startsWith("idb:")) {
+                    pf.user.avatar = isSafeAvatarUrl ? rawPAvatar : createDefaultProfile().user.avatar;
+                  } else if (isSafeAvatarUrl && (!pf.user.avatar || String(pf.user.avatar).includes("dicebear") || String(pf.user.avatar).includes("unsplash"))) {
+                    pf.user.avatar = rawPAvatar;
+                  }
+                });
+              }
+              if (p.orderLedger && typeof p.orderLedger === "object") {
+                applyOrderLedgerSync(p.orderLedger);
+              }
               if (data.showToast) {
-                alert(
-                  `🔄 同步成功！已连接 ${hostSyncState.characters.length} 位传讯名士与 ${hostSyncState.worldBookEntries.length} 条世界书。`,
-                );
+                showToast(`同步成功：已连接 ${hostSyncState.characters.length} 位传讯名士与真实金库`);
+              }
+            } else if (data.type === "OC_ORDER_STATUS_SYNC") {
+              if (typeof data.vaultCoins === "number" && Number.isFinite(data.vaultCoins)) {
+                hostSyncState.vaultCoins = data.vaultCoins;
+                profiles.forEach((pf) => {
+                  if (pf && pf.user) pf.user.balance = data.vaultCoins;
+                });
+              }
+              if (data.orderLedger) applyOrderLedgerSync(data.orderLedger);
+            } else if (data.type === "OC_ORDER_USER_ACTION_RESULT" && data.requestId) {
+              if (typeof data.vaultCoins === "number" && Number.isFinite(data.vaultCoins)) {
+                hostSyncState.vaultCoins = data.vaultCoins;
+                profiles.forEach((pf) => {
+                  if (pf && pf.user) pf.user.balance = data.vaultCoins;
+                });
+              }
+              if (data.orderLedger) applyOrderLedgerSync(data.orderLedger);
+              const req = pendingHostActionMap.get(data.requestId);
+              if (req) {
+                clearTimeout(req.timer);
+                pendingHostActionMap.delete(data.requestId);
+                req.resolve(data);
+              }
+            } else if (data.type === "OC_ORDER_VAULT_SYNC") {
+              if (typeof data.vaultCoins === "number" && Number.isFinite(data.vaultCoins)) {
+                hostSyncState.vaultCoins = data.vaultCoins;
+                profiles.forEach((pf) => {
+                  if (pf && pf.user) pf.user.balance = data.vaultCoins;
+                });
+              }
+            } else if (data.type === "OC_ORDER_TX_RESULT" && data.requestId) {
+              const req = pendingHostTxMap.get(data.requestId);
+              if (typeof data.vaultCoins === "number" && Number.isFinite(data.vaultCoins)) {
+                hostSyncState.vaultCoins = data.vaultCoins;
+                profiles.forEach((pf) => {
+                  if (pf && pf.user) pf.user.balance = data.vaultCoins;
+                });
+              }
+              if (req) {
+                clearTimeout(req.timer);
+                pendingHostTxMap.delete(data.requestId);
+                req.resolve(data);
               }
             } else if (
               data.type === "OC_ORDER_LLM_RESPONSE" &&
@@ -3318,6 +3520,9 @@
             savedData.profiles.forEach((p) => {
               const def = createDefaultProfile();
               if (!p.shop) p.shop = def.shop;
+              if (p.user && typeof p.user.avatar === "string" && p.user.avatar.startsWith("idb:")) {
+                p.user.avatar = def.user.avatar;
+              }
               if (!p.shop.couponPack) {
                 p.shop.couponPack = def.shop.couponPack;
               }
@@ -3348,6 +3553,13 @@
         const currentProfile = computed(
           () => profiles[activeProfileIndex.value] || profiles[0],
         );
+
+        const displayBalance = computed(() => {
+          if (hostSyncState.connected && typeof hostSyncState.vaultCoins === "number" && Number.isFinite(hostSyncState.vaultCoins)) {
+            return hostSyncState.vaultCoins;
+          }
+          return Number((currentProfile.value && currentProfile.value.user && currentProfile.value.user.balance) || 0);
+        });
 
         const saveToStorage = () => {
           saveToDB({
@@ -3459,8 +3671,8 @@
           if (!canUseHostLLM && (!activeApi || !activeApi.url || !activeApi.key)) {
             alert(
               isEmbeddedInPhone.value
-                ? "未检测到小手机可用 API，请先在小手机【设置】或本页【🛠️ 设置 -> API 设置】中配置有效的 API Key！"
-                : "请先在顶部【🛠️ 设置 -> API 设置】中填写或载入有效的 API URL 和 Key！",
+                ? "未检测到小手机可用 API，请先在小手机【设置】或本页【设置 -> API 设置】中配置有效的 API Key！"
+                : "请先在顶部【设置 -> API 设置】中填写或载入有效的 API URL 和 Key！",
             );
             showSettingsPanel.value = true;
             return;
@@ -3581,10 +3793,10 @@ ${recentChatSection}`;
       { "tag": "新品首发", "title": "【新品形式】当季重磅新品「xxx」正式上线", "subtitle": "新品风味/功能特色与限时尝鲜优惠描述" }
     ],
     "tiles": [
-      { "title": "磁贴标题1(如今日签到/打卡)", "subtitle": "副标题", "tag": "标签", "icon": "📅", "action": "signin" },
-      { "title": "磁贴标题2(如本月活动/联名日程)", "subtitle": "副标题", "tag": "标签", "icon": "📰", "action": "calendar" },
-      { "title": "磁贴标题3(如限定周边/积分兑换)", "subtitle": "副标题", "tag": "标签", "icon": "🛍️", "action": "mall" },
-      { "title": "磁贴标题4(如会员储值/契约特权)", "subtitle": "副标题", "tag": "标签", "icon": "🛡️", "action": "vip" }
+      { "title": "磁贴标题1(如今日签到/打卡)", "subtitle": "副标题", "tag": "标签", "icon": "calendar", "action": "signin" },
+      { "title": "磁贴标题2(如本月活动/联名日程)", "subtitle": "副标题", "tag": "标签", "icon": "scroll", "action": "calendar" },
+      { "title": "磁贴标题3(如限定周边/积分兑换)", "subtitle": "副标题", "tag": "标签", "icon": "bag", "action": "mall" },
+      { "title": "磁贴标题4(如会员储值/契约特权)", "subtitle": "副标题", "tag": "标签", "icon": "shield", "action": "vip" }
     ]
   },
   "vip": {
@@ -3994,7 +4206,7 @@ ${recentChatSection}`;
             saveToStorage();
             aiGenModal.open = false;
             alert(
-              `🎉 AI 建店完成！已为您生成「${targetProf.shop.name}」的全套小程序数据。`,
+              `AI 建店完成！已为您生成「${targetProf.shop.name}」的全套小程序数据。`,
             );
           } catch (err) {
             console.error(err);
@@ -4115,43 +4327,91 @@ ${recentChatSection}`;
           return newlyUnlocked;
         };
 
+        const getTodayDateKey = () => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        };
+
+        const hasSignedToday = computed(() => {
+          const si = currentProfile.value && currentProfile.value.exclusive && currentProfile.value.exclusive.signin;
+          if (!si) return false;
+          const today = getTodayDateKey();
+          if (si.lastSignDate === today) return true;
+          if (Array.isArray(si.signedDates) && si.signedDates.includes(today)) return true;
+          return false;
+        });
+
         const doSignIn = () => {
-          currentProfile.value.exclusive.signin.daysSigned++;
+          const si = currentProfile.value.exclusive.signin;
+          const today = getTodayDateKey();
+          if (hasSignedToday.value) {
+            showToast("今日已完成签到，明日再来吧");
+            return;
+          }
+          si.daysSigned = (Number(si.daysSigned) || 0) + 1;
+          si.lastSignDate = today;
+          if (!Array.isArray(si.signedDates)) si.signedDates = [];
+          if (!si.signedDates.includes(today)) si.signedDates.push(today);
           const unlocked = checkAndUnlockBadges();
           saveToStorage();
           const badgeTip = unlocked.length
-            ? `\n🏅 解锁新勋章：${unlocked.map((n) => `「${n}」`).join("、")}`
+            ? ` · 解锁勋章「${unlocked.join("、")}」`
             : "";
-          alert("🎉 签到成功！累计签到天数 +1" + badgeTip);
+          showToast(`签到成功：累计签到 ${si.daysSigned} 天${badgeTip}`, 3000);
         };
 
-        const redeemMallItem = (item) => {
+        const redeemMallItem = async (item) => {
           const priceMatch = String(item.price || "").match(/\d+/);
           const cost = priceMatch ? Number(priceMatch[0]) : 100;
           const curPoints = Number(currentProfile.value.user.points) || 0;
           if (curPoints < cost) {
-            alert(
-              `当前${currentProfile.value.user.pointLabel || "声望"}不足（需要 ${cost}，当前仅 ${curPoints}）！\n可通过「下单结算」或「会员储值」赚取更多积分。`,
-            );
+            showToast(`当前${currentProfile.value.user.pointLabel || "声望"}不足（需 ${cost}，当前 ${curPoints}）`);
             return;
           }
           currentProfile.value.user.points = curPoints - cost;
           currentProfile.value.exclusive.signin.myPrizes.push(item.name);
+          const txRes = await commitHostTransaction({
+            actionType: "mall_redeem",
+            amount: 0,
+            shopName: currentProfile.value.shop.name,
+            summary: `积分兑换「${item.name}」`,
+            backpackItems: [{
+              name: item.name,
+              price: 0,
+              qty: 1,
+              type: "gift",
+              description: `OC点单「${currentProfile.value.shop.name}」周边商城积分兑换`,
+              image: item.img || ""
+            }]
+          });
           const unlocked = checkAndUnlockBadges();
           saveToStorage();
           const badgeTip = unlocked.length
-            ? `\n🏅 解锁新勋章：${unlocked.map((n) => `「${n}」`).join("、")}`
+            ? `；解锁勋章「${unlocked.join("、")}」`
             : "";
-          alert(
-            `🎁 兑换成功！消耗 ${cost} ${currentProfile.value.user.pointLabel || "声望"}，「${item.name}」已存入我的奖品库！${badgeTip}`,
+          showToast(
+            `兑换成功：「${item.name}」已存入${txRes && txRes.addedBackpackCount > 0 ? "小手机背包与奖品库" : "奖品库"}${badgeTip}`
           );
         };
 
-        const claimSignReward = (rew) => {
+        const claimSignReward = async (rew) => {
           rew.claimed = true;
           currentProfile.value.exclusive.signin.myPrizes.push(rew.name);
+          const txRes = await commitHostTransaction({
+            actionType: "mall_redeem",
+            amount: 0,
+            shopName: currentProfile.value.shop.name,
+            summary: `签到领奖「${rew.name}」`,
+            backpackItems: [{
+              name: rew.name,
+              price: 0,
+              qty: 1,
+              type: "gift",
+              description: `OC点单「${currentProfile.value.shop.name}」签到好礼`
+            }]
+          });
           saveToStorage();
-          alert(`🎁 领取成功！「${rew.name}」已存入我的奖品库。`);
+          showToast(`领取成功：「${rew.name}」已存入${txRes && txRes.addedBackpackCount > 0 ? "小手机背包与奖品库" : "奖品库"}`);
         };
 
         const switchTab = (tab) => {
@@ -4427,38 +4687,109 @@ ${recentChatSection}`;
           }
         };
 
-        // 提交订单进入订单中心（支持优惠券抵扣 + 余额扣减 + 下单涨积分 + 自动解锁勋章）
-        const submitOrder = () => {
+        // 提交订单进入订单中心（真实金库强校验扣款 + 金库收支明细 + 商品写入小手机背包 + 积分勋章）
+        const submitOrder = async () => {
+          if (!cart.value || cart.value.length === 0) return;
           const now = new Date();
           const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
           const usedCoupon =
             useCouponInCart.value &&
             (Number(currentProfile.value.user.coupons) || 0) > 0 &&
             couponDiscount.value > 0;
-          const paidPrice = finalCartPrice.value;
+          const paidPrice = Math.max(0, Math.round(Number(finalCartPrice.value) || 0));
           const earnedPoints = Math.max(10, Math.round(paidPrice / 10));
+          const orderNo = "A" + Math.floor(100 + Math.random() * 900);
+          const itemsSnapshot = JSON.parse(JSON.stringify(cart.value));
+          const summaryText = itemsSnapshot
+            .map((it) => `${it.name} x${it.qty || 1}`)
+            .join("、")
+            .slice(0, 72);
+
+          // 余额强校验与宿主金库扣款 + 传讯名士派单（或纯虚构店即时入包）
+          const orderId = "ord_" + Date.now();
+          const modeLabel =
+            orderMode.value === "pickup"
+              ? currentProfile.value.shop.pickupName
+              : currentProfile.value.shop.deliveryName;
+          const remarksStr = usedCoupon
+            ? `已使用1张【${currentProfile.value.user.couponLabel || "特权券"}】抵扣 ${couponDiscount.value}`
+            : "";
+          let syncedToBackpack = false;
+          let dispatchedToChat = false;
+          let ownerCharName = "";
+          if (hostSyncState.connected) {
+            const txRes = await commitHostTransaction({
+              actionType: "order",
+              orderId,
+              amount: paidPrice,
+              shopName: currentProfile.value.shop.name,
+              orderNo,
+              orderMode: orderMode.value,
+              modeName: modeLabel,
+              currency: currentProfile.value.shop.currency || "五铢 ",
+              remarks: remarksStr,
+              ownerHint: {
+                ownerCharId: currentProfile.value.shop.ownerCharId || "",
+                ownerCharName: (currentProfile.value.aiConfig && currentProfile.value.aiConfig.characters && currentProfile.value.aiConfig.characters.me && currentProfile.value.aiConfig.characters.me.name) || "",
+                shopName: currentProfile.value.shop.name || "",
+                profileName: currentProfile.value.profileName || ""
+              },
+              summary: summaryText || "门店点单",
+              backpackItems: itemsSnapshot.map((it) => ({
+                name: it.name,
+                price: Number(it.unitPrice || it.price) || 0,
+                qty: Number(it.qty) || 1,
+                specSummary: it.specSummary || "",
+                type: "food",
+                image: it.img || "",
+                description: it.specSummary
+                  ? `规格：${it.specSummary}（购自 OC点单「${currentProfile.value.shop.name}」）`
+                  : `购自 OC点单「${currentProfile.value.shop.name}」`,
+              })),
+            });
+            if (!txRes || !txRes.ok) {
+              showToast((txRes && txRes.message) || "我的金库余额不足，请前往「设置 - 隐私与安全 - 我的金库」充值", 3600);
+              return;
+            }
+            syncedToBackpack = Number(txRes.addedBackpackCount || 0) > 0;
+            dispatchedToChat = Boolean(txRes.dispatchedToChat);
+            ownerCharName = String(txRes.ownerCharName || "");
+          } else {
+            const curLocalBal = Number(currentProfile.value.user.balance) || 0;
+            if (curLocalBal < paidPrice) {
+              showToast(`当前余额不足（需 ${currentProfile.value.shop.currency}${paidPrice}，当前仅 ${curLocalBal}）`, 3200);
+              return;
+            }
+            currentProfile.value.user.balance = Math.max(0, curLocalBal - paidPrice);
+          }
 
           const newOrder = {
-            id: "ord_" + Date.now(),
-            orderNo: "A" + Math.floor(100 + Math.random() * 900),
+            id: orderId,
+            orderNo,
             shopName: currentProfile.value.shop.name,
-            modeName:
-              orderMode.value === "pickup"
-                ? currentProfile.value.shop.pickupName
-                : currentProfile.value.shop.deliveryName,
-            statusText: "契约成立 · 进行中",
+            orderMode: orderMode.value,
+            modeName: modeLabel,
+            isHostCharManaged: dispatchedToChat,
+            ownerCharName,
+            status: dispatchedToChat ? "pending" : "active",
+            statusText: dispatchedToChat
+              ? (orderMode.value === "pickup" ? "待店主备货" : "待店主接单")
+              : "已受理 · 备制中",
             isCompleted: false,
-            deliveryNote:
-              orderMode.value === "pickup"
-                ? "请凭单号前往安全屋交接"
-                : "特派员已接单，正火速执行中",
+            syncedToBackpack,
+            refundedAt: 0,
+            ownerNote: "",
+            bonusItems: [],
+            deliveryNote: dispatchedToChat
+              ? `订单回执已发往「${ownerCharName}」传讯私聊，等待店主处理`
+              : (orderMode.value === "pickup"
+                ? "请凭单号前往门店柜台自取"
+                : "门店已接单，正在悉心备制中"),
             clientName: currentProfile.value.user.name,
-            remarks: usedCoupon
-              ? `已使用1张【${currentProfile.value.user.couponLabel || "特权券"}】抵扣 ${couponDiscount.value}`
-              : "",
+            remarks: remarksStr,
             timestamp: timeStr,
             totalPrice: paidPrice,
-            items: JSON.parse(JSON.stringify(cart.value)),
+            items: itemsSnapshot,
           };
 
           if (usedCoupon) {
@@ -4466,10 +4797,6 @@ ${recentChatSection}`;
               0,
               (Number(currentProfile.value.user.coupons) || 0) - 1,
             );
-          }
-          // 如果余额充足则自动扣减余额
-          if (currentProfile.value.user.balance >= paidPrice) {
-            currentProfile.value.user.balance -= paidPrice;
           }
           // 下单自动奖励积分/声望
           currentProfile.value.user.points =
@@ -4484,11 +4811,11 @@ ${recentChatSection}`;
           currentTab.value = "orders";
           activeReceiptOrder.value = newOrder;
 
-          if (unlocked.length > 0) {
-            alert(
-              `🎉 下单成功！获得 +${earnedPoints} ${currentProfile.value.user.pointLabel || "声望"}！\n🏅 解锁新勋章：${unlocked.map((n) => `「${n}」`).join("、")}`,
-            );
-          }
+          const extraParts = [`+${earnedPoints} ${currentProfile.value.user.pointLabel || "声望"}`];
+          if (dispatchedToChat) extraParts.push(`已发往「${ownerCharName}」传讯私聊`);
+          else if (syncedToBackpack) extraParts.push("商品已入小手机背包");
+          if (unlocked.length > 0) extraParts.push(`解锁勋章「${unlocked.join("、")}」`);
+          showToast(`下单成功（${extraParts.join(" · ")}）`, 3500);
         };
 
         // 券包底部卡片 / 条约正文 / 评价系统状态与方法 (D1 + E1 + F1 + G1)
@@ -4502,28 +4829,44 @@ ${recentChatSection}`;
           content: "",
         });
 
-        const buyCouponPack = () => {
+        const buyCouponPack = async () => {
           const pack = currentProfile.value.shop.couponPack;
           if (!pack || !pack.enabled) return;
-          const price = Number(pack.price) || 0;
+          const price = Math.max(0, Math.round(Number(pack.price) || 0));
           const count = Number(pack.count) || 1;
-          const curBal = Number(currentProfile.value.user.balance) || 0;
-          if (curBal < price) {
-            alert(
-              `当前余额不足（需要 ${currentProfile.value.shop.currency}${price}，当前仅 ${curBal}）！\n即将为您跳转至【会员储值】中心。`,
-            );
-            couponPackModalOpen.value = false;
-            switchTab("vip");
-            return;
+          if (hostSyncState.connected) {
+            const txRes = await commitHostTransaction({
+              actionType: "coupon_pack",
+              amount: price,
+              shopName: currentProfile.value.shop.name,
+              ownerHint: {
+                ownerCharId: currentProfile.value.shop.ownerCharId || "",
+                ownerCharName: (currentProfile.value.aiConfig && currentProfile.value.aiConfig.characters && currentProfile.value.aiConfig.characters.me && currentProfile.value.aiConfig.characters.me.name) || "",
+                shopName: currentProfile.value.shop.name || "",
+                profileName: currentProfile.value.profileName || ""
+              },
+              summary: `抢购券包（${count}张${currentProfile.value.user.couponLabel || "特权券"}）`,
+              backpackItems: [],
+            });
+            if (!txRes || !txRes.ok) {
+              showToast((txRes && txRes.message) || "我的金库余额不足，请前往「设置 - 隐私与安全 - 我的金库」充值", 3500);
+              return;
+            }
+          } else {
+            const curBal = Number(currentProfile.value.user.balance) || 0;
+            if (curBal < price) {
+              showToast(`当前余额不足（需 ${currentProfile.value.shop.currency}${price}，当前仅 ${curBal}）`, 3200);
+              couponPackModalOpen.value = false;
+              switchTab("vip");
+              return;
+            }
+            currentProfile.value.user.balance = Math.max(0, curBal - price);
           }
-          currentProfile.value.user.balance = Number((curBal - price).toFixed(2));
           currentProfile.value.user.coupons =
             (Number(currentProfile.value.user.coupons) || 0) + count;
           saveToStorage();
           couponPackModalOpen.value = false;
-          alert(
-            `🎟️ 抢购成功！已扣款 ${currentProfile.value.shop.currency}${price}，${count} 张「${pack.discountValue}」${currentProfile.value.user.couponLabel || "特权券"}已发放到您的账户！`,
-          );
+          showToast(`抢购成功：已扣款 ${currentProfile.value.shop.currency}${price}，获赠 ${count} 张${currentProfile.value.user.couponLabel || "特权券"}`, 3200);
         };
 
         const openReviewModal = (ord) => {
@@ -4560,22 +4903,19 @@ ${recentChatSection}`;
           alert("⭐ 评价已发布！已同步展示在店铺口碑墙中。");
         };
 
-        // 会员在线储值功能（E1：余额 + 积分 + 赠券 + 赠品特权真发放）
-        const handleRecharge = () => {
+        // 会员礼遇兑换（嵌入小手机时消耗真实金库换取积分/赠券/入包赠品，杜绝凭空刷钱）
+        const handleRecharge = async () => {
           if (!rechargeAgreed.value) {
-            alert("请先勾选同意储值协议！");
+            showToast("请先勾选同意协议");
             return;
           }
           const tier =
             currentProfile.value.vip.rechargeTiers[selectedRechargeIdx.value];
           if (!tier) return;
+          const costAmount = Math.max(0, Math.round(Number(tier.amount) || 0));
           const addTotal =
             (Number(tier.amount) || 0) + (Number(tier.bonus) || 0);
-          const addPoints = Math.floor(tier.amount / 10);
-          currentProfile.value.user.balance =
-            (Number(currentProfile.value.user.balance) || 0) + addTotal;
-          currentProfile.value.user.points =
-            (Number(currentProfile.value.user.points) || 0) + addPoints;
+          const addPoints = Math.max(10, Math.floor(costAmount / 5));
 
           // 解析或读取赠券张数
           let addCoupons = Number(tier.giftCoupons) || 0;
@@ -4584,12 +4924,8 @@ ${recentChatSection}`;
             if (cMatch) addCoupons = Number(cMatch[1]);
             else if (/免死券|特权券|优惠券|抵扣券/.test(tier.bonusText)) addCoupons = 1;
           }
-          if (addCoupons > 0) {
-            currentProfile.value.user.coupons =
-              (Number(currentProfile.value.user.coupons) || 0) + addCoupons;
-          }
 
-          // 解析或读取特权/实物赠品写入奖品库
+          // 解析或读取特权/实物赠品
           let giftItem = tier.giftName ? String(tier.giftName).trim() : "";
           if (!giftItem && tier.bonusText && String(tier.bonusText).includes("+")) {
             const extras = String(tier.bonusText)
@@ -4598,6 +4934,46 @@ ${recentChatSection}`;
               .map((s) => s.trim())
               .filter((s) => s && !/券/.test(s));
             if (extras.length > 0) giftItem = extras.join(" + ");
+          }
+
+          let addedToBackpack = false;
+          if (hostSyncState.connected) {
+            const txRes = await commitHostTransaction({
+              actionType: "vip_perk",
+              amount: costAmount,
+              shopName: currentProfile.value.shop.name,
+              ownerHint: {
+                ownerCharId: currentProfile.value.shop.ownerCharId || "",
+                ownerCharName: (currentProfile.value.aiConfig && currentProfile.value.aiConfig.characters && currentProfile.value.aiConfig.characters.me && currentProfile.value.aiConfig.characters.me.name) || "",
+                shopName: currentProfile.value.shop.name || "",
+                profileName: currentProfile.value.profileName || ""
+              },
+              summary: `会员礼遇兑换（+${addPoints}积分${addCoupons > 0 ? `+${addCoupons}张券` : ""}）`,
+              backpackItems: giftItem
+                ? [{
+                    name: giftItem,
+                    price: 0,
+                    qty: 1,
+                    type: "gift",
+                    description: `OC点单「${currentProfile.value.shop.name}」会员礼遇赠品`
+                  }]
+                : []
+            });
+            if (!txRes || !txRes.ok) {
+              showToast((txRes && txRes.message) || "我的金库余额不足，请前往「设置 - 隐私与安全 - 我的金库」充值", 3500);
+              return;
+            }
+            addedToBackpack = Number(txRes.addedBackpackCount || 0) > 0;
+          } else {
+            currentProfile.value.user.balance =
+              (Number(currentProfile.value.user.balance) || 0) + addTotal;
+          }
+
+          currentProfile.value.user.points =
+            (Number(currentProfile.value.user.points) || 0) + addPoints;
+          if (addCoupons > 0) {
+            currentProfile.value.user.coupons =
+              (Number(currentProfile.value.user.coupons) || 0) + addCoupons;
           }
           if (giftItem) {
             if (!Array.isArray(currentProfile.value.exclusive.signin.myPrizes)) {
@@ -4608,18 +4984,15 @@ ${recentChatSection}`;
 
           const unlocked = checkAndUnlockBadges();
           saveToStorage();
-          const extraTips = [];
-          if (addCoupons > 0) {
-            extraTips.push(`🎟️ 获赠 ${addCoupons} 张${currentProfile.value.user.couponLabel || "特权券"}`);
-          }
-          if (giftItem) {
-            extraTips.push(`🎁 赠品「${giftItem}」已存入奖品库`);
-          }
-          if (unlocked.length > 0) {
-            extraTips.push(`🏅 解锁新勋章：${unlocked.map((n) => `「${n}」`).join("、")}`);
-          }
-          alert(
-            `🎉 储值成功！已到账 ${currentProfile.value.shop.currency}${addTotal}（+${addPoints} 积分），当前余额：${currentProfile.value.user.balance}${extraTips.length ? "\n" + extraTips.join("\n") : ""}`,
+          const extraTips = [`+${addPoints} 积分`];
+          if (addCoupons > 0) extraTips.push(`+${addCoupons} 张${currentProfile.value.user.couponLabel || "特权券"}`);
+          if (giftItem) extraTips.push(`赠品「${giftItem}」已入${addedToBackpack ? "背包" : "奖品库"}`);
+          if (unlocked.length > 0) extraTips.push(`解锁勋章「${unlocked.join("、")}」`);
+          showToast(
+            hostSyncState.connected
+              ? `礼遇兑换成功（扣金库 ${costAmount} · ${extraTips.join(" · ")}）`
+              : `储值成功（+${currentProfile.value.shop.currency}${addTotal} · ${extraTips.join(" · ")}）`,
+            3400
           );
         };
 
@@ -4642,13 +5015,63 @@ ${recentChatSection}`;
           activeReceiptOrder.value = ord;
         };
 
+        const confirmOrderDelivery = async (ord) => {
+          if (!ord || !ord.id) return;
+          const res = await sendOrderUserAction("confirm_delivery", ord.id);
+          if (res && res.ok) {
+            showToast(ord.orderMode === "pickup" ? "已当面取货，商品已存入小手机背包" : "已确认收货，商品已存入小手机背包");
+          } else {
+            showToast((res && res.message) || "收货确认失败");
+          }
+        };
+
+        const cancelOrderWithRefund = async (ord) => {
+          if (!ord || !ord.id) return;
+          if (typeof window !== "undefined" && typeof window.confirm === "function") {
+            if (!window.confirm(`确定撤销订单 #${ord.orderNo || ""} 并全额退款至我的金库吗？`)) return;
+          }
+          const res = await sendOrderUserAction("cancel_refund", ord.id);
+          if (res && res.ok) {
+            showToast(res.refunded ? `已撤单并退款 ${res.amount} 至我的金库` : "已撤销该订单");
+          } else {
+            showToast((res && res.message) || "撤单失败");
+          }
+        };
+
         const deleteOrder = (id) => {
           const idx = currentProfile.value.orders.findIndex(
             (o) => o.id === id,
           );
-          if (idx > -1) currentProfile.value.orders.splice(idx, 1);
-          activeReceiptOrder.value = null;
+          if (idx === -1) return;
+          const target = currentProfile.value.orders[idx];
+          if (typeof window !== "undefined" && typeof window.confirm === "function") {
+            const ok = window.confirm(`确定要删除订单 #${target.orderNo || ""} 吗？（不影响已入背包物品与金库记录）`);
+            if (!ok) return;
+          }
+          currentProfile.value.orders.splice(idx, 1);
+          if (activeReceiptOrder.value && activeReceiptOrder.value.id === id) {
+            activeReceiptOrder.value = null;
+          }
           saveToStorage();
+          showToast("已删除该订单记录");
+        };
+
+        const clearCompletedOrders = () => {
+          const completedCount = currentProfile.value.orders.filter((o) => o.isCompleted).length;
+          if (completedCount === 0) {
+            showToast("暂无已完成的订单");
+            return;
+          }
+          if (typeof window !== "undefined" && typeof window.confirm === "function") {
+            const ok = window.confirm(`确定清空全部 ${completedCount} 条已完成订单记录吗？`);
+            if (!ok) return;
+          }
+          currentProfile.value.orders = currentProfile.value.orders.filter((o) => !o.isCompleted);
+          if (activeReceiptOrder.value && activeReceiptOrder.value.isCompleted) {
+            activeReceiptOrder.value = null;
+          }
+          saveToStorage();
+          showToast(`已清空 ${completedCount} 条已完成订单`);
         };
 
         const createNewMockOrder = () => {
@@ -4903,7 +5326,14 @@ ${recentChatSection}`;
           submitOrderReview,
           toggleOrderStatus,
           openOrderReceipt,
+          confirmOrderDelivery,
+          cancelOrderWithRefund,
           deleteOrder,
+          clearCompletedOrders,
+          displayBalance,
+          hasSignedToday,
+          toastState,
+          showToast,
           createNewMockOrder,
           exportOrderImage,
           openEditor,
@@ -4918,7 +5348,72 @@ ${recentChatSection}`;
           uploadImg,
         };
       },
-    }).mount("#app");
+    });
+
+    // 手绘简约 SVG 图标库（全站零 Emoji 替代方案）
+    const HAND_SVG_PATHS = {
+      home: '<path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9.8V19.5h13V9.8"/><path d="M9.8 19.5v-5.2h4.4v5.2"/>',
+      menu: '<path d="M5 4.5h14v15H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/>',
+      crown: '<path d="M3.5 17.5h17l1-9.5-5.2 3.8L12 5.5l-4.3 6.3L2.5 8z"/><path d="M4.5 20h15"/>',
+      orders: '<path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/>',
+      receipt: '<path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/>',
+      bolt: '<path d="M13 3L5.5 13h5.8L10.5 21 18.5 11h-5.8z"/>',
+      delivery: '<path d="M3.5 7.5h11v9h-11z"/><path d="M14.5 10h3.8l2.2 2.8V16.5h-6"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+      pin: '<path d="M12 20.5s6.5-5.4 6.5-10.5a6.5 6.5 0 10-13 0c0 5.1 6.5 10.5 6.5 10.5z"/><circle cx="12" cy="10" r="2.2"/>',
+      megaphone: '<path d="M4.5 13.5v-3l11-4v11l-11-4z"/><path d="M15.5 9.2c1.8.4 3 1.5 3 2.8s-1.2 2.4-3 2.8"/><path d="M7.5 14.5l1.2 4.2"/>',
+      bag: '<path d="M5.5 8.5h13l-1 11.5h-11z"/><path d="M8.8 8.5V6.8a3.2 3.2 0 016.4 0v1.7"/>',
+      sparkle: '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6-5.6-1.9 5.6-1.9z"/>',
+      calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3.2v3.2M16 3.2v3.2M3.5 9.8h17"/><path d="M8.5 14h2M13.5 14h2M8.5 17.2h2"/>',
+      headset: '<path d="M4.5 13a7.5 7.5 0 0115 0"/><rect x="3.5" y="12.5" width="3.2" height="6" rx="1.4"/><rect x="17.3" y="12.5" width="3.2" height="6" rx="1.4"/><path d="M18.5 18.5c0 1.6-1.8 2.5-4.5 2.5"/>',
+      medal: '<circle cx="12" cy="14" r="5.2"/><path d="M8.5 9.5L6.5 3.8h4.2l1.3 4.2 1.3-4.2h4.2l-2 5.7"/><path d="M12 11.8l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>',
+      gift: '<rect x="4" y="9.5" width="16" height="10.5" rx="1.5"/><path d="M3 9.5h18v-3H3z"/><path d="M12 6.5V20"/><path d="M12 6.5c-1.4-2.5-4.2-2.6-4.2-.6 0 1.3 1.8.6 4.2.6s4.2.7 4.2-.6c0-2-2.8-1.9-4.2.6z"/>',
+      ticket: '<path d="M3.5 7.5h17v3a1.8 1.8 0 000 3.6v3h-17v-3a1.8 1.8 0 000-3.6z"/><path d="M10 8v8.5" stroke-dasharray="2 2"/>',
+      scroll: '<path d="M6.5 4.5h11a2 2 0 012 2v11a2 2 0 01-2 2h-11a2 2 0 01-2-2v-11a2 2 0 012-2z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5"/>',
+      pen: '<path d="M15.8 4.2l4 4L9.2 18.8 4.5 19.5l.7-4.7z"/><path d="M13.5 6.5l4 4"/>',
+      trash: '<path d="M4.5 6.5h15"/><path d="M9.5 4h5"/><path d="M6.8 6.5l.8 13h8.8l.8-13"/><path d="M10 10.2v6M14 10.2v6"/>',
+      settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.8 7.5l1.9 1.1M17.3 15.4l1.9 1.1M4.8 16.5l1.9-1.1M17.3 8.6l1.9-1.1"/>',
+      sliders: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/><circle cx="9" cy="7" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="10.5" cy="17" r="1.8" fill="currentColor"/>',
+      lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 017.6 0v2.7"/>',
+      refresh: '<path d="M18.5 8.5A7 7 0 006.4 7.2L4.5 9"/><path d="M4.5 5v4h4"/><path d="M5.5 15.5a7 7 0 0012.1 1.3l1.9-1.8"/><path d="M19.5 19v-4h-4"/>',
+      save: '<path d="M5 4.5h11.5l2.5 2.5v12.5H5z"/><path d="M8 4.5v5h7v-5"/><path d="M8 19.5v-5.5h8v5.5"/>',
+      book: '<path d="M4.5 5.5c2.2-.8 5-.5 7.5 1 2.5-1.5 5.3-1.8 7.5-1v13c-2.2-.8-5-.5-7.5 1-2.5-1.5-5.3-1.8-7.5-1z"/><path d="M12 6.5v13"/>',
+      import: '<path d="M12 4.5v11"/><path d="M8 11.8l4 4 4-4"/><path d="M4.5 19h15"/>',
+      user: '<circle cx="12" cy="8.2" r="3.4"/><path d="M5.2 19.5c.8-3.6 3.5-5.3 6.8-5.3s6 1.7 6.8 5.3"/>',
+      users: '<circle cx="9.2" cy="8.5" r="2.9"/><path d="M3.8 19c.7-3 2.8-4.5 5.4-4.5s4.7 1.5 5.4 4.5"/><circle cx="16.2" cy="9.2" r="2.3"/><path d="M15.5 14.6c2.1.3 3.8 1.5 4.5 4.2"/>',
+      phone: '<rect x="6.5" y="3.5" width="11" height="17" rx="2.2"/><path d="M10.5 17.5h3"/>',
+      wand: '<path d="M4.5 19.5L15.8 8.2"/><path d="M14.5 4.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+      shield: '<path d="M12 3.5l7.5 3v5.6c0 4.4-3.1 7.6-7.5 8.9-4.4-1.3-7.5-4.5-7.5-8.9V6.5z"/>',
+      dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>'
+    };
+
+    const LEGACY_EMOJI_TO_ICON = {
+      "\u{1f4cc}": "pin", "\u{1f4cd}": "pin", "\u{26a1}": "bolt", "\u{1f680}": "delivery", "\u{1f69a}": "delivery",
+      "\u{1f4e2}": "megaphone", "\u{1f6cd}\u{fe0f}": "bag", "\u{1f6cd}": "bag", "\u{2728}": "sparkle", "\u{1f4c5}": "calendar",
+      "\u{1f3a7}": "headset", "\u{1f396}\u{fe0f}": "medal", "\u{1f396}": "medal", "\u{1f3c5}": "medal", "\u{1f381}": "gift",
+      "\u{1f39f}\u{fe0f}": "ticket", "\u{1f39f}": "ticket", "\u{1f4dc}": "scroll", "\u{270d}\u{fe0f}": "pen", "\u{270d}": "pen",
+      "\u{1f5d1}\u{fe0f}": "trash", "\u{1f5d1}": "trash", "\u{2699}\u{fe0f}": "settings", "\u{2699}": "settings",
+      "\u{1f6e0}\u{fe0f}": "sliders", "\u{1f6e0}": "sliders", "\u{1f512}": "lock", "\u{1f504}": "refresh",
+      "\u{1f4be}": "save", "\u{1f5c4}\u{fe0f}": "save", "\u{1f4d6}": "book", "\u{1f4f0}": "scroll", "\u{1f4e5}": "import",
+      "\u{1f464}": "user", "\u{1f465}": "users", "\u{1f91d}": "users", "\u{1f4f1}": "phone", "\u{1f9e0}": "wand",
+      "\u{1f4e1}": "sparkle", "\u{1f6e1}\u{fe0f}": "shield", "\u{1f6e1}": "shield", "\u{1f3db}\u{fe0f}": "home", "\u{1f4cb}": "menu",
+      "\u{1f451}": "crown", "\u{1f4e6}": "orders"
+    };
+
+    app.component("hand-icon", {
+      props: {
+        name: { type: String, default: "sparkle" },
+        size: { type: [Number, String], default: 16 }
+      },
+      computed: {
+        svgBody() {
+          const raw = String(this.name || "").trim();
+          const key = HAND_SVG_PATHS[raw] ? raw : (LEGACY_EMOJI_TO_ICON[raw] || "sparkle");
+          return HAND_SVG_PATHS[key] || HAND_SVG_PATHS.sparkle;
+        }
+      },
+      template: '<svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="inline-block shrink-0 align-middle" v-html="svgBody"></svg>'
+    });
+    app.mount("#app");
   </script>
 </body>
 

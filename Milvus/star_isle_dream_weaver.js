@@ -832,6 +832,30 @@
       session.actsLog = Array.isArray(session.actsLog) ? session.actsLog : [];
       session.actsLog.push(finalStep);
 
+      try {
+        if (global.DreamEchoBridgeEngine && typeof global.DreamEchoBridgeEngine.recordDreamSessionForTrace === "function") {
+          var wCharId = (ctx.targetChar && (ctx.targetChar.rawId || ctx.targetChar.id)) || dream.authorCharId || "";
+          var wCharName = (ctx.targetChar && ctx.targetChar.name) || dream.author || "";
+          if (wCharId || wCharName) {
+            global.DreamEchoBridgeEngine.recordDreamSessionForTrace({
+              charId: wCharId,
+              charName: wCharName,
+              sourceType: "free_weaver",
+              dreamTitle: dream.title || "今夜之梦",
+              filmTitle: session.filmTitle,
+              recognition: session.recognition || "deja_vu",
+              endingType: endingType,
+              inceptionSeed: inceptionSeed,
+              inceptionOutcome: inceptionOutcome,
+              actsLog: session.actsLog,
+              wakeRipple: session.wakeRipple,
+              lootName: lootItem ? lootItem.name : "",
+              createdAt: Date.now()
+            });
+          }
+        }
+      } catch (_) {}
+
       return {
         session: session,
         step: finalStep,

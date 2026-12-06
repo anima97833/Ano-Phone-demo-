@@ -304,6 +304,10 @@
         <option value="relay_coop">你一步·TA一步</option>
         <option value="char_make_user_eat">TA做·我尝</option>
       </select>
+      <button class="coop-btn" id="selfTasteBtn" type="button" title="自尝专业品鉴与打分" style="display:inline-flex;align-items:center;gap:3px;border-color:#CFA063;background:linear-gradient(180deg,#FFFBF2 0%,#F7ECDA 100%);color:#7C3626;">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"></path><path d="M6 15v-3a6 6 0 0 1 12 0v3"></path><path d="M12 3v3"></path></svg>
+        <span>自尝</span>
+      </button>
       <button class="coop-btn" id="coopSwapTurnBtn" style="display:none;">我先手</button>
       <button class="coop-btn primary" id="coopActionBtn" style="display:none;">请TA动手</button>
     </div>
@@ -507,6 +511,8 @@
   </div>
 </div>
 
+<script src="./Milvus/han_cake_custom_engine.js?v=1795720000336"></script>
+<script src="./Milvus/han_cake_sommelier_engine.js?v=1795720000336"></script>
 <script>
 (() => {
   /* ============================================================================
@@ -2103,6 +2109,9 @@
    * ============================================================================ */
   function drawDecorationItem(ctx, item, time = 0) {
     const { type, x, y, scale = 1, rot = 0 } = item;
+    if (String(type || '').startsWith('custom_decor_') && window.HanCakeCustomEngine && typeof window.HanCakeCustomEngine.drawCustomDecor === 'function') {
+      if (window.HanCakeCustomEngine.drawCustomDecor(ctx, type, x, y, scale, rot, item)) return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
@@ -3391,7 +3400,7 @@
     });
     sfx.playPop(560 + filling.chunks.length * 15);
 
-    if (filling.chunks.length >= 10) {
+    if (filling.chunks.length >= 24) {
       state.layerPhase = fIdx === 0 ? 2 : 5;
       sfx.playChime();
       updateUI();
@@ -4426,6 +4435,12 @@
       floatingToolsEl.appendChild(undoDeco);
     }
 
+    const _scrollKey = `${state.step}:${state.subTab}`;
+    const _prevScrollLeft = (window.__cakeLastScrollKey === _scrollKey) ? optionsScrollEl.scrollLeft : 0;
+    window.__cakeLastScrollKey = _scrollKey;
+    const _customSnap = (window.HanCakeCustomEngine && typeof window.HanCakeCustomEngine.getSnapshot === 'function')
+      ? window.HanCakeCustomEngine.getSnapshot()
+      : { sponges: [], fillingCreams: [], fillingFruits: [], frostings: [], decors: [] };
     subTabsEl.innerHTML = '';
     optionsScrollEl.innerHTML = '';
 
@@ -4458,6 +4473,24 @@
           });
           optionsScrollEl.appendChild(card);
         });
+        _customSnap.sponges.forEach(cs => {
+          const card = createSwatchCard(cs.name, cs.sideTop, state.spongeFlavor.id === cs.id, () => {
+            state.spongeFlavor = cs;
+            sfx.playPop(520);
+            updateUI();
+          });
+          window.HanCakeCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanCakeCustomEngine.deleteCustomSponge(cs.id);
+            if (state.spongeFlavor.id === cs.id) state.spongeFlavor = SPONGE_FLAVORS[0];
+            updateUI();
+          });
+          optionsScrollEl.appendChild(card);
+        });
+        if (window.HanCakeCustomEngine) {
+          optionsScrollEl.appendChild(window.HanCakeCustomEngine.createAddCardElement('自定冰底', () => {
+            window.HanCakeCustomEngine.openCreateModal({ kind: 'sponge', edition: 'han', onCreated: (item) => { state.spongeFlavor = item; updateUI(); } });
+          }));
+        }
       } else if (state.subTab === 'cream') {
         optionsScrollEl.appendChild(createCustomColorCard(
           '自选蜜色',
@@ -4480,6 +4513,26 @@
           });
           optionsScrollEl.appendChild(card);
         });
+        _customSnap.fillingCreams.forEach(cc => {
+          const card = createSwatchCard(cc.name, cc.jam, state.fillingCream.id === cc.id, () => {
+            state.fillingCream = cc;
+            if (state.layerPhase === 1) state.layerPhase = 0;
+            if (state.layerPhase === 4) state.layerPhase = 3;
+            sfx.playPop(520);
+            updateUI();
+          });
+          window.HanCakeCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanCakeCustomEngine.deleteCustomFilling(cc.id);
+            if (state.fillingCream.id === cc.id) state.fillingCream = FILLING_CREAMS[0];
+            updateUI();
+          });
+          optionsScrollEl.appendChild(card);
+        });
+        if (window.HanCakeCustomEngine) {
+          optionsScrollEl.appendChild(window.HanCakeCustomEngine.createAddCardElement('自定酪酱', () => {
+            window.HanCakeCustomEngine.openCreateModal({ kind: 'filling_cream', edition: 'han', onCreated: (item) => { state.fillingCream = item; updateUI(); } });
+          }));
+        }
       } else {
         FILLING_FRUITS.forEach(ff => {
           const card = createSwatchCard(ff.name, ff.color, state.fillingFruit.id === ff.id, () => {
@@ -4491,6 +4544,26 @@
           });
           optionsScrollEl.appendChild(card);
         });
+        _customSnap.fillingFruits.forEach(cf => {
+          const card = createSwatchCard(cf.name, cf.color, state.fillingFruit.id === cf.id, () => {
+            state.fillingFruit = cf;
+            if (state.layerPhase === 0) state.layerPhase = 1;
+            if (state.layerPhase === 3) state.layerPhase = 4;
+            sfx.playPop(520);
+            updateUI();
+          });
+          window.HanCakeCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanCakeCustomEngine.deleteCustomFilling(cf.id);
+            if (state.fillingFruit.id === cf.id) state.fillingFruit = FILLING_FRUITS[0];
+            updateUI();
+          });
+          optionsScrollEl.appendChild(card);
+        });
+        if (window.HanCakeCustomEngine) {
+          optionsScrollEl.appendChild(window.HanCakeCustomEngine.createAddCardElement('自定果丁', () => {
+            window.HanCakeCustomEngine.openCreateModal({ kind: 'filling_fruit', edition: 'han', onCreated: (item) => { state.fillingFruit = item; updateUI(); } });
+          }));
+        }
       }
     } else if (state.step === 1) {
       const tabs = [
@@ -4528,6 +4601,24 @@
           });
           optionsScrollEl.appendChild(card);
         });
+        _customSnap.frostings.forEach(cf => {
+          const card = createSwatchCard(cf.name, cf.mid, state.frostingColor.id === cf.id, () => {
+            state.frostingColor = cf;
+            sfx.playPop(520);
+            updateUI();
+          });
+          window.HanCakeCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanCakeCustomEngine.deleteCustomFrosting(cf.id);
+            if (state.frostingColor.id === cf.id) state.frostingColor = FROSTING_COLORS[0];
+            updateUI();
+          });
+          optionsScrollEl.appendChild(card);
+        });
+        if (window.HanCakeCustomEngine) {
+          optionsScrollEl.appendChild(window.HanCakeCustomEngine.createAddCardElement('自定酥酪', () => {
+            window.HanCakeCustomEngine.openCreateModal({ kind: 'frosting', edition: 'han', onCreated: (item) => { state.frostingColor = item; updateUI(); } });
+          }));
+        }
       } else if (state.subTab === 'spatula') {
         const curMode = state.spatulaMode || SPATULA_MODES[1];
         SPATULA_MODES.forEach(sm => {
@@ -4643,28 +4734,59 @@
         { id: 'fruit',    name: '西域仙果' },
         { id: 'pastry',   name: '汉宫茶点' },
         { id: 'sprinkle', name: '金粟与桂雨' },
-        { id: 'candle',   name: '浮水荷灯' }
+        { id: 'candle',   name: '浮水荷灯' },
+        { id: 'custom',   name: '自定饰品' }
       ];
       if (!tabs.some(t => t.id === state.subTab)) state.subTab = 'fruit';
       renderTabPills(tabs);
 
-      DECOR_ITEMS.filter(d => d.category === state.subTab).forEach(item => {
-        const card = document.createElement('div');
-        card.className = `option-card ${state.activeDecorTool.id === item.id ? 'active' : ''}`;
-        const thumb = document.createElement('div');
-        thumb.className = 'option-thumb';
-        thumb.appendChild(createDecorThumbCanvas(item.id));
-        const label = document.createElement('span');
-        label.className = 'option-name';
-        label.textContent = item.name;
-        card.append(thumb, label);
-        card.onclick = () => {
-          state.activeDecorTool = item;
-          sfx.playPop(560);
-          updateUI();
-        };
-        optionsScrollEl.appendChild(card);
-      });
+      if (state.subTab === 'custom') {
+        _customSnap.decors.forEach(cd => {
+          const card = document.createElement('div');
+          card.className = `option-card ${state.activeDecorTool.id === cd.id ? 'active' : ''}`;
+          const thumb = document.createElement('div');
+          thumb.className = 'option-thumb';
+          thumb.appendChild(window.HanCakeCustomEngine.createCustomDecorThumbCanvas(cd));
+          const label = document.createElement('span');
+          label.className = 'option-name';
+          label.textContent = cd.name;
+          card.append(thumb, label);
+          card.onclick = () => {
+            state.activeDecorTool = cd;
+            sfx.playPop(560);
+            updateUI();
+          };
+          window.HanCakeCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanCakeCustomEngine.deleteCustomDecor(cd.id);
+            if (state.activeDecorTool.id === cd.id) state.activeDecorTool = DECOR_ITEMS[0];
+            updateUI();
+          });
+          optionsScrollEl.appendChild(card);
+        });
+        if (window.HanCakeCustomEngine) {
+          optionsScrollEl.appendChild(window.HanCakeCustomEngine.createAddCardElement('新增饰品', () => {
+            window.HanCakeCustomEngine.openCreateModal({ kind: 'decor', edition: 'han', onCreated: (item) => { state.activeDecorTool = item; updateUI(); } });
+          }));
+        }
+      } else {
+        DECOR_ITEMS.filter(d => d.category === state.subTab).forEach(item => {
+          const card = document.createElement('div');
+          card.className = `option-card ${state.activeDecorTool.id === item.id ? 'active' : ''}`;
+          const thumb = document.createElement('div');
+          thumb.className = 'option-thumb';
+          thumb.appendChild(createDecorThumbCanvas(item.id));
+          const label = document.createElement('span');
+          label.className = 'option-name';
+          label.textContent = item.name;
+          card.append(thumb, label);
+          card.onclick = () => {
+            state.activeDecorTool = item;
+            sfx.playPop(560);
+            updateUI();
+          };
+          optionsScrollEl.appendChild(card);
+        });
+      }
     } else if (state.step === 4) {
       const openCardBtn = document.createElement('button');
       openCardBtn.className = 'btn-secondary';
@@ -4732,6 +4854,10 @@
       '绘制《洛阳消夏冰饮图》帛画'
     ];
     nextStepText.textContent = stepBtnLabels[state.step];
+    if (_prevScrollLeft > 0) {
+      optionsScrollEl.scrollLeft = _prevScrollLeft;
+      requestAnimationFrame(() => { optionsScrollEl.scrollLeft = _prevScrollLeft; });
+    }
   }
 
   function renderTabPills(tabs) {
@@ -5224,6 +5350,7 @@
       const data = ev && ev.data;
       if (!data || typeof data !== 'object' || !data.type) return;
       if (data.type === 'WORKSHOP_CAKE_HOST_SYNC') {
+        coop.hostConnected = true;
         const p = data.payload || {};
         coop.characters = Array.isArray(p.characters) ? p.characters : [];
         coop.userName = p.userName || '广陵王';
@@ -5461,11 +5588,18 @@
         `6. 浮水荷花灯：${state.candlesLit ? '已点亮' : '未点亮'}`
       ].join('\n');
 
+      const customTasteCtx = (window.HanCakeCustomEngine && typeof window.HanCakeCustomEngine.buildCustomTasteContextForCake === 'function')
+        ? window.HanCakeCustomEngine.buildCustomTasteContextForCake(state)
+        : '';
+      const fullTextWithCustom = customTasteCtx
+        ? (`${fullText}\n7. 自定义特殊原料真实口感：${customTasteCtx}`)
+        : fullText;
+
       return {
         cakeName: `${frostName.replace(/凝酪$|浓煎$|香露$/, '')}${spongeName.replace(/冰$/, '')}冰饮`,
-        cakeDesc: `${vesselName}盛${spongeName}，配${(f0.cream && f0.cream.name) || '蜜沙'}、${frostName}与${dripName}，缀${decorSummary}`,
+        cakeDesc: `${vesselName}盛${spongeName}，配${(f0.cream && f0.cream.name) || '蜜沙'}、${frostName}与${dripName}，缀${decorSummary}${customTasteCtx ? '（特殊自定风味：' + customTasteCtx + '）' : ''}`,
         plaqueText: (state.card && state.card.plaqueText) || '',
-        visualSnapshotText: fullText
+        visualSnapshotText: fullTextWithCustom
       };
     }
 
@@ -6018,6 +6152,30 @@
       syncCoopBarUI();
       if (coop.mode === 'relay_coop' && isCharTurnInRelay(state.step)) runCharacterRelayStep(state.step);
     };
+    const selfTasteBtnEl = document.getElementById('selfTasteBtn');
+    if (selfTasteBtnEl) {
+      selfTasteBtnEl.onclick = () => {
+        if (!window.HanCakeSommelierEngine || typeof window.HanCakeSommelierEngine.openAndTaste !== 'function') return;
+        window.HanCakeSommelierEngine.openAndTaste({
+          edition: 'han',
+          state,
+          canvas,
+          DECOR_ITEMS,
+          sendHostRpc,
+          sfx,
+          showToast,
+          isHostConnected: () => Boolean(coop.hostConnected || (window.parent && window.parent !== window))
+        });
+      };
+    }
+    if (window.HanCakeCustomEngine && typeof window.HanCakeCustomEngine.init === 'function') {
+      window.HanCakeCustomEngine.init().then(() => { try { updateUI(); } catch (_) {} }).catch(() => {});
+    }
+    document.getElementById('resetGameBtn').addEventListener('click', () => {
+      if (window.HanCakeSommelierEngine && typeof window.HanCakeSommelierEngine.resetSession === 'function') {
+        window.HanCakeSommelierEngine.resetSession();
+      }
+    });
     actionBtnEl.onclick = () => {
       if (coop.mode === 'char_make_user_eat') runCharacterFullMake();
       else if (coop.mode === 'relay_coop') runCharacterRelayStep(state.step);

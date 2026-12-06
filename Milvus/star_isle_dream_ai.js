@@ -241,14 +241,42 @@
         var caps = typeof sea.readCapsulesForChar === "function"
           ? await sea.readCapsulesForChar(c.rawId || c.id)
           : [];
-        charSpecs.push({ charObj: c, brief: formatCharBrief(c, caps), quad: pickQuadrant() });
+        var refractRes = { hit: false, promptBlock: "" };
+        try {
+          if (global.DreamEchoBridgeEngine && typeof global.DreamEchoBridgeEngine.buildChatRefractionPromptBlock === "function") {
+            refractRes = await global.DreamEchoBridgeEngine.buildChatRefractionPromptBlock({
+              charId: c.rawId || c.id,
+              charName: c.name,
+              userName: userPersona.name,
+              forceRoll: opts && opts.forceChatRefract
+            });
+          }
+        } catch (_) {}
+        charSpecs.push({
+          charObj: c,
+          brief: formatCharBrief(c, caps),
+          quad: pickQuadrant(),
+          refractHit: Boolean(refractRes && refractRes.hit),
+          refractBlock: (refractRes && refractRes.promptBlock) || ""
+        });
       }
       var sharedBrief = "";
+      var sharedRefract = { hit: false, promptBlock: "" };
       if (sharedChar) {
         var sCaps = typeof sea.readCapsulesForChar === "function"
           ? await sea.readCapsulesForChar(sharedChar.rawId || sharedChar.id)
           : [];
         sharedBrief = formatCharBrief(sharedChar, sCaps);
+        try {
+          if (global.DreamEchoBridgeEngine && typeof global.DreamEchoBridgeEngine.buildChatRefractionPromptBlock === "function") {
+            sharedRefract = await global.DreamEchoBridgeEngine.buildChatRefractionPromptBlock({
+              charId: sharedChar.rawId || sharedChar.id,
+              charName: sharedChar.name,
+              userName: userPersona.name,
+              forceRoll: opts && opts.forceChatRefract
+            });
+          }
+        } catch (_) {}
       }
 
       var userSeeds = Array.isArray(opts && opts.userSeeds) ? opts.userSeeds.slice(0, 3) : [];
@@ -266,18 +294,20 @@
       for (var k = 0; k < charSpecs.length && idxSlot <= count - 2; k++) {
         slotsDesc.push(
           "槽位" + idxSlot + "（dreamType=\"char_dream\"，名士潜意识梦）：梦主=" + charSpecs[k].charObj.name +
-          "（" + charSpecs[k].brief + "）。" + charSpecs[k].quad.guide
+          "（" + charSpecs[k].brief + "）。" + charSpecs[k].quad.guide +
+          (charSpecs[k].refractBlock ? ("\n" + charSpecs[k].refractBlock) : "")
         );
-        slotPlan.push({ dreamType: "char_dream", charObj: charSpecs[k].charObj });
+        slotPlan.push({ dreamType: "char_dream", charObj: charSpecs[k].charObj, refractHit: charSpecs[k].refractHit });
         idxSlot++;
       }
       if (sharedChar && idxSlot <= count - 1) {
         slotsDesc.push(
           "槽位" + idxSlot + "（dreamType=\"shared_dream\"，稀有共梦）：梦主=" + sharedChar.name +
           " 与用户「" + userPersona.name + "」撞梦！两人在同一超现实梦境场景擦肩而过，记住不同细节。名士档案：" + sharedBrief +
-          "。必须额外填写 sharedUserFragment（30~55字，描述用户在同一个梦里看到的不同细节）。"
+          "。必须额外填写 sharedUserFragment（30~55字，描述用户在同一个梦里看到的不同细节）。" +
+          (sharedRefract.promptBlock ? ("\n" + sharedRefract.promptBlock) : "")
         );
-        slotPlan.push({ dreamType: "shared_dream", charObj: sharedChar });
+        slotPlan.push({ dreamType: "shared_dream", charObj: sharedChar, refractHit: Boolean(sharedRefract.hit) });
         idxSlot++;
       }
       while (idxSlot <= count) {
@@ -342,6 +372,7 @@
           interventions: [],
           parentIds: [],
           linkedFromUserSeed: false,
+          refractionSource: plan.refractHit ? "recent_chat" : "",
           archived: false,
           createdAt: now + idx
         };
@@ -419,7 +450,7 @@
       }
 
       var ks = parsed.keepsake || {};
-      return {
+      var ivResult = {
         id: "iv_" + Date.now(),
         input: actionDesc,
         dreamTwist: String(parsed.dreamTwist || "").trim(),
@@ -431,6 +462,27 @@
         },
         time: Date.now()
       };
+      try {
+        if (global.DreamEchoBridgeEngine && typeof global.DreamEchoBridgeEngine.recordDreamSessionForTrace === "function") {
+          var ivCharId = (targetChar && (targetChar.rawId || targetChar.id)) || dream.authorCharId || "";
+          var ivCharName = (targetChar && targetChar.name) || dream.author || "";
+          if (ivCharId || ivCharName) {
+            global.DreamEchoBridgeEngine.recordDreamSessionForTrace({
+              charId: ivCharId,
+              charName: ivCharName,
+              sourceType: "light_intervention",
+              dreamTitle: dream.title || "未名之梦",
+              recognition: "stranger",
+              endingType: "轻干预转折",
+              dreamTwist: ivResult.dreamTwist,
+              wakeRipple: ivResult.wakeRipple,
+              lootName: ivResult.keepsake.name,
+              createdAt: ivResult.time
+            });
+          }
+        }
+      } catch (_) {}
+      return ivResult;
     } finally {
       _dreamBusy = false;
     }
@@ -606,7 +658,7 @@
         ];
       }
 
-      return {
+      var diveResult = {
         act: nextAct,
         directorStyle: styleKey,
         sceneTitle: String(parsed.sceneTitle || ("第 " + nextAct + " 幕")).trim().slice(0, 16),
@@ -623,6 +675,30 @@
         wakeRipple: finished ? String(parsed.wakeRipple || "清晨醒来时窗纸微白，梦里的诡异余韵仍贴在指尖，久久未散。").trim() : "",
         lootItem: lootItem
       };
+      if (finished) {
+        try {
+          if (global.DreamEchoBridgeEngine && typeof global.DreamEchoBridgeEngine.recordDreamSessionForTrace === "function") {
+            var diveCharId = (targetChar && (targetChar.rawId || targetChar.id)) || dream.authorCharId || "";
+            var diveCharName = (targetChar && targetChar.name) || dream.author || "";
+            if (diveCharId || diveCharName) {
+              global.DreamEchoBridgeEngine.recordDreamSessionForTrace({
+                charId: diveCharId,
+                charName: diveCharName,
+                sourceType: "dive_theater",
+                dreamTitle: dream.title || "未名之梦",
+                filmTitle: diveResult.filmTitle,
+                recognition: newRecognition,
+                endingType: endingType,
+                actsLog: (Array.isArray(priorLog) ? priorLog : []).concat([{ act: nextAct, summary: diveResult.summary, narration: diveResult.narration }]),
+                wakeRipple: diveResult.wakeRipple,
+                lootName: lootItem ? lootItem.name : "",
+                createdAt: Date.now()
+              });
+            }
+          }
+        } catch (_) {}
+      }
+      return diveResult;
     } finally {
       _dreamBusy = false;
     }

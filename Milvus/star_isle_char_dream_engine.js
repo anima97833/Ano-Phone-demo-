@@ -296,8 +296,20 @@
         ? userSeedsPool[Math.floor(Math.random() * userSeedsPool.length)]
         : null;
 
+      var refractRes = { hit: false, promptBlock: "" };
+      try {
+        if (global.DreamEchoBridgeEngine && typeof global.DreamEchoBridgeEngine.buildChatRefractionPromptBlock === "function") {
+          refractRes = await global.DreamEchoBridgeEngine.buildChatRefractionPromptBlock({
+            charId: ctx.cidStr,
+            charName: tc.name,
+            userName: (ctx.userPersona && ctx.userPersona.name) || "主公",
+            forceRoll: opts && opts.forceChatRefract
+          });
+        }
+      } catch (_) {}
+
       var slots = [
-        "槽位 1（dreamType=\"char_self_dream\"，他自己的梦）：" + tc.name + " 自己的深层日常梦或旧日执念梦，posterName=\"" + tc.name + "\"，posterRelation=\"本人\"，didIntervene=false，附带严格贴合他说话风格的清晨自注 selfNote（20~50字）与 selfAttitude（留存|遗忘|反复梦到）。",
+        "槽位 1（dreamType=\"char_self_dream\"，他自己的梦）：" + tc.name + " 自己的深层日常梦或旧日执念梦，posterName=\"" + tc.name + "\"，posterRelation=\"本人\"，didIntervene=false，附带严格贴合他说话风格的清晨自注 selfNote（20~50字）与 selfAttitude（留存|遗忘|反复梦到）。" + (refractRes && refractRes.promptBlock ? ("\n" + refractRes.promptBlock) : ""),
         "槽位 2（dreamType=\"char_self_dream\"，他自己的梦）：" + tc.name + " 的另一个私人生活切面梦（可带一点真实梦境的微错位或暗自疲惫/小小荒诞），posterName=\"" + tc.name + "\"，posterRelation=\"本人\"，didIntervene=false，附带 selfNote 与 selfAttitude。",
         "槽位 3（dreamType=\"circle_dream\"，他周围人的梦 · 自主已干预）：发梦人是 " + tc.name + " 真实生活圈中的某人（可从他的个人背景、开启的世界书或其他传讯熟人中挑选具体人物，写明 posterName 与 posterRelation）。" + tc.name + " 路过这颗梦核时【忍不住亲自出手干预了（didIntervene=true）】！必须写出干预动作 interventionAction、严格贴合 " + tc.name + " 说话风格的干预台词回复 charInterventionReply（25~70字）、梦境转折 dreamTwist（50~95字）以及发梦人醒后余韵 wakeRipple。",
         "槽位 4（dreamType=\"circle_dream\"，他周围人的梦 · 旁观未干预）：发梦人是 " + tc.name + " 生活圈里的另一位人物（如烦人的同僚、政敌、下属、市井熟人或其他名士，写明 posterName 与 posterRelation）。" + tc.name + " 扫了一眼这颗梦核，按他自己的性格【决定不干预、冷眼旁观（didIntervene=false）】！必须用严格贴合他说话风格的口吻写一句 observerNote（20~55字，说明他为何懒得管或默默走开）。"
@@ -392,6 +404,7 @@
           interventions: ivList,
           parentIds: [],
           linkedFromUserSeed: dType === "shared_dream" && Boolean(pickedSeed),
+          refractionSource: (idx === 0 && refractRes && refractRes.hit) ? "recent_chat" : "",
           archived: false,
           createdAt: now + idx
         };

@@ -62,6 +62,8 @@
   .coop-select { flex: 0 0 auto; max-width: 110px; padding: 3px 7px; border-radius: 9px; border: 1px solid var(--border-warm); background: var(--paper-card); color: var(--lacquer-dark); font-size: 11px; font-weight: 700; font-family: inherit; }
   .coop-btn { flex: 0 0 auto; padding: 3px 9px; border-radius: 9px; border: 1px solid var(--cinnabar); background: var(--cinnabar-soft); color: var(--cinnabar); font-size: 11px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; }
   .coop-btn.primary { background: var(--cinnabar); color: #FFF; }
+  .coop-btn.sommelier { display: inline-flex; align-items: center; gap: 3px; border-color: var(--gold); background: linear-gradient(180deg, #FFFBF2 0%, #F7ECDA 100%); color: #7C3626; }
+  .coop-btn.sommelier:active { transform: scale(0.96); }
 
   /* 6 步精细工艺进度条 */
   .stepper {
@@ -296,6 +298,10 @@
         <option value="relay_coop">你一杓·TA一杓</option>
         <option value="char_make_user_eat">TA调·敬我</option>
       </select>
+      <button class="coop-btn sommelier" id="selfTasteBtn" type="button" title="自尝专业品鉴与打分">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 22h8"></path><path d="M12 15v7"></path><path d="M6 3h12l-1 6a5 5 0 0 1-10 0L6 3z"></path></svg>
+        <span>自尝</span>
+      </button>
       <button class="coop-btn" id="coopSwapTurnBtn" style="display:none;">我先手</button>
       <button class="coop-btn primary" id="coopActionBtn" style="display:none;">请TA调酒</button>
     </div>
@@ -425,6 +431,8 @@
   </div>
 </div>
 
+<script src="./Milvus/han_drink_custom_engine.js?v=1795720000334"></script>
+<script src="./Milvus/han_drink_sommelier_engine.js?v=1795720000335"></script>
 <script>
 (() => {
   'use strict';
@@ -584,11 +592,11 @@
   ];
 
   const RIM_CRUSTS = [
-    { id: 'none', name: '素净杯口', color: null, specks: [] },
-    { id: 'sea_salt', name: '海盐霜边', color: '#F3F6F8', specks: ['#FFFFFF', '#DCE6EC', '#E9F0F4'] },
-    { id: 'osmanthus_sugar', name: '桂花糖霜', color: '#F2C96B', specks: ['#FFF4D2', '#E8A838', '#D98624'] },
-    { id: 'plum_powder', name: '乌梅朱砂', color: '#B84A44', specks: ['#D87A72', '#91302C', '#F2C4BE'] },
-    { id: 'matcha_salt', name: '青茗盐边', color: '#84B07A', specks: ['#B6D6AE', '#648F5B', '#EDF5EA'] }
+    { id: 'none', name: '素净杯口', color: null, specks: [], sweet: 0, sour: 0, floral: 0, abv: 0, tasteNote: '' },
+    { id: 'sea_salt', name: '海盐霜边', color: '#F3F6F8', specks: ['#FFFFFF', '#DCE6EC', '#E9F0F4'], sweet: 0.02, sour: 0.10, floral: 0.04, abv: 0.04, tasteNote: '杯口海盐咸鲜提冽' },
+    { id: 'osmanthus_sugar', name: '桂花糖霜', color: '#F2C96B', specks: ['#FFF4D2', '#E8A838', '#D98624'], sweet: 0.18, sour: 0.01, floral: 0.16, abv: 0, tasteNote: '杯口桂花糖霜香甜挂唇' },
+    { id: 'plum_powder', name: '乌梅朱砂', color: '#B84A44', specks: ['#D87A72', '#91302C', '#F2C4BE'], sweet: 0.06, sour: 0.20, floral: 0.05, abv: 0, tasteNote: '杯口乌梅朱砂酸爽生津' },
+    { id: 'matcha_salt', name: '青茗盐边', color: '#84B07A', specks: ['#B6D6AE', '#648F5B', '#EDF5EA'], sweet: 0.02, sour: 0.06, floral: 0.18, abv: 0.02, tasteNote: '杯口青茗盐边清苦回甘' }
   ];
 
   const ICE_TYPES = [
@@ -620,16 +628,16 @@
   ];
 
   const GARNISH_CATALOG = [
-    { id: 'lime_wheel', name: '青柠轮片', mode: 'both', r: 27 },
-    { id: 'orange_half', name: '血橙半月', mode: 'both', r: 30 },
-    { id: 'peach_wedge', name: '白桃果角', mode: 'both', r: 24 },
-    { id: 'strawberry', name: '草莓切面', mode: 'both', r: 22 },
-    { id: 'blueberry_cluster', name: '蓝莓三颗', mode: 'in', r: 19 },
-    { id: 'mint_sprig', name: '鲜薄荷尖', mode: 'both', r: 25 },
-    { id: 'rosemary', name: '迷迭香枝', mode: 'rim', r: 34 },
-    { id: 'osmanthus_sprig', name: '金桂花枝', mode: 'both', r: 26 },
-    { id: 'hibiscus_petal', name: '洛神干花', mode: 'both', r: 22 },
-    { id: 'bamboo_skewer', name: '竹签串梅', mode: 'rim', r: 36 }
+    { id: 'lime_wheel', name: '青柠轮片', mode: 'both', r: 27, sweet: 0.02, sour: 0.15, floral: 0.06, abv: 0 },
+    { id: 'orange_half', name: '血橙半月', mode: 'both', r: 30, sweet: 0.09, sour: 0.11, floral: 0.06, abv: 0 },
+    { id: 'peach_wedge', name: '白桃果角', mode: 'both', r: 24, sweet: 0.15, sour: 0.03, floral: 0.10, abv: 0 },
+    { id: 'strawberry', name: '草莓切面', mode: 'both', r: 22, sweet: 0.13, sour: 0.07, floral: 0.06, abv: 0 },
+    { id: 'blueberry_cluster', name: '蓝莓三颗', mode: 'in', r: 19, sweet: 0.09, sour: 0.05, floral: 0.07, abv: 0 },
+    { id: 'mint_sprig', name: '鲜薄荷尖', mode: 'both', r: 25, sweet: 0.02, sour: 0.03, floral: 0.16, abv: 0 },
+    { id: 'rosemary', name: '迷迭香枝', mode: 'rim', r: 34, sweet: 0.01, sour: 0.02, floral: 0.18, abv: 0.03 },
+    { id: 'osmanthus_sprig', name: '金桂花枝', mode: 'both', r: 26, sweet: 0.07, sour: 0.01, floral: 0.19, abv: 0 },
+    { id: 'hibiscus_petal', name: '洛神干花', mode: 'both', r: 22, sweet: 0.03, sour: 0.13, floral: 0.11, abv: 0 },
+    { id: 'bamboo_skewer', name: '竹签串梅', mode: 'rim', r: 36, sweet: 0.07, sour: 0.15, floral: 0.05, abv: 0 }
   ];
 
   const STIRRER_TYPES = [
@@ -641,9 +649,9 @@
   ];
 
   const AROMA_TYPES = [
-    { id: 'none', name: '无雾气' },
-    { id: 'citrus_mist', name: '柑橘喷雾' },
-    { id: 'incense_smoke', name: '沉香冷烟' }
+    { id: 'none', name: '无雾气', sweet: 0, sour: 0, floral: 0, abv: 0 },
+    { id: 'citrus_mist', name: '柑橘喷雾', sweet: 0.03, sour: 0.08, floral: 0.12, abv: 0 },
+    { id: 'incense_smoke', name: '沉香冷烟', sweet: 0.01, sour: 0, floral: 0.14, abv: 0.08 }
   ];
 
   /* ============================================================================
@@ -1012,6 +1020,7 @@
     glassSketchImg: null,
     glassSketchTitle: '',
     pourMode: 'direct', // 'direct' | 'float'
+    winePage: 0, // 0:经典酒单 1:自酿私藏
     activePourWine: null,
     bottleTilt: 0, // 0..1
     bottleWine: WINE_PALETTE[0],
@@ -1141,8 +1150,11 @@
     c.restore();
   }
 
-  // 高质感手绘配饰（0 Emoji，含果肉纹理、叶脉、光泽）
-  function drawGarnishGraphic(c, id, x, y, scale = 1, rot = 0) {
+  // 高质感手绘配饰（0 Emoji，含果肉纹理、叶脉、光泽；支持自定义矢量与 IDB 图片）
+  function drawGarnishGraphic(c, id, x, y, scale = 1, rot = 0, fallbackDef = null) {
+    if (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.drawCustomGarnish === 'function') {
+      if (window.HanDrinkCustomEngine.drawCustomGarnish(c, id, x, y, scale, rot, fallbackDef)) return;
+    }
     c.save();
     c.translate(x, y);
     c.rotate(rot);
@@ -1717,7 +1729,7 @@
       const iy = clamp(item.y + bob, Math.max(glass.topY + 18, surfY - 6), glass.botY - 18);
       const hw = getGlassHalfWidthAtY(glass, iy) - 18;
       const ix = clamp(item.x, CX - hw, CX + hw);
-      drawGarnishGraphic(targetCtx, item.id, ix, iy, item.scale || 1, item.rot + liquid.sloshAngle * 0.5);
+      drawGarnishGraphic(targetCtx, item.id, ix, iy, item.scale || 1, item.rot + liquid.sloshAngle * 0.5, item);
     });
 
     // 4.6 上升微气泡
@@ -1847,7 +1859,7 @@
 
     // 8. 杯口挂饰（可拖拽微调）
     state.rimItems.forEach(item => {
-      drawGarnishGraphic(targetCtx, item.id, item.x, item.y, item.scale || 1, item.rot || 0);
+      drawGarnishGraphic(targetCtx, item.id, item.x, item.y, item.scale || 1, item.rot || 0, item);
     });
 
     // 9. 收尾香气（柑橘喷雾金点 / 沉香青烟）
@@ -1890,15 +1902,38 @@
   function computeFlavorProfile() {
     let sweet = 0, sour = 0, floral = 0, abv = 0, total = 0;
     Object.entries(state.pourLog).forEach(([name, amt]) => {
-      const w = WINE_PALETTE.find(x => x.name === name);
+      const w = WINE_PALETTE.find(x => x.name === name) ||
+        (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.getCustomWineByName === 'function'
+          ? window.HanDrinkCustomEngine.getCustomWineByName(name)
+          : null);
       if (w && amt > 0) {
-        sweet += w.sweet * amt; sour += w.sour * amt; floral += w.floral * amt; abv += w.abv * amt; total += amt;
+        sweet += (w.sweet || 0) * amt; sour += (w.sour || 0) * amt; floral += (w.floral || 0) * amt; abv += (w.abv || 0) * amt; total += amt;
       }
     });
     state.muddleItems.forEach(m => {
       const w = 0.08 + m.crush * 0.12;
       sweet += (m.sweet || 0.1) * w; sour += (m.sour || 0.1) * w; floral += (m.floral || 0.2) * w; total += w * 0.5;
     });
+    // 挂杯霜边风味因子
+    const rc = state.rimCrust;
+    if (rc && rc.id !== 'none') {
+      const rw = 0.24;
+      sweet += (rc.sweet || 0) * rw; sour += (rc.sour || 0) * rw; floral += (rc.floral || 0) * rw; abv += (rc.abv || 0) * rw;
+      total += rw * 0.4;
+    }
+    // 点睛饰品（浮杯中 + 挂杯口）风味因子
+    [...state.inWineItems, ...state.rimItems].forEach(g => {
+      const gw = 0.16;
+      sweet += (g.sweet || 0) * gw; sour += (g.sour || 0) * gw; floral += (g.floral || 0) * gw; abv += (g.abv || 0) * gw;
+      total += gw * 0.35;
+    });
+    // 香气风味因子
+    const ar = state.aroma;
+    if (ar && ar.id !== 'none') {
+      const aw = 0.18;
+      sweet += (ar.sweet || 0) * aw; sour += (ar.sour || 0) * aw; floral += (ar.floral || 0) * aw; abv += (ar.abv || 0) * aw;
+      total += aw * 0.35;
+    }
     if (total < 0.001) return { sweet: 0, sour: 0, floral: 0, abv: 0 };
     return {
       sweet: clamp(sweet / total, 0, 1),
@@ -1938,7 +1973,13 @@
     });
   }
 
+  let _lastDockScrollKey = '';
   function renderDock() {
+    const curDockKey = `${state.step}:${state.garnishTab}:${state.winePage}`;
+    const prevScrollEl = bottomDock.querySelector('.options-scroll');
+    const savedScrollLeft = (prevScrollEl && _lastDockScrollKey === curDockKey) ? prevScrollEl.scrollLeft : 0;
+    _lastDockScrollKey = curDockKey;
+
     updateStepperUI();
     updateFlavorHud();
     bottomDock.innerHTML = '';
@@ -2004,20 +2045,49 @@
         card.onclick = () => { state.iceType = ic; rebuildIcePieces(); sfx.playClink(1720, 0.07); renderDock(); };
         scroll.appendChild(card);
       });
-      // 分隔再放鲜料
-      MUDDLE_INGREDIENTS.forEach(mi => {
+      // 分隔再放鲜料与自定义奇异捣料
+      const customMuddles = (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.getCustomMuddles === 'function')
+        ? window.HanDrinkCustomEngine.getCustomMuddles()
+        : [];
+      MUDDLE_INGREDIENTS.concat(customMuddles).forEach(mi => {
         const card = document.createElement('div');
-        card.className = 'thumb-card'; card.style.minWidth = '66px';
+        card.className = 'thumb-card'; card.style.minWidth = '66px'; card.style.position = 'relative';
+        card.title = mi.tasteDesc ? `${mi.name}：${mi.tasteDesc}` : mi.name;
         card.innerHTML = `<div style="width:18px;height:18px;border-radius:50%;background:${mi.color};border:1px solid rgba(0,0,0,0.14);"></div>
-          <div class="thumb-label">${mi.name}</div><div class="thumb-sub">投底捣汁</div>`;
+          <div class="thumb-label">${mi.name}</div><div class="thumb-sub">${mi.sub || '投底捣汁'}</div>`;
+        if (mi.isCustom) {
+          const delBtn = document.createElement('span');
+          delBtn.textContent = '×';
+          delBtn.title = '删除该自定义捣料';
+          delBtn.style.cssText = 'position:absolute;top:2px;right:3px;width:15px;height:15px;line-height:14px;text-align:center;border-radius:999px;background:rgba(62,52,43,0.14);color:#5D4F42;font-size:11px;font-weight:700;cursor:pointer;z-index:2;';
+          delBtn.onclick = async (ev) => {
+            ev.stopPropagation();
+            if (!confirm(`确定删除自定义捣料「${mi.name}」吗？`)) return;
+            await window.HanDrinkCustomEngine.deleteCustomMuddle(mi.id);
+            renderDock();
+          };
+          card.appendChild(delBtn);
+        }
         card.onclick = () => {
-          if (state.muddleItems.length < 9) {
+          if (state.muddleItems.length < 24) {
             state.muddleItems.push({ ...mi, rx: (Math.random() - 0.5) * 1.35, ry: Math.random() * 0.7, r: 9 + Math.random() * 4, rot: Math.random() * Math.PI, crush: 0 });
             sfx.playPop(460); renderDock();
+          } else {
+            stageHintPill.textContent = '杯底已投满 24 份捣料，可点“木槌捣汁”或“清料”';
           }
         };
         scroll.appendChild(card);
       });
+      if (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.openCreateMuddleModal === 'function') {
+        const addMuddleCard = document.createElement('div');
+        addMuddleCard.className = 'thumb-card';
+        addMuddleCard.style.cssText = 'min-width:68px;border:1.5px dashed rgba(110,95,80,0.45);background:rgba(255,253,248,0.8);justify-content:center;';
+        addMuddleCard.innerHTML = `<div style="font-size:18px;font-weight:700;color:#6E5F50;line-height:1;">+</div><div class="thumb-label" style="margin-top:4px;font-weight:700;">自制捣料</div>`;
+        addMuddleCard.onclick = () => {
+          window.HanDrinkCustomEngine.openCreateMuddleModal({ onCreated: () => renderDock() });
+        };
+        scroll.appendChild(addMuddleCard);
+      }
       bottomDock.appendChild(scroll);
 
       const row = document.createElement('div'); row.className = 'dock-action-row';
@@ -2040,11 +2110,40 @@
         </div>`;
       bottomDock.appendChild(head);
 
+      const customWines = (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.getCustomWines === 'function')
+        ? window.HanDrinkCustomEngine.getCustomWines()
+        : [];
+      const pageBar = document.createElement('div');
+      pageBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;';
+      pageBar.innerHTML = `<div class="dock-sub-tabs" style="width:100%;display:flex;gap:6px;">
+        <button type="button" class="sub-tab ${state.winePage === 0 ? 'active' : ''}" id="winePageClassicBtn" style="flex:1;">第一页 · 经典酒单</button>
+        <button type="button" class="sub-tab ${state.winePage === 1 ? 'active' : ''}" id="winePageCustomBtn" style="flex:1;">第二页 · 自酿私藏 (${customWines.length})</button>
+      </div>`;
+      bottomDock.appendChild(pageBar);
+
       const grid = document.createElement('div'); grid.className = 'wine-grid';
-      WINE_PALETTE.forEach(w => {
+      const displayWines = state.winePage === 1 ? customWines : WINE_PALETTE;
+      displayWines.forEach(w => {
         const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'wine-pill';
+        pill.style.position = 'relative';
+        pill.title = w.tasteDesc ? `${w.name}：${w.tasteDesc}` : w.name;
         pill.innerHTML = `<span class="wine-dot" style="background:${w.color};"></span>
           <span class="wine-meta"><span class="wine-name">${w.name}</span><span class="wine-dens">${w.tag}</span></span>`;
+        if (w.isCustom) {
+          const delBtn = document.createElement('span');
+          delBtn.textContent = '×';
+          delBtn.title = '删除该自定义酒液';
+          delBtn.style.cssText = 'position:absolute;top:2px;right:4px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:999px;background:rgba(62,52,43,0.12);color:#6E5A49;font-size:12px;font-weight:700;cursor:pointer;z-index:2;';
+          const stopEvt = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+          delBtn.addEventListener('pointerdown', stopEvt);
+          delBtn.addEventListener('click', async (ev) => {
+            stopEvt(ev);
+            if (!confirm(`确定删除自定义酒液「${w.name}」吗？`)) return;
+            await window.HanDrinkCustomEngine.deleteCustomWine(w.id);
+            renderDock();
+          });
+          pill.appendChild(delBtn);
+        }
         const startP = (e) => {
           e.preventDefault();
           state.activePourWine = w; state.bottleWine = w;
@@ -2061,7 +2160,25 @@
         pill.addEventListener('pointercancel', stopP);
         grid.appendChild(pill);
       });
+      if (state.winePage === 1 && window.HanDrinkCustomEngine) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'wine-pill';
+        addBtn.style.cssText = 'border:1.5px dashed rgba(110,95,80,0.45);background:rgba(255,253,248,0.75);justify-content:center;color:#5D4F42;font-weight:700;';
+        addBtn.innerHTML = `<span class="wine-meta" style="align-items:center;"><span class="wine-name">+ 新增酒液</span><span class="wine-dens">色泽·自由口感</span></span>`;
+        addBtn.onclick = () => {
+          window.HanDrinkCustomEngine.openCreateWineModal({
+            onCreated: () => { state.winePage = 1; renderDock(); }
+          });
+        };
+        grid.appendChild(addBtn);
+      }
       bottomDock.appendChild(grid);
+
+      const pClassic = document.getElementById('winePageClassicBtn');
+      const pCustom = document.getElementById('winePageCustomBtn');
+      if (pClassic) pClassic.onclick = () => { state.winePage = 0; renderDock(); };
+      if (pCustom) pCustom.onclick = () => { state.winePage = 1; renderDock(); };
 
       const row = document.createElement('div'); row.className = 'dock-action-row';
       const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'small-pill-btn'; prevBtn.textContent = '‹ 上一步';
@@ -2139,17 +2256,47 @@
 
       const scroll = document.createElement('div'); scroll.className = 'options-scroll';
       if (state.garnishTab === 'in' || state.garnishTab === 'rim') {
-        const list = GARNISH_CATALOG.filter(g => g.mode === 'both' || g.mode === state.garnishTab);
+        const builtInList = GARNISH_CATALOG.filter(g => g.mode === 'both' || g.mode === state.garnishTab);
+        const customList = (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.getCustomGarnishes === 'function')
+          ? window.HanDrinkCustomEngine.getCustomGarnishes(state.garnishTab)
+          : [];
+        const list = builtInList.concat(customList);
         list.forEach(item => {
-          const card = document.createElement('div'); card.className = 'thumb-card'; card.style.minWidth = '66px';
+          const card = document.createElement('div'); card.className = 'thumb-card'; card.style.minWidth = '66px'; card.style.position = 'relative';
           const c = document.createElement('canvas'); c.width = 44; c.height = 42;
-          drawGarnishGraphic(c.getContext('2d'), item.id, 22, 21, 0.62, 0);
+          drawGarnishGraphic(c.getContext('2d'), item.id, 22, 21, 0.62, 0, item);
           card.appendChild(c);
           const lbl = document.createElement('div'); lbl.className = 'thumb-label'; lbl.textContent = item.name;
           card.appendChild(lbl);
+          if (item.isCustom) {
+            const delBtn = document.createElement('span');
+            delBtn.textContent = '×';
+            delBtn.title = '删除该自定义饰品';
+            delBtn.style.cssText = 'position:absolute;top:2px;right:3px;width:15px;height:15px;line-height:14px;text-align:center;border-radius:999px;background:rgba(62,52,43,0.14);color:#5D4F42;font-size:11px;font-weight:700;cursor:pointer;z-index:2;';
+            delBtn.onclick = async (ev) => {
+              ev.stopPropagation();
+              if (!confirm(`确定删除自定义饰品「${item.name}」吗？`)) return;
+              await window.HanDrinkCustomEngine.deleteCustomGarnish(item.id);
+              renderDock();
+            };
+            card.appendChild(delBtn);
+          }
           card.onclick = () => addGarnishItem(item, state.garnishTab);
           scroll.appendChild(card);
         });
+        if (window.HanDrinkCustomEngine) {
+          const addCard = document.createElement('div');
+          addCard.className = 'thumb-card';
+          addCard.style.cssText = 'min-width:68px;border:1.5px dashed rgba(110,95,80,0.45);background:rgba(255,253,248,0.8);justify-content:center;';
+          addCard.innerHTML = `<div style="font-size:18px;font-weight:700;color:#6E5F50;line-height:1;">+</div><div class="thumb-label" style="margin-top:4px;font-weight:700;">自制饰品</div>`;
+          addCard.onclick = () => {
+            window.HanDrinkCustomEngine.openCreateGarnishModal({
+              defaultMode: state.garnishTab,
+              onCreated: () => renderDock()
+            });
+          };
+          scroll.appendChild(addCard);
+        }
       } else if (state.garnishTab === 'stirrer') {
         STIRRER_TYPES.forEach(st => {
           const card = document.createElement('div');
@@ -2192,6 +2339,15 @@
       cardBtn.onclick = () => document.getElementById('posterModal').classList.add('show');
       row.appendChild(backBtn); row.appendChild(cardBtn);
       bottomDock.appendChild(row);
+    }
+
+    // 同步骤/同页签重绘时恢复横栏滚动位置，防止点击后弹回第一位
+    if (savedScrollLeft > 0) {
+      const nextScrollEl = bottomDock.querySelector('.options-scroll');
+      if (nextScrollEl) {
+        nextScrollEl.scrollLeft = savedScrollLeft;
+        requestAnimationFrame(() => { nextScrollEl.scrollLeft = savedScrollLeft; });
+      }
     }
   }
 
@@ -2237,6 +2393,7 @@
       });
     }
     sfx.playPop(560);
+    updateFlavorHud();
   }
 
   /* ============================================================================
@@ -2552,6 +2709,9 @@
     updateFlavorHud();
     goToStep(0);
     if (typeof window.__drinkOnReset === 'function') window.__drinkOnReset();
+    if (window.HanDrinkSommelierEngine && typeof window.HanDrinkSommelierEngine.resetSession === 'function') {
+      window.HanDrinkSommelierEngine.resetSession();
+    }
     sfx.playPop(440);
   }
 
@@ -2847,7 +3007,17 @@
       const garnishes = [...state.inWineItems, ...state.rimItems].map(i => i.name).join('、') || '青柠轮片、金桂花枝';
       const f = computeFlavorProfile();
       const flavorStr = `甜${Math.round(f.sweet * 100)}% 酸${Math.round(f.sour * 100)}% 花果${Math.round(f.floral * 100)}% 酒韵${Math.round(f.abv * 100)}%`;
-      const desc = `景致「${sc.name}」，以「${state.glass.name}」盛装（${state.rimCrust.name}、${state.chilled ? '冰杯' : '常温'}、${state.iceType.name}${muddles ? '、捣料:' + muddles : ''}），调入${wines}，点缀${garnishes}${state.stirrer.id !== 'none' ? '，配' + state.stirrer.name : ''}${state.aroma.id !== 'none' ? '，熏' + state.aroma.name : ''}${state.glassSketchTitle ? '，杯身微雕「' + state.glassSketchTitle + '」' : ''}（风味：${flavorStr}）`;
+      const customTasteNotes = (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.buildCustomTasteContextForPourLog === 'function')
+        ? window.HanDrinkCustomEngine.buildCustomTasteContextForPourLog(state.pourLog)
+        : '';
+      const customMuddleNotes = (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.buildCustomMuddleContext === 'function')
+        ? window.HanDrinkCustomEngine.buildCustomMuddleContext(state.muddleItems)
+        : '';
+      const customGarnishNotes = (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.buildCustomGarnishContext === 'function')
+        ? window.HanDrinkCustomEngine.buildCustomGarnishContext([...state.inWineItems, ...state.rimItems])
+        : '';
+      const rimTasteNote = (state.rimCrust && state.rimCrust.tasteNote) ? state.rimCrust.tasteNote : '';
+      const desc = `景致「${sc.name}」，以「${state.glass.name}」盛装（${state.rimCrust.name}${rimTasteNote ? '·' + rimTasteNote : ''}、${state.chilled ? '冰杯' : '常温'}、${state.iceType.name}${muddles ? '、捣料:' + muddles : ''}），调入${wines}，点缀${garnishes}${state.stirrer.id !== 'none' ? '，配' + state.stirrer.name : ''}${state.aroma.id !== 'none' ? '，熏' + state.aroma.name : ''}${state.glassSketchTitle ? '，杯身微雕「' + state.glassSketchTitle + '」' : ''}（风味：${flavorStr}${customTasteNotes ? '；特殊自酿酒液口感：' + customTasteNotes : ''}${customMuddleNotes ? '；特殊杯底捣料口感：' + customMuddleNotes : ''}${customGarnishNotes ? '；特殊点睛口感：' + customGarnishNotes : ''}）`;
       return {
         cakeName: state.card.title || document.getElementById('drinkTitleInput').value.trim() || '月下流霞',
         cakeDesc: desc,
@@ -3087,6 +3257,27 @@
     charSelectEl.onchange = () => { coop.selectedCharId = charSelectEl.value; forwardCharSelectEl.value = coop.selectedCharId; syncCoopUI(); };
     modeSelectEl.onchange = () => { coop.mode = modeSelectEl.value; syncCoopUI(); };
     swapBtnEl.onclick = () => { coop.userFirst = !coop.userFirst; syncCoopUI(); };
+    const selfTasteBtnEl = document.getElementById('selfTasteBtn');
+    if (selfTasteBtnEl) {
+      selfTasteBtnEl.onclick = () => {
+        if (!window.HanDrinkSommelierEngine || typeof window.HanDrinkSommelierEngine.openAndTaste !== 'function') {
+          showToast('评酒引擎加载中，请稍候');
+          return;
+        }
+        window.HanDrinkSommelierEngine.openAndTaste({
+          state,
+          liquid,
+          canvas,
+          HAN_GLASSES,
+          SCENE_THEMES,
+          computeFlavorProfile,
+          sendHostRpc,
+          sfx,
+          showToast,
+          isHostConnected: () => Boolean(coop.hostConnected || (window.parent && window.parent !== window))
+        });
+      };
+    }
 
     actionBtnEl.onclick = () => {
       if (coop.mode === 'char_make_user_eat') runCharacterFullMake();
@@ -3232,6 +3423,11 @@
   // 启动工坊
   bindGlobalEvents();
   initDrinkCoCreationBridge();
+  if (window.HanDrinkCustomEngine && typeof window.HanDrinkCustomEngine.init === 'function') {
+    window.HanDrinkCustomEngine.init(() => {
+      if (state.step === 1 || state.step === 2 || state.step === 4) renderDock();
+    });
+  }
   renderDock();
   requestAnimationFrame(renderLoop);
 })();

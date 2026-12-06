@@ -335,7 +335,7 @@
     });
   }
 
-  async function callDrinkLLMWithVisionFallback(sysPrompt, userPrompt, imageDataUrl) {
+  async function callDrinkLLMWithVisionFallback(sysPrompt, userPrompt, imageDataUrl, opts) {
     var canTryVision = Boolean(
       imageDataUrl &&
       typeof imageDataUrl === "string" &&
@@ -347,7 +347,7 @@
         var vReply = await invokeSendToLLM([
           { role: "system", content: sysPrompt },
           { role: "user", content: [{ type: "text", text: userPrompt }, { type: "image_url", image_url: { url: imageDataUrl } }] }
-        ]);
+        ], opts);
         if (vReply && vReply.trim()) return { text: vReply, usedVision: true };
       } catch (_) {
         visionUnsupportedSession = true;
@@ -357,7 +357,7 @@
       var tReply = await invokeSendToLLM([
         { role: "system", content: sysPrompt },
         { role: "user", content: userPrompt }
-      ]);
+      ], opts);
       return { text: tReply || "", usedVision: false };
     } catch (_) {
       return { text: "", usedVision: false };
@@ -950,6 +950,26 @@
     }
   }
 
+  async function handleSommelierTaste(payload) {
+    var p = payload || {};
+    var sysPrompt = String(p.sysPrompt || "").trim();
+    var userPrompt = String(p.userPrompt || "").trim();
+    if (!sysPrompt || !userPrompt) {
+      throw new Error("缺少品鉴提示词");
+    }
+    if (!hasApiConfigured()) {
+      throw new Error("尚未配置 AI 接口");
+    }
+    var llmRes = await callDrinkLLMWithVisionFallback(sysPrompt, userPrompt, p.imageDataUrl || "", {
+      temperature: 0.55,
+      top_p: 0.85
+    });
+    return {
+      rawText: llmRes && llmRes.text ? String(llmRes.text) : "",
+      usedVision: Boolean(llmRes && llmRes.usedVision)
+    };
+  }
+
   // ==================== 5. Fullscreen Iframe Host Component ====================
 
   function DrinkWorkshopHostModal(props) {
@@ -1020,6 +1040,13 @@
             win.postMessage({ type: "WORKSHOP_CAKE_TASTE_RESPONSE", requestId: reqId, result: res3 }, "*");
           } catch (e3) {
             win.postMessage({ type: "WORKSHOP_CAKE_TASTE_RESPONSE", requestId: reqId, error: String(e3 && e3.message || e3) }, "*");
+          }
+        } else if (data.type === "WORKSHOP_DRINK_SOMMELIER_REQUEST") {
+          try {
+            var resSomm = await handleSommelierTaste(p);
+            win.postMessage({ type: "WORKSHOP_DRINK_SOMMELIER_RESPONSE", requestId: reqId, result: resSomm }, "*");
+          } catch (eSomm) {
+            win.postMessage({ type: "WORKSHOP_DRINK_SOMMELIER_RESPONSE", requestId: reqId, error: String(eSomm && eSomm.message || eSomm) }, "*");
           }
         } else if (data.type === "WORKSHOP_CAKE_FEEDBACK_REQUEST") {
           try {
@@ -1098,6 +1125,7 @@
     handleStepRelay: handleStepRelay,
     handleCharFullMake: handleCharFullMake,
     handleCharTaste: handleCharTaste,
+    handleSommelierTaste: handleSommelierTaste,
     handleUserFeedbackReply: handleUserFeedbackReply,
     saveDrinkToBackpack: saveDrinkToBackpack,
     sendDrinkToChat: sendDrinkToChat
