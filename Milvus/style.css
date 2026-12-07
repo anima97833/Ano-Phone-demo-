@@ -905,9 +905,48 @@
 
       .weather-nav .back-btn {
         position: absolute;
-        left: 16px;
+        left: 12px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        backdrop-filter: none;
+        box-shadow: none;
         cursor: pointer;
         color: #7d8271;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, transform 0.15s ease;
+      }
+      .weather-nav .back-btn:hover,
+      .weather-nav .back-btn:active {
+        background: rgba(125, 130, 113, 0.12);
+        transform: scale(0.94);
+        box-shadow: none;
+      }
+      .weather-nav .weather-hist-btn {
+        position: absolute;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        color: #7d8271;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, transform 0.15s ease;
+      }
+      .weather-nav .weather-hist-btn:hover,
+      .weather-nav .weather-hist-btn:active {
+        background: rgba(125, 130, 113, 0.12);
+        transform: scale(0.94);
       }
 
       .weather-nav .title {
@@ -1287,12 +1326,13 @@
         font-weight: bold;
         color: #333;
         cursor: pointer;
+        border-bottom: 1.5px dashed rgba(102, 102, 102, 0.35);
+        padding-bottom: 1px;
+        transition: opacity 0.18s ease;
       }
 
-      .calendar-title-group .year-select::after {
-        content: " ▼";
-        font-size: 0.8rem;
-        vertical-align: middle;
+      .calendar-title-group .year-select:active {
+        opacity: 0.65;
       }
 
       .calendar-lunar-year {
@@ -2228,9 +2268,27 @@
 
       .calendar-nav .back-btn {
         position: absolute;
-        left: 16px;
+        left: 12px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        backdrop-filter: none;
+        box-shadow: none;
         cursor: pointer;
         color: #666666;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, transform 0.15s ease;
+      }
+      .calendar-nav .back-btn:hover,
+      .calendar-nav .back-btn:active {
+        background: rgba(102, 102, 102, 0.1);
+        transform: scale(0.94);
+        box-shadow: none;
       }
 
       .calendar-nav .title {
@@ -3573,6 +3631,11 @@
         color: #fff;
       }
 
+      /* 进入私聊或群聊详情页时自动隐藏外层「传讯」双层顶栏 */
+      .msg-overlay:has(.chat-detail-overlay.open) > .msg-nav {
+        display: none;
+      }
+
       
       .t9-overlay {
         position: absolute;
@@ -4444,15 +4507,46 @@
 
       .t11-nav .back-btn {
         position: absolute;
-        left: 16px;
+        left: 12px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        backdrop-filter: none;
+        box-shadow: none;
         cursor: pointer;
         color: var(--text-main);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, transform 0.15s ease;
+      }
+      .t11-nav .back-btn:hover,
+      .t11-nav .back-btn:active {
+        background: rgba(90, 88, 82, 0.1);
+        transform: scale(0.94);
+        box-shadow: none;
+      }
+      .t11-nav > div .back-btn {
+        position: static;
+        left: auto;
+        margin-right: 4px;
+        flex-shrink: 0;
       }
 
       .t11-nav .title {
         font-size: 18px;
         font-weight: 700;
         color: var(--text-main);
+        white-space: nowrap;
+      }
+      .t11-nav > .title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
       }
 
       .t11-overlay .t11-app-name {
@@ -5984,6 +6078,10 @@
       }
       .chat-header-btn {
         position: relative;
+      }
+      .chat-header-btn:active {
+        background: rgba(255, 255, 255, 0.16) !important;
+        transform: scale(0.92);
       }
       .chat-header-status {
         position: relative;
@@ -8439,7 +8537,7 @@
         left: 20px;
         z-index: 100;
       }
-      .back-btn {
+      .join-us-header .back-btn {
         background: rgba(255, 255, 255, 0.8);
         border: 1px solid rgba(242, 208, 107, 0.5);
         border-radius: 20px;
@@ -8450,7 +8548,7 @@
         backdrop-filter: blur(10px);
         transition: all 0.3s ease;
       }
-      .back-btn:hover {
+      .join-us-header .back-btn:hover {
         background: rgba(242, 208, 107, 0.2);
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(242, 208, 107, 0.3);

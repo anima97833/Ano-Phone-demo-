@@ -806,7 +806,7 @@
       try {
         global.sendToLLM(
           messages,
-          null,
+          { routeScope: "yilutong", disableMCP: true },
           async function (reply) {
             delete _inFlightMap[cid];
             try {

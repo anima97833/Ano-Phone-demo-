@@ -1147,11 +1147,17 @@
     if (typeof opts.customChatFn === "function") {
       return opts.customChatFn(messages, opts);
     }
+    // 优先检查「副 API 分流配置」中是否勾选了东汉十三州
+    if (global.SecondaryApiEngine && typeof global.SecondaryApiEngine.tryDirectCompletion === "function") {
+      const subRes = await global.SecondaryApiEngine.tryDirectCompletion("thirteen_provinces", messages, { temperature: 0.2, max_tokens: 1400 });
+      if (subRes && subRes.ok && subRes.content) return subRes.content;
+    }
+
     // 优先复用 CompanionMemoryEngine 的挑选小模型（如果配置了）
     const cme = global.CompanionMemoryEngine;
     if (cme && typeof cme.callPickerLlmText === "function") {
       try {
-        const res = await cme.callPickerLlmText(messages, { temperature: 0.2, max_tokens: 1400 });
+        const res = await cme.callPickerLlmText(messages, { temperature: 0.2, max_tokens: 1400, routeScope: "thirteen_provinces" });
         if (res) return res;
       } catch (e) {
         // 回退到主 API

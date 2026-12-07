@@ -352,7 +352,8 @@
         {
           temperature: opts.temperature ?? 0,
           max_tokens: opts.max_tokens,
-          disableMCP: true
+          disableMCP: true,
+          routeScope: opts.routeScope || "memory_capsule"
         },
         (reply) => resolve(String(reply || "")),
         (err) => reject(new Error(String(err || "LLM 请求失败")))
@@ -618,6 +619,11 @@
       "done"
     );
 
+    const prevCapsules = await getCapsules(charId);
+    const curEmbedModel = String(getPrefs().embedModel || "").trim();
+    let capEmbedding = null;
+    try { capEmbedding = await computeEmbedding(text); } catch (_) {}
+
     const record = {
       id: `cap_${charId}_${flat[flat.length - 1].id}_${Date.now()}`,
       charId: String(charId),
@@ -626,27 +632,60 @@
       endAt: flat[flat.length - 1].createdAt,
       text,
       pinned: false,
+      priority: 3,
+      embedding: capEmbedding,
+      embedModel: capEmbedding ? curEmbedModel : "",
       createdAt: Date.now()
     };
     await dbPut(STORE_CAPSULES, record);
+
+    // 冲突检测与过时软降权（P5 冷置，置顶胶囊免降权，自动联动副 API）
+    if (global.MemoryDefrostEngine && typeof global.MemoryDefrostEngine.reconcileConflicts === "function") {
+      try {
+        await global.MemoryDefrostEngine.reconcileConflicts(record, prevCapsules, {
+          onUpdateCapsule: (updatedCap) => dbPut(STORE_CAPSULES, updatedCap)
+        });
+      } catch (_) {}
+    }
+
     return { compressed: true, capsule: record };
   }
 
-  async function buildFolioContext(charId, rawMessages) {
+  async function buildFolioContext(charId, rawMessages, queryText = "") {
     const capsules = await getCapsules(charId);
     const maxCoveredId = capsules.reduce((mx, c) => Math.max(mx, Number(c.lastMsgId) || 0), 0);
 
-    // 置顶胶囊必留 + 最新胶囊按 CAPSULE_BUDGET (7500 token) 倒序装入
-    const pinned = capsules.filter((c) => c.pinned);
-    const others = capsules.filter((c) => !c.pinned).sort((a, b) => (b.lastMsgId || 0) - (a.lastMsgId || 0));
+    let orderedPool = null;
+    if (global.MemoryDefrostEngine && typeof global.MemoryDefrostEngine.applyDefrostSchedule === "function" && queryText) {
+      const def = global.MemoryDefrostEngine.applyDefrostSchedule({
+        charId,
+        candidates: capsules,
+        query: queryText,
+        maxResults: Math.max(4, capsules.length)
+      });
+      if (def && Array.isArray(def.selected)) orderedPool = def.selected;
+    }
 
-    const picked = [...pinned];
-    let used = pinned.reduce((s, c) => s + estimateTokens(c.text), 0);
-    for (const c of others) {
-      const n = estimateTokens(c.text);
-      if (used + n > CAPSULE_BUDGET) break;
-      picked.push(c);
-      used += n;
+    const picked = [];
+    let used = 0;
+    if (orderedPool) {
+      for (const c of orderedPool) {
+        const n = estimateTokens(c.text);
+        if (used + n > CAPSULE_BUDGET && picked.length > 0) break;
+        picked.push(c);
+        used += n;
+      }
+    } else {
+      // 原版兜底：置顶胶囊必留 + 最新胶囊按 CAPSULE_BUDGET (7500 token) 倒序装入
+      const pinned = capsules.filter((c) => c.pinned);
+      const others = capsules.filter((c) => !c.pinned).sort((a, b) => (b.lastMsgId || 0) - (a.lastMsgId || 0));
+      pinned.forEach((c) => { picked.push(c); used += estimateTokens(c.text); });
+      for (const c of others) {
+        const n = estimateTokens(c.text);
+        if (used + n > CAPSULE_BUDGET) break;
+        picked.push(c);
+        used += n;
+      }
     }
     picked.sort((a, b) => (a.lastMsgId || 0) - (b.lastMsgId || 0));
 
@@ -996,7 +1035,7 @@
     const turn = (_turnCounterByChar[cid] || 0) + 1;
     _turnCounterByChar[cid] = turn;
 
-    const folio = await buildFolioContext(cid, rawHistory);
+    const folio = await buildFolioContext(cid, rawHistory, currentUserText);
     const names = { user: userName || "主公", assistant: charName || "名士" };
 
     // 查日总结候选
@@ -1350,13 +1389,55 @@
             h("div", { style: { fontSize: "11px", color: "#7B7468", marginTop: "2px" } }, `Folio 胶囊 ${capsules.length} · 日总结 ${summaries.length} · 存本机 IndexedDB`)
           ),
           h(
-            "button",
-            {
-              type: "button",
-              onClick: onClose,
-              style: { width: "28px", height: "28px", borderRadius: "50%", border: "none", background: "rgba(90,80,65,0.12)", cursor: "pointer", fontWeight: "700" }
-            },
-            "✕"
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: "6px" } },
+            global.MemoryDefrostEngine &&
+              h(
+                "button",
+                {
+                  type: "button",
+                  onClick: () =>
+                    global.MemoryDefrostEngine.openHealthModal({
+                      charId,
+                      charName,
+                      getCapsules,
+                      saveCapsule: (c) => dbPut(STORE_CAPSULES, c),
+                      computeEmbedding,
+                      currentEmbedModel: getPrefs().embedModel || "",
+                      onChanged: reloadData
+                    }),
+                  style: {
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    padding: "4px 9px",
+                    borderRadius: "999px",
+                    border: "1px solid #C8D9D3",
+                    background: "#EDF5F2",
+                    color: "#2E6B59",
+                    fontSize: "11px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap"
+                  }
+                },
+                h(
+                  "svg",
+                  { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+                  h("polygon", { points: "12 3 2 8.5 12 14 22 8.5 12 3" }),
+                  h("polyline", { points: "2 13.5 12 19 22 13.5" })
+                ),
+                h("span", null, "解冻与健康")
+              ),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: onClose,
+                style: { width: "28px", height: "28px", borderRadius: "50%", border: "none", background: "rgba(90,80,65,0.12)", cursor: "pointer", fontWeight: "700" }
+              },
+              "✕"
+            )
           )
         ),
 
@@ -1425,7 +1506,15 @@
                       h(
                         "div",
                         { style: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", color: "#827869" } },
-                        h("span", null, `${cap.pinned ? "📌 " : ""}${formatLocalStamp(cap.startAt)} ~ ${formatLocalStamp(cap.endAt)}`),
+                        h(
+                          "span",
+                          { style: { display: "inline-flex", alignItems: "center", gap: "5px" } },
+                          global.MemoryDefrostEngine && (() => {
+                            const pm = global.MemoryDefrostEngine.getPriorityMeta(cap);
+                            return h("span", { style: { fontSize: "10px", fontWeight: "800", padding: "1px 6px", borderRadius: "6px", background: pm.bg, color: pm.color } }, pm.tag);
+                          })(),
+                          h("span", null, `${cap.pinned ? "📌 " : ""}${formatLocalStamp(cap.startAt)} ~ ${formatLocalStamp(cap.endAt)}`)
+                        ),
                         h(
                           "div",
                           { style: { display: "flex", gap: "6px" } },

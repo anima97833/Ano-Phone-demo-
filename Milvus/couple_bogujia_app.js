@@ -536,30 +536,43 @@
             zIndex: 10
           }
         }, [
-          h("div", { key: "hl", style: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 } }, [
+          h("div", { key: "hl", style: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0 } }, [
             h("button", {
               key: "back",
               type: "button",
               onClick: props.onBack,
-              style: { ...btnStyle, padding: "6px 8px" },
-              title: "返回情侣空间"
-            }, Icons.BackIcon ? h(Icons.BackIcon, { size: 17, color: curBg.textColor }) : "返回"),
+              style: {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "32px",
+                height: "32px",
+                padding: 0,
+                border: "none",
+                borderRadius: "50%",
+                background: "transparent",
+                boxShadow: "none",
+                cursor: "pointer",
+                flexShrink: 0,
+                color: curBg.textColor
+              },
+              title: "返回情侣空间",
+              "aria-label": "返回情侣空间"
+            }, Icons.BackIcon ? h(Icons.BackIcon, { size: 20, color: curBg.textColor }) : "‹"),
             h("div", { key: "title-wrap", style: { minWidth: 0 } }, [
               h("div", {
                 key: "t1",
                 style: {
-                  fontSize: "14.5px",
+                  fontSize: "15px",
                   fontWeight: "600",
                   letterSpacing: "1px",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis"
+                  whiteSpace: "nowrap"
                 }
-              }, "与" + charName + "的博古架"),
+              }, "博古架"),
               h("div", {
                 key: "t2",
-                style: { fontSize: "10.5px", color: curBg.mutedColor, marginTop: "1px" }
-              }, "已陈设 " + placedCountOnRack + " / 9 格 · 共藏 " + (collection.partnerItems || []).length + " 件")
+                style: { fontSize: "10.5px", color: curBg.mutedColor, marginTop: "1px", whiteSpace: "nowrap" }
+              }, placedCountOnRack + "/9 格 · 藏 " + (collection.partnerItems || []).length + " 件")
             ])
           ]),
           h("div", { key: "hr", style: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 } }, [

@@ -11,6 +11,30 @@
 (function () {
   const { useState, useEffect, useRef } = React;
 
+  // 手绘极简矢量 SVG 图标集（0 Emoji，彻底消除乱码豆腐块）
+  const arSvg = (name, size = 12) => {
+    const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.85, strokeLinecap: "round", strokeLinejoin: "round", style: { flexShrink: 0, display: "inline-block", verticalAlign: "-0.15em" } };
+    switch (name) {
+      case "back": return React.createElement("svg", { ...p, strokeWidth: 2.1 }, React.createElement("path", { d: "M15 18l-6-6 6-6" }));
+      case "upload": return React.createElement("svg", p, React.createElement("path", { d: "M12 16V4M7.5 8.5L12 4l4.5 4.5" }), React.createElement("path", { d: "M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" }));
+      case "hammer": return React.createElement("svg", p, React.createElement("path", { d: "M14.5 5.5l4 4-2.5 2.5-4-4 2.5-2.5Z" }), React.createElement("path", { d: "M12 8l-7.5 7.5a1.8 1.8 0 0 0 2.5 2.5L14.5 10.5" }), React.createElement("path", { d: "M10.5 4.5l4 1" }));
+      case "check": return React.createElement("svg", { ...p, strokeWidth: 2.2 }, React.createElement("path", { d: "M5 12.5l4.5 4.5L19 7.5" }));
+      case "palette": return React.createElement("svg", p, React.createElement("path", { d: "M12 3a9 9 0 1 0 0 18h1.2a2.2 2.2 0 0 0 1.5-3.8 2 2 0 0 1 1.4-3.4H18a3 3 0 0 0 3-3A7.8 7.8 0 0 0 12 3Z" }), React.createElement("circle", { cx: 8, cy: 10, r: 1 }), React.createElement("circle", { cx: 11.5, cy: 7.5, r: 1 }), React.createElement("circle", { cx: 15.5, cy: 9.5, r: 1 }));
+      case "target": return React.createElement("svg", p, React.createElement("circle", { cx: 12, cy: 12, r: 7.5 }), React.createElement("circle", { cx: 12, cy: 12, r: 2.5 }), React.createElement("path", { d: "M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" }));
+      case "zoomIn": return React.createElement("svg", p, React.createElement("circle", { cx: 10.5, cy: 10.5, r: 6.5 }), React.createElement("path", { d: "M15.5 15.5L20.5 20.5M10.5 7.5v6M7.5 10.5h6" }));
+      case "zoomOut": return React.createElement("svg", p, React.createElement("circle", { cx: 10.5, cy: 10.5, r: 6.5 }), React.createElement("path", { d: "M15.5 15.5L20.5 20.5M7.5 10.5h6" }));
+      case "floor": return React.createElement("svg", p, React.createElement("rect", { x: 3.5, y: 4.5, width: 17, height: 15, rx: 1.8 }), React.createElement("path", { d: "M3.5 9.5h17M3.5 14.5h17M10 4.5v5M15 9.5v5M9 14.5v5" }));
+      case "box": return React.createElement("svg", p, React.createElement("path", { d: "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z" }), React.createElement("path", { d: "M4 7.5L12 12l8-4.5M12 12v9" }));
+      case "spark": return React.createElement("svg", p, React.createElement("path", { d: "M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9L12 3Z" }));
+      case "plus": return React.createElement("svg", { ...p, strokeWidth: 2.1 }, React.createElement("path", { d: "M12 5v14M5 12h14" }));
+      case "minus": return React.createElement("svg", { ...p, strokeWidth: 2.1 }, React.createElement("path", { d: "M5 12h14" }));
+      case "trash": return React.createElement("svg", p, React.createElement("path", { d: "M3.5 6h17M8.5 6V4h7v2M6.5 6l1 14h9l1-14" }));
+      case "ruler": return React.createElement("svg", p, React.createElement("path", { d: "M4 17L17 4l3 3L7 20l-3-3Z" }), React.createElement("path", { d: "M14 7l1.5 1.5M11 10l1.5 1.5M8 13l1.5 1.5" }));
+      case "gate": return React.createElement("svg", p, React.createElement("path", { d: "M3 7c5 1.2 13 1.2 18 0M5 10.5h14M7 7v13M17 7v13M12 10.5V7" }));
+      default: return null;
+    }
+  };
+
   // =========================================================================
   // 一、 IndexedDB 专属材质存储引擎
   // =========================================================================
@@ -1683,7 +1707,7 @@
           WebkitUserSelect: "none"
         }
       },
-      // 顶部导航栏
+      // 顶部导航栏（防折行单一流式布局 + 极简无框返回图标）
       React.createElement(
         "div",
         {
@@ -1691,7 +1715,8 @@
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            padding: "8px 12px",
+            gap: "6px",
+            padding: "8px 10px",
             paddingTop: "calc(var(--safe-top, 10px) + 6px)",
             background: "linear-gradient(180deg, rgba(46, 36, 28, 0.95) 0%, rgba(38, 30, 24, 0.88) 100%)",
             borderBottom: "1px solid rgba(190, 150, 105, 0.35)",
@@ -1699,36 +1724,50 @@
           }
         },
         React.createElement(
-          "button",
-          {
-            onClick: onClose,
-            style: {
-              background: "rgba(255, 255, 255, 0.1)",
-              border: "1px solid rgba(214, 168, 110, 0.5)",
-              borderRadius: "14px",
-              padding: "4px 10px",
-              color: "#E8DFC8",
-              fontSize: "11.5px",
-              fontWeight: "bold",
-              cursor: "pointer"
-            }
-          },
-          "‹ 返回"
+          "div",
+          { style: { display: "flex", alignItems: "center", gap: "4px", minWidth: 0, flex: 1 } },
+          React.createElement(
+            "button",
+            {
+              onClick: onClose,
+              title: "返回心纸居",
+              "aria-label": "返回心纸居",
+              style: {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "32px",
+                height: "32px",
+                padding: 0,
+                background: "transparent",
+                border: "none",
+                borderRadius: "50%",
+                color: "#E8DFC8",
+                cursor: "pointer",
+                flexShrink: 0
+              }
+            },
+            arSvg("back", 20)
+          ),
+          React.createElement(
+            "div",
+            {
+              style: {
+                color: "#F0E8D8",
+                fontSize: "13.5px",
+                fontWeight: "bold",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                minWidth: 0
+              }
+            },
+            `${char?.name || "名士"}雅室`
+          )
         ),
         React.createElement(
           "div",
-          {
-            style: {
-              color: "#F0E8D8",
-              fontSize: "13.5px",
-              fontWeight: "bold"
-            }
-          },
-          `❖ ${char?.name || "名士"}雅室 ❖`
-        ),
-        React.createElement(
-          "div",
-          { style: { display: "flex", gap: "5px" } },
+          { style: { display: "flex", alignItems: "center", gap: "5px", flexShrink: 0 } },
           React.createElement(
             "button",
             {
@@ -1736,18 +1775,25 @@
                 setCustomUploadName("自定义家具");
                 setShowCustomUploadModal(true);
               },
+              title: "上传自定义家具",
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
                 background: "linear-gradient(135deg, #D97706, #B45309)",
                 border: "none",
                 borderRadius: "12px",
-                padding: "4px 9px",
+                padding: "4px 8px",
                 color: "#fff",
                 fontSize: "11px",
-                fontWeight: "bold",
+                fontWeight: "600",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
                 cursor: "pointer"
               }
             },
-            "+ 上传家具"
+            arSvg("upload", 11),
+            "上传"
           ),
           React.createElement(
             "button",
@@ -1757,36 +1803,49 @@
                 setSelectedFurnitureId(null);
               },
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
                 background: isEditMode
                   ? "linear-gradient(135deg, #10B981, #059669)"
                   : "linear-gradient(135deg, #D6724B, #B85832)",
                 border: "none",
                 borderRadius: "12px",
-                padding: "4px 10px",
+                padding: "4px 8px",
                 color: "#fff",
                 fontSize: "11px",
-                fontWeight: "bold",
+                fontWeight: "600",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
                 cursor: "pointer"
               }
             },
-            isEditMode ? "✓ 完成" : "🔨 营造"
+            arSvg(isEditMode ? "check" : "hammer", 11),
+            isEditMode ? "完成" : "营造"
           ),
           React.createElement(
             "button",
             {
               onClick: () => setShowTextureHubModal(true),
+              title: "全屋换贴图",
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
                 background: "rgba(255, 255, 255, 0.14)",
-                border: "1px solid #D6A86E",
+                border: "1px solid rgba(214, 168, 110, 0.7)",
                 borderRadius: "12px",
-                padding: "4px 9px",
+                padding: "4px 8px",
                 color: "#fff",
                 fontSize: "11px",
-                fontWeight: "bold",
+                fontWeight: "600",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
                 cursor: "pointer"
               }
             },
-            "🎨 换贴图"
+            arSvg("palette", 11),
+            "贴图"
           )
         )
       ),
@@ -1856,16 +1915,22 @@
             {
               onClick: handleResetCamera,
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "4px",
                 background: "rgba(30, 24, 20, 0.8)",
-                border: "1px solid #D6A86E",
+                border: "1px solid rgba(214, 168, 110, 0.75)",
                 borderRadius: "16px",
                 padding: "4px 9px",
                 color: "#F0E8D8",
                 fontSize: "10.5px",
+                whiteSpace: "nowrap",
                 cursor: "pointer"
               }
             },
-            "🎯 跟随"
+            arSvg("target", 12),
+            "跟随"
           ),
           React.createElement(
             "button",
@@ -1874,16 +1939,22 @@
                 camera.current.zoom = Math.min(2.2, camera.current.zoom + 0.25);
               },
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "4px",
                 background: "rgba(30, 24, 20, 0.8)",
-                border: "1px solid #D6A86E",
+                border: "1px solid rgba(214, 168, 110, 0.75)",
                 borderRadius: "16px",
                 padding: "4px 9px",
                 color: "#F0E8D8",
                 fontSize: "10.5px",
+                whiteSpace: "nowrap",
                 cursor: "pointer"
               }
             },
-            "🔍 放大"
+            arSvg("zoomIn", 12),
+            "放大"
           ),
           React.createElement(
             "button",
@@ -1892,32 +1963,44 @@
                 camera.current.zoom = Math.max(0.75, camera.current.zoom - 0.25);
               },
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "4px",
                 background: "rgba(30, 24, 20, 0.8)",
-                border: "1px solid #D6A86E",
+                border: "1px solid rgba(214, 168, 110, 0.75)",
                 borderRadius: "16px",
                 padding: "4px 9px",
                 color: "#F0E8D8",
                 fontSize: "10.5px",
+                whiteSpace: "nowrap",
                 cursor: "pointer"
               }
             },
-            "🔎 缩小"
+            arSvg("zoomOut", 12),
+            "缩小"
           ),
           React.createElement(
             "button",
             {
               onClick: () => setShowFloorDrawer(!showFloorDrawer),
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "4px",
                 background: "rgba(30, 24, 20, 0.8)",
-                border: "1px solid #D6A86E",
+                border: "1px solid rgba(214, 168, 110, 0.75)",
                 borderRadius: "16px",
                 padding: "4px 9px",
                 color: "#F0E8D8",
                 fontSize: "10.5px",
+                whiteSpace: "nowrap",
                 cursor: "pointer"
               }
             },
-            "🪵 地板"
+            arSvg("floor", 12),
+            "地板"
           )
         ),
 
@@ -1948,6 +2031,9 @@
             {
               onClick: () => setShowBuildDrawer(!showBuildDrawer),
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
                 background: "linear-gradient(135deg, #D6724B, #B85832)",
                 border: "none",
                 borderRadius: "8px",
@@ -1958,7 +2044,8 @@
                 cursor: "pointer"
               }
             },
-            "📦 预设家具库"
+            arSvg("box", 11),
+            "预设家具库"
           ),
           React.createElement(
             "button",
@@ -1968,6 +2055,9 @@
                 setShowCustomUploadModal(true);
               },
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
                 background: "linear-gradient(135deg, #D97706, #B45309)",
                 border: "none",
                 borderRadius: "8px",
@@ -1978,13 +2068,17 @@
                 cursor: "pointer"
               }
             },
-            "✨ +上传新家具"
+            arSvg("upload", 11),
+            "上传新家具"
           ),
           React.createElement(
             "button",
             {
               onClick: () => setShowTextureHubModal(true),
               style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
                 background: "rgba(255,255,255,0.14)",
                 border: "1px solid #D6A86E",
                 borderRadius: "8px",
@@ -1994,7 +2088,8 @@
                 cursor: "pointer"
               }
             },
-            "🎨 全屋换贴图"
+            arSvg("palette", 11),
+            "全屋换贴图"
           ),
           React.createElement(
             "button",
@@ -2062,6 +2157,10 @@
                 onClick: () => openFurnitureTextureModal(activeSelectedFurniture),
                 style: {
                   flex: 1.3,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "3px",
                   background: "linear-gradient(135deg, #D97706, #B45309)",
                   border: "none",
                   borderRadius: "8px",
@@ -2072,7 +2171,8 @@
                   cursor: "pointer"
                 }
               },
-              "🎨 贴图/交互GIF"
+              arSvg("palette", 11),
+              "贴图/交互GIF"
             ),
             React.createElement(
               "button",
@@ -2097,6 +2197,9 @@
               {
                 onClick: () => handleScaleFurniture(1.12),
                 style: {
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "2px",
                   background: "rgba(255,255,255,0.15)",
                   border: "1px solid #D6A86E",
                   borderRadius: "8px",
@@ -2106,13 +2209,17 @@
                   cursor: "pointer"
                 }
               },
-              "➕放大"
+              arSvg("plus", 11),
+              "放大"
             ),
             React.createElement(
               "button",
               {
                 onClick: () => handleScaleFurniture(0.88),
                 style: {
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "2px",
                   background: "rgba(255,255,255,0.15)",
                   border: "1px solid #D6A86E",
                   borderRadius: "8px",
@@ -2122,7 +2229,8 @@
                   cursor: "pointer"
                 }
               },
-              "➖缩小"
+              arSvg("minus", 11),
+              "缩小"
             ),
             React.createElement(
               "button",
@@ -2130,6 +2238,10 @@
                 onClick: () => handleRecycleFurniture(activeSelectedFurniture.id),
                 style: {
                   flex: 0.9,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "3px",
                   background: "#DC2626",
                   border: "none",
                   borderRadius: "8px",
@@ -2140,7 +2252,8 @@
                   cursor: "pointer"
                 }
               },
-              "🗑️ 回收"
+              arSvg("trash", 11),
+              "回收"
             )
           )
         )
@@ -2254,7 +2367,7 @@
           React.createElement(
             "div",
             { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" } },
-            React.createElement("div", { style: { fontSize: "14px", fontWeight: "bold", color: "#5C4129" } }, "🎨 全屋贴图更换与交互管理"),
+            React.createElement("div", { style: { fontSize: "14px", fontWeight: "bold", color: "#5C4129", display: "inline-flex", alignItems: "center", gap: "5px" } }, arSvg("palette", 15), "全屋贴图更换与交互管理"),
             React.createElement(
               "button",
               {
@@ -2630,8 +2743,9 @@
             { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
             React.createElement(
               "div",
-              { style: { fontSize: "13.5px", fontWeight: "bold", color: "#5C4129" } },
-              `🎨 贴图与交互: 【${textureTarget.name}】`
+              { style: { fontSize: "13.5px", fontWeight: "bold", color: "#5C4129", display: "inline-flex", alignItems: "center", gap: "5px" } },
+              arSvg("palette", 14),
+              `贴图与交互: 【${textureTarget.name}】`
             ),
             React.createElement(
               "button",
@@ -2663,7 +2777,7 @@
                 lineHeight: "1.5"
               }
             },
-            React.createElement("div", { style: { fontWeight: "bold", color: "#D6724B" } }, `📐 推荐尺寸: ${textureTarget.recomSize} (${textureTarget.recomRatio})`),
+            React.createElement("div", { style: { fontWeight: "bold", color: "#D6724B", display: "inline-flex", alignItems: "center", gap: "4px" } }, arSvg("ruler", 12), `推荐尺寸: ${textureTarget.recomSize} (${textureTarget.recomRatio})`),
             React.createElement("div", { style: { color: "#8C7255", marginBottom: "6px" } }, textureTarget.recomDesc),
             React.createElement(
               "div",
@@ -3011,7 +3125,8 @@
             React.createElement(
               "div",
               { style: { fontSize: "15px", fontWeight: "bold", color: "#5D442A", display: "flex", alignItems: "center", gap: "6px" } },
-              "⛩️ 密探专属心纸雅间",
+              arSvg("gate", 15),
+              "密探专属心纸雅间",
               React.createElement("span", { style: { fontSize: "10.5px", background: "#D6724B", color: "#fff", padding: "1px 6px", borderRadius: "10px", fontWeight: "bold" } }, "独立居所")
             ),
             React.createElement("div", { style: { fontSize: "11px", color: "#8C7255", marginTop: "2px" } }, "选择一位密探，造访其专属的 2.5D 私密小居")
