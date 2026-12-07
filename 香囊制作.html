@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>幽兰佩 · 东汉古法香囊工坊</title>
+<title>幽兰佩</title>
 <style>
   :root {
     --bg-cream: #FFF9EF; --bg-peach: #F9E3C8; --panel-bg: rgba(255, 252, 245, 0.96);
@@ -54,11 +54,30 @@
   .float-pill:active { transform: scale(0.94); }
   .float-pill.active { background: var(--accent-coral); color: #FFF; border-color: var(--accent-coral); }
 
-  /* 配方比例悬浮清单 */
-  .recipe-box { background: rgba(255, 252, 246, 0.95); border: 1px solid var(--border-warm); border-radius: 13px; padding: 7px 9px; width: 176px; box-shadow: 0 6px 16px rgba(120, 75, 49, 0.10); display: flex; flex-direction: column; gap: 4px; max-height: 170px; overflow-y: auto; }
+  /* 配方比例与四维香调 HUD（纤细克制，绝不遮挡香囊主体） */
+  .scent-hud { width: 114px; background: rgba(255, 252, 246, 0.88); backdrop-filter: blur(5px); border: 1px solid rgba(208, 174, 134, 0.55); border-radius: 12px; padding: 6px 8px; box-shadow: 0 4px 12px rgba(120, 75, 49, 0.08); display: flex; flex-direction: column; gap: 4px; }
+  .scent-hud-row { display: flex; align-items: center; gap: 5px; }
+  .scent-hud-lbl { font-size: 9.5px; font-weight: 700; color: var(--brown-mid); width: 22px; flex-shrink: 0; }
+  .scent-hud-bar { flex: 1; height: 4px; border-radius: 999px; background: rgba(145, 108, 74, 0.16); overflow: hidden; }
+  .scent-hud-fill { height: 100%; border-radius: 999px; transition: width 0.28s ease; }
+  .scent-pyr-wrap { border-top: 1px dashed rgba(196, 158, 114, 0.42); padding-top: 4px; margin-top: 1px; display: flex; flex-direction: column; gap: 3px; }
+  .scent-pyr-bar { height: 5px; border-radius: 999px; background: rgba(145, 108, 74, 0.15); overflow: hidden; display: flex; }
+  .scent-pyr-seg { height: 100%; transition: width 0.28s ease; }
+  .scent-pyr-nums { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: var(--brown-mid); letter-spacing: -0.2px; }
+  .scent-pyr-tag { font-size: 9.5px; font-weight: 800; color: var(--accent-coral); text-align: center; background: rgba(217, 94, 72, 0.09); border-radius: 6px; padding: 1px 4px; }
+  .sachet-fold-pill { width: 114px; justify-content: space-between; padding: 4px 8px; border-radius: 11px; font-size: 10.5px; }
+  .sachet-popover { width: 158px; background: rgba(255, 252, 246, 0.96); backdrop-filter: blur(6px); border: 1px solid var(--border-warm); border-radius: 12px; padding: 6px 7px; box-shadow: 0 8px 20px rgba(120, 75, 49, 0.14); display: flex; flex-direction: column; gap: 4px; max-height: min(210px, 42vh); overflow-y: auto; }
+  .sachet-preset-item { width: 100%; text-align: left; border: 1px solid #F0DFCC; background: #FFF; color: var(--brown-dark); border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .sachet-preset-item:active { background: #FFF5EA; }
+  .recipe-group-lbl { font-size: 9.5px; font-weight: 800; color: var(--brown-light); padding: 2px 2px 0; }
+  .recipe-box { background: rgba(255, 252, 246, 0.95); border: 1px solid var(--border-warm); border-radius: 13px; padding: 7px 9px; width: 158px; box-shadow: 0 6px 16px rgba(120, 75, 49, 0.10); display: flex; flex-direction: column; gap: 4px; max-height: 170px; overflow-y: auto; }
   .recipe-title { font-size: 10.5px; font-weight: 800; color: var(--brown-mid); display: flex; justify-content: space-between; }
-  .recipe-row { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; background: #FFF; padding: 3px 6px; border-radius: 7px; border: 1px solid #F2E2D0; }
+  .recipe-row { display: flex; justify-content: space-between; align-items: center; font-size: 10px; background: #FFF; padding: 3px 6px; border-radius: 7px; border: 1px solid #F2E2D0; }
   .recipe-del { border: none; background: #FFF0ED; color: #C83E2B; font-weight: 800; border-radius: 5px; padding: 0 5px; cursor: pointer; font-size: 10px; }
+  .herb-note-badge { position: absolute; top: 3px; left: 3px; font-size: 8.5px; font-weight: 800; line-height: 1; padding: 2px 3.5px; border-radius: 4px; pointer-events: none; }
+  .herb-note-badge.top { background: rgba(108, 175, 130, 0.18); color: #36734B; }
+  .herb-note-badge.mid { background: rgba(223, 131, 144, 0.18); color: #A63E50; }
+  .herb-note-badge.base { background: rgba(141, 132, 184, 0.2); color: #564B85; }
 
   .selection-toolbar { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(255, 252, 246, 0.97); border: 1px solid var(--border-warm); border-radius: 22px; padding: 5px 9px; display: flex; align-items: center; gap: 5px; box-shadow: 0 6px 18px rgba(120, 75, 49, 0.16); z-index: 15; white-space: nowrap; }
   .sel-btn { padding: 4px 8px; border-radius: 12px; border: 1px solid var(--border-warm); background: #FFF; font-size: 10.5px; font-weight: 700; color: var(--brown-dark); cursor: pointer; font-family: inherit; }
@@ -164,12 +183,12 @@
           <path d="M12 3V6M9 6H15L17 10C18 14 16 19 12 19C8 19 6 14 7 10L9 6Z" fill="#D9889A" stroke="#3E2215" stroke-width="1.6"/>
           <path d="M12 19V22M10 22H14" stroke="#D9A441" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
-        <span>幽兰佩 · 东汉香囊工坊</span>
+        <span style="white-space:nowrap;">幽兰佩</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="undoBtn" title="撤销 (Undo)" disabled>↶</button>
         <button class="icon-btn" id="redoBtn" title="重做 (Redo)" disabled>↷</button>
-        <button class="icon-btn" id="openHistoryBtn" title="香囊集录" style="width:auto;padding:0 8px;border-radius:13px;font-size:10.5px;font-weight:700;">香囊录</button>
+        <button class="icon-btn" id="openHistoryBtn" title="香囊集录" style="width:auto;padding:0 9px;border-radius:13px;font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;">香囊录</button>
         <button class="icon-btn" id="soundToggleBtn" title="雅乐开关">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
         </button>
@@ -186,6 +205,10 @@
         <option value="relay_coop">你一步·TA一步</option>
         <option value="char_make_user_eat">TA制·赠我</option>
       </select>
+      <button class="coop-btn" id="selfSmellBtn" type="button" title="自闻专业品鉴与打分" style="display:inline-flex;align-items:center;gap:3px;border-color:#CFA063;background:linear-gradient(180deg,#FFFBF2 0%,#F7ECDA 100%);color:#7C3626;">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3V6M9 6H15L17 10C18 14 16 19 12 19C8 19 6 14 7 10L9 6Z"></path><path d="M12 19V22"></path></svg>
+        <span>自闻</span>
+      </button>
       <button class="coop-btn" id="coopSwapTurnBtn" style="display:none;">我先手</button>
       <button class="coop-btn primary" id="coopActionBtn" style="display:none;">请TA制囊</button>
     </div>
@@ -221,6 +244,7 @@
         <span class="zoom-readout" id="zoomResetBtn">100%</span>
         <button class="zoom-btn" id="zoomInBtn">+</button>
       </div>
+      <div id="leftStageTools" style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;"></div>
     </div>
 
     <div class="stage-floating-tools" id="floatingTools"></div>
@@ -348,6 +372,8 @@
   </div>
 </div>
 
+<script src="./Milvus/han_sachet_custom_engine.js?v=1795720000338"></script>
+<script src="./Milvus/han_sachet_sommelier_engine.js?v=1795720000339"></script>
 <script>
 (() => {
   /* ============================================================================
@@ -460,29 +486,86 @@
 
   const HERB_CATALOG = [
     // 花材
-    { id: 'osmanthus', name: '桂花', category: 'flower', color: '#F2B749', sub: '#C98A1E', shape: 'petal4' },
-    { id: 'plum',      name: '梅花', category: 'flower', color: '#E87A90', sub: '#FFF0F3', shape: 'petal5' },
-    { id: 'jasmine',   name: '茉莉', category: 'flower', color: '#FAF8F0', sub: '#D4DFC7', shape: 'petal5' },
-    { id: 'rose',      name: '玫瑰', category: 'flower', color: '#B8293D', sub: '#7A1120', shape: 'rose' },
-    { id: 'chrys',     name: '菊花', category: 'flower', color: '#F5D04C', sub: '#D49B1A', shape: 'strip' },
-    { id: 'orchid',    name: '兰草', category: 'flower', color: '#7BB086', sub: '#4C7A56', shape: 'leaf' },
+    { id: 'osmanthus', name: '桂花', category: 'flower', note: 'mid',  floral: 0.92, herbal: 0.15, woody: 0.15, lasting: 0.62, color: '#F2B749', sub: '#C98A1E', shape: 'petal4' },
+    { id: 'plum',      name: '梅花', category: 'flower', note: 'mid',  floral: 0.85, herbal: 0.25, woody: 0.22, lasting: 0.55, color: '#E87A90', sub: '#FFF0F3', shape: 'petal5' },
+    { id: 'jasmine',   name: '茉莉', category: 'flower', note: 'mid',  floral: 0.95, herbal: 0.22, woody: 0.08, lasting: 0.52, color: '#FAF8F0', sub: '#D4DFC7', shape: 'petal5' },
+    { id: 'rose',      name: '玫瑰', category: 'flower', note: 'mid',  floral: 0.96, herbal: 0.12, woody: 0.18, lasting: 0.68, color: '#B8293D', sub: '#7A1120', shape: 'rose' },
+    { id: 'chrys',     name: '菊花', category: 'flower', note: 'top',  floral: 0.68, herbal: 0.58, woody: 0.10, lasting: 0.38, color: '#F5D04C', sub: '#D49B1A', shape: 'strip' },
+    { id: 'orchid',    name: '兰草', category: 'flower', note: 'mid',  floral: 0.78, herbal: 0.56, woody: 0.15, lasting: 0.58, color: '#7BB086', sub: '#4C7A56', shape: 'leaf' },
     // 香草
-    { id: 'mugwort',   name: '艾草', category: 'herb',   color: '#5E8C52', sub: '#3B5E32', shape: 'leaf' },
-    { id: 'mint',      name: '薄荷', category: 'herb',   color: '#6AC26B', sub: '#398A3A', shape: 'leaf' },
-    { id: 'perilla',   name: '紫苏', category: 'herb',   color: '#734B7D', sub: '#4B8253', shape: 'leaf' },
-    { id: 'agastache', name: '藿香', category: 'herb',   color: '#688F4E', sub: '#43612E', shape: 'leaf' },
-    { id: 'eupatorium',name: '佩兰', category: 'herb',   color: '#82A868', sub: '#53733E', shape: 'strip' },
+    { id: 'mugwort',   name: '艾草', category: 'herb',   note: 'mid',  floral: 0.12, herbal: 0.92, woody: 0.36, lasting: 0.64, color: '#5E8C52', sub: '#3B5E32', shape: 'leaf' },
+    { id: 'mint',      name: '薄荷', category: 'herb',   note: 'top',  floral: 0.14, herbal: 0.96, woody: 0.08, lasting: 0.28, color: '#6AC26B', sub: '#398A3A', shape: 'leaf' },
+    { id: 'perilla',   name: '紫苏', category: 'herb',   note: 'mid',  floral: 0.22, herbal: 0.84, woody: 0.30, lasting: 0.52, color: '#734B7D', sub: '#4B8253', shape: 'leaf' },
+    { id: 'agastache', name: '藿香', category: 'herb',   note: 'top',  floral: 0.18, herbal: 0.86, woody: 0.42, lasting: 0.55, color: '#688F4E', sub: '#43612E', shape: 'leaf' },
+    { id: 'eupatorium',name: '佩兰', category: 'herb',   note: 'top',  floral: 0.38, herbal: 0.85, woody: 0.18, lasting: 0.48, color: '#82A868', sub: '#53733E', shape: 'strip' },
     // 香料
-    { id: 'clove',     name: '丁香', category: 'spice',  color: '#5C3824', sub: '#381F11', shape: 'clove' },
-    { id: 'chenpi',    name: '陈皮', category: 'spice',  color: '#E07A24', sub: '#FFF0C2', shape: 'strip' },
-    { id: 'angelica',  name: '白芷', category: 'spice',  color: '#EFE8D8', sub: '#C7B89B', shape: 'slice' },
-    { id: 'nard',      name: '甘松', category: 'spice',  color: '#8C6D46', sub: '#594228', shape: 'strip' },
-    { id: 'agarwood',  name: '沉香', category: 'spice',  color: '#4A3222', sub: '#291A10', shape: 'slice' },
+    { id: 'clove',     name: '丁香', category: 'spice',  note: 'base', floral: 0.22, herbal: 0.20, woody: 0.92, lasting: 0.86, color: '#5C3824', sub: '#381F11', shape: 'clove' },
+    { id: 'chenpi',    name: '陈皮', category: 'spice',  note: 'top',  floral: 0.34, herbal: 0.65, woody: 0.42, lasting: 0.52, color: '#E07A24', sub: '#FFF0C2', shape: 'strip' },
+    { id: 'angelica',  name: '白芷', category: 'spice',  note: 'base', floral: 0.26, herbal: 0.54, woody: 0.68, lasting: 0.78, color: '#EFE8D8', sub: '#C7B89B', shape: 'slice' },
+    { id: 'nard',      name: '甘松', category: 'spice',  note: 'base', floral: 0.18, herbal: 0.36, woody: 0.88, lasting: 0.90, color: '#8C6D46', sub: '#594228', shape: 'strip' },
+    { id: 'agarwood',  name: '沉香', category: 'spice',  note: 'base', floral: 0.16, herbal: 0.18, woody: 0.98, lasting: 0.96, color: '#4A3222', sub: '#291A10', shape: 'slice' },
     // 辅材
-    { id: 'cotton',    name: '棉絮', category: 'filler', color: '#FFFFFF', sub: '#E6E1DA', shape: 'cloud' },
-    { id: 'powder',    name: '香粉', category: 'filler', color: '#E8C782', sub: '#B89348', shape: 'powder' },
-    { id: 'woodchip',  name: '香木碎',category:'filler', color: '#A6784B', sub: '#6E4B2A', shape: 'slice' }
+    { id: 'cotton',    name: '棉絮', category: 'filler', note: 'base', floral: 0.08, herbal: 0.10, woody: 0.12, lasting: 0.62, color: '#FFFFFF', sub: '#E6E1DA', shape: 'cloud' },
+    { id: 'powder',    name: '香粉', category: 'filler', note: 'base', floral: 0.48, herbal: 0.22, woody: 0.52, lasting: 0.88, color: '#E8C782', sub: '#B89348', shape: 'powder' },
+    { id: 'woodchip',  name: '香木碎',category:'filler', note: 'base', floral: 0.10, herbal: 0.22, woody: 0.86, lasting: 0.92, color: '#A6784B', sub: '#6E4B2A', shape: 'slice' }
   ];
+
+  function findHerbById(id) {
+    const built = HERB_CATALOG.find(h => h.id === id);
+    if (built) return built;
+    if (window.HanSachetCustomEngine && typeof window.HanSachetCustomEngine.getCustomHerbById === 'function') {
+      const custom = window.HanSachetCustomEngine.getCustomHerbById(id);
+      if (custom) return custom;
+    }
+    return null;
+  }
+
+  function computeScentProfile() {
+    const ings = (state && state.filling && Array.isArray(state.filling.ingredients)) ? state.filling.ingredients : [];
+    const total = ings.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+    if (total <= 0) {
+      return { floral: 0, herbal: 0, woody: 0, lasting: 0, topPct: 0, midPct: 0, basePct: 0, topNames: [], midNames: [], baseNames: [], balanceTag: '尚待添香' };
+    }
+    let fl = 0, hb = 0, wd = 0, ls = 0;
+    let topSum = 0, midSum = 0, baseSum = 0;
+    const topNames = [], midNames = [], baseNames = [];
+    ings.forEach(ing => {
+      const def = findHerbById(ing.id) || { note: 'mid', floral: 0.4, herbal: 0.4, woody: 0.3, lasting: 0.5 };
+      const amt = Number(ing.amount) || 0;
+      const w = amt / total;
+      fl += (def.floral || 0) * w;
+      hb += (def.herbal || 0) * w;
+      wd += (def.woody || 0) * w;
+      ls += (def.lasting || 0) * w;
+      if (def.note === 'top') { topSum += amt; topNames.push(ing.name); }
+      else if (def.note === 'base') { baseSum += amt; baseNames.push(ing.name); }
+      else { midSum += amt; midNames.push(ing.name); }
+    });
+    const topPct = Math.round((topSum / total) * 100);
+    const basePct = Math.round((baseSum / total) * 100);
+    const midPct = Math.max(0, 100 - topPct - basePct);
+    let balanceTag = '三调均衡';
+    if (topPct > 0 && midPct > 0 && basePct > 0) {
+      balanceTag = (basePct >= 15 && topPct >= 15) ? '三调均衡' : '层次初成';
+    } else if (basePct === 0) {
+      balanceTag = '清扬缺尾定香';
+    } else if (topPct === 0 && midPct === 0) {
+      balanceTag = '沉厚可补前中';
+    } else if (topPct === 0) {
+      balanceTag = '温润可补前调';
+    } else if (midPct === 0) {
+      balanceTag = '直入尾韵欠圆';
+    }
+    return {
+      floral: Math.round(fl * 100),
+      herbal: Math.round(hb * 100),
+      woody: Math.round(wd * 100),
+      lasting: Math.round(ls * 100),
+      topPct, midPct, basePct,
+      topNames, midNames, baseNames,
+      balanceTag
+    };
+  }
 
   const PRESET_RECIPES = [
     { name: '清雅花香', items: [{ id: 'osmanthus', amount: 30 }, { id: 'plum', amount: 30 }, { id: 'orchid', amount: 20 }, { id: 'angelica', amount: 20 }] },
@@ -590,7 +673,7 @@
   const STEP_CONFIG = {
     0: { title: '择囊选绢', tabs: [{ id: 'shape', name: '香囊形制' }, { id: 'fabric', name: '丝帛材质' }, { id: 'color', name: '布料底色' }, { id: 'pattern', name: '织锦底纹' }] },
     1: { title: '裁绢定形', tabs: [{ id: 'tool', name: '裁剪工具' }, { id: 'outline', name: '囊体形状' }, { id: 'opening', name: '囊口样式' }] },
-    2: { title: '调香填囊', tabs: [{ id: 'flower', name: '花材' }, { id: 'herb', name: '香草' }, { id: 'spice', name: '香料' }, { id: 'filler', name: '辅材' }] },
+    2: { title: '调香填囊', tabs: [{ id: 'flower', name: '花材' }, { id: 'herb', name: '香草' }, { id: 'spice', name: '香料' }, { id: 'filler', name: '辅材' }, { id: 'custom_herb', name: '自定香料' }] },
     3: { title: '缝合囊口', tabs: [{ id: 'needle', name: '针具' }, { id: 'thread', name: '丝线颜色' }, { id: 'stitch', name: '缝合针法' }] },
     4: { title: '刺绣绘纹', tabs: [{ id: 'm_flower', name: '花卉纹样' }, { id: 'm_ausp', name: '吉祥纹样' }, { id: 'm_text', name: '吉语文字' }, { id: 'e_thread', name: '绣线颜色' }, { id: 'e_tool', name: '刺绣针法' }] },
     5: { title: '系绳缀饰', tabs: [{ id: 'cord', name: '顶部系绳' }, { id: 'tassel', name: '垂穗流苏' }, { id: 'bead', name: '玉珠佩饰' }, { id: 'knot', name: '汉风结饰' }] },
@@ -1432,7 +1515,7 @@
 
     // 绘制已放入囊中的香料颗粒
     state.filling.particles.forEach(pt => {
-      const meta = HERB_CATALOG.find(h => h.id === pt.id) || HERB_CATALOG[0];
+      const meta = findHerbById(pt.id) || HERB_CATALOG[0];
       const wp = uvToSachetWorld(pt.u * 0.65, pt.v * 0.55 + 0.12);
       drawHerbGraphic(ctx, meta, wp.x, wp.y, pt.scale, pt.rot);
     });
@@ -2484,9 +2567,9 @@
 
   // STEP 03: 添加/移除香料与古方预设
   function addHerbToFilling(herbId, amountToAdd = 10, customUV = null) {
-    const meta = HERB_CATALOG.find(h => h.id === herbId) || HERB_CATALOG[0];
+    const meta = findHerbById(herbId) || HERB_CATALOG[0];
     if (state.filling.totalAmount >= state.filling.capacity) {
-      flashPromptWarning('香囊内腔已满 100 份，可点击右侧清单删除部分材料后再添加');
+      flashPromptWarning('香囊内腔已满 100 份，可点击左侧「香方」删除部分材料后再添加');
       return;
     }
     pushHistory();
@@ -2536,7 +2619,7 @@
     state.filling.particles = [];
     state.filling.totalAmount = 0;
     preset.items.forEach(item => {
-      const meta = HERB_CATALOG.find(h => h.id === item.id) || HERB_CATALOG[0];
+      const meta = findHerbById(item.id) || HERB_CATALOG[0];
       state.filling.ingredients.push({ id: meta.id, name: meta.name, category: meta.category, color: meta.color, amount: item.amount });
       state.filling.totalAmount += item.amount;
       for (let i = 0; i < Math.round(item.amount * 0.45); i++) {
@@ -2872,6 +2955,8 @@
 
   function renderFloatingTools() {
     floatingToolsEl.innerHTML = '';
+    const leftStageToolsEl = document.getElementById('leftStageTools');
+    if (leftStageToolsEl) leftStageToolsEl.innerHTML = '';
     const s = state.step;
 
     if (s === 1 && !state.cutting.completed) {
@@ -2890,29 +2975,71 @@
       };
       floatingToolsEl.appendChild(autoCutBtn);
     } else if (s === 2) {
-      // 三大古方一键预设按钮
-      PRESET_RECIPES.forEach(pr => {
-        const btn = document.createElement('button');
-        btn.className = 'float-pill';
-        btn.textContent = `古方 · ${pr.name}`;
-        btn.onclick = () => applyPresetRecipe(pr);
-        floatingToolsEl.appendChild(btn);
-      });
+      // 1) 右上角纤细「四维香调 + 前中尾三调」HUD（宽仅 114px，不遮挡香囊）
+      const sp = computeScentProfile();
+      const hud = document.createElement('div');
+      hud.className = 'scent-hud';
+      hud.innerHTML =
+        `<div class="scent-hud-row"><span class="scent-hud-lbl">花韵</span><div class="scent-hud-bar"><div class="scent-hud-fill" style="width:${sp.floral}%;background:#DF8390;"></div></div></div>` +
+        `<div class="scent-hud-row"><span class="scent-hud-lbl">草木</span><div class="scent-hud-bar"><div class="scent-hud-fill" style="width:${sp.herbal}%;background:#6CAF82;"></div></div></div>` +
+        `<div class="scent-hud-row"><span class="scent-hud-lbl">木辛</span><div class="scent-hud-bar"><div class="scent-hud-fill" style="width:${sp.woody}%;background:#C78E4E;"></div></div></div>` +
+        `<div class="scent-hud-row"><span class="scent-hud-lbl">留香</span><div class="scent-hud-bar"><div class="scent-hud-fill" style="width:${sp.lasting}%;background:#8D84B8;"></div></div></div>` +
+        `<div class="scent-pyr-wrap">` +
+          `<div class="scent-pyr-bar">` +
+            `<div class="scent-pyr-seg" style="width:${sp.topPct}%;background:#6CAF82;"></div>` +
+            `<div class="scent-pyr-seg" style="width:${sp.midPct}%;background:#DF8390;"></div>` +
+            `<div class="scent-pyr-seg" style="width:${sp.basePct}%;background:#8D84B8;"></div>` +
+          `</div>` +
+          `<div class="scent-pyr-nums"><span>前${sp.topPct}</span><span>中${sp.midPct}</span><span>尾${sp.basePct}</span></div>` +
+          `<div class="scent-pyr-tag">${sp.balanceTag}</div>` +
+        `</div>`;
+      floatingToolsEl.appendChild(hud);
 
-      // 实时配方比例清单悬浮盒
-      if (state.filling.ingredients.length > 0) {
+      // 2) 左侧缩放栏正下方：极简折叠胶囊「香方 X/100 ▾」（手机端向下空间充裕，默认收起，点击按前/中/尾分组展开）
+      const recipeHost = leftStageToolsEl || floatingToolsEl;
+      const recipeOpen = window.__sachetUiOpenPanel === 'recipe';
+      const recipeBtn = document.createElement('button');
+      recipeBtn.className = `float-pill sachet-fold-pill ${recipeOpen ? 'active' : ''}`;
+      recipeBtn.innerHTML = `<span>香方 ${state.filling.totalAmount}/100</span><span>${recipeOpen ? '▴' : '▾'}</span>`;
+      recipeBtn.onclick = () => {
+        window.__sachetUiOpenPanel = recipeOpen ? null : 'recipe';
+        sfx.playPop(500);
+        updateUI();
+      };
+      recipeHost.appendChild(recipeBtn);
+
+      if (recipeOpen) {
         const box = document.createElement('div');
-        box.className = 'recipe-box';
-        box.innerHTML = `<div class="recipe-title"><span>香方配比清单</span><span>${state.filling.totalAmount}/100份</span></div>`;
-        state.filling.ingredients.forEach(ing => {
-          const pct = state.filling.totalAmount > 0 ? Math.round((ing.amount / state.filling.totalAmount) * 100) : 0;
-          const row = document.createElement('div');
-          row.className = 'recipe-row';
-          row.innerHTML = `<span>${ing.name} ${ing.amount}份 (${pct}%)</span><button class="recipe-del" data-id="${ing.id}">×</button>`;
-          row.querySelector('.recipe-del').onclick = () => removeHerbFromFilling(ing.id);
-          box.appendChild(row);
-        });
-        floatingToolsEl.appendChild(box);
+        box.className = 'sachet-popover';
+        if (state.filling.ingredients.length === 0) {
+          box.innerHTML = '<div style="font-size:10px;color:var(--brown-light);text-align:center;padding:6px 2px;">尚未添香，请从下方选料</div>';
+        } else {
+          const groups = [
+            { key: 'top',  label: '前调 · 初闻清扬' },
+            { key: 'mid',  label: '中调 · 主体芳韵' },
+            { key: 'base', label: '尾调 · 定香留韵' }
+          ];
+          groups.forEach(gr => {
+            const list = state.filling.ingredients.filter(ing => {
+              const def = findHerbById(ing.id);
+              return (def ? def.note : 'mid') === gr.key;
+            });
+            if (list.length === 0) return;
+            const gLbl = document.createElement('div');
+            gLbl.className = 'recipe-group-lbl';
+            gLbl.textContent = gr.label;
+            box.appendChild(gLbl);
+            list.forEach(ing => {
+              const pct = state.filling.totalAmount > 0 ? Math.round((ing.amount / state.filling.totalAmount) * 100) : 0;
+              const row = document.createElement('div');
+              row.className = 'recipe-row';
+              row.innerHTML = `<span>${ing.name} ${ing.amount}份 (${pct}%)</span><button class="recipe-del" data-id="${ing.id}">×</button>`;
+              row.querySelector('.recipe-del').onclick = () => removeHerbFromFilling(ing.id);
+              box.appendChild(row);
+            });
+          });
+        }
+        recipeHost.appendChild(box);
       }
     } else if (s === 3 && !state.sewing.completed) {
       const autoSewBtn = document.createElement('button');
@@ -2989,6 +3116,9 @@
       subTabsEl.appendChild(pill);
     });
 
+    const _sachetScrollKey = `${state.step}:${state.subTab}`;
+    const _prevScrollLeft = (window.__sachetLastScrollKey === _sachetScrollKey) ? optionsScrollEl.scrollLeft : 0;
+    window.__sachetLastScrollKey = _sachetScrollKey;
     optionsScrollEl.innerHTML = '';
     const st = state.subTab;
 
@@ -3072,11 +3202,55 @@
       OPENINGS.forEach(op => addCard(op.name, op.swatch, state.fabric.opening === op.id, () => {
         pushHistory(); state.fabric.opening = op.id; markDirty('fabric'); sfx.playPop(520); updateUI();
       }));
+    } else if (st === 'custom_herb') {
+      const noteTextMap = { top: '前', mid: '中', base: '尾' };
+      const customList = (window.HanSachetCustomEngine && typeof window.HanSachetCustomEngine.getAllCustomHerbs === 'function')
+        ? window.HanSachetCustomEngine.getAllCustomHerbs()
+        : [];
+      customList.forEach(h => {
+        addCard(h.name, h.color, state.filling.activeHerbId === h.id, () => {
+          state.filling.activeHerbId = h.id;
+          addHerbToFilling(h.id, 10);
+        });
+        const lastCard = optionsScrollEl.lastElementChild;
+        if (lastCard) {
+          lastCard.style.position = 'relative';
+          const badge = document.createElement('span');
+          badge.className = `herb-note-badge ${h.note || 'mid'}`;
+          badge.textContent = noteTextMap[h.note] || '中';
+          lastCard.appendChild(badge);
+          window.HanSachetCustomEngine.attachDeleteBadge(lastCard, async () => {
+            await window.HanSachetCustomEngine.deleteCustomHerb(h.id);
+            removeHerbFromFilling(h.id);
+            updateUI();
+          });
+        }
+      });
+      if (window.HanSachetCustomEngine && typeof window.HanSachetCustomEngine.createAddCardElement === 'function') {
+        optionsScrollEl.appendChild(window.HanSachetCustomEngine.createAddCardElement('新增香料', () => {
+          window.HanSachetCustomEngine.openCreateModal((created) => {
+            state.filling.activeHerbId = created.id;
+            addHerbToFilling(created.id, 10);
+            updateUI();
+          });
+        }));
+      }
     } else if (['flower', 'herb', 'spice', 'filler'].includes(st)) {
-      HERB_CATALOG.filter(h => h.category === st).forEach(h => addCard(h.name, h.color, state.filling.activeHerbId === h.id, () => {
-        state.filling.activeHerbId = h.id;
-        addHerbToFilling(h.id, 10);
-      }));
+      const noteTextMap = { top: '前', mid: '中', base: '尾' };
+      HERB_CATALOG.filter(h => h.category === st).forEach(h => {
+        addCard(h.name, h.color, state.filling.activeHerbId === h.id, () => {
+          state.filling.activeHerbId = h.id;
+          addHerbToFilling(h.id, 10);
+        });
+        const lastCard = optionsScrollEl.lastElementChild;
+        if (lastCard && h.note) {
+          lastCard.style.position = 'relative';
+          const badge = document.createElement('span');
+          badge.className = `herb-note-badge ${h.note}`;
+          badge.textContent = noteTextMap[h.note] || '中';
+          lastCard.appendChild(badge);
+        }
+      });
     } else if (st === 'needle') {
       NEEDLES.forEach(nd => addCard(nd.name, nd.swatch, state.sewing.needle === nd.id, () => {
         state.sewing.needle = nd.id; markDirty('sewing'); sfx.playPop(500); renderBottomDock();
@@ -3190,6 +3364,10 @@
       '生成专属香囊成品纪念图'
     ];
     nextStepText.textContent = nextLabels[state.step];
+    if (_prevScrollLeft > 0) {
+      optionsScrollEl.scrollLeft = _prevScrollLeft;
+      requestAnimationFrame(() => { optionsScrollEl.scrollLeft = _prevScrollLeft; });
+    }
   }
 
   function updateUI() {
@@ -3395,6 +3573,9 @@
     document.getElementById('zoomInBtn').onclick = () => setCameraZoom(state.camera.targetZoom + 0.3);
     document.getElementById('zoomOutBtn').onclick = () => setCameraZoom(state.camera.targetZoom - 0.3);
     document.getElementById('zoomResetBtn').onclick = resetCamera;
+    if (window.HanSachetCustomEngine && typeof window.HanSachetCustomEngine.init === 'function') {
+      window.HanSachetCustomEngine.init().then(() => { try { updateUI(); } catch (_) {} }).catch(() => {});
+    }
 
     document.querySelectorAll('#stepperBar .step-item').forEach(el => {
       el.onclick = () => tryGoToStep(Number(el.dataset.step));
@@ -3436,6 +3617,9 @@
       pushHistory();
       state = createInitialState();
       sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      if (window.HanSachetSommelierEngine && typeof window.HanSachetSommelierEngine.resetSession === 'function') {
+        window.HanSachetSommelierEngine.resetSession();
+      }
       markAllLayersDirty(); sfx.playPop(420); updateUI();
     };
 
@@ -3542,6 +3726,7 @@
       const data = ev && ev.data;
       if (!data || typeof data !== 'object' || !data.type) return;
       if (data.type === 'WORKSHOP_CAKE_HOST_SYNC') {
+        coop.hostConnected = true;
         const p = data.payload || {};
         coop.characters = Array.isArray(p.characters) ? p.characters : [];
         coop.userName = p.userName || '广陵王';
@@ -3741,12 +3926,19 @@
       const colName = resolveFabricColorObj(state.fabric.color).name;
       const patName = (FABRIC_PATTERNS.find(p => p.id === state.fabric.pattern) || {}).name || '云纹';
       const herbStr = state.filling.ingredients.map(i => `${i.name}${i.amount}份`).join('、') || '桂花、兰草、白芷';
+      const sp = computeScentProfile();
+      const customScentCtx = (window.HanSachetCustomEngine && typeof window.HanSachetCustomEngine.buildCustomScentContext === 'function')
+        ? window.HanSachetCustomEngine.buildCustomScentContext(state.filling.ingredients)
+        : '';
+      const scentDetail = state.filling.ingredients.length > 0
+        ? `（三调：前调${sp.topPct}%[${sp.topNames.join('、') || '无'}] / 中调${sp.midPct}%[${sp.midNames.join('、') || '无'}] / 尾调${sp.basePct}%[${sp.baseNames.join('、') || '无'}]，${sp.balanceTag}；四维：花韵${sp.floral}% 草木${sp.herbal}% 木辛${sp.woody}% 留香${sp.lasting}%${customScentCtx ? '；自定奇香描述：' + customScentCtx : ''}）`
+        : '';
       const motifStr = state.embroidery.motifs.map(m => (EMBROIDERY_MOTIFS.find(x => x.id === m.type) || {}).name).filter(Boolean).join('、') || '素面暗纹';
       const skStr = state.sachetSketchTitle ? `，囊面亲绣「${state.sachetSketchTitle}」` : '';
       const accStr = `${(state.accessories.cord && state.accessories.cord.name) || '丝绳'}、${(state.accessories.knot && state.accessories.knot.name) || '如意结'}、${(state.accessories.tassel && state.accessories.tassel.name) || '流苏'}`;
       const fullText = [
         `1. 囊形丝帛：${colName}${matName}${shName}（${patName}）`,
-        `2. 汉方香方：${herbStr}`,
+        `2. 汉方香方：${herbStr}${scentDetail}`,
         `3. 囊面刺绣：${motifStr}${skStr}`,
         `4. 系绳缀饰：${accStr}，佩珠 ${(state.accessories.beads || []).length} 颗`,
         `5. 封礼题名：雅名「${state.gift.name || '幽兰长乐囊'}」，印文「${state.gift.sealText || '长乐未央'}」，祝词「${state.gift.message || ''}」`
@@ -4020,6 +4212,33 @@
       syncCoopUI();
       if (coop.mode === 'relay_coop' && isCharTurnInRelay(state.step)) runCharacterRelayStep(state.step);
     };
+    const selfSmellBtnEl = document.getElementById('selfSmellBtn');
+    if (selfSmellBtnEl) {
+      selfSmellBtnEl.onclick = () => {
+        if (!window.HanSachetSommelierEngine || typeof window.HanSachetSommelierEngine.openAndSmell !== 'function') return;
+        window.HanSachetSommelierEngine.openAndSmell({
+          state,
+          canvas: mainCanvas,
+          SACHET_SHAPES,
+          FABRIC_MATERIALS,
+          FABRIC_PATTERNS,
+          OPENINGS,
+          CUT_TOOLS,
+          NEEDLES,
+          STITCH_TYPES,
+          EMBROIDERY_MOTIFS,
+          EMBROIDERY_TOOLS,
+          getShapeName: (shId) => getShapeDimensions(shId).name,
+          resolveColorName: (hex) => resolveFabricColorObj(hex).name,
+          findHerbById,
+          computeScentProfile,
+          sendHostRpc,
+          sfx,
+          showToast,
+          isHostConnected: () => Boolean(coop.hostConnected || (window.parent && window.parent !== window))
+        });
+      };
+    }
     actionBtnEl.onclick = () => {
       if (coop.mode === 'char_make_user_eat') runCharacterFullMake();
       else runCharacterRelayStep(state.step);

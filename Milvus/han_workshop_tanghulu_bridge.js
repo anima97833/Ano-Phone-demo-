@@ -565,6 +565,18 @@
     };
   }
 
+  async function handleTanghuluSommelierTaste(payload) {
+    var p = payload || {};
+    var sysPrompt = String(p.sysPrompt || "").trim();
+    var userPrompt = String(p.userPrompt || "").trim();
+    if (!sysPrompt || !userPrompt) throw new Error("缺少品鉴提示词");
+    if (!hasApiConfigured()) throw new Error("尚未配置 AI 接口");
+    var beforeVisionFlag = visionUnsupportedSession;
+    var rawText = await callLlmDualTrack(sysPrompt, userPrompt, p.imageDataUrl || "");
+    var usedVision = Boolean(p.imageDataUrl && !beforeVisionFlag && !visionUnsupportedSession);
+    return { rawText: String(rawText || ""), usedVision: usedVision };
+  }
+
   async function handleCharTaste(payload, opts) {
     var p = payload || {};
     var ctx = await collectCharacterFullContext(p.charId);
@@ -924,6 +936,13 @@
             win.postMessage({ type: "WORKSHOP_CAKE_TASTE_RESPONSE", requestId: reqId, result: res3 }, "*");
           } catch (e3) {
             win.postMessage({ type: "WORKSHOP_CAKE_TASTE_RESPONSE", requestId: reqId, error: String(e3 && e3.message || e3) }, "*");
+          }
+        } else if (data.type === "WORKSHOP_TANGHULU_SOMMELIER_REQUEST") {
+          try {
+            var resSomm = await handleTanghuluSommelierTaste(p);
+            win.postMessage({ type: "WORKSHOP_TANGHULU_SOMMELIER_RESPONSE", requestId: reqId, result: resSomm }, "*");
+          } catch (eSomm) {
+            win.postMessage({ type: "WORKSHOP_TANGHULU_SOMMELIER_RESPONSE", requestId: reqId, error: String(eSomm && eSomm.message || eSomm) }, "*");
           }
         } else if (data.type === "WORKSHOP_CAKE_FEEDBACK_REQUEST") {
           try {

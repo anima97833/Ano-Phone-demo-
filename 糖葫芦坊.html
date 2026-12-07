@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>锦绣糖坊 · 糖葫芦研发工坊 (Tanghulu Atelier)</title>
+<title>锦绣糖坊</title>
 <style>
   :root {
     --bg: #FAF6F1;
@@ -280,7 +280,7 @@
           <circle cx="8.5" cy="16" r="3.6" fill="#E04842"/>
           <path d="M14.2 6.6C15 6 16 6.2 16.5 6.8" stroke="#FFF" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
-        <span>锦绣糖坊 · 糖葫芦研发工坊</span>
+        <span style="white-space:nowrap;">锦绣糖坊</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="undoBtn" title="撤销 (Ctrl+Z)" disabled>↶</button>
@@ -298,11 +298,15 @@
     <!-- 名士共创与三大模式切换栏 -->
     <div class="coop-bar" id="coopBar">
       <select class="coop-select" id="coopCharSelect"><option value="">特邀甜品师…</option></select>
-      <select class="coop-select" id="coopModeSelect" style="max-width:110px;">
+      <select class="coop-select" id="coopModeSelect" style="max-width:104px;">
         <option value="user_make_char_eat">我做·TA尝</option>
         <option value="relay_coop">你一串·TA一串</option>
         <option value="char_make_user_eat">TA做·赠我</option>
       </select>
+      <button class="coop-btn" id="selfTasteBtn" type="button" title="自尝专业品鉴与打分" style="display:inline-flex;align-items:center;gap:3px;border-color:#CFA063;background:linear-gradient(180deg,#FFFBF2 0%,#F7ECDA 100%);color:#7C3626;">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"></line><circle cx="12" cy="7.5" r="2.8"></circle><circle cx="12" cy="14" r="2.8"></circle></svg>
+        <span>自尝</span>
+      </button>
       <button class="coop-btn" id="coopSwapTurnBtn" style="display:none;">我先手</button>
       <button class="coop-btn primary" id="coopActionBtn" style="display:none;">请TA串糖葫芦</button>
 
@@ -319,7 +323,7 @@
       <span class="step-item" data-step="1">02 食材</span>
       <span class="step-item" data-step="2">03 串制</span>
       <span class="step-item" data-step="3">04 糖衣</span>
-      <span class="step-item" data-step="4">05 调味</span>
+      <span class="step-item" data-step="4">05 撒料</span>
       <span class="step-item" data-step="5">06 幻化</span>
     </div>
   </header>
@@ -464,6 +468,8 @@
   </div>
 </div>
 
+<script src="./Milvus/han_tanghulu_custom_engine.js?v=1795720000343"></script>
+<script src="./Milvus/han_tanghulu_sommelier_engine.js?v=1795720000343"></script>
 <script>
 (() => {
   'use strict';
@@ -852,8 +858,18 @@
   };
 
   // 创建一颗独立的食材实例
+  function findTanghuluIngredientById(typeId) {
+    const built = INGREDIENT_CATALOG.find(x => x.id === typeId);
+    if (built) return built;
+    if (window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.getCustomIngredientById === 'function') {
+      const custom = window.HanTanghuluCustomEngine.getCustomIngredientById(typeId);
+      if (custom) return custom;
+    }
+    return INGREDIENT_CATALOG[0];
+  }
+
   function createIngredientInstance(typeId, index = 0) {
-    const tpl = INGREDIENT_CATALOG.find(x => x.id === typeId) || INGREDIENT_CATALOG[0];
+    const tpl = findTanghuluIngredientById(typeId);
     // 生成固定的不规则脆糖翅随机种子，使每颗糖衣既有天然不规则感又不会每帧乱闪
     const seeds = Array.from({ length: 14 }, (_, k) => Math.sin(index * 7.3 + k * 2.1) * 0.5 + 0.5);
     return {
@@ -1227,6 +1243,11 @@
     const w = item.size.width, h = item.size.height;
     const hw = w * 0.5, hh = h * 0.5;
     const shape = item.shape;
+
+    // 若是用户自定义的糖葫芦食材（严格仅 custom_ing_ 走自定义分支，零污染内置 24 种食材）
+    if (String(item.type || '').startsWith('custom_ing_') && window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.drawCustomIngredient === 'function') {
+      if (window.HanTanghuluCustomEngine.drawCustomIngredient(c, item.type, w, h, item)) return;
+    }
 
     // 若是用户上传的「糖衣幻化自定义图案」
     if (item.assetId && assetRuntimeCache.has(item.assetId)) {
@@ -1796,30 +1817,52 @@
     }
   }
 
-  // 绘制表面撒料（白芝麻、桂花、椰蓉、金箔、开心果碎、奥利奥碎）
+  // 绘制表面撒料（统一支持全部 11 款物理撒料，且跟随对应果品坐标移动）
   function drawSurfaceToppings(c) {
     state.toppings.forEach(tp => {
+      let px = tp.x;
+      let py = tp.y;
+      if (tp.itemId) {
+        const host = state.items.find(i => i.id === tp.itemId);
+        if (!host) return;
+        px = host.position.x + (tp.ox || 0);
+        py = host.position.y + (tp.oy || 0);
+      }
+      if (!isFinite(px) || !isFinite(py)) return;
       c.save();
-      c.translate(tp.x, tp.y);
+      c.translate(px, py);
       c.rotate(tp.rot || 0);
-      if (tp.type === 'white_sesame') {
+      if (tp.type === 'white_sesame' || tp.type === 'sesame') {
         c.fillStyle = '#FFF7E2'; c.strokeStyle = '#D4B67B'; c.lineWidth = 0.8;
         c.beginPath(); c.ellipse(0, 0, 3.6, 2.0, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-      } else if (tp.type === 'osmanthus_petal') {
+      } else if (tp.type === 'osmanthus_petal' || tp.type === 'osmanthus') {
         c.fillStyle = '#F5BC2E';
         for (let k = 0; k < 4; k++) {
           const a = k * Math.PI * 0.5;
           c.beginPath(); c.ellipse(Math.cos(a) * 2.4, Math.sin(a) * 2.4, 2.4, 1.5, a, 0, Math.PI * 2); c.fill();
         }
-      } else if (tp.type === 'coconut_flake') {
+      } else if (tp.type === 'coconut_flake' || tp.type === 'coconut') {
         c.fillStyle = 'rgba(255,255,255,0.92)';
         c.fillRect(-3.5, -1.5, 7, 3);
       } else if (tp.type === 'pistachio_crumb') {
         c.fillStyle = '#88C452';
         c.beginPath(); c.moveTo(-3.5, 2); c.lineTo(0, -3.5); c.lineTo(3.8, 1.5); c.closePath(); c.fill();
+      } else if (tp.type === 'walnut_crumb') {
+        c.fillStyle = '#B87E46'; c.strokeStyle = '#724822'; c.lineWidth = 0.7;
+        c.beginPath(); c.moveTo(-3.6, 1.8); c.lineTo(-0.8, -3.2); c.lineTo(3.6, -0.6); c.lineTo(1.8, 3.0); c.closePath(); c.fill(); c.stroke();
+      } else if (tp.type === 'straw_freeze') {
+        c.fillStyle = '#D94452'; c.strokeStyle = '#91232E'; c.lineWidth = 0.6;
+        c.beginPath(); c.moveTo(-3.2, 2.0); c.lineTo(0.4, -3.2); c.lineTo(3.4, 1.4); c.closePath(); c.fill(); c.stroke();
       } else if (tp.type === 'oreo_crumb') {
         c.fillStyle = '#2B211E';
         c.beginPath(); c.arc(0, 0, 3.2, 0, Math.PI * 2); c.fill();
+      } else if (tp.type === 'sea_salt') {
+        c.fillStyle = 'rgba(244,250,252,0.92)'; c.strokeStyle = 'rgba(154,180,188,0.85)'; c.lineWidth = 0.6;
+        c.fillRect(-2.4, -2.4, 4.8, 4.8); c.strokeRect(-2.4, -2.4, 4.8, 4.8);
+      } else if (tp.type === 'matcha_dust') {
+        c.fillStyle = 'rgba(111,166,88,0.82)';
+        c.beginPath(); c.arc(0, 0, 2.4, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(2.6, 1.4, 1.4, 0, Math.PI * 2); c.fill();
       } else if (tp.type === 'gold_foil') {
         const g = c.createLinearGradient(-4, -4, 4, 4);
         g.addColorStop(0, '#FFF3A8'); g.addColorStop(0.5, '#E5A92B'); g.addColorStop(1, '#9E6B12');
@@ -1830,6 +1873,9 @@
         g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.5, '#F7A4C8'); g.addColorStop(1, '#B85A84');
         c.fillStyle = g;
         c.beginPath(); c.arc(0, 0, 3.4, 0, Math.PI * 2); c.fill();
+      } else {
+        c.fillStyle = tp.customColor || '#F2E2B8';
+        c.beginPath(); c.arc(0, 0, tp.size || 2.8, 0, Math.PI * 2); c.fill();
       }
       c.restore();
     });
@@ -1942,29 +1988,60 @@
   }
 
   /* ============================================================================
-   * 8. 六维风味联动计算、自动标签与配方文案生成器 (RecipeManager)
+   * 8. 四步严谨感官动力学公式（食材质量加权 × 颗数饱和曲线 + 糖衣厚度耦合 + 真实撒料）
    * ============================================================================ */
   function recalculateFlavorFromIngredients() {
-    if (state.flavor.userAdjusted || !state.items.length) return;
-    const sum = { sweetness: 0, acidity: 0, milky: 0, fruity: 0, nutty: 0, freshness: 0 };
+    if (!state.items || !state.items.length) {
+      state.flavor = Object.assign(state.flavor || {}, { sweetness: 0, acidity: 0, milky: 0, fruity: 0, nutty: 0, freshness: 0 });
+      return state.flavor;
+    }
+    const acc = { sweetness: 0, acidity: 0, milky: 0, fruity: 0, nutty: 0, freshness: 0 };
+    let totalMass = 0;
     state.items.forEach(it => {
-      const tpl = INGREDIENT_CATALOG.find(x => x.id === it.type);
-      const f = (tpl && tpl.flavor) || { sweetness: 60, acidity: 40, milky: 20, fruity: 60, nutty: 10, freshness: 50 };
-      sum.sweetness += f.sweetness;
-      sum.acidity += f.acidity;
-      sum.milky += f.milky;
-      sum.fruity += f.fruity;
-      sum.nutty += f.nutty;
-      sum.freshness += f.freshness;
+      const tpl = findTanghuluIngredientById(it.type);
+      const f = it.customFlavor || (tpl && tpl.flavor) || { sweetness: 55, acidity: 30, milky: 0, fruity: 60, nutty: 0, freshness: 60 };
+      const w = (it.size && it.size.width) || (tpl && tpl.w) || 74;
+      const h = (it.size && it.size.height) || (tpl && tpl.h) || 70;
+      const mass = Math.max(0.65, Math.min(2.2, (w * h) / 4800));
+      totalMass += mass;
+      acc.sweetness += (f.sweetness || 0) * mass;
+      acc.acidity += (f.acidity || 0) * mass;
+      acc.milky += (f.milky || 0) * mass;
+      acc.fruity += (f.fruity || 0) * mass;
+      acc.nutty += (f.nutty || 0) * mass;
+      acc.freshness += (f.freshness || 0) * mass;
     });
-    const n = state.items.length;
-    const coatBonus = state.coating.type === 'milk' ? 18 : (state.coating.type === 'honey' ? 12 : 0);
-    state.flavor.sweetness = clamp(Math.round(sum.sweetness / n + (state.coating.thickness - 50) * 0.2), 10, 100);
-    state.flavor.acidity = clamp(Math.round(sum.acidity / n), 0, 100);
-    state.flavor.milky = clamp(Math.round(sum.milky / n + coatBonus), 0, 100);
-    state.flavor.fruity = clamp(Math.round(sum.fruity / n), 0, 100);
-    state.flavor.nutty = clamp(Math.round(sum.nutty / n + state.toppings.length * 2), 0, 100);
-    state.flavor.freshness = clamp(Math.round(sum.freshness / n), 0, 100);
+    const sat = Math.min(1.06, (1.05 * totalMass) / (totalMass + 0.50));
+    Object.keys(acc).forEach(k => { acc[k] = (acc[k] / Math.max(0.01, totalMass)) * sat; });
+
+    // 糖衣材质 × 厚度耦合加成
+    const ce = window.HanTanghuluCustomEngine;
+    const coatMap = (ce && ce.COATING_FLAVOR_MAP) || {};
+    const cAdd = coatMap[state.coating && state.coating.type] || { sweetness: 30, acidity: 0, milky: 0, fruity: 0, nutty: 0, freshness: 4 };
+    const kCoat = Math.max(0, Math.min(1.2, (Number(state.coating && state.coating.thickness) || 0) / 100));
+    Object.keys(acc).forEach(k => { acc[k] += (cAdd[k] || 0) * kCoat; });
+
+    // 真实表面撒料叠加
+    const topCfg = state.toppingConfig || { activeIds: [], density: 0 };
+    const topCat = (ce && ce.TOPPING_CATALOG) || [];
+    if (Array.isArray(topCfg.activeIds) && topCfg.activeIds.length > 0 && topCfg.density > 0) {
+      const kTop = (topCfg.density / 100) * (1 / Math.sqrt(topCfg.activeIds.length));
+      topCfg.activeIds.forEach(tid => {
+        const td = topCat.find(x => x.id === tid);
+        if (!td || !td.taste) return;
+        Object.keys(acc).forEach(k => { acc[k] += (td.taste[k] || 0) * kTop; });
+      });
+    } else if (Array.isArray(state.toppings) && state.toppings.length > 0) {
+      acc.nutty += Math.min(28, state.toppings.length * 2.2);
+    }
+
+    state.flavor.sweetness = clamp(Math.round(acc.sweetness), 0, 100);
+    state.flavor.acidity = clamp(Math.round(acc.acidity), 0, 100);
+    state.flavor.milky = clamp(Math.round(acc.milky), 0, 100);
+    state.flavor.fruity = clamp(Math.round(acc.fruity), 0, 100);
+    state.flavor.nutty = clamp(Math.round(acc.nutty), 0, 100);
+    state.flavor.freshness = clamp(Math.round(acc.freshness), 0, 100);
+    return state.flavor;
   }
 
   function generateFlavorTags() {
@@ -2000,8 +2077,15 @@
     state.items.forEach(it => { counts[it.name] = (counts[it.name] || 0) + 1; });
     const listStr = Object.entries(counts).map(([k, v]) => `${k}×${v}`).join('、') || '精选鲜果';
     const coatObj = COATING_TYPES.find(c => c.id === state.coating.type) || COATING_TYPES[0];
+    const customCtx = (window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.buildCustomFlavorContext === 'function')
+      ? window.HanTanghuluCustomEngine.buildCustomFlavorContext(state.items)
+      : '';
+    const topCfg = state.toppingConfig || { activeIds: [], density: 0 };
+    const topCat = (window.HanTanghuluCustomEngine && window.HanTanghuluCustomEngine.TOPPING_CATALOG) || [];
+    const topNames = (topCfg.activeIds || []).map(id => (topCat.find(x => x.id === id) || {}).name).filter(Boolean);
+    const topStr = topNames.length > 0 ? `，表面撒${topNames.join('、')}（密度${topCfg.density || 40}%）` : '';
     const tags = generateFlavorTags().join('、');
-    return `甄选${listStr}串制，外裹${coatObj.name}（厚度${state.coating.thickness}%），入口嘎嘣酥脆，呈现${tags}的层次风味。`;
+    return `甄选${listStr}串制，外裹${coatObj.name}（厚度${state.coating.thickness}%）${topStr}，入口嘎嘣酥脆，呈现${tags}的层次风味${customCtx ? '（自定食材风味：' + customCtx + '）' : ''}。`;
   }
 
   // 加载预设款式
@@ -2112,7 +2196,8 @@
         { id: 'dairy', name: '奶皮子/奶酪' },
         { id: 'glutinous', name: '糯米夹心' },
         { id: 'dried_nut', name: '干果坚果' },
-        { id: 'special', name: '繁花创意' }
+        { id: 'special', name: '繁花创意' },
+        { id: 'custom', name: '自定食材' }
       ];
       const head = document.createElement('div'); head.className = 'dock-head';
       head.innerHTML = `<div class="dock-instruction">第二步 · 挑选食材穿串 (${state.items.length}/9)</div>
@@ -2125,37 +2210,67 @@
       });
 
       const scroll = document.createElement('div'); scroll.className = 'options-scroll';
-      INGREDIENT_CATALOG.filter(x => x.category === state.ingredientCat).forEach(tpl => {
-        const card = document.createElement('div'); card.className = 'thumb-card';
-        const c = document.createElement('canvas'); c.width = 44; c.height = 42;
-        drawMiniIngredientThumb(c, tpl);
-        card.appendChild(c);
-        const l1 = document.createElement('div'); l1.className = 'thumb-label'; l1.textContent = tpl.name;
-        const l2 = document.createElement('div'); l2.className = 'thumb-sub'; l2.textContent = tpl.tag;
-        card.appendChild(l1); card.appendChild(l2);
-        card.onclick = () => {
-          if (state.items.length >= 9) {
-            // 若已满9颗且有选中项，则直接替换选中项
-            const idx = state.items.findIndex(i => i.id === state.selectedItemId);
-            if (idx >= 0) {
-              const repl = createIngredientInstance(tpl.id, idx);
-              repl.position = { ...state.items[idx].position };
-              state.items[idx] = repl;
-              state.selectedItemId = repl.id;
-            }
-          } else {
-            const inst = createIngredientInstance(tpl.id, state.items.length);
-            state.items.push(inst);
-            state.selectedItemId = inst.id;
+      const addSkewerTpl = (tpl) => {
+        if (state.items.length >= 9) {
+          const idx = state.items.findIndex(i => i.id === state.selectedItemId);
+          if (idx >= 0) {
+            const repl = createIngredientInstance(tpl.id, idx);
+            repl.position = { ...state.items[idx].position };
+            state.items[idx] = repl;
+            state.selectedItemId = repl.id;
           }
-          state.flavor.userAdjusted = false;
-          layoutSkewerItems(state.items, CX, state.arrangeMode);
-          history.push();
-          sfx.playSkewerSlide();
-          renderDock();
-        };
-        scroll.appendChild(card);
-      });
+        } else {
+          const inst = createIngredientInstance(tpl.id, state.items.length);
+          state.items.push(inst);
+          state.selectedItemId = inst.id;
+        }
+        layoutSkewerItems(state.items, CX, state.arrangeMode);
+        history.push();
+        sfx.playSkewerSlide();
+        renderDock();
+      };
+      if (state.ingredientCat === 'custom') {
+        const customList = (window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.getAllCustomIngredients === 'function')
+          ? window.HanTanghuluCustomEngine.getAllCustomIngredients()
+          : [];
+        customList.forEach(tpl => {
+          const card = document.createElement('div'); card.className = 'thumb-card';
+          const c = document.createElement('canvas'); c.width = 44; c.height = 42;
+          const cx = c.getContext('2d'); cx.save(); cx.translate(22, 21);
+          window.HanTanghuluCustomEngine.drawCustomIngredient(cx, tpl.id, 34, 32, tpl);
+          cx.restore();
+          card.appendChild(c);
+          const l1 = document.createElement('div'); l1.className = 'thumb-label'; l1.textContent = tpl.name;
+          const l2 = document.createElement('div'); l2.className = 'thumb-sub'; l2.textContent = tpl.tag || '自定奇果';
+          card.appendChild(l1); card.appendChild(l2);
+          card.onclick = () => addSkewerTpl(tpl);
+          window.HanTanghuluCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanTanghuluCustomEngine.deleteCustomIngredient(tpl.id);
+            renderDock();
+          });
+          scroll.appendChild(card);
+        });
+        if (window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.openCreateIngredientModal === 'function') {
+          const addCard = document.createElement('div');
+          addCard.className = 'thumb-card';
+          addCard.style.cssText = 'border-style:dashed;border-color:#C89B4B;background:rgba(255,250,240,0.9);justify-content:center;';
+          addCard.innerHTML = `<div style="width:24px;height:24px;border-radius:50%;border:1.5px dashed #C89B4B;display:flex;align-items:center;justify-content:center;color:#B8372E;margin:4px auto;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></div><div class="thumb-label">新增食材</div>`;
+          addCard.onclick = () => window.HanTanghuluCustomEngine.openCreateIngredientModal((created) => addSkewerTpl(created));
+          scroll.appendChild(addCard);
+        }
+      } else {
+        INGREDIENT_CATALOG.filter(x => x.category === state.ingredientCat).forEach(tpl => {
+          const card = document.createElement('div'); card.className = 'thumb-card';
+          const c = document.createElement('canvas'); c.width = 44; c.height = 42;
+          drawMiniIngredientThumb(c, tpl);
+          card.appendChild(c);
+          const l1 = document.createElement('div'); l1.className = 'thumb-label'; l1.textContent = tpl.name;
+          const l2 = document.createElement('div'); l2.className = 'thumb-sub'; l2.textContent = tpl.tag;
+          card.appendChild(l1); card.appendChild(l2);
+          card.onclick = () => addSkewerTpl(tpl);
+          scroll.appendChild(card);
+        });
+      }
       bottomDock.appendChild(scroll);
 
       const row = document.createElement('div'); row.className = 'dock-action-row';
@@ -2328,101 +2443,114 @@
       row.appendChild(prevBtn); row.appendChild(pourBtn); row.appendChild(nextBtn);
       bottomDock.appendChild(row);
     }
-    // 步骤 4：05 六维风味研发室 + 8款预设口味模板
+    // 步骤 4：05 真实表面撒料点缀（取代假手动风味滑块，风味完全由四步严谨公式自动推导）
     else if (state.step === 4) {
-      stageHintPill.textContent = '拖动滑块或直接输入 0~100 数值，实时生成创意口味标签';
+      if (!state.toppingConfig) state.toppingConfig = { activeIds: [], density: 45 };
+      const topCat = (window.HanTanghuluCustomEngine && window.HanTanghuluCustomEngine.TOPPING_CATALOG) || [];
+      stageHintPill.textContent = '选择表面撒料并调节密度，风味由食材、糖衣与撒料公式实时推导';
       const head = document.createElement('div'); head.className = 'dock-head';
-      head.innerHTML = `<div class="dock-instruction">第五步 · 风味配比研发室</div>
+      head.innerHTML = `<div class="dock-instruction">第五步 · 糖衣表面撒料点缀</div>
         <div class="dock-sub-tabs">
-          ${FLAVOR_PRESETS.map(fp => `<button type="button" class="sub-tab" data-fpreset="${fp.id}">${fp.name}</button>`).join('')}
+          <button type="button" class="sub-tab" id="clearToppingsBtn">清空撒料</button>
         </div>`;
       bottomDock.appendChild(head);
-      head.querySelectorAll('[data-fpreset]').forEach(btn => {
-        btn.onclick = () => {
-          const fp = FLAVOR_PRESETS.find(x => x.id === btn.dataset.fpreset);
-          if (fp) {
-            Object.assign(state.flavor, fp.flavor, { userAdjusted: true });
-            history.push(); sfx.playPop(600); renderDock();
+
+      const rebuildToppingParticles = () => {
+        state.toppings = [];
+        const ids = state.toppingConfig.activeIds || [];
+        const dens = Number(state.toppingConfig.density) || 0;
+        if (!ids.length || dens <= 0 || !state.items.length) { updateFlavorHUD(); return; }
+        const perItem = Math.max(1, Math.round((dens / 100) * 6));
+        state.items.forEach(it => {
+          for (let k = 0; k < perItem; k++) {
+            const tid = ids[(k + Math.floor(Math.random() * ids.length)) % ids.length];
+            const td = topCat.find(x => x.id === tid);
+            const ox = (Math.random() - 0.5) * (it.size.width * 0.62);
+            const oy = (Math.random() - 0.5) * (it.size.height * 0.62);
+            state.toppings.push({
+              type: tid,
+              customColor: td ? td.color : '#F2E2B8',
+              itemId: it.id,
+              ox: ox,
+              oy: oy,
+              x: it.position.x + ox,
+              y: it.position.y + oy,
+              rot: Math.random() * Math.PI * 2,
+              size: 2.2 + Math.random() * 1.6
+            });
           }
-        };
-      });
+        });
+        updateFlavorHUD();
+      };
 
-      const dims = [
-        { key: 'sweetness', label: '甜度' },
-        { key: 'acidity', label: '酸度' },
-        { key: 'milky', label: '奶香' },
-        { key: 'fruity', label: '果香' },
-        { key: 'nutty', label: '坚果' },
-        { key: 'freshness', label: '清爽' }
-      ];
-      const grid = document.createElement('div'); grid.className = 'sliders-grid';
-      grid.innerHTML = dims.map(d => `
-        <div class="slider-item">
-          <label>${d.label}</label>
-          <input type="range" data-fkey="${d.key}" min="0" max="100" value="${state.flavor[d.key]}">
-          <input type="number" class="slider-num" data-fnum="${d.key}" min="0" max="100" value="${state.flavor[d.key]}">
-        </div>`).join('');
-      bottomDock.appendChild(grid);
+      document.getElementById('clearToppingsBtn').onclick = () => {
+        state.toppingConfig.activeIds = [];
+        rebuildToppingParticles();
+        history.push(); sfx.playPop(420); renderDock();
+      };
 
-      grid.querySelectorAll('[data-fkey]').forEach(rEl => {
-        const key = rEl.dataset.fkey;
-        const nEl = grid.querySelector(`[data-fnum="${key}"]`);
-        rEl.oninput = () => {
-          state.flavor.userAdjusted = true;
-          state.flavor[key] = clamp(Number(rEl.value), 0, 100);
-          nEl.value = state.flavor[key];
-          updateFlavorHUD();
-        };
-        rEl.onchange = () => history.push();
-        nEl.onchange = () => {
-          state.flavor.userAdjusted = true;
-          state.flavor[key] = clamp(Number(nEl.value), 0, 100);
-          rEl.value = state.flavor[key];
-          updateFlavorHUD();
-          history.push();
-        };
-      });
-
-      const row = document.createElement('div'); row.className = 'dock-action-row';
-      const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'small-pill-btn'; prevBtn.textContent = '‹ 糖衣';
-      prevBtn.onclick = () => goToStep(3);
-      const autoBtn = document.createElement('button'); autoBtn.type = 'button'; autoBtn.className = 'small-pill-btn'; autoBtn.textContent = '按食材重算风味';
-      autoBtn.onclick = () => { state.flavor.userAdjusted = false; updateFlavorHUD(); renderDock(); };
-      const nextBtn = document.createElement('button'); nextBtn.type = 'button'; nextBtn.className = 'primary-next-btn'; nextBtn.textContent = '下一步：幻化点睛 ›';
-      nextBtn.onclick = () => goToStep(5);
-      row.appendChild(prevBtn); row.appendChild(autoBtn); row.appendChild(nextBtn);
-      bottomDock.appendChild(row);
-    }
-    // 步骤 5：06 糖衣幻化系统（上传任意图片变 duangduang 糖葫芦）+ 撒料点缀
-    else {
-      stageHintPill.textContent = '上传任意插画/照片幻化为晶莹糖块，或点击糖葫芦表面撒白芝麻与金桂';
-      const head = document.createElement('div'); head.className = 'dock-head';
-      head.innerHTML = `<div class="dock-instruction">第六步 · 图片糖衣幻化与表面撒料</div>
-        <div class="dock-sub-tabs">
-          <button type="button" class="sub-tab active" id="triggerUploadImgBtn">+ 上传图案幻化</button>
-          <button type="button" class="sub-tab ${state.phantasm.mode === 'sugar_morph' ? 'active' : ''}" id="toggleMorphModeBtn">${state.phantasm.mode === 'sugar_morph' ? '糖衣幻化：开' : '普通贴图'}</button>
-          <button type="button" class="sub-tab ${state.phantasm.compareOriginal ? 'active' : ''}" id="compareOrigBtn">对比原图</button>
-        </div>`;
-      bottomDock.appendChild(head);
-
-      // 撒料选择行
       const scroll = document.createElement('div'); scroll.className = 'options-scroll';
-      TOPPING_CATALOG.forEach(tp => {
+      topCat.forEach(td => {
+        const isActive = (state.toppingConfig.activeIds || []).includes(td.id);
         const card = document.createElement('div');
-        card.className = `thumb-card ${state.activeToppingId === tp.id ? 'active' : ''}`;
-        card.style.minWidth = '64px';
-        card.innerHTML = `<div style="width:16px;height:16px;border-radius:50%;background:${tp.color};border:1px solid rgba(0,0,0,0.18);"></div>
-          <div class="thumb-label">${tp.name}</div><div class="thumb-sub">点击撒上</div>`;
+        card.className = `thumb-card ${isActive ? 'active' : ''}`;
+        card.innerHTML = `<div style="width:20px;height:20px;border-radius:50%;background:${td.color};border:1.5px solid ${td.stroke};margin:3px auto;"></div><div class="thumb-label">${td.name}</div>`;
         card.onclick = () => {
-          state.activeToppingId = tp.id;
-          sprinkleToppingBatch(tp.id, 7);
-          history.push();
-          sfx.playPop(620);
-          renderDock();
+          const arr = state.toppingConfig.activeIds || [];
+          const idx = arr.indexOf(td.id);
+          if (idx >= 0) arr.splice(idx, 1);
+          else { arr.push(td.id); if (state.toppingConfig.density < 20) state.toppingConfig.density = 45; }
+          state.toppingConfig.activeIds = arr;
+          rebuildToppingParticles();
+          history.push(); sfx.playPop(580); renderDock();
         };
         scroll.appendChild(card);
       });
       bottomDock.appendChild(scroll);
+
+      const grid = document.createElement('div'); grid.className = 'sliders-grid';
+      grid.innerHTML = `
+        <div class="slider-item" style="grid-column:1 / -1;">
+          <label>撒料密度</label>
+          <input type="range" id="topDensityRange" min="0" max="100" value="${state.toppingConfig.density}">
+          <input type="number" class="slider-num" id="topDensityNum" min="0" max="100" value="${state.toppingConfig.density}">
+        </div>`;
+      bottomDock.appendChild(grid);
+      const rEl = document.getElementById('topDensityRange');
+      const nEl = document.getElementById('topDensityNum');
+      rEl.oninput = () => { state.toppingConfig.density = clamp(Number(rEl.value), 0, 100); nEl.value = state.toppingConfig.density; rebuildToppingParticles(); };
+      rEl.onchange = () => history.push();
+      nEl.onchange = () => { state.toppingConfig.density = clamp(Number(nEl.value), 0, 100); rEl.value = state.toppingConfig.density; rebuildToppingParticles(); history.push(); };
+
+      const row = document.createElement('div'); row.className = 'dock-action-row';
+      const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'small-pill-btn'; prevBtn.textContent = '‹ 糖衣';
+      prevBtn.onclick = () => goToStep(3);
+      const nextBtn = document.createElement('button'); nextBtn.type = 'button'; nextBtn.className = 'primary-next-btn'; nextBtn.textContent = '下一步：幻化点睛 ›';
+      nextBtn.onclick = () => goToStep(5);
+      row.appendChild(prevBtn); row.appendChild(nextBtn);
+      bottomDock.appendChild(row);
+    }
+    // 步骤 5：06 糖衣幻化系统（专注图片糖衣幻化特效 + 幻化糖块定味，不再与 05 撒料重复）
+    else {
+      const getActivePhantasmItem = () => {
+        const sel = state.items.find(i => i.id === state.selectedItemId && i.assetId);
+        if (sel) return sel;
+        for (let idx = state.items.length - 1; idx >= 0; idx--) {
+          if (state.items[idx] && state.items[idx].assetId) return state.items[idx];
+        }
+        return null;
+      };
+      const activePhItem = getActivePhantasmItem();
+      stageHintPill.textContent = '上传任意插画/照片幻化为晶莹糖块，可为幻化糖块定味并调节糖衣光泽';
+      const head = document.createElement('div'); head.className = 'dock-head';
+      head.innerHTML = `<div class="dock-instruction">第六步 · 图片糖衣幻化</div>
+        <div class="dock-sub-tabs">
+          <button type="button" class="sub-tab active" id="triggerUploadImgBtn">+ 上传图案幻化</button>
+          <button type="button" class="sub-tab ${activePhItem && activePhItem.customFlavor ? 'active' : ''}" id="phantasmFlavorBtn">${activePhItem ? (activePhItem.customFlavor ? '已定味 · 编辑' : '为幻化定味') : '为幻化定味'}</button>
+          <button type="button" class="sub-tab ${state.phantasm.mode === 'sugar_morph' ? 'active' : ''}" id="toggleMorphModeBtn">${state.phantasm.mode === 'sugar_morph' ? '糖衣幻化：开' : '普通贴图'}</button>
+          <button type="button" class="sub-tab ${state.phantasm.compareOriginal ? 'active' : ''}" id="compareOrigBtn">对比原图</button>
+        </div>`;
+      bottomDock.appendChild(head);
 
       // 糖衣幻化参数调节滑块
       const grid = document.createElement('div'); grid.className = 'sliders-grid';
@@ -2461,6 +2589,22 @@
       bindPh('phElasRange', 'phElasNum', 'elasticity');
 
       document.getElementById('triggerUploadImgBtn').onclick = () => document.getElementById('customImgInput').click();
+      document.getElementById('phantasmFlavorBtn').onclick = () => {
+        const target = getActivePhantasmItem();
+        if (!target) {
+          showToast('请先点击「+ 上传图案幻化」穿入一张图片，再为其定味');
+          return;
+        }
+        if (window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.openPhantasmFlavorModal === 'function') {
+          window.HanTanghuluCustomEngine.openPhantasmFlavorModal(target, () => {
+            updateFlavorHUD();
+            history.push();
+            sfx.playChime();
+            renderDock();
+            showToast(`已为「${target.name}」设定风味，实时计入公式与 AI 自尝`);
+          });
+        }
+      };
       document.getElementById('toggleMorphModeBtn').onclick = () => {
         state.phantasm.mode = state.phantasm.mode === 'sugar_morph' ? 'normal_sticker' : 'sugar_morph';
         refreshAllMorphedAssets(); history.push(); renderDock();
@@ -2471,13 +2615,11 @@
       };
 
       const row = document.createElement('div'); row.className = 'dock-action-row';
-      const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'small-pill-btn'; prevBtn.textContent = '‹ 调味';
+      const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'small-pill-btn'; prevBtn.textContent = '‹ 撒料';
       prevBtn.onclick = () => goToStep(4);
-      const clearTpBtn = document.createElement('button'); clearTpBtn.type = 'button'; clearTpBtn.className = 'small-pill-btn'; clearTpBtn.textContent = '清撒料';
-      clearTpBtn.onclick = () => { state.toppings = []; history.push(); sfx.playPop(360); };
       const doneBtn = document.createElement('button'); doneBtn.type = 'button'; doneBtn.className = 'primary-next-btn'; doneBtn.textContent = '完成作品 · 导出 ›';
       doneBtn.onclick = openCardModal;
-      row.appendChild(prevBtn); row.appendChild(clearTpBtn); row.appendChild(doneBtn);
+      row.appendChild(prevBtn); row.appendChild(doneBtn);
       bottomDock.appendChild(row);
     }
   }
@@ -3056,6 +3198,10 @@
       e.currentTarget.style.opacity = sfx.enabled ? '1' : '0.42';
     };
     document.getElementById('resetGameBtn').onclick = () => {
+      if (window.HanTanghuluSommelierEngine && typeof window.HanTanghuluSommelierEngine.resetSession === 'function') {
+        window.HanTanghuluSommelierEngine.resetSession();
+      }
+      state.toppingConfig = { activeIds: [], density: 45 };
       state.toppings = [];
       state.multiSkewer = false;
       document.getElementById('multiSkewerBtn').textContent = '单串精制';
@@ -3376,6 +3522,24 @@
       }
     };
 
+    const selfTasteBtnEl = document.getElementById('selfTasteBtn');
+    if (selfTasteBtnEl) {
+      selfTasteBtnEl.onclick = () => {
+        if (!window.HanTanghuluSommelierEngine || typeof window.HanTanghuluSommelierEngine.openAndTaste !== 'function') return;
+        window.HanTanghuluSommelierEngine.openAndTaste({
+          state,
+          canvas,
+          INGREDIENT_CATALOG,
+          COATING_TYPES,
+          computeFlavorProfile: recalculateFlavorFromIngredients,
+          sendHostRpc,
+          sfx,
+          showToast,
+          isHostConnected: () => Boolean(coop.hostConnected || (window.parent && window.parent !== window))
+        });
+      };
+    }
+
     askCharTasteBtnEl.onclick = async () => {
       if (coop.busy) return;
       const cname = getCharName();
@@ -3504,6 +3668,9 @@
   async function bootAtelier() {
     bindGlobalEvents();
     initTanghuluCoCreationBridge();
+    if (window.HanTanghuluCustomEngine && typeof window.HanTanghuluCustomEngine.init === 'function') {
+      try { await window.HanTanghuluCustomEngine.init(); } catch (_) {}
+    }
     await restoreAllSavedAssetsFromDB();
 
     // 优先尝试恢复上一次自动保存的快照，否则加载图1同款草莓青提糖葫芦

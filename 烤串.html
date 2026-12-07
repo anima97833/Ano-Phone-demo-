@@ -121,10 +121,11 @@
   /* 左上角下方：可折叠 6 维烧烤风味与火候状态浮窗（默认仅显示「状态 ▾」，点击展开） */
   .flavor-hud {
     position: absolute; left: 10px; top: 44px; z-index: 15;
-    background: rgba(255, 253, 248, 0.92); backdrop-filter: blur(7px);
+    background: rgba(255, 253, 248, 0.94); backdrop-filter: blur(7px);
     border: 1px solid var(--border-gold); border-radius: 13px;
     padding: 6px 8px; color: var(--text-main); font-size: 9.5px;
-    display: flex; flex-direction: column; gap: 4px; min-width: 150px; max-width: 210px;
+    display: flex; flex-direction: column; gap: 4px; min-width: 162px; max-width: 210px;
+    max-height: calc(100% - 54px); overflow: hidden;
     box-shadow: 0 4px 14px rgba(85, 71, 59, 0.14);
     pointer-events: auto;
   }
@@ -136,17 +137,24 @@
     display: inline-flex; align-items: center; justify-content: space-between; gap: 5px;
     width: 100%; border: none; background: transparent; color: var(--text-main);
     font-size: 10.5px; font-weight: 800; font-family: inherit; cursor: pointer;
-    padding: 1px 2px; line-height: 1.2; white-space: nowrap;
+    padding: 1px 2px; line-height: 1.2; white-space: nowrap; flex-shrink: 0;
   }
   .flavor-hud.collapsed .flavor-hud-toggle { padding: 4px 9px; }
   .hud-caret { display: inline-block; font-size: 10px; color: var(--sauce-red); transition: transform 0.18s ease; }
   .flavor-hud:not(.collapsed) .hud-caret { transform: rotate(180deg); }
-  .flavor-hud-body { display: flex; flex-direction: column; gap: 2.5px; padding-top: 2px; border-top: 1px dashed rgba(176, 141, 102, 0.35); }
+  .flavor-hud-body {
+    display: flex; flex-direction: column; gap: 3px;
+    padding-top: 3px; padding-right: 2px;
+    border-top: 1px dashed rgba(176, 141, 102, 0.35);
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    min-height: 0; flex: 1 1 auto; scrollbar-width: thin;
+  }
   .flavor-hud.collapsed .flavor-hud-body { display: none; }
   .flavor-tags-line { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 2px; }
   .flavor-mini-tag { background: var(--sauce-soft); color: var(--sauce-red); border-radius: 6px; padding: 1px 5px; font-size: 9px; font-weight: 800; }
   .flavor-row { display: flex; align-items: center; gap: 4px; }
-  .flavor-lbl { width: 28px; color: var(--text-mid); font-weight: 800; }
+  .flavor-lbl { width: 24px; color: var(--text-mid); font-weight: 800; flex-shrink: 0; }
+  .flavor-val { width: 20px; text-align: right; font-size: 9px; font-weight: 800; color: var(--text-light); flex-shrink: 0; }
   .flavor-bar { flex: 1; height: 4px; background: rgba(85, 71, 59, 0.12); border-radius: 3px; overflow: hidden; }
   .flavor-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
 
@@ -322,7 +330,6 @@
           <circle cx="12" cy="11.5" r="2.8" fill="#E8B84B" stroke="#55382B" stroke-width="1.3"/>
           <rect x="7.5" y="14" width="9" height="3.5" rx="1.5" fill="#B84B32" stroke="#55382B" stroke-width="1.3"/>
         </svg>
-        <span>烟火炙坊 · 烤串研究所</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn text-pill celadon-pill" id="openEncyclopediaBtn" title="打开参考图同款16宫格烤串图鉴">烤串图鉴</button>
@@ -346,15 +353,12 @@
         <option value="relay_coop">你一串·TA一刷</option>
         <option value="char_make_user_eat">TA烤·招待我</option>
       </select>
+      <button class="coop-btn" id="selfTasteBtn" type="button" title="自尝专业品鉴与打分" style="display:inline-flex;align-items:center;gap:3px;border-color:#CFA063;background:linear-gradient(180deg,#FFFBF2 0%,#F7ECDA 100%);color:#7C3626;">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"></line><rect x="7" y="5" width="10" height="4" rx="1.5"></rect><rect x="7.5" y="12" width="9" height="4" rx="1.5"></rect></svg>
+        <span>自尝</span>
+      </button>
       <button class="coop-btn" id="coopSwapTurnBtn" style="display:none;">我先手</button>
       <button class="coop-btn primary" id="coopActionBtn" style="display:none;">请TA烤一串</button>
-
-      <div class="skewer-tabs-right" id="skewerSlotsBar">
-        <button type="button" class="skewer-slot-btn active" data-slot="0">第1串</button>
-        <button type="button" class="skewer-slot-btn" data-slot="1">第2串</button>
-        <button type="button" class="skewer-slot-btn" data-slot="2">第3串</button>
-        <button type="button" class="skewer-slot-btn" id="platterToggleBtn" title="三串同盘展示">拼盘</button>
-      </div>
     </div>
 
     <!-- 6 步研发工艺导航 -->
@@ -389,12 +393,17 @@
         <div class="flavor-tags-line" id="flavorTagsLine">
           <span class="flavor-mini-tag">原味鲜切</span>
         </div>
-        <div class="flavor-row"><span class="flavor-lbl">孜然</span><div class="flavor-bar"><div class="flavor-fill" id="barCumin" style="width:0%;background:#A66E38;"></div></div></div>
-        <div class="flavor-row"><span class="flavor-lbl">香辣</span><div class="flavor-bar"><div class="flavor-fill" id="barChili" style="width:0%;background:#D94230;"></div></div></div>
-        <div class="flavor-row"><span class="flavor-lbl">蒜香</span><div class="flavor-bar"><div class="flavor-fill" id="barGarlic" style="width:0%;background:#E6B84C;"></div></div></div>
-        <div class="flavor-row"><span class="flavor-lbl">酱甜</span><div class="flavor-bar"><div class="flavor-fill" id="barSweet" style="width:0%;background:#C95D3A;"></div></div></div>
-        <div class="flavor-row"><span class="flavor-lbl">咸鲜</span><div class="flavor-bar"><div class="flavor-fill" id="barSalty" style="width:0%;background:#6A948B;"></div></div></div>
-        <div class="flavor-row"><span class="flavor-lbl">芝麻</span><div class="flavor-bar"><div class="flavor-fill" id="barSesame" style="width:0%;background:#D9B882;"></div></div></div>
+        <div style="font-size:9px;font-weight:800;color:var(--text-light);margin-top:1px;">食材与综合滋味</div>
+        <div class="flavor-row"><span class="flavor-lbl">酸</span><div class="flavor-bar"><div class="flavor-fill" id="barTasteSour" style="width:0%;background:#E6C24C;"></div></div><span class="flavor-val" id="valTasteSour">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">甜</span><div class="flavor-bar"><div class="flavor-fill" id="barTasteSweet" style="width:0%;background:#E8926B;"></div></div><span class="flavor-val" id="valTasteSweet">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">苦</span><div class="flavor-bar"><div class="flavor-fill" id="barTasteBitter" style="width:0%;background:#7B6656;"></div></div><span class="flavor-val" id="valTasteBitter">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">辣</span><div class="flavor-bar"><div class="flavor-fill" id="barTasteSpicy" style="width:0%;background:#D94230;"></div></div><span class="flavor-val" id="valTasteSpicy">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">咸</span><div class="flavor-bar"><div class="flavor-fill" id="barTasteSalty" style="width:0%;background:#5F8F99;"></div></div><span class="flavor-val" id="valTasteSalty">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">鲜</span><div class="flavor-bar"><div class="flavor-fill" id="barTasteUmami" style="width:0%;background:#C97A3E;"></div></div><span class="flavor-val" id="valTasteUmami">0</span></div>
+        <div style="font-size:9px;font-weight:800;color:var(--text-light);border-top:1px dashed rgba(176,146,116,0.38);padding-top:3px;margin-top:2px;">烧烤辛香调料</div>
+        <div class="flavor-row"><span class="flavor-lbl">孜然</span><div class="flavor-bar"><div class="flavor-fill" id="barCumin" style="width:0%;background:#A66E38;"></div></div><span class="flavor-val" id="valCumin">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">蒜香</span><div class="flavor-bar"><div class="flavor-fill" id="barGarlic" style="width:0%;background:#E6B84C;"></div></div><span class="flavor-val" id="valGarlic">0</span></div>
+        <div class="flavor-row"><span class="flavor-lbl">芝麻</span><div class="flavor-bar"><div class="flavor-fill" id="barSesame" style="width:0%;background:#D9B882;"></div></div><span class="flavor-val" id="valSesame">0</span></div>
       </div>
     </div>
 
@@ -522,6 +531,8 @@
   </div>
 </div>
 
+<script src="./Milvus/han_skewer_custom_engine.js?v=1795720000340"></script>
+<script src="./Milvus/han_skewer_sommelier_engine.js?v=1795720000341"></script>
 <script>
 (() => {
   'use strict';
@@ -629,43 +640,43 @@
     { id: 'foil_tray', name: '锡纸托盘', sub: '烤脑花/海鲜船', width: 0, color1: 'transparent', color2: 'transparent', isFoilMode: true }
   ];
 
-  // 六大类 24 种食材配置（完全覆盖参考图 4×4 网格中的所有特殊造型食材与经典烧烤食材！）
+  // 六大类 26 种食材配置（含六维本味权重：酸/甜/苦/辣/咸/鲜）
   const INGREDIENT_CATALOG = [
     // A. 肉类 (meat)
-    { id: 'pork_belly', name: '厚切五花肉', category: 'meat', shape: 'pork_belly_cube', w: 66, h: 52, thickness: 13, color: '#C96850', tag: '红白肥瘦三层' },
-    { id: 'lamb_chunk', name: '脆骨羊肉块', category: 'meat', shape: 'jagged_meat', w: 62, h: 54, thickness: 14, color: '#B85A3A', tag: '图1第2款脆骨肉' },
-    { id: 'chicken_wing', name: '黄金烤鸡翅', category: 'meat', shape: 'chicken_wing', w: 92, h: 52, thickness: 14, color: '#D6893E', tag: '图1第5款弯翘翅' },
-    { id: 'enoki_bacon', name: '金针菇培根卷', category: 'meat', shape: 'enoki_roll', w: 78, h: 46, thickness: 13, color: '#C44D34', tag: '图1第6款金针卷' },
-    { id: 'scallion_meat', name: '大葱烤肉段', category: 'meat', shape: 'scallion_roll', w: 54, h: 64, thickness: 13, color: '#B84A2C', tag: '图1第9款葱段卷' },
-    { id: 'beef_cube', name: '雪花牛肉粒', category: 'meat', shape: 'irregular_cube', w: 58, h: 50, thickness: 14, color: '#8F3D2B', tag: '大理石纹肌理' },
-    { id: 'sausage_link', name: '脆皮开花肠', category: 'meat', shape: 'sausage_cut', w: 54, h: 62, thickness: 14, color: '#C94436', tag: '斜刀开花烤痕' },
-    { id: 'foil_pork_brain', name: '锡纸烤猪脑', category: 'meat', shape: 'foil_long_brain', w: 108, h: 210, thickness: 16, color: '#E07845', tag: '图1第1款锡纸盘' },
+    { id: 'pork_belly', name: '厚切五花肉', category: 'meat', shape: 'pork_belly_cube', w: 66, h: 52, thickness: 13, color: '#C96850', tag: '红白肥瘦三层', taste: { sour: 4, sweet: 18, bitter: 6, spicy: 5, salty: 42, umami: 82 } },
+    { id: 'lamb_chunk', name: '脆骨羊肉块', category: 'meat', shape: 'jagged_meat', w: 62, h: 54, thickness: 14, color: '#B85A3A', tag: '图1第2款脆骨肉', taste: { sour: 5, sweet: 14, bitter: 8, spicy: 12, salty: 46, umami: 86 } },
+    { id: 'chicken_wing', name: '黄金烤鸡翅', category: 'meat', shape: 'chicken_wing', w: 92, h: 52, thickness: 14, color: '#D6893E', tag: '图1第5款弯翘翅', taste: { sour: 6, sweet: 28, bitter: 5, spicy: 8, salty: 48, umami: 78 } },
+    { id: 'enoki_bacon', name: '金针菇培根卷', category: 'meat', shape: 'enoki_roll', w: 78, h: 46, thickness: 13, color: '#C44D34', tag: '图1第6款金针卷', taste: { sour: 4, sweet: 16, bitter: 6, spicy: 6, salty: 62, umami: 80 } },
+    { id: 'scallion_meat', name: '大葱烤肉段', category: 'meat', shape: 'scallion_roll', w: 54, h: 64, thickness: 13, color: '#B84A2C', tag: '图1第9款葱段卷', taste: { sour: 5, sweet: 24, bitter: 10, spicy: 26, salty: 44, umami: 76 } },
+    { id: 'beef_cube', name: '雪花牛肉粒', category: 'meat', shape: 'irregular_cube', w: 58, h: 50, thickness: 14, color: '#8F3D2B', tag: '大理石纹肌理', taste: { sour: 4, sweet: 15, bitter: 8, spicy: 6, salty: 45, umami: 90 } },
+    { id: 'sausage_link', name: '脆皮开花肠', category: 'meat', shape: 'sausage_cut', w: 54, h: 62, thickness: 14, color: '#C94436', tag: '斜刀开花烤痕', taste: { sour: 4, sweet: 32, bitter: 4, spicy: 10, salty: 64, umami: 70 } },
+    { id: 'foil_pork_brain', name: '锡纸烤猪脑', category: 'meat', shape: 'foil_long_brain', w: 108, h: 210, thickness: 16, color: '#E07845', tag: '图1第1款锡纸盘', taste: { sour: 8, sweet: 12, bitter: 10, spicy: 54, salty: 62, umami: 84 } },
 
     // B. 海鲜类 (seafood)
-    { id: 'golden_fishball', name: '黄金炸鱼丸', category: 'seafood', shape: 'bumpy_ball', w: 66, h: 62, thickness: 15, color: '#D9893B', tag: '图1第7款大丸子' },
-    { id: 'whole_crab', name: '香辣烤整蟹', category: 'seafood', shape: 'whole_crab', w: 112, h: 74, thickness: 15, color: '#D95B30', tag: '图1第14款整蟹' },
-    { id: 'whole_grilled_fish', name: '焦香烤全鱼', category: 'seafood', shape: 'whole_fish', w: 106, h: 215, thickness: 16, color: '#C98A3A', tag: '图1第15款柠檬鱼' },
-    { id: 'foil_seafood_mix', name: '锡纸海鲜船', category: 'seafood', shape: 'foil_seafood_boat', w: 116, h: 225, thickness: 16, color: '#E07A3E', tag: '图1第13款虾贝菇' },
-    { id: 'grilled_prawn', name: '凤尾大明虾', category: 'seafood', shape: 'curved_prawn', w: 78, h: 56, thickness: 12, color: '#E86F38', tag: '弯虾红壳焦香' },
-    { id: 'squid_tentacle', name: '铁板鱿鱼须', category: 'seafood', shape: 'squid_legs', w: 86, h: 64, thickness: 11, color: '#C95A42', tag: '卷曲吸盘须' },
+    { id: 'golden_fishball', name: '黄金炸鱼丸', category: 'seafood', shape: 'bumpy_ball', w: 66, h: 62, thickness: 15, color: '#D9893B', tag: '图1第7款大丸子', taste: { sour: 4, sweet: 20, bitter: 4, spicy: 5, salty: 52, umami: 76 } },
+    { id: 'whole_crab', name: '香辣烤整蟹', category: 'seafood', shape: 'whole_crab', w: 112, h: 74, thickness: 15, color: '#D95B30', tag: '图1第14款整蟹', taste: { sour: 10, sweet: 22, bitter: 8, spicy: 46, salty: 58, umami: 94 } },
+    { id: 'whole_grilled_fish', name: '焦香烤全鱼', category: 'seafood', shape: 'whole_fish', w: 106, h: 215, thickness: 16, color: '#C98A3A', tag: '图1第15款柠檬鱼', taste: { sour: 36, sweet: 16, bitter: 10, spicy: 18, salty: 56, umami: 92 } },
+    { id: 'foil_seafood_mix', name: '锡纸海鲜船', category: 'seafood', shape: 'foil_seafood_boat', w: 116, h: 225, thickness: 16, color: '#E07A3E', tag: '图1第13款虾贝菇', taste: { sour: 12, sweet: 20, bitter: 6, spicy: 22, salty: 60, umami: 96 } },
+    { id: 'grilled_prawn', name: '凤尾大明虾', category: 'seafood', shape: 'curved_prawn', w: 78, h: 56, thickness: 12, color: '#E86F38', tag: '弯虾红壳焦香', taste: { sour: 6, sweet: 30, bitter: 5, spicy: 6, salty: 48, umami: 90 } },
+    { id: 'squid_tentacle', name: '铁板鱿鱼须', category: 'seafood', shape: 'squid_legs', w: 86, h: 64, thickness: 11, color: '#C95A42', tag: '卷曲吸盘须', taste: { sour: 6, sweet: 18, bitter: 8, spicy: 24, salty: 54, umami: 88 } },
 
     // C. 蔬菜与菌菇 (veg)
-    { id: 'coiled_pepper', name: '盘卷虎皮青椒', category: 'veg', shape: 'spiral_pepper', w: 112, h: 110, thickness: 13, color: '#6E8F38', tag: '图1第4款盘旋椒' },
-    { id: 'sweet_potato', name: '爆瓤烤红薯', category: 'veg', shape: 'split_potato', w: 96, h: 175, thickness: 18, color: '#6E3D34', tag: '图1第3款金瓤薯' },
-    { id: 'shiitake_cap', name: '十字花刀香菇', category: 'veg', shape: 'shiitake_star', w: 64, h: 56, thickness: 13, color: '#6B4835', tag: '奶油十字花纹' },
-    { id: 'green_pepper_pc', name: '翠绿青椒片', category: 'veg', shape: 'rounded_tile', w: 56, h: 42, thickness: 9, color: '#5E9E42', tag: '清脆解腻' },
-    { id: 'corn_cob', name: '甜糯玉米段', category: 'veg', shape: 'corn_wheel', w: 64, h: 52, thickness: 15, color: '#F2C138', tag: '饱满金黄玉米粒' },
-    { id: 'lotus_root', name: '脆爽莲藕片', category: 'veg', shape: 'lotus_wheel', w: 66, h: 62, thickness: 10, color: '#E8D5BC', tag: '九孔透亮藕片' },
+    { id: 'coiled_pepper', name: '盘卷虎皮青椒', category: 'veg', shape: 'spiral_pepper', w: 112, h: 110, thickness: 13, color: '#6E8F38', tag: '图1第4款盘旋椒', taste: { sour: 12, sweet: 16, bitter: 28, spicy: 64, salty: 18, umami: 24 } },
+    { id: 'sweet_potato', name: '爆瓤烤红薯', category: 'veg', shape: 'split_potato', w: 96, h: 175, thickness: 18, color: '#6E3D34', tag: '图1第3款金瓤薯', taste: { sour: 4, sweet: 88, bitter: 10, spicy: 0, salty: 6, umami: 22 } },
+    { id: 'shiitake_cap', name: '十字花刀香菇', category: 'veg', shape: 'shiitake_star', w: 64, h: 56, thickness: 13, color: '#6B4835', tag: '奶油十字花纹', taste: { sour: 4, sweet: 18, bitter: 14, spicy: 4, salty: 20, umami: 78 } },
+    { id: 'green_pepper_pc', name: '翠绿青椒片', category: 'veg', shape: 'rounded_tile', w: 56, h: 42, thickness: 9, color: '#5E9E42', tag: '清脆解腻', taste: { sour: 14, sweet: 18, bitter: 26, spicy: 44, salty: 12, umami: 20 } },
+    { id: 'corn_cob', name: '甜糯玉米段', category: 'veg', shape: 'corn_wheel', w: 64, h: 52, thickness: 15, color: '#F2C138', tag: '饱满金黄玉米粒', taste: { sour: 6, sweet: 74, bitter: 4, spicy: 0, salty: 10, umami: 32 } },
+    { id: 'lotus_root', name: '脆爽莲藕片', category: 'veg', shape: 'lotus_wheel', w: 66, h: 62, thickness: 10, color: '#E8D5BC', tag: '九孔透亮藕片', taste: { sour: 8, sweet: 36, bitter: 12, spicy: 0, salty: 12, umami: 28 } },
 
     // D. 豆制品与面点主食 (tofu_staple)
-    { id: 'puffed_rice_cake', name: '软糯白年糕', category: 'tofu_staple', shape: 'puffed_mochi', w: 56, h: 78, thickness: 13, color: '#F2E3C9', tag: '图1第10款烤年糕' },
-    { id: 'golden_tofu_cube', name: '黄金臭豆腐块', category: 'tofu_staple', shape: 'tofu_square', w: 58, h: 56, thickness: 13, color: '#E8AD4A', tag: '图1第11款方豆腐' },
-    { id: 'stuffed_stinky_tofu', name: '夹菜大臭豆腐', category: 'tofu_staple', shape: 'stuffed_tofu_pocket', w: 96, h: 136, thickness: 15, color: '#D99B48', tag: '图1第12款夹菜腐' },
-    { id: 'spiral_gluten', name: '螺旋烤面筋', category: 'tofu_staple', shape: 'spiral_gluten', w: 62, h: 88, thickness: 14, color: '#C96A38', tag: '弹牙螺旋纹' },
+    { id: 'puffed_rice_cake', name: '软糯白年糕', category: 'tofu_staple', shape: 'puffed_mochi', w: 56, h: 78, thickness: 13, color: '#F2E3C9', tag: '图1第10款烤年糕', taste: { sour: 2, sweet: 44, bitter: 6, spicy: 0, salty: 14, umami: 24 } },
+    { id: 'golden_tofu_cube', name: '黄金臭豆腐块', category: 'tofu_staple', shape: 'tofu_square', w: 58, h: 56, thickness: 13, color: '#E8AD4A', tag: '图1第11款方豆腐', taste: { sour: 16, sweet: 10, bitter: 22, spicy: 20, salty: 68, umami: 76 } },
+    { id: 'stuffed_stinky_tofu', name: '夹菜大臭豆腐', category: 'tofu_staple', shape: 'stuffed_tofu_pocket', w: 96, h: 136, thickness: 15, color: '#D99B48', tag: '图1第12款夹菜腐', taste: { sour: 28, sweet: 14, bitter: 20, spicy: 38, salty: 72, umami: 80 } },
+    { id: 'spiral_gluten', name: '螺旋烤面筋', category: 'tofu_staple', shape: 'spiral_gluten', w: 62, h: 88, thickness: 14, color: '#C96A38', tag: '弹牙螺旋纹', taste: { sour: 4, sweet: 22, bitter: 8, spicy: 14, salty: 48, umami: 52 } },
 
     // E. 水果与创意甜品 (creative)
-    { id: 'pineapple_wedge', name: '焦糖烤菠萝', category: 'creative', shape: 'rounded_tile', w: 64, h: 52, thickness: 12, color: '#F2B830', tag: '酸甜焦糖果香' },
-    { id: 'marshmallow_roast', name: '流心烤棉花糖', category: 'creative', shape: 'puffed_mochi', w: 58, h: 54, thickness: 14, color: '#FFF8F0', tag: '外焦里嫩拉丝' }
+    { id: 'pineapple_wedge', name: '焦糖烤菠萝', category: 'creative', shape: 'rounded_tile', w: 64, h: 52, thickness: 12, color: '#F2B830', tag: '酸甜焦糖果香', taste: { sour: 72, sweet: 78, bitter: 6, spicy: 0, salty: 4, umami: 16 } },
+    { id: 'marshmallow_roast', name: '流心烤棉花糖', category: 'creative', shape: 'puffed_mochi', w: 58, h: 54, thickness: 14, color: '#FFF8F0', tag: '外焦里嫩拉丝', taste: { sour: 2, sweet: 96, bitter: 8, spicy: 0, salty: 2, umami: 10 } }
   ];
 
   // 参考图 4×4 全部 16 款招牌烤串图鉴预设（点击任一卡片即可复制一份可编辑的烤串到舞台）
@@ -696,6 +707,16 @@
     { id: 'spicy_red', name: '川味红油香辣酱', color: [184, 34, 24], gloss: 0.88 },
     { id: 'sesame_paste', name: '醇厚花生芝麻酱', color: [168, 122, 74], gloss: 0.45 }
   ];
+
+  function findSauceById(id) {
+    const built = SAUCE_TYPES.find(s => s.id === id);
+    if (built) return built;
+    if (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.getCustomSauceById === 'function') {
+      const custom = window.HanSkewerCustomEngine.getCustomSauceById(id);
+      if (custom) return custom;
+    }
+    return SAUCE_TYPES[0];
+  }
 
   /* ============================================================================
    * 2. IndexedDB 数据库系统 (SkewerAtelierDB · 7 大对象仓库 + Blob 存储)
@@ -1501,7 +1522,7 @@
 
     // 1. 刷酱红亮涂层（限制在食材轮廓内部，绝不溢出到签子或背景）
     if (sauceLv > 0.05) {
-      const sauceObj = SAUCE_TYPES.find(s => s.id === (app.sauceId || state.activeSauceId)) || SAUCE_TYPES[0];
+      const sauceObj = findSauceById(app.sauceId || state.activeSauceId);
       const [sr, sg, sb] = sauceObj.color;
       const sgGrad = c.createRadialGradient(-hw * 0.15, -hh * 0.15, 4, 0, 0, Math.max(hw, hh));
       sgGrad.addColorStop(0, rgbCss(sr + 25, sg + 18, sb + 10, sauceLv * 0.42));
@@ -1852,7 +1873,7 @@
 
   // 参考图右下角同款：黑陶粉花尖嘴红油蘸料碗
   function drawSauceDipBowl(c, bx, by) {
-    const sauceObj = SAUCE_TYPES.find(s => s.id === state.activeSauceId) || SAUCE_TYPES[0];
+    const sauceObj = findSauceById(state.activeSauceId);
     const [sr, sg, sb] = sauceObj.color;
     c.save();
     c.translate(bx, by);
@@ -2005,17 +2026,121 @@
     return tags.slice(0, 3);
   }
 
+  /**
+   * 严谨感官滋味动力学模型：
+   * 1) 质量加权基味：m_i = clamp((w_i * h_i) / 3200, 0.65, 2.8)，按食材真实体积权重求加权平均基味 T_bar
+   * 2) 份量饱和增长因子（Michaelis-Menten）：S(M) = min(1.08, 1.06 * M / (M + 0.55))，1块与多块饱满度随总质量 M 平滑递增
+   * 3) 调料叠加 + 炭火美拉德鲜香与焦化苦味动力学 + 咸鲜协同 / 甜味抑苦拮抗修正
+   */
+  function computeCombinedTasteProfile() {
+    const sk = getActiveSkewer();
+    const ings = (sk && Array.isArray(sk.ingredients)) ? sk.ingredients : [];
+    const r = state.recipe || {};
+    const rc = state.roastCtrl || {};
+    const acc = { sour: 0, sweet: 0, bitter: 0, spicy: 0, salty: 0, umami: 0 };
+
+    let totalMass = 0;
+    let sauceWeightSum = 0;
+    const sauceAcc = { sour: 0, sweet: 0, bitter: 0, spicy: 0, salty: 0, umami: 0 };
+    if (ings.length > 0) {
+      ings.forEach(item => {
+        const key = item.ingredientId || item.typeId || item.id;
+        const tpl = INGREDIENT_CATALOG.find(x => x.id === key);
+        const customAf = (item.assetId && window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.getAssetFlavor === 'function')
+          ? window.HanSkewerCustomEngine.getAssetFlavor(item.assetId)
+          : null;
+        const t = (customAf && customAf.taste) || (tpl && tpl.taste) || { sour: 5, sweet: 15, bitter: 6, spicy: 8, salty: 30, umami: 50 };
+        const area = (Number(item.width) || (tpl && tpl.w) || 60) * (Number(item.height) || (tpl && tpl.h) || 52);
+        const mass = Math.max(0.65, Math.min(2.8, area / 3200));
+        totalMass += mass;
+        acc.sour += (t.sour || 0) * mass;
+        acc.sweet += (t.sweet || 0) * mass;
+        acc.bitter += (t.bitter || 0) * mass;
+        acc.spicy += (t.spicy || 0) * mass;
+        acc.salty += (t.salty || 0) * mass;
+        acc.umami += (t.umami || 0) * mass;
+
+        const sl = Number(item.appearance && item.appearance.sauceLevel) || 0;
+        if (sl > 0.05 && window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.getSauceTasteById === 'function') {
+          const st = window.HanSkewerCustomEngine.getSauceTasteById(item.appearance.sauceId || state.activeSauceId);
+          sauceAcc.sour += (st.sour || 0) * sl;
+          sauceAcc.sweet += (st.sweet || 0) * sl;
+          sauceAcc.bitter += (st.bitter || 0) * sl;
+          sauceAcc.spicy += (st.spicy || 0) * sl;
+          sauceAcc.salty += (st.salty || 0) * sl;
+          sauceAcc.umami += (st.umami || 0) * sl;
+          sauceWeightSum += sl;
+        }
+      });
+      if (totalMass > 0) {
+        const satFactor = Math.min(1.08, (1.06 * totalMass) / (totalMass + 0.55));
+        acc.sour = (acc.sour / totalMass) * satFactor;
+        acc.sweet = (acc.sweet / totalMass) * satFactor;
+        acc.bitter = (acc.bitter / totalMass) * satFactor;
+        acc.spicy = (acc.spicy / totalMass) * satFactor;
+        acc.salty = (acc.salty / totalMass) * satFactor;
+        acc.umami = (acc.umami / totalMass) * satFactor;
+      }
+      if (sauceWeightSum > 0) {
+        const avgSauceLv = Math.min(1, sauceWeightSum / ings.length);
+        const kSauce = 0.38 * avgSauceLv;
+        acc.sour += (sauceAcc.sour / sauceWeightSum) * kSauce;
+        acc.sweet += (sauceAcc.sweet / sauceWeightSum) * kSauce;
+        acc.bitter += (sauceAcc.bitter / sauceWeightSum) * kSauce;
+        acc.spicy += (sauceAcc.spicy / sauceWeightSum) * kSauce;
+        acc.salty += (sauceAcc.salty / sauceWeightSum) * kSauce;
+        acc.umami += (sauceAcc.umami / sauceWeightSum) * kSauce;
+      }
+    }
+
+    // 调料叠加 + 炭火美拉德/焦化反应
+    const roast = Number(rc.roastLevel) || 0;
+    acc.sweet += (Number(r.sweet) || 0) * 0.55;
+    acc.spicy += (Number(r.chili) || 0) * 0.72 + (Number(r.garlic) || 0) * 0.14;
+    acc.salty += (Number(r.salty) || 0) * 0.62;
+    acc.umami += (Number(r.garlic) || 0) * 0.18 + (Number(r.cumin) || 0) * 0.14 + (totalMass > 0 ? Math.min(18, roast * 0.22) : 0);
+    if (roast > 65 && totalMass > 0) acc.bitter += (roast - 65) * 1.45;
+    else if (roast > 30 && totalMass > 0) acc.bitter += (roast - 30) * 0.18;
+
+    // 味觉拮抗与协同修正：咸鲜协同提鲜，甜味轻微抑苦
+    if (totalMass > 0) {
+      acc.umami += Math.min(60, acc.salty) * 0.10;
+      acc.bitter = Math.max(0, acc.bitter - acc.sweet * 0.08);
+    }
+
+    const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+    return {
+      sour: clamp(acc.sour),
+      sweet: clamp(acc.sweet),
+      bitter: clamp(acc.bitter),
+      spicy: clamp(acc.spicy),
+      salty: clamp(acc.salty),
+      umami: clamp(acc.umami)
+    };
+  }
+
   function updateFlavorHUD() {
     const r = state.recipe;
-    document.getElementById('barCumin').style.width = `${r.cumin}%`;
-    document.getElementById('barChili').style.width = `${r.chili}%`;
-    document.getElementById('barGarlic').style.width = `${r.garlic}%`;
-    document.getElementById('barSweet').style.width = `${r.sweet}%`;
-    document.getElementById('barSalty').style.width = `${r.salty}%`;
-    document.getElementById('barSesame').style.width = `${r.sesame}%`;
+    const tp = computeCombinedTasteProfile();
+    const setPair = (barId, valId, val) => {
+      const b = document.getElementById(barId);
+      if (b) b.style.width = `${val}%`;
+      const v = document.getElementById(valId);
+      if (v) v.textContent = String(val);
+    };
+    setPair('barTasteSour', 'valTasteSour', tp.sour);
+    setPair('barTasteSweet', 'valTasteSweet', tp.sweet);
+    setPair('barTasteBitter', 'valTasteBitter', tp.bitter);
+    setPair('barTasteSpicy', 'valTasteSpicy', tp.spicy);
+    setPair('barTasteSalty', 'valTasteSalty', tp.salty);
+    setPair('barTasteUmami', 'valTasteUmami', tp.umami);
+    setPair('barCumin', 'valCumin', Math.round(r.cumin || 0));
+    setPair('barGarlic', 'valGarlic', Math.round(r.garlic || 0));
+    setPair('barSesame', 'valSesame', Math.round(r.sesame || 0));
 
     const tags = generateFlavorTags();
-    document.getElementById('flavorTagsLine').innerHTML = tags.map(t => `<span class="flavor-mini-tag">${t}</span>`).join('');
+    const tagsEl = document.getElementById('flavorTagsLine');
+    if (tagsEl) tagsEl.innerHTML = tags.map(t => `<span class="flavor-mini-tag">${t}</span>`).join('');
   }
 
   function syncSkewerSlotsUI() {
@@ -2333,27 +2458,53 @@
         btn.onclick = () => { state.sauceScope = btn.dataset.sscope; renderDock(); };
       });
 
-      // 5 款秘制酱料卡片
+      // 5 款秘制酱料 + 玩家自定义酱汁（保留横向滚动位置）
+      const prevSauceScroll = (window.__skewerSauceScrollLeft || 0);
       const scroll = document.createElement('div'); scroll.className = 'options-scroll';
-      SAUCE_TYPES.forEach(sc => {
+      scroll.addEventListener('scroll', () => { window.__skewerSauceScrollLeft = scroll.scrollLeft; });
+      const customSauces = (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.getAllCustomSauces === 'function')
+        ? window.HanSkewerCustomEngine.getAllCustomSauces()
+        : [];
+      const applySauceObj = (sc) => {
+        state.activeSauceId = sc.id;
+        if (state.sauceScope === 'single') {
+          const sel = sk.ingredients.find(i => i.id === state.selectedItemId) || sk.ingredients[0];
+          if (sel) { sel.appearance.sauceId = sc.id; sel.appearance.sauceLevel = 0.85; }
+        } else {
+          sk.ingredients.forEach(it => { it.appearance.sauceId = sc.id; it.appearance.sauceLevel = 0.82; });
+        }
+        history.push(); sfx.playBrushSauce(); renderDock();
+      };
+      [...SAUCE_TYPES, ...customSauces].forEach(sc => {
         const card = document.createElement('div');
         card.className = `thumb-card ${state.activeSauceId === sc.id ? 'active' : ''}`;
-        const [r, g, b] = sc.color;
+        const [r, g, b] = sc.color || [184, 72, 42];
         card.innerHTML = `<div style="width:20px;height:20px;border-radius:50%;background:${rgbCss(r, g, b, 0.92)};border:1.5px solid #FFF;box-shadow:0 2px 4px rgba(0,0,0,0.18);"></div>
           <div class="thumb-label">${sc.name}</div>`;
-        card.onclick = () => {
-          state.activeSauceId = sc.id;
-          if (state.sauceScope === 'single') {
-            const sel = sk.ingredients.find(i => i.id === state.selectedItemId) || sk.ingredients[0];
-            if (sel) { sel.appearance.sauceId = sc.id; sel.appearance.sauceLevel = 0.85; }
-          } else {
-            sk.ingredients.forEach(it => { it.appearance.sauceId = sc.id; it.appearance.sauceLevel = 0.82; });
-          }
-          history.push(); sfx.playBrushSauce(); renderDock();
-        };
+        card.onclick = () => applySauceObj(sc);
+        if (sc.isCustom && window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.attachDeleteBadge === 'function') {
+          window.HanSkewerCustomEngine.attachDeleteBadge(card, async () => {
+            await window.HanSkewerCustomEngine.deleteCustomSauce(sc.id);
+            if (state.activeSauceId === sc.id) state.activeSauceId = SAUCE_TYPES[0].id;
+            sk.ingredients.forEach(it => { if (it.appearance && it.appearance.sauceId === sc.id) it.appearance.sauceId = SAUCE_TYPES[0].id; });
+            renderDock();
+          });
+        }
         scroll.appendChild(card);
       });
+      if (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.openCreateSauceModal === 'function') {
+        const addCard = document.createElement('div');
+        addCard.className = 'thumb-card';
+        addCard.style.cssText = 'border-style:dashed;border-color:#C89B4B;background:rgba(255,250,240,0.9);';
+        addCard.innerHTML = `<div style="width:20px;height:20px;border-radius:50%;border:1.5px dashed #C89B4B;display:flex;align-items:center;justify-content:center;color:#A84B32;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></div><div class="thumb-label">自定酱汁</div>`;
+        addCard.onclick = () => window.HanSkewerCustomEngine.openCreateSauceModal((created) => applySauceObj(created));
+        scroll.appendChild(addCard);
+      }
       bottomDock.appendChild(scroll);
+      if (prevSauceScroll > 0) {
+        scroll.scrollLeft = prevSauceScroll;
+        requestAnimationFrame(() => { scroll.scrollLeft = prevSauceScroll; });
+      }
 
       // 6 条独立调味配比滑块 (方案 6.2)
       const dims = [
@@ -2539,6 +2690,60 @@
         };
       });
 
+      // 已上传创意食材库（点击直接再串一块，点右下角「定味」随时配置六维滋味与自由风味）
+      if (customAssetCache.size > 0) {
+        const assetStrip = document.createElement('div');
+        assetStrip.className = 'options-scroll';
+        customAssetCache.forEach((entry, aid) => {
+          const af = (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.getAssetFlavor === 'function')
+            ? window.HanSkewerCustomEngine.getAssetFlavor(aid)
+            : null;
+          const displayName = (af && af.name) || (entry.name || '创意食材').replace(/\.[^.]+$/, '').slice(0, 8);
+          const card = document.createElement('div');
+          card.className = 'thumb-card';
+          const thumbC = document.createElement('canvas');
+          thumbC.width = 40; thumbC.height = 40;
+          thumbC.style.cssText = 'width:24px;height:24px;object-fit:contain;';
+          if (entry.img) {
+            const tcx = thumbC.getContext('2d');
+            const r = Math.min(36 / Math.max(1, entry.img.width), 36 / Math.max(1, entry.img.height));
+            const dw = entry.img.width * r, dh = entry.img.height * r;
+            tcx.drawImage(entry.img, (40 - dw) / 2, (40 - dh) / 2, dw, dh);
+          }
+          const lbl = document.createElement('div');
+          lbl.className = 'thumb-label';
+          lbl.textContent = displayName;
+          card.append(thumbC, lbl);
+          card.onclick = () => {
+            if (!entry.img) return;
+            const inst = createIngredientInstance('pork_belly', sk, aid, displayName);
+            const maxStageDim = 86;
+            const ratio = Math.min(maxStageDim / Math.max(1, entry.img.width), maxStageDim / Math.max(1, entry.img.height));
+            inst.width = Math.max(38, Math.round(entry.img.width * ratio));
+            inst.height = Math.max(38, Math.round(entry.img.height * ratio));
+            sk.ingredients.push(inst);
+            tidySkewerIngredients(sk);
+            state.selectedItemId = inst.id;
+            history.push(); sfx.playPop(580); renderDock();
+          };
+          if (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.attachFlavorEditBadge === 'function') {
+            window.HanSkewerCustomEngine.attachFlavorEditBadge(card, Boolean(af), () => {
+              window.HanSkewerCustomEngine.openAssetFlavorModal({
+                assetId: aid,
+                defaultName: displayName,
+                onSaved: (saved) => {
+                  sk.ingredients.forEach(it => { if (it.assetId === aid) it.name = saved.name; });
+                  updateFlavorHUD();
+                  renderDock();
+                }
+              });
+            });
+          }
+          assetStrip.appendChild(card);
+        });
+        bottomDock.appendChild(assetStrip);
+      }
+
       const row = document.createElement('div'); row.className = 'dock-action-row';
       const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'small-pill-btn'; prevBtn.textContent = '‹ 烤制';
       prevBtn.onclick = () => goToStep(4);
@@ -2582,6 +2787,17 @@
         history.push();
         sfx.playChime();
         renderDock();
+        if (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.openAssetFlavorModal === 'function') {
+          window.HanSkewerCustomEngine.openAssetFlavorModal({
+            assetId,
+            defaultName: cleanName,
+            onSaved: (saved) => {
+              inst.name = saved.name;
+              updateFlavorHUD();
+              renderDock();
+            }
+          });
+        }
       }
     } catch (_) {}
     customIngInput.value = '';
@@ -2673,6 +2889,9 @@
   }
 
   async function restoreAllSavedAssets() {
+    if (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.init === 'function') {
+      try { await window.HanSkewerCustomEngine.init(); } catch (_) {}
+    }
     const assets = await dbGetAll('assets');
     for (const a of assets) {
       if (a && a.id && a.blob) {
@@ -2896,7 +3115,7 @@
     const counts = {};
     sk.ingredients.forEach(i => { counts[i.name] = (counts[i.name] || 0) + 1; });
     const listStr = Object.entries(counts).map(([k, v]) => `${k}×${v}`).join('、') || '招牌烤肉';
-    const sauceObj = SAUCE_TYPES.find(s => s.id === state.activeSauceId) || SAUCE_TYPES[0];
+    const sauceObj = findSauceById(state.activeSauceId);
     const tags = generateFlavorTags().join('、');
     return `精选${listStr}以${sk.stick.name}穿制，刷满${sauceObj.name}，配比孜然${state.recipe.cumin}%、香辣${state.recipe.chili}%、蒜蓉${state.recipe.garlic}%，炭火炙烤至${tags}。`;
   }
@@ -2986,7 +3205,7 @@
       const tpl = INGREDIENT_CATALOG.find(x => x.id === (it.ingredientId || it.typeId));
       return tpl ? tpl.name : '';
     }).filter(Boolean);
-    const sauceObj = SAUCE_TYPES.find(s => s.id === state.activeSauceId) || SAUCE_TYPES[0];
+    const sauceObj = findSauceById(state.activeSauceId);
     return {
       stickId: (sk.stick && sk.stick.id) || 'handle_bamboo',
       stickName: (sk.stick && sk.stick.name) || '木柄竹签',
@@ -3184,12 +3403,15 @@
         renderDock();
       };
     });
-    document.getElementById('platterToggleBtn').onclick = () => {
-      state.platterMode = !state.platterMode;
-      syncSkewerSlotsUI();
-      history.push();
-      sfx.playPop(580);
-    };
+    const platterBtnEl = document.getElementById('platterToggleBtn');
+    if (platterBtnEl) {
+      platterBtnEl.onclick = () => {
+        state.platterMode = !state.platterMode;
+        syncSkewerSlotsUI();
+        history.push();
+        sfx.playPop(580);
+      };
+    }
 
     // 图鉴按钮
     document.getElementById('openEncyclopediaBtn').onclick = openEncyclopediaModal;
@@ -3248,6 +3470,9 @@
       e.currentTarget.style.opacity = sfx.enabled ? '1' : '0.4';
     };
     document.getElementById('resetGameBtn').onclick = () => {
+      if (window.HanSkewerSommelierEngine && typeof window.HanSkewerSommelierEngine.resetSession === 'function') {
+        window.HanSkewerSommelierEngine.resetSession();
+      }
       loadEncyclopediaPresetIntoActiveSkewer('enc_16', true);
       goToStep(0);
       sfx.playPop(440);
@@ -3354,7 +3579,12 @@
       const rec = buildSkewerRecipeData();
       const sc = SCENE_THEMES[state.sceneIdx] || SCENE_THEMES[0];
       const ings = rec.ingredientNames.join('、') || (rec.stickName + '烤品');
-      const desc = `景致「${sc.name}」，以「${rec.stickName}」串制${ings}，刷${rec.sauceName}（孜然${rec.spices.cumin}%、香辣${rec.spices.chili}%、芝麻${rec.spices.sesame}%、火候${rec.roastLevel}%）`;
+      const tp = computeCombinedTasteProfile();
+      const tasteStr = `六维滋味：酸${tp.sour}% 甜${tp.sweet}% 苦${tp.bitter}% 辣${tp.spicy}% 咸${tp.salty}% 鲜${tp.umami}%`;
+      const customFlavorStr = (window.HanSkewerCustomEngine && typeof window.HanSkewerCustomEngine.buildCustomFlavorContext === 'function')
+        ? window.HanSkewerCustomEngine.buildCustomFlavorContext(getActiveSkewer(), state.activeSauceId)
+        : '';
+      const desc = `景致「${sc.name}」，以「${rec.stickName}」串制${ings}，刷${rec.sauceName}（孜然${rec.spices.cumin}%、香辣${rec.spices.chili}%、芝麻${rec.spices.sesame}%、火候${rec.roastLevel}%；${tasteStr}${customFlavorStr ? '；' + customFlavorStr : ''}）`;
       const title = state.card.title || document.getElementById('recipeTitleInput').value.trim() || suggestSkewerTitle();
       return {
         cakeName: title,
@@ -3440,7 +3670,7 @@
         goToStep(stepIdx);
         sfx.playSkewerPierce();
       } else if (stepIdx === 3) {
-        const sauce = SAUCE_TYPES.find(x => x.id === act.sauceId);
+        const sauce = findSauceById(act.sauceId);
         if (sauce) state.activeSauceId = sauce.id;
         if (act.spices) Object.assign(state.recipe, act.spices);
         sk.ingredients.forEach(it => {
@@ -3583,6 +3813,25 @@
         actionBtnEl.disabled = false;
       }
     };
+
+    const selfTasteBtnEl = document.getElementById('selfTasteBtn');
+    if (selfTasteBtnEl) {
+      selfTasteBtnEl.onclick = () => {
+        if (!window.HanSkewerSommelierEngine || typeof window.HanSkewerSommelierEngine.openAndTaste !== 'function') return;
+        window.HanSkewerSommelierEngine.openAndTaste({
+          state,
+          canvas,
+          getActiveSkewer,
+          INGREDIENT_CATALOG,
+          findSauceById,
+          computeCombinedTasteProfile,
+          sendHostRpc,
+          sfx,
+          showToast,
+          isHostConnected: () => Boolean(coop.hostConnected || (window.parent && window.parent !== window))
+        });
+      };
+    }
 
     document.getElementById('askCharTasteBtn').onclick = async () => {
       if (coop.busy) return;

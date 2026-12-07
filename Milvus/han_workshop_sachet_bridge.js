@@ -354,7 +354,7 @@
     });
   }
 
-  async function callSachetLLMWithVisionFallback(sysPrompt, userPrompt, imageDataUrl) {
+  async function callSachetLLMWithVisionFallback(sysPrompt, userPrompt, imageDataUrl, opts) {
     var canTryVision = Boolean(
       imageDataUrl &&
       typeof imageDataUrl === "string" &&
@@ -366,7 +366,7 @@
         var vReply = await invokeSendToLLM([
           { role: "system", content: sysPrompt },
           { role: "user", content: [{ type: "text", text: userPrompt }, { type: "image_url", image_url: { url: imageDataUrl } }] }
-        ]);
+        ], opts);
         if (vReply && vReply.trim()) return { text: vReply, usedVision: true };
       } catch (_) {
         visionUnsupportedSession = true;
@@ -376,7 +376,7 @@
       var tReply = await invokeSendToLLM([
         { role: "system", content: sysPrompt },
         { role: "user", content: userPrompt }
-      ]);
+      ], opts);
       return { text: tReply || "", usedVision: false };
     } catch (_) {
       return { text: "", usedVision: false };
@@ -708,6 +708,26 @@
       reactionTag: String(p.reactionTag || "闻言微哂").slice(0, 12),
       comment: String(p.comment || (ctx.charObj.name + "听罢眼尾微弯，抬手替你理了理垂在衣襟间的丝绳流苏。")).trim(),
       dialogue: String(p.dialogue || "「合你心意便好，日后香散了再拿来，我替你换新料。」").trim()
+    };
+  }
+
+  async function handleSachetSommelierSmell(payload) {
+    var p = payload || {};
+    var sysPrompt = String(p.sysPrompt || "").trim();
+    var userPrompt = String(p.userPrompt || "").trim();
+    if (!sysPrompt || !userPrompt) {
+      throw new Error("缺少品鉴提示词");
+    }
+    if (!hasApiConfigured()) {
+      throw new Error("尚未配置 AI 接口");
+    }
+    var llmRes = await callSachetLLMWithVisionFallback(sysPrompt, userPrompt, p.imageDataUrl || "", {
+      temperature: 0.55,
+      top_p: 0.85
+    });
+    return {
+      rawText: llmRes && llmRes.text ? String(llmRes.text) : "",
+      usedVision: Boolean(llmRes && llmRes.usedVision)
     };
   }
 
@@ -1058,6 +1078,13 @@
             win.postMessage({ type: "WORKSHOP_CAKE_TASTE_RESPONSE", requestId: reqId, result: res3 }, "*");
           } catch (e3) {
             win.postMessage({ type: "WORKSHOP_CAKE_TASTE_RESPONSE", requestId: reqId, error: String(e3 && e3.message || e3) }, "*");
+          }
+        } else if (data.type === "WORKSHOP_SACHET_SOMMELIER_REQUEST") {
+          try {
+            var resSomm = await handleSachetSommelierSmell(p);
+            win.postMessage({ type: "WORKSHOP_SACHET_SOMMELIER_RESPONSE", requestId: reqId, result: resSomm }, "*");
+          } catch (eSomm) {
+            win.postMessage({ type: "WORKSHOP_SACHET_SOMMELIER_RESPONSE", requestId: reqId, error: String(eSomm && eSomm.message || eSomm) }, "*");
           }
         } else if (data.type === "WORKSHOP_CAKE_FEEDBACK_REQUEST") {
           try {
