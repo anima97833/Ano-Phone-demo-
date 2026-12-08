@@ -41,7 +41,7 @@ const EMBED_ALLOWED_HOSTS = new Set([
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Mcp-Session-Id, ima-openapi-clientid, ima-openapi-apikey, ima-openapi-ctx, X-Target-Embed-Url, xi-api-key, model, X-MiniMax-Region, X-MiniMax-Group-Id, X-Proactive-Secret, X-SeedVC-Space, X-Replicate-Url",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Mcp-Session-Id, ima-openapi-clientid, ima-openapi-apikey, ima-openapi-ctx, X-Target-Embed-Url, xi-api-key, model, X-MiniMax-Region, X-MiniMax-Group-Id, X-Proactive-Secret, X-SeedVC-Space, X-Replicate-Url, apikey, x-ano-space, x-upsert, Prefer, X-Supabase-Target",
   "Access-Control-Expose-Headers": "Mcp-Session-Id, Content-Type",
   "Access-Control-Max-Age": "86400"
 };
@@ -72,6 +72,9 @@ function resolveRoute(pathname) {
   }
   if (lower === "/music-proxy" || lower.startsWith("/music-proxy/")) {
     return { id: "music_proxy", authType: "music_proxy" };
+  }
+  if (lower === "/supabase-proxy" || lower.startsWith("/supabase-proxy/")) {
+    return { id: "supabase_proxy", authType: "supabase_proxy", subPath: p.slice(15) || "/" };
   }
   if (lower === "/embed" || lower.startsWith("/embed/")) return { id: "embed", authType: "embed_proxy" };
   if (lower === "/mcd" || lower.startsWith("/mcd/")) return { id: "mcd", ...ROUTES.mcd };
@@ -562,6 +565,42 @@ export default {
       }
     }
 
+    // ========================================================
+    // Supabase 云书库可选中转 (/supabase-proxy/*，仅放行 https://*.supabase.co)
+    // ========================================================
+    if (route.id === "supabase_proxy") {
+      try {
+        const rawTarget = (request.headers.get("X-Supabase-Target") || (env && env.SUPABASE_KEEPALIVE_URL) || "").trim();
+        let parsed = null;
+        try { parsed = new URL(rawTarget); } catch (_) {}
+        if (!parsed || parsed.protocol !== "https:" || !/\.supabase\.co$/i.test(parsed.hostname)) {
+          return new Response(JSON.stringify({ error: "Only https://*.supabase.co is allowed" }), {
+            status: 403,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+        const upUrl = `${parsed.origin}${route.subPath || "/"}${reqUrl.search || ""}`;
+        const upHeaders = new Headers();
+        ["Content-Type", "Accept", "Authorization", "apikey", "x-ano-space", "x-upsert", "Prefer"].forEach((k) => {
+          const v = request.headers.get(k);
+          if (v) upHeaders.set(k, v);
+        });
+        const method = request.method.toUpperCase();
+        const upInit = { method, headers: upHeaders };
+        if (method !== "GET" && method !== "HEAD") upInit.body = await request.arrayBuffer();
+        const up = await fetch(upUrl, upInit);
+        const respHeaders = new Headers(CORS_HEADERS);
+        const ct = up.headers.get("Content-Type");
+        if (ct) respHeaders.set("Content-Type", ct);
+        return new Response(up.body, { status: up.status, headers: respHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message || "Supabase proxy failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
     if (request.method === "GET") {
       return new Response(
         JSON.stringify({
@@ -683,6 +722,15 @@ export default {
   // 推荐 Cron 表达式：*/5 * * * * （每 5 分钟检查一次）
   // ========================================================
   async scheduled(event, env, ctx) {
+    if (env && env.SUPABASE_KEEPALIVE_URL && env.SUPABASE_ANON_KEY) {
+      const base = String(env.SUPABASE_KEEPALIVE_URL).replace(/\/+$/, "");
+      ctx.waitUntil(
+        fetch(`${base}/rest/v1/ano_sync_records?select=space_id&limit=1`, {
+          method: "HEAD",
+          headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` }
+        }).catch(() => {})
+      );
+    }
     if (!env || !env.PROACTIVE_KV) return;
     ctx.waitUntil(runCloudProactiveCron(env));
   }
