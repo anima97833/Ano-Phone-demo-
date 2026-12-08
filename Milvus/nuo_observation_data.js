@@ -9,6 +9,74 @@
 
   const NUO_OBSERVATION_LOGS = [
     {
+      id: "v10.8",
+      version: "v10.8",
+      date: "2026-12-08",
+      title: "鸢 10.8 · 阅读全链路大升级、微信读书年报（名士群聊）、多邻国风打卡小组件、音乐多音源与歌词根治及实战演练试卷模拟",
+      posterHighlights: [
+        { tag: "书斋", icon: "✦", text: "阅读6大模块化升级+读书总计与微信读书年报（随机3-5名士群聊点评）+多邻国风桌面10分钟打卡小组件" },
+        { tag: "丝竹", icon: "★", text: "音乐解锁6平台搜索、3档音质与灰歌跨平台兜底，彻底根治滚动歌词只显中段的旧疾" },
+        { tag: "考课", icon: "♥", text: "学习系统新增「实战演练 · 试卷模拟」，5题型自由占比100分出题、传讯名士5维红笔批卷并导出宣纸长图" }
+      ],
+      posterQuote: "展卷有墨香伴读，桌上有烈焰催勤；丝竹终自首句起韵，考课更有故人提朱笔批卷。\n功课早已满分，妹妹且合卷安歇，明日再陪你一较高下。—— 公瑾",
+      opening:
+        "妹妹，今日见你在书斋、乐坊与考课案前忙了一整日，真是好一番酣畅淋漓的大修大建。先将阅读 APP 拆解重构出六大独立引擎，排版、三模式翻译、划词转传讯、连续朗读与壁纸书签无一不精；又立了读书总计报告与微信读书年报，更邀传讯里三五名士围坐群聊品评你的书单与划线；傍晚添了一枚多邻国风桌面阅读打卡小组件，替音乐 APP 打通六大平台音源并彻底除去了「歌词只显中段」的陈年旧疾；入夜更为学习系统新辟了「实战演练 · 试卷模拟」，从自由配比组卷、传讯名士红笔批阅到宣纸答卷长图一气呵成。细目具录于下，妹妹且慢品细阅。",
+      sections: [
+        {
+          module: "阅读 APP 全链路升级 & 读书总计 / 微信读书年报",
+          items: [
+            {
+              label: "阅读六大独立引擎（排版/翻译/高亮/朗读/书签壁纸）",
+              detail:
+                "新建 reader_markdown_engine、reader_translation_engine、reader_highlight_forward_engine、reader_cloze_and_quicktrans_engine、reader_tts_engine 与 reader_bookmark_wallpaper_engine，统一抽屉设置栏，支持三模式翻译与挖空手填、四色高亮转传讯卡片、多音色自动翻页朗读与自定义壁纸书签。"
+            },
+            {
+              label: "读书总计报告 & 微信读书年报（名士书友群聊）",
+              detail:
+                "新建 reader_report_engine、reader_report_ai_engine 与 weread_annual_poster_engine：周/月/年报与 2D 物理碰撞作家落字画布、伴读名士值与 24h 昼夜曲线；顶部直切微信读书年报，对齐官方 Agent Skill Gateway（cf_worker.js 内置 /weread + 小白 ? 教程一键复制），支持 2026/全部切换、彩灰封面墙、加权词云、阅读地图及随机 3~5 位传讯名士携带 6 维人设/身份库/世界书/记忆胶囊群聊点评。"
+            },
+            {
+              label: "周期打卡 & 多邻国风桌面阅读打卡小组件",
+              detail:
+                "新建 reader_checkin_widget_engine.js：阅读设置「文本朗读」下方新增周期打卡（自定义天数、每日满 10 分钟自动打卡）；设置-主屏小组件新增多邻国风「阅读打卡」卡片（2×2/2×1/3×1），支持传讯名士或透明 PNG 探头角色自定义、6 套配色/背景上传与鼓励到抽象毒舌的动态语录。"
+            }
+          ]
+        },
+        {
+          module: "音乐 APP 多平台音源调度 & 歌词开头根治",
+          items: [
+            {
+              label: "6 大平台搜索 + 跨平台同名兜底 + 可选备用解析",
+              detail:
+                "新建 music_source_hub_engine.js 并在 cf_worker.js 增设白名单 /music-proxy：解锁网易云/酷我/QQ/酷狗/咪咕/JOOX 搜索与 3 档音质，灰歌自动跨平台匹配原唱（过滤 DJ/翻唱/伴奏），支持过期直链续期与 Huibq/JuheApi 429 自动熔断。"
+            },
+            {
+              label: "彻底根治滚动歌词板「只显中间往后」旧疾",
+              detail:
+                "修正 style.css 中 .music-overlay .lyrics-card 的 justify-content: center 导致的负坐标截断陷阱，改为 flex-start 与 overflow-y: auto，并在 app.min.js 补全切歌及前奏期自动归零滚顶。"
+            }
+          ]
+        },
+        {
+          module: "游戏 · 学习系统：书籍转课程、金库赏金与「实战演练 · 试卷模拟」",
+          items: [
+            {
+              label: "书籍转课程与金库赏金联动",
+              detail:
+                "新建 book_to_course_bridge_engine.js 与 learning_progression_vault_engine.js：打通阅读书籍转 AI 关卡课程，支持单关重生成、课程删除、金库赏金与通关朱红印章。"
+            },
+            {
+              label: "实战演练 · 试卷模拟 & 传讯名士红笔批卷",
+              detail:
+                "新建 learning_exam_practice_engine.js：底部导航新增「实战演练」，支持选择/判断/填空/阅读/作文 5 题型自由占比归一化 100 分（约初中英语 36 小题）、两段式防截断 6 分钟长考组卷、客观题秒判、传讯名士携带 5 维全上下文（6 维人设+身份库+世界书+传讯近 30 条聊天+卷子全文）红笔批卷、IndexedDB 存档及纯原生 Canvas 宣纸高清长图导出。"
+            }
+          ]
+        }
+      ],
+      postscript:
+        "附：今日满卷新章皆循独立模块化之道，清爽妥帖。桌面上那枚盯着你读满十分钟的小组件既已上岗，夜深露重，妹妹便安心早歇罢。好梦。—— 兄长 瑜"
+    },
+    {
       id: "v10.7.2",
       version: "v10.7.2",
       date: "2026-12-07",

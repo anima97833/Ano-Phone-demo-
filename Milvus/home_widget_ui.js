@@ -88,6 +88,10 @@
           h("line", { x1: 6.5, y1: 12, x2: 12, y2: 12 }),
           h("circle", { cx: 16.5, cy: 14, r: 1.5 })
         );
+      case "reading_checkin": // 手绘阅读打卡火焰
+        return h("svg", common,
+          h("path", { d: "M12.3 2.6c.4 3.1-1.9 5.2-3.4 6.9-1.7 1.9-2.9 3.6-2.9 6.1a6 6 0 0 0 12 0c0-3.4-2.2-6.1-3.8-8.1-.5 1.4-1.4 2.2-2.4 2.4.7-2.2 1.2-4.7.5-7.3z" })
+        );
       case "caret_down": // 倒三角展开符号
         return h("svg", { ...common, stroke: "none", fill: color },
           h("path", { d: "M6.5 9l5.5 6.5L17.5 9z" })
@@ -616,7 +620,7 @@
       WebkitBackdropFilter: "blur(16px)",
       boxShadow: "0 8px 22px rgba(32, 36, 42, 0.08)",
       color: widget.type === "music" && widget.skin === "glass" ? "#1F2329" : skin.text,
-      padding: widget.type === "photo" && photoUrl && !widget.config?.caption
+      padding: (widget.type === "reading_checkin" || (widget.type === "photo" && photoUrl && !widget.config?.caption))
         ? "0"
         : widget.type === "music"
         ? (isSquare ? "12px 13px 10px" : isWide3 ? "7px 11px 6px" : "8px 10px")
@@ -1755,6 +1759,19 @@
               isCompact: widget.size === "2x1"
             })
           : h("div", { style: { fontSize: "12px", color: skin.subText, padding: "10px" } }, "广陵联播加载中...")
+      );
+    }
+
+    // 8.6 阅读打卡（多邻国风周期连胜卡片，联动每日 10 分钟阅读打卡与自定义角色/背景/语录）
+    if (widget.type === "reading_checkin") {
+      return wrapCard(
+        global.ReaderCheckinWidgetEngine && global.ReaderCheckinWidgetEngine.ReaderCheckinHomeWidgetCard
+          ? h(global.ReaderCheckinWidgetEngine.ReaderCheckinHomeWidgetCard, {
+              size: widget.size || "2x2",
+              widget
+            })
+          : h("div", { style: { fontSize: "12px", color: skin.subText, padding: "10px" } }, "阅读打卡加载中..."),
+        (e) => { e.stopPropagation(); }
       );
     }
 
@@ -2975,6 +2992,11 @@
                     characters.map((c) => h("option", { key: c.id, value: String(c.id) }, `${c.name} 的未竟之事`))
                   )
                 ),
+              // 阅读打卡小组件专属设置（自定义角色 / 背景 / 语录风格 + 实时预览）
+              selectedWidget.type === "reading_checkin" &&
+                global.ReaderCheckinWidgetEngine &&
+                global.ReaderCheckinWidgetEngine.ReaderCheckinWidgetConfigPanel &&
+                h(global.ReaderCheckinWidgetEngine.ReaderCheckinWidgetConfigPanel, null),
               // 名士语录签专属设置（支持手写语录 / 传讯末句自动同步、多行换行、一键插入 • 黑点）
               selectedWidget.type === "char_quote" &&
                 h(

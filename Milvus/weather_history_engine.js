@@ -255,6 +255,8 @@
       ".han-wh-reply{font-size:12.5px;color:#44483E;background:#FAF6F0;border-left:2.5px solid #C8A58B;border-radius:8px;padding:8px 10px;line-height:1.6;}",
       ".han-wh-del{background:none;border:none;color:#B0AEA4;cursor:pointer;padding:4px;border-radius:6px;display:inline-flex;}",
       ".han-wh-del:hover{color:#C53030;background:#FEF2F2;}",
+      ".han-wh-fwd{background:none;border:none;color:#7D8271;cursor:pointer;padding:4px;border-radius:6px;display:inline-flex;}",
+      ".han-wh-fwd:hover{color:#4B6A47;background:#EEF3EC;}",
       ".han-wh-empty{text-align:center;color:#93978A;font-size:12.5px;padding:34px 14px;line-height:1.7;}"
     ].join("\n");
     var st = document.createElement("style");
@@ -325,7 +327,12 @@
                     (locStr ? '<span>' + escHtml(locStr) + "</span>" : "") +
                     '<span>' + escHtml((it.dateStr || "") + " " + (it.timeStr || "")) + "</span>" +
                   "</div>" +
-                  '<button type="button" class="han-wh-del" data-del="' + escHtml(it.id) + '" title="删除此条">' + SVG.trash + "</button>" +
+                  '<div style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;">' +
+                    '<button type="button" class="han-wh-fwd" data-fwd="' + escHtml(it.id) + '" title="转发至传讯">' +
+                      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/></svg>' +
+                    '</button>' +
+                    '<button type="button" class="han-wh-del" data-del="' + escHtml(it.id) + '" title="删除此条">' + SVG.trash + "</button>" +
+                  '</div>' +
                 "</div>" +
                 bodyHtml +
               "</div>"
@@ -368,6 +375,24 @@
       });
       _overlayEl.querySelectorAll(".han-wh-chip").forEach(function (b) {
         b.onclick = function () { activeChar = b.getAttribute("data-ch") || "ALL"; render(); };
+      });
+      _overlayEl.querySelectorAll(".han-wh-fwd").forEach(function (b) {
+        b.onclick = function (e) {
+          if (e && e.stopPropagation) e.stopPropagation();
+          var targetId = b.getAttribute("data-fwd");
+          var rec = list.find(function (x) { return String(x.id) === String(targetId); });
+          if (!rec || !global.WeatherChatForwardEngine || typeof global.WeatherChatForwardEngine.openForwardWeatherAdvice !== "function") return;
+          global.WeatherChatForwardEngine.openForwardWeatherAdvice({
+            city: rec.city || "当前所在地",
+            weather: rec.weather || "",
+            temp: (rec.temp !== "--" && rec.temp !== "" && rec.temp != null) ? (rec.temp + "°C") : "",
+            dateText: rec.dateStr || "",
+            sourceCharName: rec.charName || "天气播报",
+            items: rec.type === "char_advice" ? (rec.suggestions || []) : (rec.charReply ? [rec.charReply] : []),
+            userNote: rec.userMessage || "",
+            charReply: rec.type === "user_remind_reply" ? (rec.charReply || "") : ""
+          });
+        };
       });
       _overlayEl.querySelectorAll(".han-wh-del").forEach(function (b) {
         b.onclick = async function () { await deleteById(b.getAttribute("data-del")); render(); };

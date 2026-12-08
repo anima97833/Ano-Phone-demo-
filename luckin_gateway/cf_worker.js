@@ -7,9 +7,10 @@
  *   - POST /mcd                          -> 麦当劳中国官方 MCP (https://mcp.mcd.cn)
  *   - POST /ima/openapi/<subpath>        -> 腾讯 IMA 官方 OpenAPI (https://ima.qq.com/openapi/<subpath>)
  *   - POST /amap                         -> 高德地图官方 MCP (https://mcp.amap.com/mcp)
+ *   - POST /weread                       -> 微信读书官方 Agent Skill Gateway (https://i.weread.qq.com/api/agent/gateway)
  *
  * 可选安全 Secrets（在 Cloudflare Worker -> Settings -> Variables and Secrets 中配置后，前端可免填凭证）：
- *   LUCKIN_MCP_TOKEN / MCD_MCP_TOKEN / IMA_CLIENT_ID / IMA_API_KEY / AMAP_KEY
+ *   LUCKIN_MCP_TOKEN / MCD_MCP_TOKEN / IMA_CLIENT_ID / IMA_API_KEY / AMAP_KEY / WEREAD_SKILL_KEY
  */
 const ROUTES = {
   luckin: {
@@ -65,6 +66,12 @@ function resolveRoute(pathname) {
   }
   if (lower === "/ao3" || lower.startsWith("/ao3/")) {
     return { id: "ao3", authType: "ao3_proxy", subPath: p.slice(4) || "/" };
+  }
+  if (lower === "/weread" || lower.startsWith("/weread/")) {
+    return { id: "weread", authType: "weread_gateway", subPath: p.slice(7) || "/" };
+  }
+  if (lower === "/music-proxy" || lower.startsWith("/music-proxy/")) {
+    return { id: "music_proxy", authType: "music_proxy" };
   }
   if (lower === "/embed" || lower.startsWith("/embed/")) return { id: "embed", authType: "embed_proxy" };
   if (lower === "/mcd" || lower.startsWith("/mcd/")) return { id: "mcd", ...ROUTES.mcd };
@@ -436,13 +443,132 @@ export default {
       }
     }
 
+    // ========================================================
+    // 微信读书官方 Agent Skill Gateway 白名单跨域代理 (/weread 或 /weread/*)
+    // 仅允许转发至 https://i.weread.qq.com/api/agent/gateway（或白名单子路径）
+    // 支持前端传 Authorization: Bearer wrk-... 或 Worker Secret: WEREAD_SKILL_KEY
+    // ========================================================
+    if (route.id === "weread") {
+      const sub = String(route.subPath || "/");
+      if (request.method === "GET" && (sub === "/" || sub === "" || sub === "/status")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            service: "weread-skill-cors-gateway",
+            target: "https://i.weread.qq.com/api/agent/gateway",
+            hasEnvKey: Boolean(env && env.WEREAD_SKILL_KEY)
+          }),
+          { status: 200, headers: { "Content-Type": "application/json", ...CORS_HEADERS } }
+        );
+      }
+      if (sub.includes("..")) {
+        return new Response(JSON.stringify({ error: "Invalid WeRead path" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+      const clientAuth = request.headers.get("Authorization") || "";
+      const envAuth = env && env.WEREAD_SKILL_KEY ? `Bearer ${env.WEREAD_SKILL_KEY}` : "";
+      const auth = clientAuth || envAuth;
+      if (!auth) {
+        return new Response(JSON.stringify({ error: "Missing Authorization Bearer wrk-... key for WeRead" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+      try {
+        const isGatewayRoot = sub === "/" || sub === "" || sub === "/gateway" || sub === "/api/agent/gateway";
+        const upUrl = isGatewayRoot
+          ? "https://i.weread.qq.com/api/agent/gateway"
+          : `https://i.weread.qq.com${sub.startsWith("/") ? sub : `/${sub}`}${reqUrl.search || ""}`;
+        const method = request.method.toUpperCase();
+        const upHeaders = {
+          "Authorization": auth,
+          "Content-Type": request.headers.get("Content-Type") || "application/json",
+          "Accept": "application/json"
+        };
+        const upInit = { method, headers: upHeaders };
+        if (method !== "GET" && method !== "HEAD") {
+          upInit.body = await request.text();
+        }
+        const up = await fetch(upUrl, upInit);
+        const respText = await up.text();
+        return new Response(respText, {
+          status: up.status,
+          headers: {
+            "Content-Type": up.headers.get("Content-Type") || "application/json; charset=utf-8",
+            ...CORS_HEADERS
+          }
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message || "WeRead upstream failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
+    // ========================================================
+    // 音乐备用音源白名单跨域转发 (/music-proxy)
+    // 仅允许转发至白名单透明协议解析源（Huibq / JuheApi），补齐 User-Agent 与 CORS
+    // ========================================================
+    if (route.id === "music_proxy") {
+      if (request.method !== "POST") {
+        return new Response(JSON.stringify({ ok: true, service: "music-source-proxy" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+      try {
+        const payload = await request.json();
+        const targetRaw = String((payload && payload.targetUrl) || "").trim();
+        let parsedTarget = null;
+        try { parsedTarget = new URL(targetRaw); } catch (_) {}
+        const ALLOWED_MUSIC_HOSTS = new Set([
+          "lxmusicapi.onrender.com",
+          "api.music.lerd.dpdns.org"
+        ]);
+        if (env && env.CUSTOM_MUSIC_HOST) ALLOWED_MUSIC_HOSTS.add(String(env.CUSTOM_MUSIC_HOST).toLowerCase());
+        if (!parsedTarget || parsedTarget.protocol !== "https:" || !ALLOWED_MUSIC_HOSTS.has(parsedTarget.hostname.toLowerCase())) {
+          return new Response(JSON.stringify({ error: "Target music host not in whitelist" }), {
+            status: 403,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+        const m = String((payload && payload.method) || "GET").toUpperCase() === "POST" ? "POST" : "GET";
+        const upHeaders = {
+          "Content-Type": "application/json",
+          "User-Agent": "lx-music-desktop/2.9.0",
+          ...(payload && payload.headers && typeof payload.headers === "object" ? payload.headers : {})
+        };
+        const upInit = { method: m, headers: upHeaders };
+        if (m === "POST" && payload && payload.body !== undefined) {
+          upInit.body = typeof payload.body === "string" ? payload.body : JSON.stringify(payload.body);
+        }
+        const up = await fetch(parsedTarget.toString(), upInit);
+        const respText = await up.text();
+        return new Response(respText, {
+          status: up.status,
+          headers: {
+            "Content-Type": up.headers.get("Content-Type") || "application/json; charset=utf-8",
+            ...CORS_HEADERS
+          }
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message || "Music proxy failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
     if (request.method === "GET") {
       return new Response(
         JSON.stringify({
           ok: true,
           service: "milvus-life-mcp-cors-gateway",
           activeRoute: route.id,
-          routes: ["/", "/luckin", "/mcd", "/ima/openapi/*", "/amap"]
+          routes: ["/", "/luckin", "/mcd", "/ima/openapi/*", "/amap", "/weread"]
         }),
         { status: 200, headers: { "Content-Type": "application/json", ...CORS_HEADERS } }
       );

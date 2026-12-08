@@ -141,6 +141,14 @@
       sizes: ["2x1", "3x1", "4x1", "2x2"],
       defaultSize: "3x1",
       defaultSkin: "ink"
+    },
+    {
+      type: "reading_checkin",
+      name: "阅读打卡",
+      desc: "多邻国风周期阅读连胜卡片，联动每日 10 分钟阅读打卡、自定义角色/背景与抽象犀利语录",
+      sizes: ["2x2", "2x1", "3x1"],
+      defaultSize: "2x2",
+      defaultSkin: "glass"
     }
   ];
   const CATALOG_MAP = Object.fromEntries(WIDGET_CATALOG.map((w) => [w.type, w]));
@@ -396,8 +404,11 @@
       });
     }
 
-    // 2. 第 2 页（index=1）优先保留常驻「商城」图标在第一个空位
-    if (storeItem) {
+    // 2. 向后兼容：仅当 validApps 尚未包含「商城」图标时，才在第 2 页首个空位兜底插入；
+    //    若商城已纳入 validApps，则与其他应用完全同等流式排布，支持自由跨页拖拽与精准互换！
+    const storeUid = storeItem ? (storeItem.actionId || storeItem.id || "appstore") : "";
+    const alreadyHasStore = storeUid && validApps.some((a) => (a.actionId || a.id) === storeUid);
+    if (storeItem && !alreadyHasStore) {
       const p1 = ensurePage(1);
       let placedStore = false;
       for (let r = 0; r < p1.rows && !placedStore; r++) {

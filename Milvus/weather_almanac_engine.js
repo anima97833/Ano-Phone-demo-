@@ -306,6 +306,12 @@
             '<div class="han-alm-lunar">' + escHtml(data.lunarDate) + "</div>" +
             '<div class="han-alm-gz">' + escHtml(data.ganZhiLine) + "</div>" +
             (data.jieQiText ? '<div class="han-alm-jq">' + escHtml(data.jieQiText) + "</div>" : "") +
+            '<div style="margin-top:8px;display:flex;justify-content:center;">' +
+              '<button type="button" id="almForwardBtn" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;border:1px solid rgba(155,58,48,0.28);background:rgba(255,253,248,0.85);color:#8F3B31;font-size:11.5px;font-weight:600;cursor:pointer;">' +
+                '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/></svg>' +
+                '<span>转发黄历至传讯</span>' +
+              '</button>' +
+            '</div>' +
           "</div>" +
 
           '<div class="han-alm-yiji">' +
@@ -378,6 +384,30 @@
           selectedHourIdx = getCurrentShichenIdx(curDate);
           showXiuSong = false;
           render();
+        };
+      }
+      var fwdBtn = container.querySelector("#almForwardBtn");
+      if (fwdBtn) {
+        fwdBtn.onclick = function (e) {
+          if (e && e.stopPropagation) e.stopPropagation();
+          if (global.WeatherChatForwardEngine && typeof global.WeatherChatForwardEngine.openForwardAlmanac === "function") {
+            global.WeatherChatForwardEngine.openForwardAlmanac({
+              solarDate: data.solarDate,
+              weekZh: data.weekStr,
+              lunarDate: data.lunarDate,
+              ganZhi: data.ganZhiLine,
+              jieQi: data.jieQiText || "",
+              jianChu: (data.zhiXing || "") + (data.tianShen ? (" · " + data.tianShen + (data.tianShenLuck || "")) : ""),
+              yi: data.yi || [],
+              ji: data.ji || [],
+              xiu: (data.xiuName || "") + (data.xiuLuck ? ("（" + data.xiuLuck + "）") : ""),
+              xiuSong: data.xiuSong || "",
+              chongSha: data.chongSha || "",
+              pengZu: data.pengZu || "",
+              taiShen: data.taiShen || "",
+              curShichen: activeHour ? (activeHour.zhi + "（" + activeHour.range + "）" + activeHour.tianShen + activeHour.luck) : ""
+            });
+          }
         };
       }
       var xiuCard = container.querySelector("#almXiuCard");
