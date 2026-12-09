@@ -32,6 +32,12 @@
     minimaxModel: "speech-2.8-hd",
     elevenLabsApiKey: "",
     elevenLabsModel: "eleven_v3",
+    openaiCompatBaseUrl: "",
+    openaiCompatApiKey: "",
+    openaiCompatModel: "tts-1",
+    openaiCompatProtocol: "openai_speech", // "openai_speech" | "minimax_native"
+    openaiCompatGroupId: "",
+    openaiCompatDefaultVoice: "alloy",
     builtinFallbackEnabled: false,
     defaultBuiltinMode: "animalese",
     defaultBuiltinPresetId: "scholar-warm",
@@ -49,6 +55,7 @@
     fishReferenceId: "",
     minimaxVoiceId: "",
     elevenLabsVoiceId: "",
+    openaiCompatVoiceId: "",
     speed: 1.0,
     pitch: 0,
     autoPlay: false,
@@ -523,7 +530,7 @@
   // ==========================================
   function resolveActiveProvider(cfg) {
     const p = (cfg && cfg.ttsProvider) || "fishaudio";
-    return p === "minimax" || p === "elevenlabs" || p === "indextts2" ? p : "fishaudio";
+    return p === "minimax" || p === "elevenlabs" || p === "indextts2" || p === "openai_compat" ? p : "fishaudio";
   }
 
   function hasCloudVoiceForCharacter(charId, vpOverride) {
@@ -534,6 +541,7 @@
     if (provider === "minimax") return Boolean(cfg.minimaxApiKey && vp.minimaxVoiceId);
     if (provider === "elevenlabs") return Boolean(cfg.elevenLabsApiKey && vp.elevenLabsVoiceId);
     if (provider === "indextts2") return Boolean(global.IndexTtsHfEngine && global.IndexTtsHfEngine.hasVoiceSync(charId));
+    if (provider === "openai_compat") return Boolean(cfg.openaiCompatBaseUrl && cfg.openaiCompatApiKey && (vp.openaiCompatVoiceId || cfg.openaiCompatDefaultVoice));
     return false;
   }
 
@@ -582,6 +590,38 @@
       const out = await global.IndexTtsHfEngine.synthesize(rawText, charId, cfg);
       await saveCachedAudioBlob(hash, out.blob);
       return { blob: out.blob, url: URL.createObjectURL(out.blob), cached: false, provider: "indextts2", hash };
+    }
+
+    if (provider === "openai_compat") {
+      if (!global.VoiceOpenAiCompatAdapter || typeof global.VoiceOpenAiCompatAdapter.synthesizeDirectTts !== "function") {
+        throw new Error("OpenAI 兼容反代直连适配器未加载");
+      }
+      const vpDirect = opts.voiceOverride ? { ...getCharVoice(charId), ...opts.voiceOverride } : getCharVoice(charId);
+      const cleanDirect = global.VoiceOpenAiCompatAdapter.cleanTextForDirectTts(rawText);
+      if (!cleanDirect) throw new Error("可朗读文本为空");
+      const vidDirect = String(vpDirect.openaiCompatVoiceId || cfg.openaiCompatDefaultVoice || "").trim();
+      const protoDirect = cfg.openaiCompatProtocol === "minimax_native" ? "minimax_native" : "openai_speech";
+      const modelDirect = String(cfg.openaiCompatModel || (protoDirect === "minimax_native" ? "speech-2.8-hd" : "tts-1")).trim();
+      const hashDirect = hashTtsParams({
+        provider: "openai_compat",
+        proto: protoDirect,
+        base: String(cfg.openaiCompatBaseUrl || "").trim(),
+        model: modelDirect,
+        vid: vidDirect,
+        text: cleanDirect,
+        speed: Number(vpDirect.speed || 1)
+      });
+      const cachedDirect = await getCachedAudioBlob(hashDirect);
+      if (cachedDirect) {
+        return { blob: cachedDirect, url: URL.createObjectURL(cachedDirect), cached: true, provider: "openai_compat", hash: hashDirect };
+      }
+      const outDirect = await global.VoiceOpenAiCompatAdapter.synthesizeDirectTts({
+        text: cleanDirect,
+        cfg,
+        charVoice: vpDirect
+      });
+      await saveCachedAudioBlob(hashDirect, outDirect.blob);
+      return { blob: outDirect.blob, url: URL.createObjectURL(outDirect.blob), cached: false, provider: "openai_compat", hash: hashDirect };
     }
 
     if (!cfg.workerBaseUrl) {
@@ -1361,7 +1401,8 @@
             ["fishaudio", "鱼声 Fish Audio"],
             ["minimax", "MiniMax 海螺"],
             ["elevenlabs", "ElevenLabs"],
-            ["indextts2", "IndexTTS-2（HF免费）"]
+            ["indextts2", "IndexTTS-2（HF免费）"],
+            ["openai_compat", "OpenAI 兼容 / 反代直连（免Worker）"]
           ].map(([id, label]) =>
             React.createElement(
               "button",
@@ -1371,6 +1412,15 @@
           )
         )
       ),
+      cfg.ttsProvider === "openai_compat" &&
+        global.VoiceOpenAiCompatAdapter &&
+        global.VoiceOpenAiCompatAdapter.OpenAiCompatSettingsPanel &&
+        React.createElement(global.VoiceOpenAiCompatAdapter.OpenAiCompatSettingsPanel, {
+          cfg,
+          update,
+          inputStyle,
+          pillBtn
+        }),
       cfg.ttsProvider === "fishaudio" &&
         React.createElement(
           "div",
@@ -1650,6 +1700,15 @@
               global.IndexTtsHfEngine &&
               global.IndexTtsHfEngine.CharacterPanel &&
               React.createElement(global.IndexTtsHfEngine.CharacterPanel, { charId }),
+            provider === "openai_compat" &&
+              global.VoiceOpenAiCompatAdapter &&
+              global.VoiceOpenAiCompatAdapter.OpenAiCompatCharVoiceInput &&
+              React.createElement(global.VoiceOpenAiCompatAdapter.OpenAiCompatCharVoiceInput, {
+                vp,
+                update: updateVp,
+                cfg,
+                inputStyle
+              }),
             React.createElement(
               "div",
               { style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "8px", flexWrap: "wrap", fontSize: "11px" } },

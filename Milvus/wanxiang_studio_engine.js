@@ -1828,6 +1828,37 @@ title: 主题名称
               }
             }
           ]
+        : []),
+      ...(global.PlotAstrolabeEngine
+        ? [
+            {
+              id: "plot_astrolabe",
+              name: "构思仪",
+              icon: React.createElement(
+                "svg",
+                { viewBox: "0 0 28 28", width: 25, height: 25, fill: "none", stroke: "#6E5636", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
+                React.createElement("circle", { cx: 14, cy: 14, r: 9.2, fill: "#FAF3E3" }),
+                React.createElement("ellipse", { cx: 14, cy: 14, rx: 9.2, ry: 4.1, transform: "rotate(-28 14 14)", stroke: "#9B7A4B", strokeWidth: 1.4 }),
+                React.createElement("circle", { cx: 14, cy: 14, r: 2.3, fill: "#C99A4E", stroke: "#6E5636", strokeWidth: 1.3 }),
+                React.createElement("line", { x1: 14, y1: 2.5, x2: 14, y2: 5 }),
+                React.createElement("line", { x1: 14, y1: 23, x2: 14, y2: 25.5 }),
+                React.createElement("circle", { cx: 20.5, cy: 10.2, r: 1.2, fill: "#6E5636", stroke: "none" })
+              ),
+              bg: "linear-gradient(135deg, #FAF3E3 0%, #EFE3CA 100%)",
+              border: "#D8C49E",
+              onClick: () => {
+                props.onClose && props.onClose();
+                const cd = props.chatData || {};
+                global.PlotAstrolabeEngine.openModal({
+                  charId: cd.id !== undefined ? cd.id : props.charId,
+                  charName: cd.name || (cd.profile && cd.profile.name) || props.charName || "名士",
+                  chatData: cd,
+                  recentMessages: props.recentMessages || [],
+                  userName: props.userName || "主公"
+                });
+              }
+            }
+          ]
         : [])
     ];
 

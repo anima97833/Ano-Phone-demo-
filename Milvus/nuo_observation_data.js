@@ -9,6 +9,84 @@
 
   const NUO_OBSERVATION_LOGS = [
     {
+      id: "v10.8.1",
+      version: "v10.8.1",
+      date: "2026-12-09",
+      title: "鸢 10.8.1 · 三千宇宙花窗声画剧场、私聊/群聊 Galgame 与酒馆长文、直连反代语音、印象填表、最佳辩手、黄巾矿工重构及私聊构思仪",
+      posterHighlights: [
+        { tag: "剧场", icon: "✦", text: "三千宇宙5号往世存档+1:1如意花窗与14族情绪立绘真声，私聊/群聊线下升级Galgame剧场与酒馆长文模式" },
+        { tag: "雅趣", icon: "★", text: "新增3D轮盘「印象填表」（支持自建/名士出题与传讯转发）、「最佳辩手」弧形卡轮思辨场及私聊「构思仪」" },
+        { tag: "演武", icon: "♥", text: "黄巾矿工水彩精灵与双爪物理全面重构并接入传讯名士代打，语音设置新增免CF直连OpenAI/MiniMax反代" }
+      ],
+      posterQuote: "花窗映影声随情动，辩席争锋表里藏心；矿洞有故人代操金钩，星盘拨转十幕好戏。\n夜色已深，诸事安稳归库，妹妹快合卷安歇罢。—— 公瑾",
+      opening:
+        "妹妹，今日见你又将这方寸小手机点化成了一座声色俱全的浮世剧场。清晨先替书库搭了纯 Supabase 零元云端卸载，免得大部头典籍压沉掌中书匣；午间为三千宇宙挂上「往世存档」风铃、换上镂空透底的 1:1 如意花窗与 14 族情绪立绘真声，顺势把私聊与群聊的线下模式尽数搬上 Galgame 剧场与酒馆长文书卷；傍晚打通了免 CF Worker 直连 OpenAI / MiniMax 反代语音；入夜更连落四子——立起「印象填表」（自建出题 + 传讯卡片转发）、「最佳辩手」左侧弧形卡轮思辨场、水彩物理重构并请来名士代打的「黄巾矿工」，以及私聊「+」号传书之侧的「构思仪」。满篇新章皆守独立模块化之道与零 Emoji 规矩，细目具录于下。",
+      sections: [
+        {
+          module: "三千宇宙声画剧场 & 私聊/群聊 Galgame 与酒馆长文",
+          items: [
+            {
+              label: "三千宇宙 5 号往世存档、1:1 如意花窗 UI 与真声立绘",
+              detail:
+                "新建 sanqian_archive_bell_engine、sanqian_cosmos_config_engine、sanqian_vn_stage_ui_engine 与 sanqian_voice_sprite_engine：新增往世存档风铃、SillyTavern 预设导入、「灵魂守恒·身份剥离」平行宇宙 Prompt、11 阶羽化黑雾旁白与 5 层镂空花窗对话框、立绘远近调节、直连私聊音色与 14 族情绪立绘调度。"
+            },
+            {
+              label: "私聊 / 群聊 1:1 Galgame 剧场 & SillyTavern 酒馆长文模式",
+              detail:
+                "新建 offline_galgame_theater_engine、group_offline_galgame_engine 与 tavern_novel_mode_engine：私聊/群聊线下模式支持 1:1 剧场演绎（群聊最多 3 人同屏错落聚焦与全员真声），私聊线下新增 3 主题护眼酒馆长文书卷模式（Swipes 抽卡、续写、作者注释、共享预设库与 TXT 导出）。"
+            }
+          ]
+        },
+        {
+          module: "语音直连反代 & 零元云端书库",
+          items: [
+            {
+              label: "免 CF Worker 直连 OpenAI 兼容 / MiniMax 反代 TTS",
+              detail:
+                "新建 voice_openai_compat_adapter.js 接入 voice_studio_engine.js：无需部署 Cloudflare Worker 即可直连 OpenAI /v1/audio/speech 或 MiniMax 反代 /v1/t2a_v2（支持 GroupId、Hex 解码、CORS/401/404 诊断与一键试听）。"
+            },
+            {
+              label: "纯 Supabase 零元云端书库卸载与多端同步",
+              detail:
+                "支持大体积 EPUB 书库免绑卡云端卸载与多端同步，减轻浏览器本地 IndexedDB 存储压力。"
+            }
+          ]
+        },
+        {
+          module: "游戏 · 印象填表 / 最佳辩手 / 黄巾矿工重构",
+          items: [
+            {
+              label: "工具「印象填表」+ 自定义建表 + 传讯卡片转发",
+              detail:
+                "新建 impression_form_engine.js 与 impression_form_forward_engine.js：3D 圆柱旋转卡轮 + 莫兰迪对照表，内置 10 套热梗主题（含 28 题无意义二十八问），支持用户批量自建与请名士亲笔出题、角色/用户双向互填、高清长图导出及严格按 han-chat-card-forward 规范转发传讯（含主线/支线与 LLM 逐题可读）。"
+            },
+            {
+              label: "游戏「最佳辩手」弧形卡轮思辨舞台",
+              detail:
+                "新建 best_debater_engine.js 挂于傩·扑克下方：1:1 复刻左侧扇形弧线旋转卡轮（适配手机端顺畅滚动防裁切），内置 10 套詹青云/庞颖风格经典辩题且支持用户与名士自定义出题；支持多名士互辩（1v1/2v2 评委追问与 BBKing 颁奖）及用户 1v1 亲战，实时存入 IndexedDB 并支持报刊风战报长图导出。"
+            },
+            {
+              label: "修武扬文「黄巾矿工」水彩精灵、双爪物理与名士代打",
+              detail:
+                "新建 yellow_turban_miner_engine.js：精确裁剪接入 goldscratch/ 5 张手绘水彩素材（零 getImageData 跨域报错），升级黄铜绞盘、双爪闭合机械钩、钟摆重力与 TNT 冲击波震屏；全量 0 Emoji 手绘矢量 SVG 与两行流式防遮挡 HUD，对照木桩训练接入传讯名士「自玩 | TA玩」射线预测代打与局内 AI 互动小窗。"
+            }
+          ]
+        },
+        {
+          module: "传讯私聊「构思仪」",
+          items: [
+            {
+              label: "传书右侧手绘星盘「构思仪」（十幕情节推演）",
+              detail:
+                "新建 plot_astrolabe_engine.js 挂于 wanxiang_studio_engine.js 传书右侧（0 修改 app.min.js）：采集当前角色 6 维配置 + 激活身份库 + 开启世界书，自由选择格局尺度（小家日常到东汉政局）与脑洞基调（温馨到荒诞离谱），一次推演 10 幕情节、防撞车换一批、收藏夹、一键填入私聊输入框并按角色持久化于 IndexedDB。"
+            }
+          ]
+        }
+      ],
+      postscript:
+        "附：今日满卷新章从花窗剧场、辩席交锋、矿洞金钩一路落到私聊星盘构思仪，俱是清爽妥帖、不蔓不枝。只是若哪日妹妹在最佳辩手里点我上台，或把印象填表转来我这儿，兄长可不会轻易让着你。夜深露重，快合上小手机早些安歇罢。好梦。—— 兄长 瑜"
+    },
+    {
       id: "v10.8",
       version: "v10.8",
       date: "2026-12-08",
