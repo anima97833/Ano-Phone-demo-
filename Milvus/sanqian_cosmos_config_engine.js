@@ -619,7 +619,7 @@
       styleBlock = "【旁白文风要求】\n生动形象，画面感强，贴合故事背景与氛围。";
     }
 
-    // 4. 可用立绘与背景资源清单
+    // 4. 可用立绘与背景资源清单（严格枚举白名单）
     var mainSpriteNames = (sceneConfig.mainSprites || []).map(function (s) { return s.name; }).filter(Boolean);
     var otherSpriteNames = sceneConfig.enableOtherSprites
       ? (sceneConfig.otherSprites || []).map(function (s) { return s.name; }).filter(Boolean)
@@ -627,10 +627,10 @@
     var bgNames = (sceneConfig.backgrounds || []).map(function (b) { return b.name; }).filter(Boolean);
     var visualResourceHint = "";
     if (mainSpriteNames.length > 0 || otherSpriteNames.length > 0 || bgNames.length > 0) {
-      visualResourceHint = "\n【可用立绘与背景资源清单（请尽量从中精确选取名称填入 emotion / bgKeyword）】\n" +
-        (mainSpriteNames.length > 0 ? "- " + charName + "可用立绘：" + mainSpriteNames.join("、") + "\n" : "") +
-        (otherSpriteNames.length > 0 ? "- 其他角色可用立绘：" + otherSpriteNames.join("、") + "\n" : "") +
-        (bgNames.length > 0 ? "- 可用背景场景：" + bgNames.join("、") + "\n" : "");
+      visualResourceHint = "\n【可用立绘与背景资源白名单（spriteName / bgKeyword 必须从下方列表中原样精准挑选，严禁自造不存在的名称）】\n" +
+        (mainSpriteNames.length > 0 ? "- 主角【" + charName + "】可用表情立绘白名单：[" + mainSpriteNames.join(" | ") + "]\n" : "") +
+        (otherSpriteNames.length > 0 ? "- NPC 可用立绘白名单：[" + otherSpriteNames.join(" | ") + "]（若无匹配该 NPC 的立绘请留空字符串 \"\"）\n" : "") +
+        (bgNames.length > 0 ? "- 可用背景场景白名单：[" + bgNames.join(" | ") + "]\n" : "");
     }
 
     var previousStory = formatPreviousStory(scriptData, userChoice);
@@ -650,13 +650,15 @@
       "3. 角色【" + charName + "】的台词、反应与肢体动作，必须同时贴合「当前形态/身份（" + theirIdLabel + "）」与「原有灵魂内核（思维习惯与说话风格）」。",
       "4. 剧情里可适当穿插符合本平行宇宙背景的 NPC 角色（如丛林中的其他生物、路人等），增加场景丰满度。",
       "5. 【特别注意】：不要生成与用户同名（" + (userRealName || myIdLabel) + "）的 NPC 角色。",
-      "6. 必须严格输出纯 JSON 格式！不要包裹 ```json，不要输出任何思维链或 HTML，直接输出以 { 开头、} 结尾的 JSON 对象。",
+      "6. 每条 dialogue 必须包含布尔字段 isMain（主角【" + charName + "】本人发言为 true，其他任何 NPC 发言为 false）与 spriteName（主角发言时从主角表情立绘白名单中精确选一个最贴合当下情绪的名称；NPC 发言时从 NPC 立绘白名单选匹配项，无则留空 \"\"）。",
+      "7. 必须严格输出纯 JSON 格式！不要包裹 ```json，不要输出任何思维链或 HTML，直接输出以 { 开头、} 结尾的 JSON 对象。",
       "",
       "【JSON 输出格式严格要求】",
       "{",
       '  "lines": [',
-      '    { "type": "narration", "text": "（旁白内容，严格遵守文风要求）", "bgKeyword": "可选，从可用背景场景中选一个名称" },',
-      '    { "type": "dialogue", "speaker": "' + charName + '或NPC姓名", "emotion": "从可用立绘中选一个最贴合当下神态的名称", "text": "台词内容" }',
+      '    { "type": "narration", "text": "（旁白内容，严格遵守文风要求）", "bgKeyword": "可选，从可用背景场景白名单中选一个名称" },',
+      '    { "type": "dialogue", "isMain": true, "speaker": "' + charName + '", "spriteName": "从主角表情立绘白名单原样选一个名称（无则留空）", "emotion": "当下神态词如微笑/冷笑/挑眉/惊讶", "text": "台词内容" },',
+      '    { "type": "dialogue", "isMain": false, "speaker": "NPC姓名", "spriteName": "从NPC立绘白名单选匹配项（无则留空）", "emotion": "当下神态词", "text": "NPC台词内容" }',
       "  ]",
       "}"
     ].join("\n");

@@ -22,6 +22,7 @@
       /* ==================== 2. 角色名牌：紧凑贴合对话框上沿 ==================== */
       ".sq-vn-dialog-stage { position: relative; width: 92%; max-width: 820px; margin: 0 auto 60px; padding: 0 4px; pointer-events: auto; animation: sqVnFadeUp 0.24s ease-out; }",
       ".sq-vn-speaker-section { position: relative; display: flex; justify-content: flex-end; padding-right: clamp(16px, 5vw, 38px); margin-bottom: -4px; z-index: 8; pointer-events: none; }",
+      ".sq-vn-speaker-section.is-left { justify-content: flex-start; padding-left: clamp(16px, 5vw, 38px); padding-right: 0; }",
       ".sq-vn-speaker-box { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px 2px; }",
       ".sq-vn-speaker-aura { position: absolute; inset: -4px -12px -6px -12px; background: radial-gradient(ellipse 60% 55% at 50% 54%, rgba(30,22,12,0.20) 0%, rgba(30,22,12,0.06) 52%, transparent 80%); filter: blur(7px); pointer-events: none; }",
       ".sq-vn-speaker-content { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }",
@@ -234,10 +235,10 @@
     return React.createElement(
       "div",
       { className: "sq-vn-dialog-stage" },
-      // 右上角暖金琥珀名牌
+      // 名牌（默认右上角，用户发言时在左上角）
       React.createElement(
         "div",
-        { className: "sq-vn-speaker-section" },
+        { className: "sq-vn-speaker-section" + (props.speakerAlign === "left" ? " is-left" : "") },
         React.createElement(
           "div",
           { className: "sq-vn-speaker-box" },
@@ -247,6 +248,48 @@
             { className: "sq-vn-speaker-content" },
             renderNameOrnament(React, false),
             React.createElement("div", { className: "sq-vn-speaker-name" }, props.displayName),
+            props.canPlayVoice && React.createElement(
+              "button",
+              {
+                type: "button",
+                title: props.isVoicePlaying ? "停止朗读" : "重听本句",
+                onClick: function (e) {
+                  e.stopPropagation();
+                  if (props.onReplayVoice) props.onReplayVoice();
+                },
+                style: {
+                  pointerEvents: "auto",
+                  marginLeft: "2px",
+                  marginRight: "2px",
+                  width: "22px",
+                  height: "22px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(235, 200, 128, 0.55)",
+                  background: props.isVoicePlaying ? "rgba(218, 174, 96, 0.34)" : "rgba(28, 22, 14, 0.32)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  flexShrink: 0
+                }
+              },
+              React.createElement(
+                "svg",
+                {
+                  width: 12,
+                  height: 12,
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "#F8E3B2",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                React.createElement("polygon", { points: "11 5 6 9 2 9 2 15 6 15 11 19 11 5" }),
+                React.createElement("path", { d: "M15.5 8.5a5 5 0 0 1 0 7" }),
+                props.isVoicePlaying && React.createElement("path", { d: "M19 5.5a9.5 9.5 0 0 1 0 13" })
+              )
+            ),
             renderNameOrnament(React, true)
           )
         )
@@ -685,7 +728,7 @@
           offsetY: (!isNaN(oy) && oy >= -30 && oy <= 35) ? oy : 0
         };
       }
-    } catch (e) {}
+    } catch (e) { }
     return { scale: DEFAULT_CAMERA.scale, offsetY: DEFAULT_CAMERA.offsetY };
   }
 
@@ -697,7 +740,7 @@
           offsetY: cam.offsetY
         }));
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function SpriteCameraControl(props) {
@@ -864,7 +907,11 @@
         ? React.createElement(CharacterDialogBox, {
           displayName: props.displayName,
           displayedText: props.displayedText,
-          showContinueCue: showContinueCue
+          showContinueCue: showContinueCue,
+          speakerAlign: props.speakerAlign,
+          canPlayVoice: props.canPlayVoice,
+          isVoicePlaying: props.isVoicePlaying,
+          onReplayVoice: props.onReplayVoice
         })
         : React.createElement(NarrationBand, {
           displayedText: props.displayedText,
