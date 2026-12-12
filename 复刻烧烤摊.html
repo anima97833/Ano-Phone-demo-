@@ -741,6 +741,7 @@
     #counter-area[data-station="drink"] .station-drink { display: flex !important; }
     #counter-area[data-station="tanghulu"] .station-tanghulu { display: flex !important; }
     #counter-area[data-station="cake"] .station-cake { display: flex !important; }
+    #counter-area[data-station="candy"] .station-candy { display: flex !important; }
 
     /* 四门类悬浮快选条（点击“更换”展开，单手直达四台面，各门类独立红点） */
     #station-picker-bar {
@@ -789,8 +790,8 @@
     }
     .sp-btn.has-ready .sp-dot { display: block; }
 
-    /* 糖葫芦台与蛋糕台容器与槽位样式 */
-    #tanghulus-row, #cakes-row {
+    /* 糖葫芦台、蛋糕台与糖果篮容器与槽位样式 */
+    #tanghulus-row, #cakes-row, #candies-row {
       position: relative;
       flex: 1 1 0;
       min-height: 0;
@@ -899,7 +900,50 @@
     }
     .cake-slot .cook-progress-wrap { bottom: -10px; width: 34px; }
 
-    #tanghulu-tray, #cake-tray {
+    /* 两只敞口糖果花篮内部 4 槽位排布 */
+    .candy-slots-layer {
+      position: absolute;
+      top: 18px;
+      left: 16px;
+      right: 16px;
+      bottom: 34px;
+      z-index: 6;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 4px;
+      align-items: center;
+      justify-items: center;
+      overflow: visible;
+    }
+    .candy-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: visible;
+      transition: background-color 0.2s;
+    }
+    .candy-slot.highlight { background-color: rgba(248, 214, 224, 0.45); box-shadow: inset 0 0 10px rgba(214, 145, 165, 0.78); }
+    .candy-slot .cooking-item { height: 100%; width: 100%; align-items: center; justify-content: center; }
+    .candy-slot .cooking-item svg,
+    .candy-slot .cooking-item .craft-candy-sprite {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      max-width: none;
+      object-fit: contain;
+      transform: translate(-50%, -50%) scale(1.1);
+      filter: drop-shadow(0 4px 4px rgba(74, 48, 56, 0.34));
+    }
+    .candy-slot .cook-progress-wrap { bottom: -4px; width: 32px; }
+
+    #tanghulu-tray, #cake-tray, #candy-tray {
       position: relative;
       flex: 1;
       margin-left: 8px;
@@ -924,8 +968,13 @@
       border: 2px solid #A68E7E;
       box-shadow: 0 5px 12px rgba(130, 105, 92, 0.28), inset 0 3px 6px rgba(255, 252, 248, 0.75);
     }
-    #tanghulu-tray::-webkit-scrollbar, #cake-tray::-webkit-scrollbar { display: none; }
-    .craft-cake-sprite {
+    #candy-tray {
+      background: linear-gradient(180deg, #FDF2F5 0%, #F4E0E6 50%, #E6CBD4 100%);
+      border: 2px solid #B68A96;
+      box-shadow: 0 5px 12px rgba(136, 92, 108, 0.28), inset 0 3px 6px rgba(255, 252, 254, 0.78);
+    }
+    #tanghulu-tray::-webkit-scrollbar, #cake-tray::-webkit-scrollbar, #candy-tray::-webkit-scrollbar { display: none; }
+    .craft-cake-sprite, .craft-candy-sprite {
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -1468,21 +1517,85 @@
       50% { transform: translateY(-2px) rotate(-2deg); }
     }
 
-    /* 多件复合订单清单 + 时辰耐心条 */
+    /* 多件复合订单实物气泡 + 时辰耐心条 */
     .order-checklist {
       position: absolute;
-      top: -54px;
+      top: -62px;
       left: 50%;
       transform: translateX(-50%);
-      min-width: 82px;
-      max-width: 108px;
+      min-width: 52px;
+      max-width: 124px;
       background: rgba(255, 250, 240, 0.96);
       border: 1.5px solid #8A6552;
-      border-radius: 10px;
-      padding: 3px 6px 4px;
-      box-shadow: 0 3px 8px rgba(45, 28, 32, 0.25);
+      border-radius: 12px;
+      padding: 4px 6px 4px;
+      box-shadow: 0 3px 9px rgba(45, 28, 32, 0.26);
       z-index: 8;
       pointer-events: none;
+    }
+    .order-checklist::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #8A6552;
+    }
+    .order-visual-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .order-food-slot {
+      position: relative;
+      width: 32px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(247, 238, 224, 0.72);
+      border: 1px solid rgba(168, 134, 108, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .order-food-slot .order-food-svg {
+      width: 28px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .order-food-slot .order-food-svg svg,
+    .order-food-slot .order-food-svg img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .order-food-slot.is-skewer .order-food-svg {
+      transform: rotate(-38deg) scale(1.12);
+    }
+    .order-food-slot.is-done {
+      opacity: 0.42;
+      filter: grayscale(0.35);
+    }
+    .order-food-slot.is-done::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #2E7D4F;
+      background: rgba(255, 250, 240, 0.48);
     }
     .order-row {
       display: flex;
@@ -1888,8 +2001,8 @@
       <!-- 异步名士买单评语浮动条 -->
       <div id="stall-react-banner" onclick="this.classList.remove('show')"></div>
 
-      <!-- 更换圆形按钮（点击展开 4 门类快选条） -->
-      <div id="handbook-btn" onclick="switchStationMode()" title="切换经营台面（炙烤/饮品/糖葫芦/糕点）">
+      <!-- 更换圆形按钮（点击展开 5 门类快选条） -->
+      <div id="handbook-btn" onclick="switchStationMode()" title="切换经营台面（炙烤/饮品/糖葫芦/糕点/糖果）">
         <div class="red-dot" id="switchRedDot" style="display:none;"></div>
         <svg width="32" height="32" viewBox="0 0 40 40">
           <g transform="rotate(-10 20 20)">
@@ -1909,6 +2022,7 @@
         <button type="button" class="sp-btn" data-smode="drink" onclick="switchStationMode('drink')">曲水饮<span class="sp-dot"></span></button>
         <button type="button" class="sp-btn" data-smode="tanghulu" onclick="switchStationMode('tanghulu')">糖葫芦<span class="sp-dot"></span></button>
         <button type="button" class="sp-btn" data-smode="cake" onclick="switchStationMode('cake')">糕点<span class="sp-dot"></span></button>
+        <button type="button" class="sp-btn" data-smode="candy" onclick="switchStationMode('candy')">糖果<span class="sp-dot"></span></button>
       </div>
 
       <!-- 右侧“后厨”圆桌与宝箱 -->
@@ -2167,6 +2281,9 @@
       <!-- 第二排D：暖光糕点双台（由 han_workshop_stall_stations.js 注入 8 槽） -->
       <div id="cakes-row" class="station-panel station-cake"></div>
 
+      <!-- 第二排E：梦幻糖坊双篮（由 han_workshop_stall_stations.js 注入两只敞口售卖糖果小篮子 8 槽） -->
+      <div id="candies-row" class="station-panel station-candy"></div>
+
       <!-- 第三排：左下丢弃碗 + 右下5种食材托盘 -->
       <div id="bottom-row">
         <!-- 丢弃碗 -->
@@ -2200,6 +2317,9 @@
 
         <!-- 蛋糕托盘（仅展示用户在蛋糕工坊亲手制作并上架的糕点） -->
         <div id="cake-tray" class="station-panel station-cake"></div>
+
+        <!-- 糖果托盘（仅展示用户在糖果工坊亲手制作并上架的糖果） -->
+        <div id="candy-tray" class="station-panel station-candy"></div>
       </div>
 
       <div class="table-runner-bottom"></div>
@@ -2218,8 +2338,8 @@
     <div id="dragging-ghost"></div>
   </div>
 
-  <script src="./Milvus/han_workshop_stall_stations.js?v=1795720000244"></script>
-  <script src="./Milvus/han_workshop_stall_sim.js?v=1795720000242"></script>
+  <script src="./Milvus/han_workshop_stall_stations.js?v=1795720000450"></script>
+  <script src="./Milvus/han_workshop_stall_sim.js?v=1795720000450"></script>
   <script>
 /* =========================================================================
    1. 五种烤串高精度手绘风格 SVG 生成器（还原原图细节与竹签木柄）
@@ -2328,6 +2448,7 @@ const CRAFT_DRINKS_MAP = {};
 const CRAFT_SKEWERS_MAP = {};
 const CRAFT_TANGHULUS_MAP = {};
 const CRAFT_CAKES_MAP = {};
+const CRAFT_CANDIES_MAP = {};
 let USE_FALLBACK_SKEWERS = false;
 
 function getCraftTanghuluHTML(item) {
@@ -2340,10 +2461,18 @@ function getCraftCakeHTML(item) {
   return getDrinkSVG('peach_milk');
 }
 
+function getCraftCandyHTML(item) {
+  if (window.HanStallStations && typeof window.HanStallStations.getCraftCandyHTML === 'function') {
+    return window.HanStallStations.getCraftCandyHTML(item);
+  }
+  return getDrinkSVG('peach_milk');
+}
+
 function getItemCategory(type) {
   if (CRAFT_DRINKS_MAP[type] || DRINK_NAMES[type]) return 'drink';
   if (CRAFT_TANGHULUS_MAP[type]) return 'tanghulu';
   if (CRAFT_CAKES_MAP[type]) return 'cake';
+  if (CRAFT_CANDIES_MAP[type]) return 'candy';
   return 'grill';
 }
 
@@ -2371,6 +2500,7 @@ function getItemName(type) {
   if (CRAFT_SKEWERS_MAP[type]) return CRAFT_SKEWERS_MAP[type].name;
   if (CRAFT_TANGHULUS_MAP[type]) return CRAFT_TANGHULUS_MAP[type].name;
   if (CRAFT_CAKES_MAP[type]) return CRAFT_CAKES_MAP[type].name;
+  if (CRAFT_CANDIES_MAP[type]) return CRAFT_CANDIES_MAP[type].name;
   return SKEWER_NAMES[type] || DRINK_NAMES[type] || '美味餐品';
 }
 
@@ -2379,6 +2509,7 @@ function getItemPrice(type) {
   if (CRAFT_SKEWERS_MAP[type]) return Number(CRAFT_SKEWERS_MAP[type].price || 28);
   if (CRAFT_TANGHULUS_MAP[type]) return Number(CRAFT_TANGHULUS_MAP[type].price || 25);
   if (CRAFT_CAKES_MAP[type]) return Number(CRAFT_CAKES_MAP[type].price || 55);
+  if (CRAFT_CANDIES_MAP[type]) return Number(CRAFT_CANDIES_MAP[type].price || 32);
   if (DRINK_NAMES[type]) return 22;
   return 18;
 }
@@ -2756,6 +2887,7 @@ function getItemSVG(type, category = 'grill') {
   if (CRAFT_SKEWERS_MAP[type]) return getCraftSkewerHTML(CRAFT_SKEWERS_MAP[type]);
   if (CRAFT_TANGHULUS_MAP[type]) return getCraftTanghuluHTML(CRAFT_TANGHULUS_MAP[type]);
   if (CRAFT_CAKES_MAP[type]) return getCraftCakeHTML(CRAFT_CAKES_MAP[type]);
+  if (CRAFT_CANDIES_MAP[type]) return getCraftCandyHTML(CRAFT_CANDIES_MAP[type]);
   return (category === 'drink' || DRINK_NAMES[type]) ? getDrinkSVG(type) : getSkewerSVG(type);
 }
 
@@ -2783,33 +2915,51 @@ function escHtml(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function renderOrderFoodVisual(itemType, cat, name, isDone) {
+  const c = cat || getItemCategory(itemType);
+  let innerHtml = '';
+  if (c === 'drink') {
+    innerHtml = getItemSVG(itemType, 'drink');
+  } else if (c === 'cake') {
+    innerHtml = getItemSVG(itemType, 'cake');
+  } else if (c === 'candy') {
+    innerHtml = getItemSVG(itemType, 'candy');
+  } else if (c === 'tanghulu') {
+    innerHtml = getItemSVG(itemType, 'tanghulu');
+  } else {
+    innerHtml = getSkewerSVG(itemType);
+  }
+  const skewCls = (c === 'grill' || c === 'tanghulu') ? ' is-skewer' : '';
+  const doneCls = isDone ? ' is-done' : '';
+  return `
+    <div class="order-food-slot${skewCls}${doneCls}" title="${escHtml(name || getItemName(itemType))}">
+      <div class="order-food-svg">${innerHtml}</div>
+    </div>
+  `;
+}
+
 function renderGuestAvatarSVG(guest) {
   const order = guest.order;
   let bubbleHtml = '';
   if (order && Array.isArray(order.items)) {
     const ratio = order.patienceMax > 0 ? Math.max(0, Math.min(1, order.patienceLeft / order.patienceMax)) : 1;
     const barCls = ratio < 0.22 ? 'is-danger' : (ratio < 0.5 ? 'is-warn' : '');
-    const rows = order.items.map(it => {
-      const catMark = it.done ? '已上' : (it.category === 'drink' ? '饮' : (it.category === 'tanghulu' ? '糖' : (it.category === 'cake' ? '糕' : '串')));
-      return `
-        <div class="order-row ${it.done ? 'is-done' : ''}">
-          <span class="order-row-name">${escHtml(it.name)}</span>
-          <span class="order-row-mark">${catMark}</span>
-        </div>
-      `;
-    }).join('');
+    const slots = order.items.map(it => renderOrderFoodVisual(it.type, it.category, it.name, Boolean(it.done))).join('');
     bubbleHtml = `
       <div class="order-checklist">
-        ${rows}
+        <div class="order-visual-row">${slots}</div>
         <div class="patience-bar-wrap">
           <div class="patience-bar-fill ${barCls}" style="width:${Math.round(ratio * 100)}%"></div>
         </div>
       </div>
     `;
   } else {
-    const verb = isDrinkType(guest.want) ? '想喝' : '想吃';
-    const priceHint = CRAFT_DRINKS_MAP[guest.want] ? ` · ${CRAFT_DRINKS_MAP[guest.want].price}钱` : '';
-    bubbleHtml = `<div class="order-bubble">${verb}: ${escHtml(getItemName(guest.want))}${priceHint}</div>`;
+    const singleCat = getItemCategory(guest.want);
+    bubbleHtml = `
+      <div class="order-checklist">
+        <div class="order-visual-row">${renderOrderFoodVisual(guest.want, singleCat, getItemName(guest.want), false)}</div>
+      </div>
+    `;
   }
 
   // 1. 优先展示心纸居上传的完整立绘小人（去圆形裁切，完整透明立牌形态）
@@ -2889,6 +3039,9 @@ function renderPlateVisuals(plateIdx) {
     }
     if (cat === 'cake') {
       return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y - 4}px) scale(${pos.s});width:44px;height:48px;filter:drop-shadow(0 3px 3px rgba(85,58,64,0.42));">${getItemSVG(it.type, 'cake')}</div>`;
+    }
+    if (cat === 'candy') {
+      return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y - 4}px) scale(${pos.s});width:40px;height:40px;filter:drop-shadow(0 3px 3px rgba(85,58,64,0.42));">${getItemSVG(it.type, 'candy')}</div>`;
     }
     if (cat === 'tanghulu') {
       return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y}px) rotate(-68deg) scale(${pos.s});width:38px;height:94px;filter:drop-shadow(0 2px 3px rgba(70,35,40,0.45));">${getItemSVG(it.type, 'tanghulu')}</div>`;
@@ -2977,6 +3130,7 @@ const grillSlots = [null, null, null, null, null, null, null, null];
 const drinkSlots = [null, null, null, null, null, null, null, null];
 const tanghuluSlots = [null, null, null, null, null, null, null, null];
 const cakeSlots = [null, null, null, null, null, null, null, null];
+const candySlots = [null, null, null, null, null, null, null, null];
 
 function placeTanghuluOnStation(slotIndex, type, stage) {
   if (tanghuluSlots[slotIndex]) return false;
@@ -3047,6 +3201,40 @@ function removeCakeFromStation(slotIndex) {
   const s = cakeSlots[slotIndex];
   if (s && s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
   cakeSlots[slotIndex] = null;
+}
+
+function placeCandyOnStation(slotIndex, type) {
+  if (candySlots[slotIndex]) return false;
+  const slotEl = document.querySelector(`.candy-slot[data-kslot="${slotIndex}"]`);
+  if (!slotEl) return false;
+  const itemEl = document.createElement('div');
+  itemEl.className = 'cooking-item';
+  itemEl.innerHTML = `
+    ${getItemSVG(type, 'candy')}
+    <div class="cook-progress-wrap"><div class="cook-progress-bar"></div></div>
+    <div class="cook-status-tag">可出篮</div>
+  `;
+  slotEl.appendChild(itemEl);
+  const slotObj = {
+    type, cookTime: 0, status: 'raw', el: itemEl,
+    barEl: itemEl.querySelector('.cook-progress-bar'),
+    tagEl: itemEl.querySelector('.cook-status-tag')
+  };
+  candySlots[slotIndex] = slotObj;
+  if (window.HanStallStations && window.HanStallStations.playCandySound) {
+    window.HanStallStations.playCandySound('place');
+  }
+  itemEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    startDragging(e, { source: 'candy_station', category: 'candy', slotIndex, type: slotObj.type, status: slotObj.status });
+  });
+  return true;
+}
+
+function removeCandyFromStation(slotIndex) {
+  const s = candySlots[slotIndex];
+  if (s && s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
+  candySlots[slotIndex] = null;
 }
 
 function placeSkewerOnGrill(slotIndex, type) {
@@ -3158,7 +3346,8 @@ function getSlotPrepTiming(type, catOrIsDrink) {
   const cat = typeof catOrIsDrink === 'string' ? catOrIsDrink : (catOrIsDrink ? 'drink' : 'grill');
   const craftObj = cat === 'drink' ? CRAFT_DRINKS_MAP[type]
     : (cat === 'tanghulu' ? CRAFT_TANGHULUS_MAP[type]
-      : (cat === 'cake' ? CRAFT_CAKES_MAP[type] : CRAFT_SKEWERS_MAP[type]));
+      : (cat === 'cake' ? CRAFT_CAKES_MAP[type]
+        : (cat === 'candy' ? CRAFT_CANDIES_MAP[type] : CRAFT_SKEWERS_MAP[type])));
   if (window.HanStallSimEngine && typeof window.HanStallSimEngine.getPrepProfile === 'function') {
     return window.HanStallSimEngine.getPrepProfile(type, craftObj);
   }
@@ -3336,6 +3525,41 @@ function updateCookingLoop(now) {
     }
   });
 
+  // 5. 糖果双篮槽位（左：金箔藤编糖篮 / 右：粉瓷蕾丝糖篮）
+  candySlots.forEach((slot, idx) => {
+    if (!slot) return;
+    const isBg = stationMode !== 'candy';
+    if (isBg && slot.status === 'cooked') return;
+    const timing = getSlotPrepTiming(slot.type, 'candy');
+    slot.cookTime += dt;
+    if (slot.cookTime < timing.readySec) {
+      slot.barEl.style.width = Math.min(100, (slot.cookTime / timing.readySec) * 100) + '%';
+      slot.barEl.style.background = idx < 4
+        ? 'linear-gradient(90deg, #E2B86B, #F4D88A)'
+        : 'linear-gradient(90deg, #E6A6B8, #F4C8D6)';
+    } else if (slot.cookTime < timing.burnSec) {
+      if (slot.status !== 'cooked') {
+        slot.status = 'cooked';
+        slot.barEl.style.width = '100%';
+        slot.barEl.style.background = 'linear-gradient(90deg, #8CC2A8, #F0C97E)';
+        slot.el.style.filter = 'brightness(1.06) saturate(1.18) drop-shadow(0 0 4px rgba(242,202,118,0.65))';
+        slot.tagEl.textContent = '可出篮';
+        slot.tagEl.style.background = '#C48A3B';
+        slot.tagEl.classList.add('show');
+        if (!isBg && window.HanStallStations && window.HanStallStations.playCandySound) {
+          window.HanStallStations.playCandySound('ready');
+        }
+        if (isBg) notifySwitchDot('candy');
+      }
+    } else if (slot.status !== 'burnt') {
+      slot.status = 'burnt';
+      slot.barEl.style.background = '#8B8E94';
+      slot.el.style.filter = 'grayscale(0.6) brightness(0.84)';
+      slot.tagEl.textContent = idx < 4 ? '糖纸受潮' : '粘手化糖';
+      slot.tagEl.style.background = '#7A7D85';
+    }
+  });
+
   requestAnimationFrame(updateCookingLoop);
 }
 requestAnimationFrame(updateCookingLoop);
@@ -3397,6 +3621,9 @@ function startDragging(e, info) {
   } else if (info.source === 'cake_station') {
     const slotObj = cakeSlots[info.slotIndex];
     if (slotObj) slotObj.el.style.opacity = '0.3';
+  } else if (info.source === 'candy_station') {
+    const slotObj = candySlots[info.slotIndex];
+    if (slotObj) slotObj.el.style.opacity = '0.3';
   }
 
   moveGhost(e.clientX, e.clientY);
@@ -3412,7 +3639,7 @@ function moveGhost(x, y) {
 }
 
 function clearHighlights() {
-  document.querySelectorAll('.grill-slot.highlight, .drink-slot.highlight, .tanghulu-slot.highlight, .cake-slot.highlight, .ceramic-plate.highlight, #discard-bowl.highlight')
+  document.querySelectorAll('.grill-slot.highlight, .drink-slot.highlight, .tanghulu-slot.highlight, .cake-slot.highlight, .candy-slot.highlight, .ceramic-plate.highlight, #discard-bowl.highlight')
     .forEach(el => el.classList.remove('highlight'));
 }
 
@@ -3462,6 +3689,14 @@ function getDropTarget(x, y) {
       const r = s.getBoundingClientRect();
       if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
         return { type: 'cake_station', index: Number(s.dataset.cslot), el: s };
+      }
+    }
+  } else if (stationMode === 'candy' && dragCat === 'candy') {
+    const slots = document.querySelectorAll('.candy-slot');
+    for (let s of slots) {
+      const r = s.getBoundingClientRect();
+      if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        return { type: 'candy_station', index: Number(s.dataset.kslot), el: s };
       }
     }
   }
@@ -3558,14 +3793,27 @@ window.addEventListener('pointerup', (e) => {
           cakeSlots[target.index].cookTime = oldSlot.cookTime;
         }
       }
+    } else if (target.type === 'candy_station') {
+      if (dragData.source === 'candy_tray') {
+        const ok = placeCandyOnStation(target.index, dragData.type);
+        if (!ok) showFloatText(target.el, '该糖篮位已有糖果');
+      } else if (dragData.source === 'candy_station') {
+        if (target.index !== dragData.slotIndex && !candySlots[target.index]) {
+          const oldSlot = candySlots[dragData.slotIndex];
+          removeCandyFromStation(dragData.slotIndex);
+          placeCandyOnStation(target.index, dragData.type);
+          candySlots[target.index].cookTime = oldSlot.cookTime;
+        }
+      }
     } else if (target.type === 'plate') {
       const cat = dragData.category || getItemCategory(dragData.type);
-      if (dragData.source === 'tray' || dragData.source === 'drink_tray' || dragData.source === 'tanghulu_tray' || dragData.source === 'cake_tray') {
+      if (dragData.source === 'tray' || dragData.source === 'drink_tray' || dragData.source === 'tanghulu_tray' || dragData.source === 'cake_tray' || dragData.source === 'candy_tray') {
         const hints = {
           grill: '生串请先放炭火烤炉上烤熟',
           drink: '请先放到温茶暖饮台备杯',
           tanghulu: '请先入左侧铜锅挂浆，再移右侧凉石凝脆',
-          cake: '请先放到奶油裱花台复温冰镇'
+          cake: '请先放到奶油裱花台复温冰镇',
+          candy: '请先放入敞口糖篮封袋整理'
         };
         showFloatText(target.el, hints[cat] || '请先放上料理台制作');
       } else if (dragData.source === 'tanghulu_station' && (dragData.slotIndex < 4 || dragData.status === 'glazed' || dragData.status === 'raw')) {
@@ -3582,6 +3830,12 @@ window.addEventListener('pointerup', (e) => {
             }
           }
           else if (dragData.source === 'cake_station') removeCakeFromStation(dragData.slotIndex);
+          else if (dragData.source === 'candy_station') {
+            removeCandyFromStation(dragData.slotIndex);
+            if (dragData.status === 'cooked' && window.HanStallStations && window.HanStallStations.playCandySound) {
+              window.HanStallStations.playCandySound('serve');
+            }
+          }
         }
       }
     } else if (target.type === 'discard') {
@@ -3589,6 +3843,7 @@ window.addEventListener('pointerup', (e) => {
       else if (dragData.source === 'drink_station') removeDrinkFromStation(dragData.slotIndex);
       else if (dragData.source === 'tanghulu_station') removeTanghuluFromStation(dragData.slotIndex);
       else if (dragData.source === 'cake_station') removeCakeFromStation(dragData.slotIndex);
+      else if (dragData.source === 'candy_station') removeCandyFromStation(dragData.slotIndex);
       showFloatText(target.el, '已丢弃');
     }
   }
@@ -3604,6 +3859,9 @@ window.addEventListener('pointerup', (e) => {
   }
   if (dragData.source === 'cake_station' && cakeSlots[dragData.slotIndex]) {
     cakeSlots[dragData.slotIndex].el.style.opacity = '1';
+  }
+  if (dragData.source === 'candy_station' && candySlots[dragData.slotIndex]) {
+    candySlots[dragData.slotIndex].el.style.opacity = '1';
   }
 
   dragData = null;
@@ -3623,7 +3881,8 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
   const craftSkewerObj = CRAFT_SKEWERS_MAP[type] || null;
   const craftThlObj = CRAFT_TANGHULUS_MAP[type] || null;
   const craftCakeObj = CRAFT_CAKES_MAP[type] || null;
-  const activeCraftObj = craftDrinkObj || craftSkewerObj || craftThlObj || craftCakeObj;
+  const craftCandyObj = CRAFT_CANDIES_MAP[type] || null;
+  const activeCraftObj = craftDrinkObj || craftSkewerObj || craftThlObj || craftCakeObj || craftCandyObj;
   const sim = window.__STALL_SIM;
   const guest = guestStates[plateIdx];
 
@@ -3711,6 +3970,11 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
       craftCakeObj.soldCount = (craftCakeObj.soldCount || 0) + 1;
       if (typeof renderCraftCakeTrayItems === 'function') renderCraftCakeTrayItems();
     }
+    if (craftCandyObj && craftCandyObj.stock > 0) {
+      craftCandyObj.stock = Math.max(0, craftCandyObj.stock - 1);
+      craftCandyObj.soldCount = (craftCandyObj.soldCount || 0) + 1;
+      if (typeof renderCraftCandyTrayItems === 'function') renderCraftCandyTrayItems();
+    }
     servedSkewersCount = Math.min(40, servedSkewersCount + 1);
     const skEl = document.getElementById('score-skewers');
     if (skEl) skEl.textContent = servedSkewersCount;
@@ -3754,6 +4018,7 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
         craftSkewerIds: res.craftSkewerIds || [],
         craftTanghuluIds: res.craftTanghuluIds || [],
         craftCakeIds: res.craftCakeIds || [],
+        craftCandyIds: res.craftCandyIds || [],
         itemName: res.itemsSummary,
         itemDesc: firstCraft ? (firstCraft.desc || '') : '',
         wantedItemName: res.itemsSummary,
@@ -3762,7 +4027,8 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
         basePrice: res.baseTotal,
         systemTip: res.systemTip,
         systemComment: res.comment,
-        systemMoodTag: res.moodTag
+        systemMoodTag: res.moodTag,
+        skipAiReview: !ENABLE_GUEST_REVIEW_BANNER
       });
     }
 
@@ -3926,7 +4192,7 @@ function initGrillFireCanvas(canvasId, slotIndices) {
   renderFire();
 }
 
-// 四台面状态切换：'grill'（炙烤）| 'drink'（曲水饮）| 'tanghulu'（糖葫芦）| 'cake'（糕点）
+// 五台面状态切换：'grill'（炙烤）| 'drink'（曲水饮）| 'tanghulu'（糖葫芦）| 'cake'（糕点）| 'candy'（糖果）
 let stationMode = 'grill';
 
 function switchStationMode(targetMode) {
@@ -3935,7 +4201,7 @@ function switchStationMode(targetMode) {
     if (picker) picker.classList.toggle('show');
     return;
   }
-  if (!['grill', 'drink', 'tanghulu', 'cake'].includes(targetMode)) return;
+  if (!['grill', 'drink', 'tanghulu', 'cake', 'candy'].includes(targetMode)) return;
 
   if (typeof dragData !== 'undefined' && dragData) {
     clearHighlights();
@@ -3944,6 +4210,7 @@ function switchStationMode(targetMode) {
     if (dragData.source === 'drink_station' && drinkSlots[dragData.slotIndex]) drinkSlots[dragData.slotIndex].el.style.opacity = '1';
     if (dragData.source === 'tanghulu_station' && tanghuluSlots[dragData.slotIndex]) tanghuluSlots[dragData.slotIndex].el.style.opacity = '1';
     if (dragData.source === 'cake_station' && cakeSlots[dragData.slotIndex]) cakeSlots[dragData.slotIndex].el.style.opacity = '1';
+    if (dragData.source === 'candy_station' && candySlots[dragData.slotIndex]) candySlots[dragData.slotIndex].el.style.opacity = '1';
     dragData = null;
   }
 
@@ -3962,7 +4229,8 @@ function switchStationMode(targetMode) {
     grill: { shortLabel: '炙烤', label: '炭火烤炉' },
     drink: { shortLabel: '曲水饮', label: '温茶暖饮台' },
     tanghulu: { shortLabel: '糖葫芦', label: '熬糖凝冰台' },
-    cake: { shortLabel: '糕点', label: '奶油裱花台' }
+    cake: { shortLabel: '糕点', label: '奶油裱花台' },
+    candy: { shortLabel: '糖果', label: '梦幻双糖篮' }
   }[stationMode];
 
   const lblEl = document.getElementById('handbookLabel');
@@ -4146,8 +4414,9 @@ function updateListedShelfBadge() {
   const skewerListed = Object.keys(CRAFT_SKEWERS_MAP).filter(k => CRAFT_SKEWERS_MAP[k].listed && CRAFT_SKEWERS_MAP[k].stock > 0).length;
   const thlListed = Object.keys(CRAFT_TANGHULUS_MAP).filter(k => CRAFT_TANGHULUS_MAP[k].listed && CRAFT_TANGHULUS_MAP[k].stock > 0).length;
   const cakeListed = Object.keys(CRAFT_CAKES_MAP).filter(k => CRAFT_CAKES_MAP[k].listed && CRAFT_CAKES_MAP[k].stock > 0).length;
+  const candyListed = Object.keys(CRAFT_CANDIES_MAP).filter(k => CRAFT_CANDIES_MAP[k].listed && CRAFT_CANDIES_MAP[k].stock > 0).length;
   const countEl = document.getElementById('listed-craft-count');
-  if (countEl) countEl.textContent = drinkListed + skewerListed + thlListed + cakeListed;
+  if (countEl) countEl.textContent = drinkListed + skewerListed + thlListed + cakeListed + candyListed;
 }
 
 function syncCraftDrinksIntoMap(list) {
@@ -4228,6 +4497,23 @@ function syncCraftCakesIntoMap(list) {
   });
 }
 
+function syncCraftCandiesIntoMap(list) {
+  Object.keys(CRAFT_CANDIES_MAP).forEach(k => delete CRAFT_CANDIES_MAP[k]);
+  (Array.isArray(list) ? list : []).forEach(c => {
+    const key = 'ccnd_' + c.candyId;
+    CRAFT_CANDIES_MAP[key] = { ...c, typeKey: key };
+  });
+  renderCraftCandyTrayItems();
+  if (typeof syncSimCatalog === 'function') syncSimCatalog();
+  hydrateLegacySpritesFromPosters(CRAFT_CANDIES_MAP, 'candy', () => {
+    renderCraftCandyTrayItems();
+    const mask = document.getElementById('craft-shelf-mask');
+    if (mask && mask.classList.contains('show') && typeof window.__rerenderCraftShelf === 'function') {
+      window.__rerenderCraftShelf();
+    }
+  });
+}
+
 function renderCraftTanghuluTrayItems() {
   const tray = document.getElementById('tanghulu-tray');
   if (!tray) return;
@@ -4298,6 +4584,45 @@ function renderCraftCakeTrayItems() {
       startDragging(e, {
         source: 'cake_tray',
         category: 'cake',
+        type: c.typeKey,
+        status: 'raw'
+      });
+    });
+    tray.appendChild(el);
+  });
+}
+
+function renderCraftCandyTrayItems() {
+  const tray = document.getElementById('candy-tray');
+  if (!tray) return;
+  tray.innerHTML = '';
+
+  const listed = Object.keys(CRAFT_CANDIES_MAP)
+    .map(k => CRAFT_CANDIES_MAP[k])
+    .filter(c => c.listed && c.stock > 0);
+
+  updateListedShelfBadge();
+
+  if (listed.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'drink-tray-empty';
+    empty.innerHTML = '糖果架暂空 · 请前往「糖果工坊」手作保存，或点击<b>货架</b>上架';
+    empty.onclick = () => openCraftShelfModal('candies');
+    tray.appendChild(empty);
+    return;
+  }
+
+  listed.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'tray-drink-item is-craft-drink';
+    el.dataset.type = c.typeKey;
+    el.title = `${c.name}（${c.price}钱 · 剩${c.stock}份）`;
+    el.innerHTML = `${getCraftCandyHTML(c)}<span class="craft-price-dot">${c.price}钱</span><span class="craft-drink-badge">${escHtml(c.name)}</span>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startDragging(e, {
+        source: 'candy_tray',
+        category: 'candy',
         type: c.typeKey,
         status: 'raw'
       });
@@ -4409,8 +4734,10 @@ function renderCraftDrinkTrayItems() {
   });
 }
 
+const ENABLE_GUEST_REVIEW_BANNER = false; // 暂不展示顾客拿餐后的评语横幅（可随时改回 true）
 let _reactHideTimer = null;
 function showGuestReactBanner(sale) {
+  if (!ENABLE_GUEST_REVIEW_BANNER) return;
   const box = document.getElementById('stall-react-banner');
   if (!box || !sale || !sale.comment) return;
   const avInner = sale.charAvatar
@@ -4451,7 +4778,7 @@ function notifyHostSale(salePayload) {
   }).catch(() => {});
 }
 
-// ==================== 弹窗 1：工坊货架（烤串 | 特调 | 糖葫芦 | 蛋糕 四 Tab） ====================
+// ==================== 弹窗 1：工坊货架（烤串 | 特调 | 糖葫芦 | 蛋糕 | 糖果 五 Tab） ====================
 function openCraftShelfModal(defaultTab) {
   if (window.__STALL_SIM) window.__STALL_SIM.pause('shelf_modal');
   let mask = document.getElementById('craft-shelf-mask');
@@ -4461,7 +4788,7 @@ function openCraftShelfModal(defaultTab) {
     mask.className = 'stall-modal-mask';
     document.getElementById('game-viewport').appendChild(mask);
   }
-  const stationToTab = { grill: 'skewers', drink: 'drinks', tanghulu: 'tanghulus', cake: 'cakes' };
+  const stationToTab = { grill: 'skewers', drink: 'drinks', tanghulu: 'tanghulus', cake: 'cakes', candy: 'candies' };
   let activeTab = defaultTab || stationToTab[stationMode] || 'skewers';
 
   const TAB_CONF = {
@@ -4508,6 +4835,17 @@ function openCraftShelfModal(defaultTab) {
       renderTray: () => renderCraftCakeTrayItems(),
       getMenuKey: (d) => d.menuKey || ('cake_' + d.cakeId),
       emptyText: '尚未检测到蛋糕工坊的手作成品。<br/>请先前往「东汉工坊 · 蛋糕工坊」亲手抹面裱花并保存成品，即可在此定价上架！'
+    },
+    candies: {
+      kind: 'candy',
+      map: CRAFT_CANDIES_MAP,
+      prefix: 'ccnd_',
+      idField: 'candyId',
+      defaultPrice: 36,
+      renderPreview: (d) => getCraftCandyHTML(d),
+      renderTray: () => renderCraftCandyTrayItems(),
+      getMenuKey: (d) => d.menuKey || ('candy_' + d.candyId),
+      emptyText: '尚未检测到糖果工坊的手作成品。<br/>请先前往「东汉工坊 · 糖果工坊」亲手塑形装点并保存成品，即可在此定价上架！'
     }
   };
 
@@ -4546,7 +4884,7 @@ function openCraftShelfModal(defaultTab) {
       <div class="stall-modal-card">
         <div class="stall-modal-head">
           <div>
-            <div style="font-size:14px;font-weight:700;">东汉工坊货架 · 四门类定价与上架</div>
+            <div style="font-size:14px;font-weight:700;">东汉工坊货架 · 五门类定价与上架</div>
             <div style="font-size:10.5px;color:#856C74;">上架后自动摆上对应托盘，名士仅点选已上架有货之品</div>
           </div>
           <button type="button" class="stall-pill-btn" id="btn-close-shelf">关闭</button>
@@ -4556,10 +4894,11 @@ function openCraftShelfModal(defaultTab) {
           <button type="button" class="ledger-tab-btn ${activeTab === 'drinks' ? 'active' : ''}" data-stab="drinks">特调(${Object.keys(CRAFT_DRINKS_MAP).length})</button>
           <button type="button" class="ledger-tab-btn ${activeTab === 'tanghulus' ? 'active' : ''}" data-stab="tanghulus">糖葫芦(${Object.keys(CRAFT_TANGHULUS_MAP).length})</button>
           <button type="button" class="ledger-tab-btn ${activeTab === 'cakes' ? 'active' : ''}" data-stab="cakes">糕点(${Object.keys(CRAFT_CAKES_MAP).length})</button>
+          <button type="button" class="ledger-tab-btn ${activeTab === 'candies' ? 'active' : ''}" data-stab="candies">糖果(${Object.keys(CRAFT_CANDIES_MAP).length})</button>
         </div>
         <div class="stall-modal-body">${bodyHtml}</div>
         <div class="stall-modal-foot">
-          <button type="button" class="stall-pill-btn is-gold" id="btn-refresh-drinks" style="flex:1;justify-content:center;padding:7px;">刷新四工坊库存</button>
+          <button type="button" class="stall-pill-btn is-gold" id="btn-refresh-drinks" style="flex:1;justify-content:center;padding:7px;">刷新五工坊库存</button>
         </div>
       </div>
     `;
@@ -4625,6 +4964,10 @@ function openCraftShelfModal(defaultTab) {
           if (Array.isArray(res.craftCakes)) {
             window.__STALL_HOST.craftCakes = res.craftCakes;
             syncCraftCakesIntoMap(res.craftCakes);
+          }
+          if (Array.isArray(res.craftCandies)) {
+            window.__STALL_HOST.craftCandies = res.craftCandies;
+            syncCraftCandiesIntoMap(res.craftCandies);
           }
           renderShelf();
         }
@@ -4776,6 +5119,7 @@ function syncSimCatalog() {
   const skewers = Object.keys(CRAFT_SKEWERS_MAP).map(k => CRAFT_SKEWERS_MAP[k]);
   const tanghulus = Object.keys(CRAFT_TANGHULUS_MAP).map(k => CRAFT_TANGHULUS_MAP[k]);
   const cakes = Object.keys(CRAFT_CAKES_MAP).map(k => CRAFT_CAKES_MAP[k]);
+  const candies = Object.keys(CRAFT_CANDIES_MAP).map(k => CRAFT_CANDIES_MAP[k]);
   window.__STALL_SIM.setCatalog({
     customers: window.__STALL_HOST.customers || [],
     customerMode: window.__STALL_HOST.customerMode || 'mixed',
@@ -4783,6 +5127,7 @@ function syncSimCatalog() {
     craftSkewers: skewers,
     craftTanghulus: tanghulus,
     craftCakes: cakes,
+    craftCandies: candies,
     useFallbackSkewers: USE_FALLBACK_SKEWERS
   });
 }
@@ -5020,11 +5365,15 @@ function startNightStallSimulation() {
   if (window.HanStallStations) {
     const thlRow = document.getElementById('tanghulus-row');
     const cakeRow = document.getElementById('cakes-row');
+    const candyRow = document.getElementById('candies-row');
     if (thlRow && typeof window.HanStallStations.buildTanghuluStationsHTML === 'function') {
       thlRow.innerHTML = window.HanStallStations.buildTanghuluStationsHTML();
     }
     if (cakeRow && typeof window.HanStallStations.buildCakeStationsHTML === 'function') {
       cakeRow.innerHTML = window.HanStallStations.buildCakeStationsHTML();
+    }
+    if (candyRow && typeof window.HanStallStations.buildCandyStationsHTML === 'function') {
+      candyRow.innerHTML = window.HanStallStations.buildCandyStationsHTML();
     }
     if (typeof window.HanStallStations.startStationFxLoop === 'function') {
       window.HanStallStations.startStationFxLoop(() => stationMode);
@@ -5040,6 +5389,7 @@ function startNightStallSimulation() {
   renderCraftSkewerTrayItems();
   renderCraftTanghuluTrayItems();
   renderCraftCakeTrayItems();
+  renderCraftCandyTrayItems();
 
   if (!window.__STALL_HOST.isHosted) {
     startNightStallSimulation();
@@ -5054,6 +5404,7 @@ function startNightStallSimulation() {
       window.__STALL_HOST.craftSkewers = Array.isArray(data.craftSkewers) ? data.craftSkewers : [];
       window.__STALL_HOST.craftTanghulus = Array.isArray(data.craftTanghulus) ? data.craftTanghulus : [];
       window.__STALL_HOST.craftCakes = Array.isArray(data.craftCakes) ? data.craftCakes : [];
+      window.__STALL_HOST.craftCandies = Array.isArray(data.craftCandies) ? data.craftCandies : [];
       if (typeof data.aiReplyEnabled === 'boolean') {
         window.__STALL_HOST.aiReplyEnabled = data.aiReplyEnabled;
         updateAiToggleUi();
@@ -5067,6 +5418,7 @@ function startNightStallSimulation() {
       syncCraftSkewersIntoMap(window.__STALL_HOST.craftSkewers);
       syncCraftTanghulusIntoMap(window.__STALL_HOST.craftTanghulus);
       syncCraftCakesIntoMap(window.__STALL_HOST.craftCakes);
+      syncCraftCandiesIntoMap(window.__STALL_HOST.craftCandies);
     }
     startNightStallSimulation();
   }).catch(() => {

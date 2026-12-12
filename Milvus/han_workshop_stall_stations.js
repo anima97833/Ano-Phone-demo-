@@ -63,6 +63,19 @@
       burntTagLeft: "干硬了",
       burntTagRight: "融霜了",
       prefix: "ccake_"
+    },
+    candy: {
+      id: "candy",
+      shortLabel: "糖果",
+      label: "敞口糖果花篮",
+      fullName: "梦幻糖坊",
+      rowId: "candies-row",
+      trayId: "candy-tray",
+      slotAttr: "kslot",
+      readyTag: "可出篮",
+      burntTagLeft: "糖纸受潮",
+      burntTagRight: "粘手化糖",
+      prefix: "ccnd_"
     }
   };
 
@@ -304,6 +317,89 @@
       '</div>';
   }
 
+  function playCandySound(kind) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    try {
+      if (kind === "place") {
+        playNoiseBurst(ctx, t, 0.08, 3600, 3.2, 0.09);
+        playTonePing(ctx, t + 0.02, 740, 960, 0.09, 0.06, "sine");
+      } else if (kind === "ready") {
+        playTonePing(ctx, t, 980, 1320, 0.12, 0.07, "triangle");
+        playTonePing(ctx, t + 0.08, 1320, 1660, 0.14, 0.06, "sine");
+      } else {
+        playNoiseBurst(ctx, t, 0.06, 4200, 4.0, 0.07);
+        playTonePing(ctx, t + 0.01, 1180, 1480, 0.1, 0.06, "sine");
+      }
+    } catch (_) {}
+  }
+
+  /* =========================================================================
+     3.5 糖果双篮（2.5D 两只精致敞口售卖糖果小篮子：左「金箔藤编糖篮」+ 右「粉瓷蕾丝糖篮」）
+     ========================================================================= */
+  function buildCandyStationsHTML() {
+    return '' +
+      '<div class="drink-station-box candy-station-box">' +
+      '<canvas class="drink-effect-canvas" id="candy-canvas-0"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 底层投影 -->' +
+      '<ellipse cx="105" cy="144" rx="84" ry="11" fill="#6E4E3A" opacity="0.22" />' +
+      '<!-- 拱形竹编提手 -->' +
+      '<path d="M36,68 C38,10 172,10 174,68" fill="none" stroke="#8C5D3B" stroke-width="6.5" stroke-linecap="round" />' +
+      '<path d="M36,68 C38,10 172,10 174,68" fill="none" stroke="#E2B97C" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 5" />' +
+      '<!-- 提手顶部茱萸红小蝴蝶结 -->' +
+      '<path d="M105,22 L92,14 L94,28 Z M105,22 L118,14 L116,28 Z" fill="#C9646D" stroke="#6E3036" stroke-width="1.3" stroke-linejoin="round" />' +
+      '<circle cx="105" cy="22" r="3.4" fill="#E8A1A8" stroke="#6E3036" stroke-width="1.2" />' +
+      '<!-- 敞口藤编篮身 -->' +
+      '<path d="M22,64 L38,132 Q105,148 172,132 L188,64 Z" fill="#DFB883" stroke="#6E4A2E" stroke-width="2.2" stroke-linejoin="round" />' +
+      '<path d="M28,84 Q105,98 182,84 M33,104 Q105,118 177,104 M37,122 Q105,134 173,122" fill="none" stroke="#B68650" stroke-width="1.8" />' +
+      '<path d="M58,68 L64,135 M88,70 L90,138 M122,70 L120,138 M152,68 L146,135" fill="none" stroke="#B68650" stroke-width="1.5" opacity="0.72" />' +
+      '<!-- 敞口内部奶油蕾丝衬巾 -->' +
+      '<ellipse cx="105" cy="64" rx="84" ry="25" fill="#F8E9D2" stroke="#6E4A2E" stroke-width="2" />' +
+      '<ellipse cx="105" cy="65" rx="75" ry="20" fill="#FFF8EE" stroke="#D9B68C" stroke-width="1.4" stroke-dasharray="5 3" />' +
+      '<!-- 篮沿花边蕾丝裙摆 -->' +
+      '<path d="M22,64 Q34,79 46,69 Q58,82 70,72 Q82,84 94,74 Q105,85 116,74 Q128,84 140,72 Q152,82 164,69 Q176,79 188,64" fill="#FFF9F0" stroke="#C8A582" stroke-width="1.4" />' +
+      '<text x="105" y="148" font-size="11" fill="#5A3D28" font-weight="bold" text-anchor="middle">金箔藤编糖篮</text>' +
+      '</svg>' +
+      '<div class="candy-slots-layer">' +
+      '<div class="candy-slot" data-kslot="0"></div>' +
+      '<div class="candy-slot" data-kslot="1"></div>' +
+      '<div class="candy-slot" data-kslot="2"></div>' +
+      '<div class="candy-slot" data-kslot="3"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="drink-station-box candy-station-box">' +
+      '<canvas class="drink-effect-canvas" id="candy-canvas-1"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 底层投影 -->' +
+      '<ellipse cx="105" cy="144" rx="84" ry="11" fill="#5E4652" opacity="0.22" />' +
+      '<!-- 拱形金丝提手 -->' +
+      '<path d="M36,68 C38,10 172,10 174,68" fill="none" stroke="#8C6E76" stroke-width="6" stroke-linecap="round" />' +
+      '<path d="M36,68 C38,10 172,10 174,68" fill="none" stroke="#F4D7DE" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="6 5" />' +
+      '<!-- 提手顶部青瓷丝带结 -->' +
+      '<path d="M105,22 L92,14 L94,28 Z M105,22 L118,14 L116,28 Z" fill="#8DB8B0" stroke="#466963" stroke-width="1.3" stroke-linejoin="round" />' +
+      '<circle cx="105" cy="22" r="3.4" fill="#CDE5E0" stroke="#466963" stroke-width="1.2" />' +
+      '<!-- 敞口粉瓷花瓣篮身 -->' +
+      '<path d="M22,64 L38,132 Q105,148 172,132 L188,64 Z" fill="#F0CFD6" stroke="#6E4E59" stroke-width="2.2" stroke-linejoin="round" />' +
+      '<path d="M32,96 Q105,112 178,96" fill="none" stroke="#D5A6B2" stroke-width="1.8" stroke-dasharray="5 4" />' +
+      '<path d="M56,74 Q64,116 68,134 M105,76 L105,138 M154,74 Q146,116 142,134" fill="none" stroke="#E0B6C1" stroke-width="1.6" />' +
+      '<!-- 敞口内部淡青丝帕衬底 -->' +
+      '<ellipse cx="105" cy="64" rx="84" ry="25" fill="#E6F1EE" stroke="#6E4E59" stroke-width="2" />' +
+      '<ellipse cx="105" cy="65" rx="75" ry="20" fill="#F6FBF9" stroke="#B6D1CA" stroke-width="1.4" stroke-dasharray="5 3" />' +
+      '<!-- 篮沿蕾丝波浪边 -->' +
+      '<path d="M22,64 Q34,79 46,69 Q58,82 70,72 Q82,84 94,74 Q105,85 116,74 Q128,84 140,72 Q152,82 164,69 Q176,79 188,64" fill="#FFFDF9" stroke="#D1AAB4" stroke-width="1.4" />' +
+      '<text x="105" y="148" font-size="11" fill="#543A44" font-weight="bold" text-anchor="middle">粉瓷蕾丝糖篮</text>' +
+      '</svg>' +
+      '<div class="candy-slots-layer">' +
+      '<div class="candy-slot" data-kslot="4"></div>' +
+      '<div class="candy-slot" data-kslot="5"></div>' +
+      '<div class="candy-slot" data-kslot="6"></div>' +
+      '<div class="candy-slot" data-kslot="7"></div>' +
+      '</div>' +
+      '</div>';
+  }
+
   /* =========================================================================
      4. 糖葫芦透明本体渲染（严禁回退海报卡片！优先 spriteDataUrl，否则按配方/描述动态矢量重绘）
      ========================================================================= */
@@ -452,6 +548,40 @@
   }
 
   /* =========================================================================
+     5.2 糖果透明本体渲染（严禁回退海报卡片！优先 spriteDataUrl，否则按配方动态矢量重绘）
+     ========================================================================= */
+  function parseCandyPalette(item) {
+    var text = ((item && item.name) || "") + " " + ((item && item.desc) || "");
+    var c1 = "#F2A7B5", c2 = "#FFF2E2", wrap = "#E58B9D";
+    if (/抹茶|青柠|薄荷|翡翠/.test(text)) { c1 = "#8CC49E"; c2 = "#EBF7EC"; wrap = "#68A47B"; }
+    else if (/星海|蓝|蝶豆|冰晶/.test(text)) { c1 = "#8AB8DC"; c2 = "#EAF4FC"; wrap = "#5E92BF"; }
+    else if (/巧|可可|榛子|焦糖/.test(text)) { c1 = "#8E5D46"; c2 = "#E8C9B0"; wrap = "#6A4230"; }
+    else if (/柠檬|芒|金|琥珀|桂/.test(text)) { c1 = "#F0C36A"; c2 = "#FFF6DF"; wrap = "#D69D3A"; }
+    else if (/薰衣草|紫|葡萄|蓝莓/.test(text)) { c1 = "#B79CD4"; c2 = "#F3ECFA"; wrap = "#8D70B0"; }
+    return { c1: c1, c2: c2, wrap: wrap };
+  }
+
+  function getCraftCandyHTML(item) {
+    if (item && item.spriteDataUrl) {
+      return '<img class="craft-candy-sprite" src="' + item.spriteDataUrl + '" alt="' + escHtml(item.name || "糖果") + '">';
+    }
+    var p = parseCandyPalette(item);
+    return '' +
+      '<svg viewBox="0 0 88 88">' +
+      '<!-- 左侧扭结糖纸 -->' +
+      '<path d="M23,44 L7,31 L11,44 L7,57 Z" fill="' + p.wrap + '" opacity="0.82" stroke="#6B4650" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<!-- 右侧扭结糖纸 -->' +
+      '<path d="M65,44 L81,31 L77,44 L81,57 Z" fill="' + p.wrap + '" opacity="0.82" stroke="#6B4650" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<!-- 晶莹糖体 -->' +
+      '<rect x="20" y="23" width="48" height="42" rx="18" fill="' + p.c1 + '" stroke="#6B4650" stroke-width="1.8"/>' +
+      '<path d="M26,44 Q36,30 46,44 Q56,58 64,44" fill="none" stroke="' + p.c2 + '" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>' +
+      '<ellipse cx="36" cy="33" rx="9" ry="4" transform="rotate(-14 36 33)" fill="#FFFFFF" opacity="0.72"/>' +
+      '<circle cx="55" cy="34" r="2.2" fill="#F2C85B"/>' +
+      '<circle cx="52" cy="54" r="1.8" fill="#FFFDF9" opacity="0.9"/>' +
+      '</svg>';
+  }
+
+  /* =========================================================================
      5.5 历史旧作品海报自动抠图引擎（从已保存海报精确裁切玩家真实作品本体并去背景）
      ========================================================================= */
   var _posterSpriteCache = {};
@@ -481,6 +611,11 @@
             sy = Math.round(ih * 0.125);
             sw = Math.round(iw * 0.80);
             sh = Math.round(ih * 0.605);
+          } else if (kind === "candy") {
+            sx = Math.round(iw * 0.14);
+            sy = Math.round(ih * 0.12);
+            sw = Math.round(iw * 0.72);
+            sh = Math.round(ih * 0.68);
           } else {
             // tanghulu：画面框在 x:68..PW-68, y:68..1128（约 y: 5.5% ~ 69%）
             sx = Math.round(iw * 0.18);
@@ -657,7 +792,9 @@
       { id: "tanghulu-canvas-0", mode: "tanghulu", kind: "syrup" },
       { id: "tanghulu-canvas-1", mode: "tanghulu", kind: "frost" },
       { id: "cake-canvas-0", mode: "cake", kind: "warm" },
-      { id: "cake-canvas-1", mode: "cake", kind: "sparkle" }
+      { id: "cake-canvas-1", mode: "cake", kind: "sparkle" },
+      { id: "candy-canvas-0", mode: "candy", kind: "sparkle" },
+      { id: "candy-canvas-1", mode: "candy", kind: "frost" }
     ];
     var instances = configs.map(function (cfg) {
       var cvs = document.getElementById(cfg.id);
@@ -727,10 +864,13 @@
     STATION_META: STATION_META,
     buildTanghuluStationsHTML: buildTanghuluStationsHTML,
     buildCakeStationsHTML: buildCakeStationsHTML,
+    buildCandyStationsHTML: buildCandyStationsHTML,
     getCraftTanghuluHTML: getCraftTanghuluHTML,
     getCraftCakeHTML: getCraftCakeHTML,
+    getCraftCandyHTML: getCraftCandyHTML,
     extractTransparentSpriteFromPoster: extractTransparentSpriteFromPoster,
     playTanghuluSound: playTanghuluSound,
+    playCandySound: playCandySound,
     startStationFxLoop: startStationFxLoop
   };
 })(typeof window !== "undefined" ? window : globalThis);

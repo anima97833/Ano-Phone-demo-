@@ -12,7 +12,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000308";
+  var PAGE_VERSION = "1795720000450";
   var PAGE_SRC = encodeURI("./复刻烧烤摊.html") + "?v=" + PAGE_VERSION;
   var AI_REPLY_PREF_KEY = "milvus_stall_ai_reply_enabled";
   var AI_EVENT_THROTTLE_MS = 12000;
@@ -32,6 +32,9 @@
   var CAKE_DB_NAME = "milvus_han_workshop_cake_idb";
   var CAKE_DB_VER = 1;
   var CAKE_STORE = "cakes";
+  var CANDY_DB_NAME = "milvus_han_workshop_candy_idb";
+  var CANDY_DB_VER = 1;
+  var CANDY_STORE = "records";
 
   var STALL_DB_NAME = "milvus_han_workshop_stall_idb";
   var STALL_DB_VER = 1;
@@ -428,6 +431,56 @@
         listed: c ? Boolean(c.listed) : (idx < 4),
         price: c ? c.price : 55,
         stock: c ? c.stock : 6,
+        soldCount: c ? c.soldCount : 0
+      };
+    });
+  }
+
+  async function readCraftedCandiesFromDB(customReader) {
+    var list = typeof customReader === "function"
+      ? ((await customReader()) || [])
+      : await readAllFromReadonlyIDB(CANDY_DB_NAME, CANDY_DB_VER, CANDY_STORE);
+    return list
+      .filter(function (it) { return it && it.id && (it.title || it.name); })
+      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })
+      .slice(0, 24)
+      .map(function (it) {
+        return {
+          candyId: String(it.id),
+          menuKey: "candy_" + String(it.id),
+          name: String(it.title || it.name || "梦幻手作糖果").trim().slice(0, 24),
+          desc: String((it.candyRecipe && it.candyRecipe.note) || it.desc || "东汉工坊手作糖果").trim().slice(0, 220),
+          spriteDataUrl: String(it.spriteDataUrl || ""),
+          posterDataUrl: String(it.thumbDataUrl || it.posterDataUrl || ""),
+          candyRecipe: it.candyRecipe || null,
+          makerName: String(it.charName || "自制"),
+          createdAt: Number(it.createdAt || Date.now())
+        };
+      });
+  }
+
+  async function getMergedCraftCandies(customReader) {
+    var items = await readCraftedCandiesFromDB(customReader);
+    var configs = await getAllMenuConfigs();
+    var cfgMap = {};
+    for (var i = 0; i < configs.length; i++) cfgMap[configs[i].drinkId] = configs[i];
+    return items.map(function (k, idx) {
+      var key = k.menuKey || ("candy_" + k.candyId);
+      var c = cfgMap[key];
+      return {
+        candyId: k.candyId,
+        menuKey: key,
+        drinkId: key,
+        name: k.name,
+        desc: k.desc,
+        spriteDataUrl: k.spriteDataUrl,
+        posterDataUrl: k.posterDataUrl,
+        candyRecipe: k.candyRecipe,
+        makerName: k.makerName,
+        createdAt: k.createdAt,
+        listed: c ? Boolean(c.listed) : (idx < 4),
+        price: c ? c.price : 32,
+        stock: c ? c.stock : 8,
         soldCount: c ? c.soldCount : 0
       };
     });
@@ -863,6 +916,12 @@
         if (kid) craftIds.push(kid.indexOf("cake_") === 0 ? kid : ("cake_" + kid));
       }
     }
+    if (Array.isArray(p.craftCandyIds) && p.craftCandyIds.length > 0) {
+      for (var ci = 0; ci < p.craftCandyIds.length; ci++) {
+        var cid = String(p.craftCandyIds[ci] || "");
+        if (cid) craftIds.push(cid.indexOf("candy_") === 0 ? cid : ("candy_" + cid));
+      }
+    }
     if (craftIds.length > 0) {
       var allCfg = await getAllMenuConfigs();
       for (var ci = 0; ci < craftIds.length; ci++) {
@@ -897,7 +956,7 @@
     var aiOn = (opts && typeof opts.forceAi === "boolean") ? opts.forceAi : getAiReplyEnabled();
     var reaction = null;
     var usedAi = false;
-    if (aiOn && rec.isHostChar && rec.charId) {
+    if (!p.skipAiReview && aiOn && rec.isHostChar && rec.charId) {
       var nowTs = Date.now();
       var bypass = Boolean(opts && opts.bypassThrottle);
       if (bypass || (nowTs - _lastAiCallAt >= AI_EVENT_THROTTLE_MS)) {
@@ -1325,6 +1384,7 @@
             getMergedCraftSkewers(),
             getMergedCraftTanghulus(),
             getMergedCraftCakes(),
+            getMergedCraftCandies(),
             listSalesLedger(120)
           ]).then(function (arr) {
             replyToFrame(data.type + "_RES", reqId, {
@@ -1336,7 +1396,8 @@
                 craftSkewers: arr[2],
                 craftTanghulus: arr[3],
                 craftCakes: arr[4],
-                ledgerSummary: computeLedgerSummary(arr[5]),
+                craftCandies: arr[5],
+                ledgerSummary: computeLedgerSummary(arr[6]),
                 aiReplyEnabled: getAiReplyEnabled()
               }
             });
@@ -1491,6 +1552,8 @@
     getMergedCraftTanghulus: getMergedCraftTanghulus,
     readCraftedCakesFromDB: readCraftedCakesFromDB,
     getMergedCraftCakes: getMergedCraftCakes,
+    readCraftedCandiesFromDB: readCraftedCandiesFromDB,
+    getMergedCraftCandies: getMergedCraftCandies,
     saveMenuConfig: saveMenuConfig,
     recordSaleAndReact: recordSaleAndReact,
     handleGuestEvent: handleGuestEvent,

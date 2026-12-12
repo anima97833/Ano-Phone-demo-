@@ -59,6 +59,13 @@
       if (complexCake) return { readySec: 4.4, burnSec: 13.0, difficulty: 3, label: "精裱" };
       return { readySec: 2.8, burnSec: 11.5, difficulty: 2, label: "轻裱" };
     }
+    // 手作糖果（ccnd_ 前缀）装篮封袋节奏轻快
+    if (tStr.indexOf("ccnd_") === 0 || (d && d.candyId)) {
+      var kDesc = String(d.desc || "");
+      var complexCandy = /礼盒|夹心|流心|金箔|琥珀|巧/.test(kDesc);
+      if (complexCandy) return { readySec: 2.6, burnSec: 12.0, difficulty: 2, label: "精包" };
+      return { readySec: 2.0, burnSec: 10.5, difficulty: 1, label: "快装" };
+    }
     // 手作烤串（cskw_ 前缀）按食材种类与串块数量动态定级火候时长
     if (tStr.indexOf("cskw_") === 0 || (d && d.skewerRecipe)) {
       var sr = d.skewerRecipe && typeof d.skewerRecipe === "object" ? d.skewerRecipe : null;
@@ -223,6 +230,7 @@
       craftSkewers: [],      // [{ typeKey, skewerId, name, desc, price, stock, listed, skewerRecipe }]
       craftTanghulus: [],    // [{ typeKey, tanghuluId, name, desc, price, stock, listed, tanghuluRecipe }]
       craftCakes: [],        // [{ typeKey, cakeId, name, desc, price, stock, listed }]
+      craftCandies: [],      // [{ typeKey, candyId, name, desc, price, stock, listed }]
       useFallbackSkewers: false,
       skewers: DEFAULT_SKEWERS.slice()
     };
@@ -279,6 +287,7 @@
       if (Array.isArray(patch.craftSkewers)) catalog.craftSkewers = patch.craftSkewers.slice();
       if (Array.isArray(patch.craftTanghulus)) catalog.craftTanghulus = patch.craftTanghulus.slice();
       if (Array.isArray(patch.craftCakes)) catalog.craftCakes = patch.craftCakes.slice();
+      if (Array.isArray(patch.craftCandies)) catalog.craftCandies = patch.craftCandies.slice();
       if (typeof patch.useFallbackSkewers === "boolean") catalog.useFallbackSkewers = patch.useFallbackSkewers;
       if (Array.isArray(patch.skewers) && patch.skewers.length > 0) catalog.skewers = patch.skewers.slice();
     }
@@ -346,8 +355,9 @@
       var listedSkewers = (catalog.craftSkewers || []).filter(function (s) { return s && s.listed && Number(s.stock) > 0; });
       var listedTanghulus = (catalog.craftTanghulus || []).filter(function (t) { return t && t.listed && Number(t.stock) > 0; });
       var listedCakes = (catalog.craftCakes || []).filter(function (k) { return k && k.listed && Number(k.stock) > 0; });
+      var listedCandies = (catalog.craftCandies || []).filter(function (c) { return c && c.listed && Number(c.stock) > 0; });
 
-      var hasAnyCraft = listedDrinks.length + listedSkewers.length + listedTanghulus.length + listedCakes.length > 0;
+      var hasAnyCraft = listedDrinks.length + listedSkewers.length + listedTanghulus.length + listedCakes.length + listedCandies.length > 0;
       var pools = [];
       if (listedSkewers.length > 0) {
         pools.push({
@@ -388,6 +398,14 @@
           })
         });
       }
+      if (listedCandies.length > 0) {
+        pools.push({
+          cat: "candy",
+          list: listedCandies.map(function (c) {
+            return { type: c.typeKey || ("ccnd_" + c.candyId), candyId: c.candyId, name: c.name, desc: c.desc || "", price: Number(c.price) || 32, craftObj: c, category: "candy" };
+          })
+        });
+      }
 
       var r = rng();
       var itemCount = state.guestSeq < 2 ? (r < 0.55 ? 1 : 2) : (r < 0.45 ? 1 : (r < 0.85 ? 2 : 3));
@@ -403,6 +421,7 @@
           skewerId: chosen.skewerId || "",
           tanghuluId: chosen.tanghuluId || "",
           cakeId: chosen.cakeId || "",
+          candyId: chosen.candyId || "",
           category: chosen.category,
           name: chosen.name,
           desc: chosen.desc || "",
@@ -769,6 +788,9 @@
       var craftCakeIds = guest.order.items
         .filter(function (x) { return x.category === "cake" && x.cakeId; })
         .map(function (x) { return x.cakeId; });
+      var craftCandyIds = guest.order.items
+        .filter(function (x) { return x.category === "candy" && x.candyId; })
+        .map(function (x) { return x.candyId; });
 
       state.stats.servedGuests++;
       if (stars === 3) state.stats.perfectOrders++;
@@ -797,6 +819,7 @@
         craftSkewerIds: craftSkewerIds,
         craftTanghuluIds: craftTanghuluIds,
         craftCakeIds: craftCakeIds,
+        craftCandyIds: craftCandyIds,
         comment: pickSystemDialogue(commentKey, { items: itemsSummary }),
         moodTag: moodTag,
         guest: guest
