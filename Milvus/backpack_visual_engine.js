@@ -41,7 +41,12 @@
       s.indexOf("http://") === 0 ||
       s.indexOf("https://") === 0 ||
       s.indexOf("./") === 0 ||
-      s.indexOf("/") === 0
+      s.indexOf("/") === 0 ||
+      s.indexOf("assets/") === 0 ||
+      s.indexOf("Milvus/") === 0 ||
+      s.indexOf("image/") === 0 ||
+      s.indexOf("images/") === 0 ||
+      s.indexOf("emoji-time/") === 0
     );
   }
 

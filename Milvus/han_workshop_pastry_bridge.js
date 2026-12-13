@@ -13,7 +13,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000448";
+  var PAGE_VERSION = "1795720000453";
   var PAGE_SRC = encodeURI("./糕点工坊.html") + "?v=" + PAGE_VERSION;
   var HISTORY_DB_NAME = "milvus_han_workshop_pastry_idb";
   var HISTORY_DB_VER = 1;

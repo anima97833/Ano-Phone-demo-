@@ -235,14 +235,16 @@
       return { ok: false, reason: "未检测到背包存储模块" };
     }
     var displayName = (itemObj.qualityLabel && itemObj.qualityLabel !== "寻常" ? (itemObj.qualityLabel + "·") : "") + itemObj.name;
+    var rawImg = String(itemObj.image || "").trim();
+    var normalizedImg = rawImg && rawImg.indexOf("assets/") === 0 ? ("./" + rawImg) : rawImg;
     try {
       await global.backpackStore.addItems([{
         name: displayName,
         price: Math.max(1, Number(itemObj.value) || 12),
         merchant: "寻霖花园 · 亲手采收",
         type: "garden_crop",
-        image: itemObj.image || "",
-        icon: itemObj.image || "",
+        image: normalizedImg,
+        icon: normalizedImg,
         description: itemObj.desc || "自寻霖花园亲手种下、收获开盲盒所得的珍藏作物。"
       }]);
       return { ok: true, itemName: displayName };

@@ -88,13 +88,15 @@
     var displayName = catchItem.size
       ? (catchItem.name + "（" + catchItem.size + (catchItem.sizeUnit || "cm") + "）")
       : catchItem.name;
+    var rawImg = String(catchItem.image || "").trim();
+    var normalizedImg = rawImg && rawImg.indexOf("assets/") === 0 ? ("./" + rawImg) : rawImg;
     var payload = {
       name: displayName,
       price: Math.max(1, Number(catchItem.value) || 10),
       merchant: "寻霖垂钓 · " + (spotName || "塘畔渔获"),
       type: catchItem.kind === "item" ? "treasure" : "fishing_catch",
-      image: catchItem.image || "",
-      icon: catchItem.image || "",
+      image: normalizedImg,
+      icon: normalizedImg,
       description: catchItem.description || ("自「寻霖垂钓」" + (spotName || "池畔") + "亲手收获的珍藏。")
     };
     try {

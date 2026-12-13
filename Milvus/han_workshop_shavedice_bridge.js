@@ -13,7 +13,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000442";
+  var PAGE_VERSION = "1795720000452";
   var PAGE_SRC = encodeURI("./冰沙.html") + "?v=" + PAGE_VERSION;
   var HISTORY_DB_NAME = "milvus_han_workshop_shavedice_idb";
   var HISTORY_DB_VER = 1;

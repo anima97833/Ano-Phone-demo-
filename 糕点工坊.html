@@ -2602,7 +2602,9 @@ const DECORATIONS = [
     const vesselRadius = minDim * 0.36;
 
     renderBackgroundLayer(targetCtx, w, h, proj.display.background, opts.transparent);
-    renderVesselLayer(targetCtx, cx, cy, vesselRadius, proj.display.vessel);
+    if (!opts.skipVessel) {
+      renderVesselLayer(targetCtx, cx, cy, vesselRadius, proj.display.vessel);
+    }
 
     const stepKey = getCurrentStepKey();
     const arr = proj.display.arrangement || 'single';
@@ -3831,19 +3833,28 @@ function refreshStepUI() {
 
   async function saveCurrentProjectToDB() {
     const thumb = captureThumbnailDataUrl(240);
+    const spriteUrl = (typeof window.__getTransparentPastrySprite === 'function')
+      ? window.__getTransparentPastrySprite()
+      : '';
+    const projId = state.project.id || ('proj_' + Date.now());
+    state.project.id = projId;
     const record = {
-      id: state.project.id || ('proj_' + Date.now()),
+      id: projId,
       name: state.project.name,
       pastryId: state.project.pastryId,
       description: state.project.description,
       thumbnail: thumb,
+      spriteDataUrl: spriteUrl,
       project: deepClone(state.project),
       updatedAt: Date.now()
     };
     await db.put('projects', record);
     await db.put('recipes', { id: record.id, name: record.name, description: record.description, updatedAt: record.updatedAt });
+    if (typeof window.__syncPastryToHostHistory === 'function') {
+      window.__syncPastryToHostHistory(record.id, thumb, spriteUrl);
+    }
     sfx.playChime();
-    showToast(`「${record.name}」已封存入我的点心库`);
+    showToast(`「${record.name}」已封存入我的点心库并同步至夜市货架`);
   }
 
   let projectsTab = 'saved';
@@ -4395,6 +4406,57 @@ function refreshStepUI() {
       } catch (_) { return ''; }
     };
 
+    // 严格遵循 han-stall-onboarding：离屏纯点心透明直出 + alpha>18 紧致裁切（<=160x160 PNG）
+    const getTransparentPastrySprite = () => {
+      try {
+        if (typeof renderMainStage !== 'function') return '';
+        const off = document.createElement('canvas');
+        off.width = 360; off.height = 360;
+        const g = off.getContext('2d');
+        g.clearRect(0, 0, 360, 360);
+        renderMainStage(g, 360, 360, { isExport: true, transparent: true, skipVessel: true });
+        const data = g.getImageData(0, 0, 360, 360).data;
+        let minX = 360, minY = 360, maxX = -1, maxY = -1;
+        for (let y = 0; y < 360; y++) {
+          for (let x = 0; x < 360; x++) {
+            if (data[(y * 360 + x) * 4 + 3] > 18) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX <= minX || maxY <= minY) return '';
+        const pad = 8;
+        const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+        const sw = Math.min(360 - sx, maxX - minX + pad * 2);
+        const sh = Math.min(360 - sy, maxY - minY + pad * 2);
+        const sc = Math.min(1, 160 / Math.max(sw, sh));
+        const out = document.createElement('canvas');
+        out.width = Math.max(16, Math.round(sw * sc));
+        out.height = Math.max(16, Math.round(sh * sc));
+        out.getContext('2d').drawImage(off, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        return out.toDataURL('image/png');
+      } catch (_) { return ''; }
+    };
+    window.__getTransparentPastrySprite = getTransparentPastrySprite;
+    window.__syncPastryToHostHistory = (projId, thumbUrl, spriteUrl) => {
+      try {
+        requestHost('WORKSHOP_CAKE_SAVE_HISTORY', {
+          id: projId || state.project.id || ('proj_' + Date.now()),
+          title: state.project.name || '古法点心',
+          desc: state.project.description || '东汉工坊 · 糕点工坊手作茶点',
+          charName: getCharName(),
+          mode: coop.mode,
+          thumbDataUrl: thumbUrl || getCanvasThumb(),
+          spriteDataUrl: spriteUrl || getTransparentPastrySprite(),
+          pastryRecipe: buildRecipeSnapshot(),
+          stepNotes: coop.stepNotes
+        }).catch(() => {});
+      } catch (_) {}
+    };
+
     const buildRecipeSnapshot = () => {
       const p = state.project || {};
       return {
@@ -4696,11 +4758,15 @@ function refreshStepUI() {
           image: thumb,
           from: '东汉工坊 · 糕点工坊'
         });
+        const spriteUrl = getTransparentPastrySprite();
         await requestHost('WORKSHOP_CAKE_SAVE_HISTORY', {
+          id: state.project.id || ('proj_' + Date.now()),
           title: state.project.name || '古法点心',
+          desc: state.project.description || '东汉工坊 · 糕点工坊手作茶点',
           charName: getCharName(),
           mode: coop.mode,
           thumbDataUrl: thumb,
+          spriteDataUrl: spriteUrl,
           pastryRecipe: buildRecipeSnapshot(),
           stepNotes: coop.stepNotes
         }).catch(() => {});

@@ -470,73 +470,215 @@ ${chatSection}${userDiaryNote}
     return null;
   }
 
-  async function generateCharHabits({ taCharacter }) {
-    const charInfo = await resolveFullCharacter(taCharacter);
+  async function fetchHabitPersonalContext({ charId, charName, mePersona }) {
+    const userPersona = getActiveUserPersona(mePersona);
+    const userName = (userPersona && userPersona.name) || "你";
     let worldContext = "";
     try {
       if (typeof global.getWorldBookContext === "function") {
         const wb = await global.getWorldBookContext();
-        if (wb && String(wb).trim()) worldContext = wb;
+        if (wb && String(wb).trim()) worldContext = String(wb).trim();
       }
-    } catch (e) {}
+    } catch (_) {}
+
+    // 1. 传讯近期 30 条私聊记录（不限当日，兼容 Number / String 双键）
+    let recentChats = [];
+    try {
+      let rawMsgs = [];
+      if (charId && global.chatHistoryStore) {
+        const keys = [charId];
+        if (/^\d+$/.test(String(charId))) keys.unshift(Number(charId));
+        keys.push(String(charId));
+        for (const k of keys) {
+          if (typeof global.chatHistoryStore.getAllMessages === "function") {
+            const res = await global.chatHistoryStore.getAllMessages(k);
+            if (Array.isArray(res) && res.length > 0) { rawMsgs = res; break; }
+          } else if (typeof global.chatHistoryStore.getMessages === "function") {
+            const res = await global.chatHistoryStore.getMessages(k);
+            if (Array.isArray(res) && res.length > 0) { rawMsgs = res; break; }
+          }
+        }
+      }
+      if (rawMsgs.length === 0 && charId && global.localStorage) {
+        const raw = global.localStorage.getItem(`t8_chat_history_${charId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) rawMsgs = parsed;
+        }
+      }
+      recentChats = rawMsgs
+        .map((m) => {
+          const txt = cleanChatText(m);
+          if (!txt) return "";
+          const who = m.isMe === false || m.sender === "ai" || m.sender === "assistant" ? (charName || "TA") : userName;
+          return `${who}：${txt.slice(0, 90)}`;
+        })
+        .filter(Boolean)
+        .slice(-30);
+    } catch (_) {}
+
+    // 2. 记忆胶囊（CompanionMemoryEngine 兼容读取）
+    let memoryBlock = "";
+    try {
+      const memEng = global.CompanionMemoryEngine;
+      if (memEng) {
+        if (typeof memEng.buildMemoryPromptBlock === "function") {
+          const blk = await memEng.buildMemoryPromptBlock(charId, { maxItems: 12 });
+          if (blk && String(blk).trim()) memoryBlock = String(blk).trim();
+        }
+        if (!memoryBlock && typeof memEng.getCharacterMemories === "function") {
+          const mems = await memEng.getCharacterMemories(charId);
+          if (Array.isArray(mems) && mems.length > 0) {
+            memoryBlock = mems
+              .slice(0, 12)
+              .map((m) => String(m.summary || m.content || m.text || m.title || "").trim())
+              .filter(Boolean)
+              .join("\n- ");
+            if (memoryBlock) memoryBlock = "- " + memoryBlock;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return {
+      userPersona,
+      userName,
+      worldContext: worldContext.slice(0, 900),
+      recentChats,
+      memoryBlock: memoryBlock.slice(0, 800)
+    };
+  }
+
+  function computeMissingHabitDates(year, monthIndex, todayStr, existingLogsMap) {
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const mStr = String(monthIndex + 1).padStart(2, "0");
+    const existing = existingLogsMap && typeof existingLogsMap === "object" ? existingLogsMap : {};
+    const missing = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${year}-${mStr}-${String(d).padStart(2, "0")}`;
+      if (todayStr && ds > todayStr) break;
+      if (!existing[ds]) missing.push(ds);
+    }
+    return missing;
+  }
+
+  async function generateCharHabits({ taCharacter, mePersona, existingHabits = [] }) {
+    const charInfo = await resolveFullCharacter(taCharacter);
+    const ctx = await fetchHabitPersonalContext({ charId: charInfo.id, charName: charInfo.name, mePersona });
+    const existingList = Array.isArray(existingHabits) ? existingHabits : [];
+    const activeExisting = existingList.filter((h) => h && h.status !== "abandoned");
+    const isInitial = activeExisting.length === 0;
+
+    const existingPrompt = existingList.length > 0
+      ? `\n【你当前已有的习惯清单（严禁顶替或重复生成同类习惯）】\n` +
+        existingList.map((h) => `- id="${h.id}"｜${h.name}（状态：${h.status === "abandoned" ? "已放弃" : "坚持中"}｜自白：${h.personaReason || ""}）`).join("\n")
+      : "";
 
     const sysPrompt = `你正在扮演【${charInfo.name}（ID: ${charInfo.id}）】。
 - MBTI：${charInfo.mbti} | 星座：${charInfo.constellation}
 - 语言风格：${charInfo.speakingStyle}
 - 性格特点：${charInfo.personality}
 - 个人背景：${charInfo.background}
-${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
+${ctx.userPersona ? `- 当前相伴用户设定：${ctx.userName}（${ctx.userPersona.description || ctx.userPersona.persona || ""}）` : ""}
+${ctx.worldContext ? `- 已开启世界书背景：\n${ctx.worldContext}` : ""}
+${ctx.memoryBlock ? `- 与用户的长期记忆胶囊：\n${ctx.memoryBlock}` : ""}
+${ctx.recentChats.length > 0 ? `- 近期传讯聊天记录（最多30条）：\n${ctx.recentChats.join("\n")}` : ""}${existingPrompt}`;
 
-    const userPrompt = `请根据你自己的性格、爱好、职业/身份和恶趣味，生成 3~4 个你平时会坚持（或嘴上说要坚持）的**专属日常习惯**！
+    const userPrompt = isInitial
+      ? `请结合你自己的性格、爱好、近期传讯聊天与记忆胶囊，生成 3 个你平时会坚持（或嘴上说要坚持）的**专属日常习惯**！
 【核心要求】
-- 严禁千篇一律的“早睡/喝水/跑步/背单词”！必须极具你的个人特色与反差活人感（例如：爱喝茶的→「品茗试新茶」、爱打劫的→「劫道摸金」、爱算账的→「核对暗账」、爱偷懒的→「寻僻静处打盹」、爱练剑的→「晨起拭剑」等）。
-- 严格返回纯 JSON 数组（不要 \`\`\`json 包裹），格式如下：
-[
-  {
-    "name": "3~7字习惯名称",
-    "icon": "1个贴合的Emoji图标",
-    "color": "柔和莫兰迪十六进制色值，如 #6B8E78 / #B86B77 / #5B7C99 / #C48B5C",
-    "personaReason": "用你本人的口吻说一句为什么会有这个习惯（12~30字）"
-  }
-]`;
+- 严禁千篇一律的“早睡/喝水/跑步/背单词”！必须极具个人特色、反差活人感，且尽量呼应近期聊天或记忆中的梗。
+- 严格返回纯 JSON 对象（不要 \`\`\`json 包裹），格式如下：
+{
+  "newHabits": [
+    {
+      "name": "3~7字习惯名称",
+      "icon": "1个贴合的符号",
+      "color": "柔和莫兰迪十六进制色值，如 #6B8E78 / #B86B77 / #5B7C99 / #C48B5C",
+      "personaReason": "用你本人的口吻说一句为什么会有这个习惯（12~30字）"
+    }
+  ],
+  "abandoned": []
+}`
+      : `请结合你近期与用户的传讯聊天、记忆胶囊和最近心境，为你**追加 1~2 个全新习惯**（严禁重复或顶替你已有的习惯！）。
+此外，若你觉得已有习惯中确实有某个你实在坚持不下去了，可在 abandoned 中填写它的 id 与你放弃的理由（如果都能坚持则 abandoned 留空数组 []，旧习惯会全部保留）。
+请严格返回纯 JSON 对象（不要 \`\`\`json 包裹）：
+{
+  "newHabits": [
+    {
+      "name": "3~7字全新习惯名称",
+      "icon": "1个贴合的符号",
+      "color": "柔和莫兰迪十六进制色值",
+      "personaReason": "用你本人的口吻说一句为什么新添了这个习惯（12~30字）"
+    }
+  ],
+  "abandoned": [
+    { "id": "已有习惯的id（仅确实放弃时填）", "reason": "角色口吻放弃理由（12~28字）" }
+  ]
+}`;
 
     const raw = await callLLMAsync([
       { role: "system", content: sysPrompt },
       { role: "user", content: userPrompt }
     ]);
     const parsed = parseJsonSafe(raw);
-    const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.habits) ? parsed.habits : [];
-    const fallbackColors = ["#6B8E78", "#5B7C99", "#C48B5C", "#8E7AA8"];
+    const rawNew = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.newHabits)
+      ? parsed.newHabits
+      : Array.isArray(parsed?.habits)
+      ? parsed.habits
+      : [];
+    const rawAbandoned = Array.isArray(parsed?.abandoned) ? parsed.abandoned : [];
+    const fallbackColors = ["#6B8E78", "#5B7C99", "#C48B5C", "#8E7AA8", "#B86B77"];
     const baseTs = Date.now();
-    const list = (arr.length > 0
-      ? arr.slice(0, 4)
-      : [
+    const existingNames = new Set(existingList.map((h) => String(h.name || "").trim()));
+    const dedupedNew = rawNew.filter((item) => item && item.name && !existingNames.has(String(item.name).trim()));
+
+    const finalRaw = dedupedNew.length > 0
+      ? dedupedNew.slice(0, isInitial ? 3 : 2)
+      : isInitial
+      ? [
           { name: "独处小憩", icon: "🍵", color: "#6B8E78", personaReason: "总得给自己留半盏茶的清静工夫。" },
           { name: "整理旧物", icon: "📜", color: "#5B7C99", personaReason: "免得哪天忘了要紧事。" },
           { name: "夜观天色", icon: "🌙", color: "#8E7AA8", personaReason: "睡前看一眼外头，心里踏实些。" }
         ]
-    ).map((item, idx) => ({
+      : [
+          { name: "随手记事", icon: "✍️", color: "#C48B5C", personaReason: "近来杂事颇多，随手记两笔省得忘。" }
+        ];
+
+    const newHabits = finalRaw.map((item, idx) => ({
       id: `habit_char_${charInfo.id || "x"}_${baseTs}_${idx}`,
       ownerScope: `char_${charInfo.id || ""}`,
       ownerRole: "char",
       charId: String(charInfo.id || ""),
       type: "custom",
+      status: "active",
       name: String(item.name || "日常小事").trim().slice(0, 10),
-      icon: String(item.icon || "✨").trim().slice(0, 4),
-      color: /^#[0-9a-fA-F]{6}$/.test(String(item.color || "")) ? item.color : fallbackColors[idx % fallbackColors.length],
+      icon: String(item.icon || "✦").trim().slice(0, 4),
+      color: /^#[0-9a-fA-F]{6}$/.test(String(item.color || "")) ? item.color : fallbackColors[(existingList.length + idx) % fallbackColors.length],
       personaReason: String(item.personaReason || "").trim().slice(0, 48),
       createdAt: baseTs + idx
     }));
-    return list;
+
+    const abandoned = rawAbandoned
+      .filter((a) => a && a.id && activeExisting.some((h) => h.id === a.id))
+      .map((a) => ({ id: String(a.id), reason: String(a.reason || "近来实在抽不开身，姑且搁置。").trim().slice(0, 48) }));
+
+    return { newHabits, abandoned };
   }
 
-  async function generateCharHabitLog({ taCharacter, habit, dateStr }) {
+  async function generateCharHabitLog({ taCharacter, mePersona, habit, dateStr }) {
     const charInfo = await resolveFullCharacter(taCharacter);
+    const ctx = await fetchHabitPersonalContext({ charId: charInfo.id, charName: charInfo.name, mePersona });
     const sysPrompt = `你正在扮演【${charInfo.name}（ID: ${charInfo.id}）】。
 - MBTI：${charInfo.mbti} | 星座：${charInfo.constellation}
 - 语言风格：${charInfo.speakingStyle}
 - 性格特点：${charInfo.personality}
-- 个人背景：${charInfo.background}`;
+- 个人背景：${charInfo.background}
+${ctx.worldContext ? `- 世界书背景：\n${ctx.worldContext}` : ""}
+${ctx.memoryBlock ? `- 记忆胶囊：\n${ctx.memoryBlock}` : ""}
+${ctx.recentChats.length > 0 ? `- 近期传讯聊天（最多30条）：\n${ctx.recentChats.join("\n")}` : ""}`;
 
     const userPrompt = `今天是 ${dateStr}，关于你的专属习惯【${habit.name}】（你的自白：「${habit.personaReason || ""}」），请你真实交代这一天的打卡情况！
 不一定要每天都乖乖完成——可以顺利完成（done），也可以偷懒摸鱼（slacked），还可以中途意外翻车或遇到啼笑皆非的插曲（chaos）。保持极强活人感，禁止AI模板套话。
@@ -566,32 +708,35 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
     };
   }
 
-  // 一键生成角色当前月份（截至今日）5~7 天的真实打卡足迹，立刻点亮习惯日历
-  async function generateCharHabitMonthLogs({ taCharacter, habit, year, monthIndex, todayStr }) {
-    const charInfo = await resolveFullCharacter(taCharacter);
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-    const mStr = String(monthIndex + 1).padStart(2, "0");
-    const validDays = [];
-    for (let d = 1; d <= daysInMonth; d++) {
-      const ds = `${year}-${mStr}-${String(d).padStart(2, "0")}`;
-      if (ds <= todayStr) validDays.push(ds);
+  // 严格按 1 号至今日连续日期增量补齐：已有日期绝不覆盖，仅生成缺失日期（超 10 天自动分批防截断）
+  async function generateCharHabitMonthLogs({ taCharacter, mePersona, habit, year, monthIndex, todayStr, existingLogsMap }) {
+    const missingDates = computeMissingHabitDates(year, monthIndex, todayStr, existingLogsMap);
+    if (missingDates.length === 0) return [];
+
+    // 仅缺 1 天（例如昨天已看过，今天点击只补当天）直接走单日精简生成
+    if (missingDates.length === 1) {
+      const one = await generateCharHabitLog({ taCharacter, mePersona, habit, dateStr: missingDates[0] });
+      return one ? [one] : [];
     }
-    if (validDays.length === 0) return [];
 
-    // 从本月至今随机挑选 5~7 天（不超过可用天数）
-    const targetCount = Math.min(validDays.length, Math.max(3, Math.min(7, Math.ceil(validDays.length * 0.4))));
-    const shuffled = [...validDays].sort(() => Math.random() - 0.5);
-    const pickedDates = shuffled.slice(0, targetCount).sort();
-
+    const charInfo = await resolveFullCharacter(taCharacter);
+    const ctx = await fetchHabitPersonalContext({ charId: charInfo.id, charName: charInfo.name, mePersona });
     const sysPrompt = `你正在扮演【${charInfo.name}（ID: ${charInfo.id}）】。
 - MBTI：${charInfo.mbti} | 星座：${charInfo.constellation}
 - 语言风格：${charInfo.speakingStyle}
 - 性格特点：${charInfo.personality}
-- 个人背景：${charInfo.background}`;
+- 个人背景：${charInfo.background}
+${ctx.worldContext ? `- 世界书背景：\n${ctx.worldContext}` : ""}
+${ctx.memoryBlock ? `- 记忆胶囊：\n${ctx.memoryBlock}` : ""}
+${ctx.recentChats.length > 0 ? `- 近期传讯聊天（最多30条）：\n${ctx.recentChats.join("\n")}` : ""}`;
 
-    const userPrompt = `请为你的专属习惯【${habit.name}】（自白：「${habit.personaReason || ""}」）补充以下 ${pickedDates.length} 天的真实打卡足迹：${pickedDates.join("、")}。
+    const results = [];
+    const CHUNK_SIZE = 10;
+    for (let start = 0; start < missingDates.length; start += CHUNK_SIZE) {
+      const chunk = missingDates.slice(start, start + CHUNK_SIZE);
+      const userPrompt = `请为你的专属习惯【${habit.name}】（自白：「${habit.personaReason || ""}」）按日期连续补充以下 ${chunk.length} 天的真实打卡足迹：${chunk.join("、")}。
 要求：
-1. 必须包含真实起伏：大部分顺利完成（done），穿插 1~2 天偷懒摸鱼（slacked）或意外翻车（chaos），极富活人感，严禁重复套话。
+1. 每一天都必须生成，保持真实起伏：大部分顺利完成（done），可自然穿插少量偷懒摸鱼（slacked）或意外翻车（chaos），极富活人感，严禁重复套话。
 2. 严格返回纯 JSON 数组（不要 \`\`\`json 包裹）：
 [
   {
@@ -602,28 +747,28 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
   }
 ]`;
 
-    const raw = await callLLMAsync([
-      { role: "system", content: sysPrompt },
-      { role: "user", content: userPrompt }
-    ]);
-    const parsed = parseJsonSafe(raw);
-    const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.logs) ? parsed.logs : [];
-    const results = [];
-    pickedDates.forEach((ds, idx) => {
-      const item = arr.find((x) => x && x.date === ds) || arr[idx] || {};
-      const validStatus = ["done", "slacked", "chaos"].includes(item.status) ? item.status : idx % 4 === 2 ? "slacked" : "done";
-      results.push({
-        id: `${habit.id}_${ds}`,
-        habitId: habit.id,
-        date: ds,
-        status: validStatus,
-        statusLabel:
-          String(item.statusLabel || "").trim().slice(0, 8) ||
-          (validStatus === "done" ? "已完成" : validStatus === "slacked" ? "摸鱼了" : "意外翻车"),
-        note: String(item.note || "今日照常记下一笔。").trim().slice(0, 120),
-        updatedAt: Date.now() + idx
+      const raw = await callLLMAsync([
+        { role: "system", content: sysPrompt },
+        { role: "user", content: userPrompt }
+      ]);
+      const parsed = parseJsonSafe(raw);
+      const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.logs) ? parsed.logs : [];
+      chunk.forEach((ds, idx) => {
+        const item = arr.find((x) => x && x.date === ds) || arr[idx] || {};
+        const validStatus = ["done", "slacked", "chaos"].includes(item.status) ? item.status : idx % 5 === 3 ? "slacked" : "done";
+        results.push({
+          id: `${habit.id}_${ds}`,
+          habitId: habit.id,
+          date: ds,
+          status: validStatus,
+          statusLabel:
+            String(item.statusLabel || "").trim().slice(0, 8) ||
+            (validStatus === "done" ? "已完成" : validStatus === "slacked" ? "摸鱼了" : "意外翻车"),
+          note: String(item.note || "今日照常记下一笔。").trim().slice(0, 120),
+          updatedAt: Date.now() + start + idx
+        });
       });
-    });
+    }
     return results;
   }
 
@@ -1252,9 +1397,11 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
     const [habitDraftStatus, setHabitDraftStatus] = useState("done"); // "done" | "slacked" | "chaos"
     const [habitDraftNote, setHabitDraftNote] = useState("");
     const [habitSaveNotice, setHabitSaveNotice] = useState(false);
+    const [missionSyncNotice, setMissionSyncNotice] = useState("");
 
-    // 新增用户自定义习惯表单
+    // 新增用户自定义习惯表单 & 大号下拉菜单展开状态
     const [showAddHabitForm, setShowAddHabitForm] = useState(false);
+    const [habitDropdownOpen, setHabitDropdownOpen] = useState(false);
     const [newHabitName, setNewHabitName] = useState("");
     const [newHabitIcon, setNewHabitIcon] = useState(USER_HABIT_ICONS[0]);
     const [newHabitColor, setNewHabitColor] = useState(USER_HABIT_COLORS[0]);
@@ -1410,6 +1557,7 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
       if (!isOpen) return;
       setHabitSelectedDate(null);
       setShowAddHabitForm(false);
+      setHabitDropdownOpen(false);
       loadHabitDefs(habitOwnerTab);
     }, [habitOwnerTab]);
 
@@ -1417,6 +1565,18 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
       if (!isOpen) return;
       loadHabitLogs(selectedHabitId);
     }, [selectedHabitId, isOpen]);
+
+    useEffect(() => {
+      if (!isOpen || typeof global.addEventListener !== "function") return;
+      const onHabitUpdated = () => {
+        loadHabitDefs(habitOwnerTab);
+        if (selectedHabitId) loadHabitLogs(selectedHabitId);
+      };
+      global.addEventListener("moment_habit_updated", onHabitUpdated);
+      return () => {
+        try { global.removeEventListener("moment_habit_updated", onHabitUpdated); } catch (_) {}
+      };
+    }, [isOpen, habitOwnerTab, selectedHabitId, charId]);
 
     const monthCells = useMemo(() => buildMonthCells(moodYear, moodMonth), [moodYear, moodMonth]);
     const habitMonthCells = useMemo(() => buildMonthCells(habitYear, habitMonth), [habitYear, habitMonth]);
@@ -2258,14 +2418,31 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
       setIsGeneratingHabits(true);
       setErrorMsg("");
       try {
-        const list = await generateCharHabits({ taCharacter });
+        const res = await generateCharHabits({
+          taCharacter,
+          mePersona,
+          existingHabits: habitDefs
+        });
+        const newHabits = Array.isArray(res?.newHabits) ? res.newHabits : [];
+        const abandoned = Array.isArray(res?.abandoned) ? res.abandoned : [];
         if (global.momentCalendarStore && typeof global.momentCalendarStore.saveHabitDef === "function") {
-          for (const item of list) {
+          for (const ab of abandoned) {
+            const target = habitDefs.find((h) => h.id === ab.id);
+            if (target) {
+              await global.momentCalendarStore.saveHabitDef({
+                ...target,
+                status: "abandoned",
+                abandonReason: ab.reason,
+                abandonedAt: Date.now()
+              });
+            }
+          }
+          for (const item of newHabits) {
             await global.momentCalendarStore.saveHabitDef(item);
           }
         }
         await loadHabitDefs("char");
-        if (list[0]) setSelectedHabitId(list[0].id);
+        if (newHabits[0]) setSelectedHabitId(newHabits[0].id);
       } catch (e) {
         setErrorMsg(e?.message || "生成角色专属习惯失败");
       } finally {
@@ -2284,6 +2461,7 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
       try {
         const log = await generateCharHabitLog({
           taCharacter,
+          mePersona,
           habit: activeHabit,
           dateStr: habitSelectedDate
         });
@@ -2300,18 +2478,25 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
 
     const handleBatchFillCharMonthLogs = async () => {
       if (!activeHabit || isLoggingCharHabit) return;
+      const pendingDates = computeMissingHabitDates(habitYear, habitMonth, todayStr, habitLogsMap);
+      if (pendingDates.length === 0) {
+        setErrorMsg("本月截至今日的打卡已全部记录完毕，明天再来查看吧");
+        return;
+      }
       setIsLoggingCharHabit(true);
       setErrorMsg("");
       try {
         const logs = await generateCharHabitMonthLogs({
           taCharacter,
+          mePersona,
           habit: activeHabit,
           year: habitYear,
           monthIndex: habitMonth,
-          todayStr
+          todayStr,
+          existingLogsMap: habitLogsMap
         });
         if (logs.length === 0) {
-          setErrorMsg("该月份尚未到来，暂无法生成打卡足迹");
+          setErrorMsg("该月份尚未到来或已全部记录完毕");
           return;
         }
         const nextMap = { ...habitLogsMap };
@@ -2473,7 +2658,7 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
                       cursor: isGeneratingHabits ? "not-allowed" : "pointer"
                     }
                   },
-                  isGeneratingHabits ? "生成中…" : habitDefs.length > 0 ? "+ 再生成一组" : `生成 ${charName} 习惯`
+                  isGeneratingHabits ? "生成中…" : habitDefs.length > 0 ? "+ 探索新习惯" : `生成 ${charName} 习惯`
                 )
           )
         ),
@@ -2572,37 +2757,235 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
             )
           ),
 
-        // 习惯选择胶囊条（自动换行 + flexShrink: 0 杜绝被压缩裁切）
+        // 双方通用：大号通栏下拉挑选习惯按钮 + 悬浮菜单（0 Emoji）
         habitDefs.length > 0 &&
-          h(
-            "div",
-            { style: { display: "flex", flexWrap: "wrap", gap: "6px", flexShrink: 0 } },
-            habitDefs.map((hd) => {
-              const active = hd.id === selectedHabitId;
-              return h(
+          (() => {
+            const curHabit = activeHabit || habitDefs[0];
+            const curIdx = Math.max(0, habitDefs.findIndex((x) => x.id === curHabit.id));
+            return h(
+              "div",
+              { style: { position: "relative", flexShrink: 0 } },
+              h(
                 "button",
                 {
-                  key: hd.id,
-                  onClick: () => setSelectedHabitId(hd.id),
+                  type: "button",
+                  onClick: () => setHabitDropdownOpen((v) => !v),
                   style: {
-                    display: "inline-flex",
+                    width: "100%",
+                    display: "flex",
                     alignItems: "center",
-                    gap: "5px",
-                    border: active ? `1.5px solid ${hd.color || "#6B8E78"}` : "1px solid #E7E3DC",
-                    background: active ? "#FFFFFF" : "#F3F1EC",
-                    color: active ? "#292524" : "#78716C",
-                    fontSize: "12px",
-                    fontWeight: active ? 600 : 400,
-                    padding: "5px 11px",
-                    borderRadius: "999px",
-                    cursor: "pointer"
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    padding: "10px 14px",
+                    borderRadius: "14px",
+                    border: `1.5px solid ${curHabit.status === "abandoned" ? "#C7C1B8" : (curHabit.color || "#6B8E78")}`,
+                    background: "#FFFFFF",
+                    color: "#292524",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 8px rgba(41, 37, 36, 0.05)",
+                    boxSizing: "border-box"
                   }
                 },
-                h("span", null, hd.icon || "✨"),
-                h("span", null, hd.name)
-              );
-            })
-          ),
+                h(
+                  "div",
+                  { style: { display: "flex", alignItems: "center", gap: "9px", minWidth: 0, flex: 1 } },
+                  h("span", {
+                    style: {
+                      width: "11px",
+                      height: "11px",
+                      borderRadius: "50%",
+                      background: curHabit.status === "abandoned" ? "#A8A29E" : (curHabit.color || "#6B8E78"),
+                      flexShrink: 0
+                    }
+                  }),
+                  h(
+                    "span",
+                    {
+                      style: {
+                        fontSize: "13.5px",
+                        fontWeight: 700,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis"
+                      }
+                    },
+                    curHabit.name
+                  ),
+                  curHabit.status === "abandoned" &&
+                    h(
+                      "span",
+                      {
+                        style: {
+                          fontSize: "10px",
+                          fontWeight: 600,
+                          color: "#78716C",
+                          background: "#F0ECE5",
+                          padding: "1px 6px",
+                          borderRadius: "999px",
+                          flexShrink: 0
+                        }
+                      },
+                      "已放弃"
+                    )
+                ),
+                h(
+                  "div",
+                  { style: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 } },
+                  h(
+                    "span",
+                    {
+                      style: {
+                        fontSize: "11px",
+                        color: "#78716C",
+                        background: "#F5F2EC",
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        fontWeight: 600
+                      }
+                    },
+                    `${curIdx + 1}/${habitDefs.length}`
+                  ),
+                  h(
+                    "svg",
+                    {
+                      width: 16,
+                      height: 16,
+                      viewBox: "0 0 24 24",
+                      fill: "none",
+                      stroke: "#57534E",
+                      strokeWidth: 2.2,
+                      strokeLinecap: "round",
+                      strokeLinejoin: "round",
+                      style: {
+                        transform: habitDropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "transform 0.2s ease"
+                      }
+                    },
+                    h("polyline", { points: "6 9 12 15 18 9" })
+                  )
+                )
+              ),
+              habitDropdownOpen &&
+                h(
+                  React.Fragment,
+                  null,
+                  h("div", {
+                    onClick: () => setHabitDropdownOpen(false),
+                    style: { position: "fixed", inset: 0, zIndex: 35 }
+                  }),
+                  h(
+                    "div",
+                    {
+                      style: {
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        top: "calc(100% + 6px)",
+                        zIndex: 40,
+                        maxHeight: "240px",
+                        overflowY: "auto",
+                        WebkitOverflowScrolling: "touch",
+                        background: "#FFFDF9",
+                        border: "1px solid #E5DED2",
+                        borderRadius: "14px",
+                        boxShadow: "0 10px 28px rgba(41, 37, 36, 0.16)",
+                        padding: "6px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "4px"
+                      }
+                    },
+                    habitDefs.map((hd) => {
+                      const active = hd.id === curHabit.id;
+                      const isAb = hd.status === "abandoned";
+                      return h(
+                        "button",
+                        {
+                          key: hd.id,
+                          type: "button",
+                          onClick: () => {
+                            setSelectedHabitId(hd.id);
+                            setHabitDropdownOpen(false);
+                          },
+                          style: {
+                            width: "100%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "8px",
+                            padding: "8px 10px",
+                            borderRadius: "10px",
+                            border: active ? `1px solid ${hd.color || "#6B8E78"}` : "1px solid transparent",
+                            background: active ? "#F7F4EE" : "transparent",
+                            color: isAb ? "#8C857D" : "#292524",
+                            cursor: "pointer",
+                            textAlign: "left"
+                          }
+                        },
+                        h(
+                          "div",
+                          { style: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: 1 } },
+                          h("span", {
+                            style: {
+                              width: "9px",
+                              height: "9px",
+                              borderRadius: "50%",
+                              background: isAb ? "#B8B2AA" : (hd.color || "#6B8E78"),
+                              flexShrink: 0
+                            }
+                          }),
+                          h(
+                            "div",
+                            { style: { minWidth: 0, flex: 1 } },
+                            h(
+                              "div",
+                              {
+                                style: {
+                                  fontSize: "12.5px",
+                                  fontWeight: active ? 700 : 500,
+                                  textDecoration: isAb ? "line-through" : "none",
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis"
+                                }
+                              },
+                              hd.name
+                            ),
+                            (hd.abandonReason || hd.personaReason) &&
+                              h(
+                                "div",
+                                {
+                                  style: {
+                                    fontSize: "10.5px",
+                                    color: "#8C857D",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    marginTop: "1px"
+                                  }
+                                },
+                                isAb ? `已放弃：${hd.abandonReason || "暂难坚持"}` : hd.personaReason
+                              )
+                          )
+                        ),
+                        h(
+                          "span",
+                          {
+                            style: {
+                              fontSize: "10px",
+                              fontWeight: 600,
+                              color: isAb ? "#8C857D" : (active ? (hd.color || "#486B55") : "#A8A29E"),
+                              flexShrink: 0
+                            }
+                          },
+                          isAb ? "已放弃" : (active ? "当前" : "查看")
+                        )
+                      );
+                    })
+                  )
+                )
+            );
+          })(),
 
         // 角色尚无专属习惯时的空态引导
         habitOwnerTab === "char" &&
@@ -2695,48 +3078,143 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
                   { style: { fontSize: "11.5px", color: "#78716C", marginTop: "4px", lineHeight: "1.5" } },
                   activeHabit.type === "period"
                     ? periodStats?.statusText
+                    : activeHabit.status === "abandoned"
+                    ? `已放弃：${activeHabit.abandonReason || "近来难以坚持，姑且搁置。"}`
                     : activeHabit.personaReason || "点击下方日历日期即可记录或查看打卡"
                 )
               ),
-              activeHabit.id !== PERIOD_HABIT_ID &&
-                h(
-                  "button",
-                  {
-                    onClick: () => handleDeleteHabit(activeHabit.id),
-                    style: {
-                      border: "none",
-                      background: "transparent",
-                      color: "#A8A29E",
-                      fontSize: "11.5px",
-                      cursor: "pointer",
-                      flexShrink: 0
-                    }
-                  },
-                  "删除"
-                )
+              h(
+                "div",
+                { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 } },
+                activeHabit.type !== "period" &&
+                  global.MomentHabitForwardEngine &&
+                  typeof global.MomentHabitForwardEngine.openForwardPicker === "function" &&
+                  h(
+                    "button",
+                    {
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        const monthPrefix = `${habitYear}-${String(habitMonth + 1).padStart(2, "0")}`;
+                        let done = 0;
+                        let slacked = 0;
+                        let chaos = 0;
+                        const recentLogs = [];
+                        Object.keys(habitLogsMap || {})
+                          .sort()
+                          .reverse()
+                          .forEach((dateKey) => {
+                            const lg = habitLogsMap[dateKey];
+                            if (!lg) return;
+                            const st = lg.status === "slacked" || lg.status === "chaos" ? lg.status : "done";
+                            if (dateKey.startsWith(monthPrefix)) {
+                              if (st === "slacked") slacked += 1;
+                              else if (st === "chaos") chaos += 1;
+                              else done += 1;
+                            }
+                            if (recentLogs.length < 6) {
+                              recentLogs.push({
+                                date: dateKey,
+                                status: st,
+                                note: String(lg.note || "").trim()
+                              });
+                            }
+                          });
+                        global.MomentHabitForwardEngine.openForwardPicker({
+                          habitId: activeHabit.id,
+                          habitName: activeHabit.name,
+                          owner: habitOwnerTab === "char" ? "char" : "user",
+                          ownerName: habitOwnerTab === "char" ? charName : "我",
+                          monthLabel: `${habitYear}年${habitMonth + 1}月`,
+                          status: activeHabit.status || "active",
+                          personaReason: activeHabit.personaReason || "",
+                          abandonReason: activeHabit.abandonReason || "",
+                          stats: { done, slacked, chaos, total: done + slacked + chaos },
+                          recentLogs
+                        });
+                      },
+                      title: "转发到传讯",
+                      style: {
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        border: "1px solid rgba(249,166,152,0.55)",
+                        background: "rgba(255,244,240,0.9)",
+                        color: "#B35548",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        padding: "3px 8px",
+                        borderRadius: "999px",
+                        cursor: "pointer"
+                      }
+                    },
+                    h(
+                      "svg",
+                      {
+                        width: "12",
+                        height: "12",
+                        viewBox: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        strokeWidth: "2",
+                        strokeLinecap: "round",
+                        strokeLinejoin: "round"
+                      },
+                      h("line", { x1: "22", y1: "2", x2: "11", y2: "13" }),
+                      h("polygon", { points: "22 2 15 22 11 13 2 9 22 2" })
+                    ),
+                    "转发"
+                  ),
+                activeHabit.id !== PERIOD_HABIT_ID &&
+                  h(
+                    "button",
+                    {
+                      onClick: () => handleDeleteHabit(activeHabit.id),
+                      style: {
+                        border: "none",
+                        background: "transparent",
+                        color: "#A8A29E",
+                        fontSize: "11.5px",
+                        cursor: "pointer",
+                        flexShrink: 0
+                      }
+                    },
+                    "删除"
+                  )
+              )
             ),
             habitOwnerTab === "char" &&
-              h(
-                "button",
-                {
-                  onClick: handleBatchFillCharMonthLogs,
-                  disabled: isLoggingCharHabit,
-                  style: {
-                    width: "100%",
-                    border: `1px solid ${activeHabit.color || "#6B8E78"}`,
-                    background: isLoggingCharHabit ? "#F3F1EC" : "#FAFDFB",
-                    color: activeHabit.color || "#486B55",
-                    borderRadius: "10px",
-                    padding: "7px 12px",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    cursor: isLoggingCharHabit ? "not-allowed" : "pointer"
-                  }
-                },
-                isLoggingCharHabit
-                  ? `正在打探 ${charName} 本月打卡足迹…`
-                  : `✨ 一键生成 ${charName} 本月打卡足迹（点亮日历）`
-              )
+              (() => {
+                const pending = computeMissingHabitDates(habitYear, habitMonth, todayStr, habitLogsMap);
+                const allDone = pending.length === 0;
+                const firstDay = pending[0] ? Number(pending[0].slice(-2)) : 0;
+                const lastDay = pending.length > 0 ? Number(pending[pending.length - 1].slice(-2)) : 0;
+                const btnLabel = isLoggingCharHabit
+                  ? `正在记录 ${charName} 的打卡足迹…`
+                  : allDone
+                  ? `${charName} 本月截至今日已全部打卡`
+                  : pending.length === 1
+                  ? `生成 ${charName} ${firstDay} 日当天打卡`
+                  : `连续补齐 ${charName} ${firstDay}~${lastDay} 日打卡（共 ${pending.length} 天）`;
+                return h(
+                  "button",
+                  {
+                    onClick: handleBatchFillCharMonthLogs,
+                    disabled: isLoggingCharHabit || allDone,
+                    style: {
+                      width: "100%",
+                      border: `1px solid ${allDone ? "#D6D3D1" : (activeHabit.color || "#6B8E78")}`,
+                      background: isLoggingCharHabit || allDone ? "#F3F1EC" : "#FAFDFB",
+                      color: allDone ? "#8C857D" : (activeHabit.color || "#486B55"),
+                      borderRadius: "10px",
+                      padding: "7px 12px",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      cursor: isLoggingCharHabit || allDone ? "default" : "pointer"
+                    }
+                  },
+                  btnLabel
+                );
+              })()
           ),
 
         activeHabit &&
@@ -2955,19 +3433,93 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
           },
           h(
             "div",
-            { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+            { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } },
             h(
               "div",
-              { style: { fontSize: "14.5px", fontWeight: 700, color: "#292524" } },
+              { style: { fontSize: "14.5px", fontWeight: 700, color: "#292524", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
               `${activeHabit.icon || "✨"} ${activeHabit.name} · ${habitSelectedDate}`
             ),
             h(
-              "button",
-              {
-                onClick: () => setHabitSelectedDate(null),
-                style: { border: "none", background: "#F3F4F6", color: "#6B7280", borderRadius: "999px", width: "26px", height: "26px", cursor: "pointer" }
-              },
-              "✕"
+              "div",
+              { style: { display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 } },
+              existingLog &&
+                global.MomentHabitForwardEngine &&
+                typeof global.MomentHabitForwardEngine.openForwardPicker === "function" &&
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: (e) => {
+                      e.stopPropagation();
+                      const isPeriod = activeHabit.type === "period" || Boolean(existingLog.isPeriod);
+                      const flowObj = isPeriod
+                        ? PERIOD_FLOWS.find((f) => f.id === existingLog.flow)
+                        : null;
+                      global.MomentHabitForwardEngine.openForwardPicker({
+                        mode: "day",
+                        date: habitSelectedDate,
+                        habitId: activeHabit.id,
+                        habitName: activeHabit.name,
+                        ownerRole: habitOwnerTab === "char" ? "char" : "user",
+                        ownerName: habitOwnerTab === "char" ? charName : "我",
+                        dayStatus: isPeriod
+                          ? "period"
+                          : existingLog.status === "slacked" || existingLog.status === "chaos"
+                          ? existingLog.status
+                          : "done",
+                        dayStatusLabel: isPeriod
+                          ? "经期记录"
+                          : existingLog.statusLabel ||
+                            (existingLog.status === "slacked"
+                              ? "偷懒摸鱼"
+                              : existingLog.status === "chaos"
+                              ? "意外翻车"
+                              : "顺利完成"),
+                        dayNote: String(existingLog.note || "").trim(),
+                        periodFlow: flowObj ? flowObj.label : "",
+                        periodSymptoms: Array.isArray(existingLog.symptoms) ? existingLog.symptoms : [],
+                        charComfort: String(existingLog.charComfort || "").trim()
+                      });
+                    },
+                    style: {
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      border: "1px solid rgba(249,166,152,0.6)",
+                      background: "rgba(255,244,240,0.95)",
+                      color: "#B35548",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      padding: "4px 9px",
+                      borderRadius: "999px",
+                      cursor: "pointer"
+                    }
+                  },
+                  h(
+                    "svg",
+                    {
+                      width: "12",
+                      height: "12",
+                      viewBox: "0 0 24 24",
+                      fill: "none",
+                      stroke: "currentColor",
+                      strokeWidth: "2",
+                      strokeLinecap: "round",
+                      strokeLinejoin: "round"
+                    },
+                    h("line", { x1: "22", y1: "2", x2: "11", y2: "13" }),
+                    h("polygon", { points: "22 2 15 22 11 13 2 9 22 2" })
+                  ),
+                  "转发当日"
+                ),
+              h(
+                "button",
+                {
+                  onClick: () => setHabitSelectedDate(null),
+                  style: { border: "none", background: "#F3F4F6", color: "#6B7280", borderRadius: "999px", width: "26px", height: "26px", cursor: "pointer" }
+                },
+                "✕"
+              )
             )
           ),
 
@@ -3372,7 +3924,94 @@ ${worldContext ? `- 世界书背景：${worldContext}` : ""}`;
                       ? `重新打探 ${charName} 这一天`
                       : `看看 ${charName} 这一天打卡了吗`
                   )
-              )
+              ),
+          // 可选联动：未打卡 / 偷懒摸鱼 / 意外翻车 → 自主选择是否同步至「任务控制台」互相拆解
+          !isFuture &&
+            activeHabit.type !== "period" &&
+            (!existingLog || existingLog.status !== "done") &&
+            global.MissionControlEngine &&
+            typeof global.MissionControlEngine.syncHabitToPrelaunch === "function" &&
+            h(
+              "div",
+              {
+                style: {
+                  marginTop: "2px",
+                  padding: "10px 12px",
+                  borderRadius: "12px",
+                  background: "#FBF7EC",
+                  border: "1.4px solid #C85A32",
+                  boxShadow: "2px 2px 0 #1B2845",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "6px"
+                }
+              },
+              h(
+                "div",
+                { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" } },
+                h(
+                  "div",
+                  { style: { minWidth: 0 } },
+                  h(
+                    "div",
+                    { style: { fontSize: "11.5px", fontWeight: 800, color: "#1B2845" } },
+                    habitOwnerTab === "char"
+                      ? `${charName} 这一天还没顺利完成？`
+                      : "这一天还没顺利完成？"
+                  ),
+                  h(
+                    "div",
+                    { style: { fontSize: "10.5px", color: "#7A5B47", marginTop: "2px" } },
+                    habitOwnerTab === "char"
+                      ? `可同步到任务拆解，由你帮 ${charName} 拆成小步逐项督办`
+                      : `可同步到任务拆解，请 ${charName} 帮你拆成小步逐项完成`
+                  )
+                ),
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      const res = global.MissionControlEngine.syncHabitToPrelaunch(charId, {
+                        habitId: activeHabit.id,
+                        habitName: activeHabit.name,
+                        date: habitSelectedDate,
+                        ownerRole: habitOwnerTab === "char" ? "char" : "user",
+                        ownerName: habitOwnerTab === "char" ? charName : "我",
+                        originStatus: existingLog ? existingLog.status : "unlogged",
+                        note: String((existingLog && existingLog.note) || habitDraftNote || "").trim()
+                      });
+                      if (res && res.ok) {
+                        const msg = res.updated
+                          ? "已更新任务控制台「发射前自检台」中的该条记录，完成后将自动回写今日打卡。"
+                          : "已同步至任务控制台「发射前自检台」，前往情侣空间「任务拆解」即可互相拆解完成。";
+                        setMissionSyncNotice(msg);
+                        setTimeout(() => setMissionSyncNotice(""), 3800);
+                      }
+                    },
+                    style: {
+                      border: "1.4px solid #1B2845",
+                      background: "#E86A33",
+                      color: "#FFFDF7",
+                      borderRadius: "999px",
+                      padding: "6px 11px",
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      flexShrink: 0,
+                      whiteSpace: "nowrap"
+                    }
+                  },
+                  "同步到任务拆解"
+                )
+              ),
+              missionSyncNotice &&
+                h(
+                  "div",
+                  { style: { fontSize: "10.5px", color: "#3F7655", fontWeight: 700, lineHeight: 1.5 } },
+                  missionSyncNotice
+                )
+            )
         )
       );
     };

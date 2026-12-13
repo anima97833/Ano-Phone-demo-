@@ -1,0 +1,861 @@
+/* ============================================================================
+ * 《中华小厨房》独立移动端排版引擎样式 (对标 调酒.html 竖屏三段式黄金布局)
+ * 架构：零侵入 Milvus/app.min.js，通过 body.kml-active 接管竖屏流式排版
+ * ============================================================================ */
+
+body.kml-active {
+  background-color: var(--coral-bg);
+  background-image:
+    linear-gradient(rgba(250, 189, 182, 0.42) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgba(250, 189, 182, 0.42) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+  overscroll-behavior: none;
+}
+
+body.kml-active #app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 0;
+  gap: 0;
+  background: linear-gradient(180deg, #FFFBF7 0%, #FFF3EA 100%);
+  box-shadow: 0 0 44px rgba(122, 74, 54, 0.22);
+  overflow: hidden;
+  position: relative;
+}
+
+/* ================= 1. 顶部紧凑手账栏（对标 调酒.html） ================= */
+body.kml-active .top-header {
+  flex-shrink: 0;
+  border: none;
+  border-bottom: 1.5px solid #EBD5C7;
+  border-radius: 0;
+  padding: calc(7px + env(safe-area-inset-top)) 11px 7px;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.98) 0%, rgba(255, 244, 236, 0.96) 100%);
+  box-shadow: 0 2px 10px rgba(141, 98, 73, 0.10);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  z-index: 20;
+}
+
+.kml-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kml-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+body.kml-active .brand-plaque {
+  padding: 3px 11px;
+  font-size: 13.5px;
+  border-radius: 13px;
+  border-width: 2px;
+  letter-spacing: 0.6px;
+  box-shadow: 0 2px 0 var(--wood-border), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  white-space: nowrap;
+}
+body.kml-active .brand-plaque::before,
+body.kml-active .brand-plaque::after {
+  width: 4px;
+  height: 4px;
+}
+body.kml-active .ribbon-deco {
+  display: none;
+}
+
+.kml-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+body.kml-active .kml-top-actions .cute-btn {
+  padding: 4px 7px;
+  border-radius: 11px;
+  font-size: 11px;
+  border-width: 1.5px;
+  box-shadow: 0 2px 0 #D9C3B0;
+  line-height: 1.2;
+}
+body.kml-active .kml-top-actions .cute-btn.kml-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+}
+body.kml-active .kml-top-actions .cute-btn.coral {
+  box-shadow: 0 2px 0 #D95E43;
+}
+
+/* 5 步工艺进度条（1:1 对标 调酒.html .stepper） */
+.kml-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  background: rgba(255, 252, 248, 0.92);
+  border: 1.5px solid #EBD6C8;
+  border-radius: 13px;
+  padding: 3px;
+}
+.kml-step-item {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  transition: all 0.18s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kml-step-item.active {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #FF997E 0%, #E06A55 100%);
+  box-shadow: 0 2px 6px rgba(224, 106, 85, 0.28);
+}
+.kml-step-item.done {
+  color: var(--mint-text);
+  background: #E8F5E9;
+}
+
+/* ================= 2. 中央全幅厨房舞台 ================= */
+body.kml-active .workspace {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+body.kml-active .stage-card {
+  flex: 1 1 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(circle at 50% 42%, #FFFDF9 0%, #F7EAE0 100%);
+}
+
+body.kml-active .stage-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body.kml-active #kitchenCanvas {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  touch-action: none;
+}
+
+/* 舞台左上角极简状态浮卡（替代原桌面 status-pills） */
+.kml-mini-hud {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  z-index: 12;
+  background: rgba(255, 253, 249, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid #E8D3C5;
+  border-radius: 12px;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-brown);
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(101, 83, 68, 0.09);
+}
+.kml-hud-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.kml-hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* 舞台右上角轻量操作胶囊 */
+.kml-stage-tr {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.kml-stage-tr .stage-tool-btn {
+  background: rgba(255, 253, 249, 0.9);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid #E8D3C5;
+  border-radius: 12px;
+  padding: 4px 9px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-brown);
+  box-shadow: 0 2px 8px rgba(101, 83, 68, 0.08);
+}
+
+/* 隐藏旧的舞台顶部栏容器（子工具已搬迁到底部坞） */
+body.kml-active .stage-top-bar {
+  display: none !important;
+}
+
+/* 舞台底部：极简火力滑条 + 可折叠提示胶囊 */
+body.kml-active .stage-bottom-hud {
+  left: 9px;
+  right: 9px;
+  bottom: 8px;
+  gap: 6px;
+  align-items: flex-end;
+}
+body.kml-active .heat-control-box {
+  padding: 4px 9px;
+  border-radius: 13px;
+  border-width: 1.5px;
+  font-size: 10.5px;
+  gap: 6px;
+}
+body.kml-active .heat-slider {
+  width: 78px;
+  height: 6px;
+}
+body.kml-active .heat-slider::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+}
+body.kml-active .stage-hint-badge {
+  pointer-events: auto;
+  cursor: pointer;
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 11px;
+  font-size: 10px;
+  line-height: 1.35;
+  max-width: 60%;
+  background: rgba(101, 83, 68, 0.80);
+  backdrop-filter: blur(4px);
+}
+body.kml-active .stage-hint-badge.kml-collapsed {
+  max-width: 68px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 隐藏原左右侧栏与旧底部 5 模式栏（内部节点已原位搬迁，不克隆） */
+body.kml-active .panel-card.left-dock,
+body.kml-active .panel-card.right-inspector,
+body.kml-active .bottom-mode-bar {
+  display: none !important;
+}
+
+/* ================= 3. 底部手账控制坞（1:1 对标 调酒.html .bottom-dock） ================= */
+.kml-bottom-dock {
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #FFFDF9 0%, #FFF3EA 100%);
+  border-top: 2px solid #E8CFC0;
+  border-radius: 20px 20px 0 0;
+  padding: 7px 11px calc(8px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 24px rgba(141, 98, 73, 0.14);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: padding 0.18s ease;
+}
+
+.kml-dock-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: #DFC7B8;
+  margin: -2px auto 1px;
+  cursor: pointer;
+}
+
+.kml-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.kml-dock-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink-brown);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.kml-dock-sub-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.kml-sub-tab {
+  position: relative;
+  padding: 3px 9px;
+  border-radius: 11px;
+  border: 1.5px solid #E5D1C3;
+  background: #FFFFFF;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.kml-sub-tab.active {
+  background: var(--ink-brown);
+  color: #FFF9F2;
+  border-color: var(--ink-brown);
+}
+.kml-sub-tab .kml-badge-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--coral-accent);
+  border: 1.5px solid #FFFFFF;
+  display: none;
+}
+.kml-sub-tab.has-alert .kml-badge-dot {
+  display: block;
+}
+
+/* 坞主体区 */
+.kml-dock-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+}
+.kml-bottom-dock.collapsed .kml-dock-body {
+  display: none;
+}
+
+.kml-dock-pane {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+}
+.kml-dock-pane.active {
+  display: flex;
+}
+
+/* 子面板 1：食材库（分类横滑 + 食材单行横滑，对标 调酒.html .options-scroll） */
+body.kml-active .kml-dock-pane .category-tabs {
+  padding: 2px 0 3px;
+  background: transparent;
+  border-bottom: none;
+  gap: 5px;
+}
+body.kml-active .kml-dock-pane .cat-tab {
+  padding: 3px 9px;
+  font-size: 10.5px;
+}
+body.kml-active .kml-dock-pane .ingredient-grid {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 78px;
+  display: flex !important;
+  flex-direction: row;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 3px 1px 6px;
+  gap: 7px;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+}
+body.kml-active .kml-dock-pane .ingredient-grid::-webkit-scrollbar {
+  display: none;
+}
+body.kml-active .kml-dock-pane .ing-card {
+  flex: 0 0 70px;
+  padding: 13px 4px 5px;
+  border-radius: 14px;
+  border-width: 1.5px;
+  box-shadow: 0 2px 0 #E7D6C8;
+}
+body.kml-active .kml-dock-pane .ing-card canvas {
+  width: 42px;
+  height: 36px;
+}
+body.kml-active .kml-dock-pane .ing-name {
+  font-size: 10.5px;
+}
+body.kml-active .kml-dock-pane .ing-tag {
+  display: none;
+}
+
+/* 子面板 2：工具/锅具/汤底/餐具（原位迁移 #stageSubToolbar） */
+.kml-tools-pane-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+}
+body.kml-active .kml-tools-pane-wrap .stage-pill-group {
+  background: #FFF9F4;
+  border: 1.5px solid #EBD6C8;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.kml-active .kml-tools-pane-wrap .stage-tool-btn {
+  padding: 6px 11px;
+  font-size: 11.5px;
+  border: 1.5px solid #E7D5C7;
+  background: #FFFFFF;
+  border-radius: 11px;
+}
+body.kml-active .kml-tools-pane-wrap .stage-tool-btn.active {
+  background: var(--coral-accent);
+  color: #FFFFFF;
+  border-color: var(--coral-deep);
+}
+
+/* 子面板 3：味型与选中食材详情（原位迁移 .inspector-body） */
+body.kml-active .kml-dock-pane .inspector-body {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: 162px;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+  gap: 7px;
+  overscroll-behavior: contain;
+}
+body.kml-active .kml-dock-pane .prop-group {
+  padding: 7px 9px;
+  border-radius: 13px;
+  gap: 5px;
+}
+body.kml-active .kml-dock-pane .prop-group-title {
+  font-size: 11px;
+}
+body.kml-active .kml-dock-pane .prop-row {
+  font-size: 10.5px;
+}
+
+/* 坞底主操作行（对标 调酒.html .dock-action-row） */
+.kml-dock-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.kml-dock-left-ops {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kml-dock-left-ops::-webkit-scrollbar { display: none; }
+
+body.kml-active .kml-dock-left-ops .cute-btn {
+  padding: 5px 9px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  border-width: 1.5px;
+  box-shadow: 0 2px 0 #D9C3B0;
+}
+body.kml-active .kml-dock-left-ops .cute-btn.mint {
+  box-shadow: 0 2px 0 #8BBF8E;
+}
+
+.kml-primary-next-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #D45B3E;
+  background: linear-gradient(135deg, #FF9A7F 0%, #E06A55 100%);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #C7523A;
+  transition: transform 0.12s;
+}
+.kml-primary-next-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #C7523A;
+}
+
+/* ================= 4. 弹窗手机端紧凑适配 ================= */
+body.kml-active .modal-card {
+  max-width: 440px;
+  border-radius: 22px;
+  padding: 14px;
+  border-width: 2.5px;
+}
+body.kml-active .modal-title {
+  font-size: 14.5px;
+}
+
+/* ================= 5. 手机短屏 & 窄屏阶梯压缩（对标 调酒.html L247–267） ================= */
+@media (max-height: 760px) {
+  body.kml-active .top-header {
+    padding: calc(5px + env(safe-area-inset-top)) 9px 5px;
+    gap: 4px;
+  }
+  body.kml-active .brand-plaque { font-size: 12.5px; padding: 2px 9px; }
+  .kml-step-item { padding: 3px 1px; font-size: 10px; }
+  .kml-bottom-dock { padding: 5px 9px calc(6px + env(safe-area-inset-bottom)); gap: 4px; }
+  body.kml-active .kml-dock-pane .ing-card { flex: 0 0 64px; padding: 11px 3px 4px; }
+  body.kml-active .kml-dock-pane .ing-card canvas { width: 38px; height: 32px; }
+  body.kml-active .kml-dock-pane .inspector-body { max-height: 132px; }
+}
+
+@media (max-width: 390px) {
+  body.kml-active .recipe-grid { grid-template-columns: 1fr; }
+  .kml-dock-title { font-size: 11px; }
+  .kml-sub-tab { padding: 3px 7px; font-size: 10.5px; }
+  .kml-primary-next-btn { padding: 5px 11px; font-size: 11px; }
+}
+
+/* ================= 6. 手绘极简矢量 SVG 图标与选中食材快捷浮囊 ================= */
+.kic {
+  width: 1.12em;
+  height: 1.12em;
+  display: inline-block;
+  vertical-align: -0.18em;
+  margin-right: 3px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kml-icon-btn .kic,
+.modal-head .icon-only .kic {
+  width: 15px;
+  height: 15px;
+  margin-right: 0;
+  vertical-align: middle;
+}
+body.kml-active .kml-top-actions .cute-btn.kml-muted {
+  opacity: 0.62;
+  background: #F4EAE2;
+}
+
+.kml-sel-quick-pill {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(180deg, #FFF5F0 0%, #FFE4DA 100%);
+  border: 1.5px solid #F0A38F;
+  border-radius: 12px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--coral-deep);
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 2px 8px rgba(224, 106, 85, 0.16);
+  max-width: 132px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kml-sel-quick-pill.show {
+  display: inline-flex;
+}
+.kml-sel-quick-pill:active {
+  transform: scale(0.95);
+}
+
+.kml-dock-handle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0 3px;
+  cursor: pointer;
+}
+.kml-bottom-dock.collapsed .kml-dock-handle {
+  background: var(--coral-accent);
+  width: 46px;
+}
+
+/* ================= 7. 中央厨房舞台缩放与双指平移控制 ================= */
+body.kml-active #kitchenCanvas {
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 0.16s ease-out;
+}
+body.kml-active #kitchenCanvas.kml-pinching {
+  transition: none;
+}
+
+.kml-zoom-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 253, 249, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid #E8D3C5;
+  border-radius: 12px;
+  padding: 2px 3px;
+  gap: 2px;
+  box-shadow: 0 2px 8px rgba(101, 83, 68, 0.08);
+}
+.kml-zoom-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-brown);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.kml-zoom-btn:active {
+  background: #FCEAE2;
+  color: var(--coral-deep);
+}
+.kml-zoom-val {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  padding: 0 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kml-zoom-val.zoomed {
+  color: var(--coral-deep);
+}
+
+/* ================= 8. 点击「调」展开「我的调味小配方」浮卡 ================= */
+.kml-flavor-widget {
+  position: absolute;
+  top: 42px;
+  right: 9px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+}
+.kml-flavor-widget.open {
+  pointer-events: auto;
+}
+
+.kml-flavor-pill {
+  display: none !important;
+}
+.kml-flavor-pill:active {
+  transform: scale(0.96);
+}
+.kml-flavor-pill.pulse {
+  border-color: var(--coral-accent);
+  box-shadow: 0 0 0 3px rgba(255, 142, 113, 0.28);
+}
+
+.kml-flavor-pill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--coral-deep);
+  white-space: nowrap;
+}
+.kml-flavor-pill-caret {
+  font-size: 9px;
+  color: var(--ink-muted);
+  transition: transform 0.18s;
+}
+.kml-flavor-widget.open .kml-flavor-pill-caret {
+  transform: rotate(180deg);
+}
+
+.kml-flavor-mini-bars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2.5px;
+  width: 100%;
+  height: 16px;
+  align-items: end;
+}
+.kml-mini-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+.kml-mini-bar-fill {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 2px;
+  transition: height 0.26s ease;
+}
+
+.kml-flavor-popover {
+  display: none;
+  width: 212px;
+  background: rgba(255, 253, 249, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid #E5C8B7;
+  border-radius: 15px;
+  padding: 9px 10px;
+  box-shadow: 0 10px 26px rgba(101, 83, 68, 0.18);
+  flex-direction: column;
+  gap: 6px;
+}
+.kml-flavor-widget.open .kml-flavor-popover {
+  display: flex;
+}
+
+.kml-fp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5px dashed #ECD8CA;
+  padding-bottom: 5px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink-brown);
+}
+.kml-fp-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #FFE8E0;
+  color: var(--coral-deep);
+}
+
+.kml-fp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kml-fp-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-brown);
+}
+.kml-fp-lbl {
+  width: 26px;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+.kml-fp-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: #F3E6DC;
+  overflow: hidden;
+}
+.kml-fp-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.26s ease;
+}
+.kml-fp-val {
+  width: 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-brown);
+}
+
+.kml-fp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid #F2E4DA;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+.kml-fp-btn {
+  border: 1.2px solid #E2C8B8;
+  background: #FFF7F2;
+  color: var(--ink-brown);
+  border-radius: 8px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+.kml-fp-btn:active {
+  background: #FFE5DA;
+}
+
+/* 六维调味滑块锁定为纯系统自动演算只读态 */
+body.kml-active .flavor-range {
+  pointer-events: none;
+  opacity: 0.92;
+}
+

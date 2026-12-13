@@ -53,9 +53,9 @@
     },
     cake: {
       id: "cake",
-      shortLabel: "糕点",
+      shortLabel: "蛋糕",
       label: "奶油裱花台",
-      fullName: "暖光糕点",
+      fullName: "暖光蛋糕",
       rowId: "cakes-row",
       trayId: "cake-tray",
       slotAttr: "cslot",
@@ -76,6 +76,32 @@
       burntTagLeft: "糖纸受潮",
       burntTagRight: "粘手化糖",
       prefix: "ccnd_"
+    },
+    shavedice: {
+      id: "shavedice",
+      shortLabel: "冰沙",
+      label: "凌阴寒玉大冰台",
+      fullName: "凌阴冰坊",
+      rowId: "shavedices-row",
+      trayId: "shavedice-tray",
+      slotAttr: "islot",
+      readyTag: "冰霜满碗",
+      burntTagLeft: "冰化水了",
+      burntTagRight: "冰化水了",
+      prefix: "cice_"
+    },
+    pastry: {
+      id: "pastry",
+      shortLabel: "点心",
+      label: "竹编蒸笼与紫檀点心橱",
+      fullName: "古法点心坊",
+      rowId: "pastries-row",
+      trayId: "pastry-tray",
+      slotAttr: "pslot",
+      readyTag: "热腾出笼",
+      burntTagLeft: "蒸塌了",
+      burntTagRight: "回软了",
+      prefix: "cpst_"
     }
   };
 
@@ -332,7 +358,7 @@
         playNoiseBurst(ctx, t, 0.06, 4200, 4.0, 0.07);
         playTonePing(ctx, t + 0.01, 1180, 1480, 0.1, 0.06, "sine");
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   /* =========================================================================
@@ -396,6 +422,249 @@
       '<div class="candy-slot" data-kslot="5"></div>' +
       '<div class="candy-slot" data-kslot="6"></div>' +
       '<div class="candy-slot" data-kslot="7"></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  /* =========================================================================
+     3.6 凌阴冰坊 · 一体式大横向「凌阴寒玉大冰台」（432x160 横贯全宽，4x2 共 8 槽 + WebAudio 刨冰脆响）
+     ========================================================================= */
+  function playShavedIceSound(kind) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      var now = ctx.currentTime;
+      if (kind === "place") {
+        // 现刨冰沙沙沙入槽声（高频带通白噪）
+        var len = Math.floor(ctx.sampleRate * 0.14);
+        var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        var ch = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.3);
+        }
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        var bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(3600, now);
+        bp.Q.setValueAtTime(1.8, now);
+        var gn = ctx.createGain();
+        gn.gain.setValueAtTime(0.14, now);
+        gn.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        src.connect(bp);
+        bp.connect(gn);
+        gn.connect(ctx.destination);
+        src.start(now);
+      } else if (kind === "ready") {
+        // 冰晶凝霜清铃双音
+        var notes = [1174.66, 1567.98];
+        for (var n = 0; n < notes.length; n++) {
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(notes[n], now + n * 0.06);
+          g.gain.setValueAtTime(0.08, now + n * 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, now + n * 0.06 + 0.2);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + n * 0.06);
+          osc.stop(now + n * 0.06 + 0.21);
+        }
+      } else {
+        // 琉璃冰碗端上餐盘清脆微碰
+        var o2 = ctx.createOscillator();
+        var g2 = ctx.createGain();
+        o2.type = "triangle";
+        o2.frequency.setValueAtTime(1046.5, now);
+        o2.frequency.exponentialRampToValueAtTime(1396.91, now + 0.09);
+        g2.gain.setValueAtTime(0.075, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        o2.connect(g2);
+        g2.connect(ctx.destination);
+        o2.start(now);
+        o2.stop(now + 0.13);
+      }
+    } catch (_) { }
+  }
+
+  function buildShavedIceStationsHTML() {
+    return '' +
+      '<div class="ice-bar-box">' +
+      '<canvas class="ice-bar-canvas" id="shavedice-canvas-0"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 432 160" preserveAspectRatio="none">' +
+      '<!-- 底层台脚与柔影 -->' +
+      '<ellipse cx="216" cy="151" rx="204" ry="8" fill="#465D66" opacity="0.22" />' +
+      '<rect x="26" y="144" width="22" height="10" rx="3" fill="#7D9CA6" stroke="#3F5660" stroke-width="1.8" />' +
+      '<rect x="384" y="144" width="22" height="10" rx="3" fill="#7D9CA6" stroke="#3F5660" stroke-width="1.8" />' +
+      '<!-- 大横向冰台前裙板（霜玉青瓷） -->' +
+      '<polygon points="8,124 424,124 416,148 16,148" fill="#A9C9D2" stroke="#3F5660" stroke-width="2" stroke-linejoin="round" />' +
+      '<line x1="14" y1="136" x2="418" y2="136" stroke="#84AAB6" stroke-width="1.6" />' +
+      '<!-- 大横向冰台透视顶面边框 -->' +
+      '<polygon points="18,12 414,12 426,124 6,124" fill="#DDF1F6" stroke="#3F5660" stroke-width="2.2" stroke-linejoin="round" />' +
+      '<!-- 顶部左侧：古风手摇铜刨冰机微缩剪影（纯装饰不挡槽） -->' +
+      '<g transform="translate(22, 1)" opacity="0.92">' +
+      '<rect x="4" y="6" width="18" height="11" rx="3" fill="#C9A270" stroke="#5E4428" stroke-width="1.4" />' +
+      '<circle cx="25" cy="9" r="4.5" fill="none" stroke="#5E4428" stroke-width="1.4" />' +
+      '<line x1="25" y1="9" x2="31" y2="6" stroke="#5E4428" stroke-width="1.5" stroke-linecap="round" />' +
+      '</g>' +
+      '<!-- 顶部右侧：三色琉璃果浆瓶剪影 -->' +
+      '<g transform="translate(362, 1)" opacity="0.92">' +
+      '<rect x="2" y="5" width="9" height="12" rx="2.5" fill="#F2A4B4" stroke="#5A4650" stroke-width="1.2" />' +
+      '<rect x="14" y="4" width="9" height="13" rx="2.5" fill="#9FD4B8" stroke="#445C50" stroke-width="1.2" />' +
+      '<rect x="26" y="5" width="9" height="12" rx="2.5" fill="#F4CC78" stroke="#6B5630" stroke-width="1.2" />' +
+      '</g>' +
+      '<!-- 横贯全宽的凹陷碎冰寒槽 -->' +
+      '<polygon points="28,20 404,20 412,115 20,115" fill="#C2E4EE" stroke="#5C8594" stroke-width="1.8" stroke-linejoin="round" />' +
+      '<polygon points="34,26 398,26 404,109 28,109" fill="#E6F6FA" opacity="0.82" />' +
+      '<!-- 槽底手绘半透明碎冰块与冰裂纹 -->' +
+      '<g fill="#FFFFFF" stroke="#9AC3D1" stroke-width="1.1" opacity="0.82">' +
+      '<rect x="44" y="32" width="16" height="13" rx="3" transform="rotate(-11 52 38)" />' +
+      '<rect x="136" y="88" width="17" height="13" rx="3" transform="rotate(12 144 94)" />' +
+      '<rect x="218" y="30" width="16" height="14" rx="3" transform="rotate(8 226 37)" />' +
+      '<rect x="296" y="86" width="18" height="13" rx="3" transform="rotate(-14 305 92)" />' +
+      '<rect x="366" y="34" width="15" height="13" rx="3" transform="rotate(15 373 40)" />' +
+      '</g>' +
+      '<path d="M40,68 Q130,62 216,68 T392,68" fill="none" stroke="#99C2D0" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.65" />' +
+      '<!-- 8 处冰碗位微光虚线冷圈（4列x2行） -->' +
+      '<g fill="none" stroke="#85B3C2" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.72">' +
+      '<ellipse cx="76" cy="48" rx="28" ry="14" /><ellipse cx="169" cy="48" rx="28" ry="14" />' +
+      '<ellipse cx="263" cy="48" rx="28" ry="14" /><ellipse cx="356" cy="48" rx="28" ry="14" />' +
+      '<ellipse cx="76" cy="91" rx="28" ry="14" /><ellipse cx="169" cy="91" rx="28" ry="14" />' +
+      '<ellipse cx="263" cy="91" rx="28" ry="14" /><ellipse cx="356" cy="91" rx="28" ry="14" />' +
+      '</g>' +
+      '<!-- 台沿高光 -->' +
+      '<path d="M18,12 L6,124 M414,12 L426,124" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity="0.85" />' +
+      '<!-- 前裙板铭牌 -->' +
+      '<rect x="134" y="128" width="164" height="17" rx="8" fill="#F0FAFC" stroke="#5C8594" stroke-width="1.2" />' +
+      '<text x="216" y="140" font-size="10.5" fill="#35515C" font-weight="bold" text-anchor="middle">凌阴寒玉大冰台 · 现刨冰沙</text>' +
+      '</svg>' +
+      '<div class="shavedice-slots-layer">' +
+      '<div class="shavedice-slot" data-islot="0"></div>' +
+      '<div class="shavedice-slot" data-islot="1"></div>' +
+      '<div class="shavedice-slot" data-islot="2"></div>' +
+      '<div class="shavedice-slot" data-islot="3"></div>' +
+      '<div class="shavedice-slot" data-islot="4"></div>' +
+      '<div class="shavedice-slot" data-islot="5"></div>' +
+      '<div class="shavedice-slot" data-islot="6"></div>' +
+      '<div class="shavedice-slot" data-islot="7"></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  /* =========================================================================
+     3.7 古法点心坊 · 左「竹编热蒸笼」+ 右「紫檀点心橱」（各 4 槽，共 8 槽 + WebAudio 竹木轻叩/暖铃音效）
+     ========================================================================= */
+  function playPastrySound(kind) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      var now = ctx.currentTime;
+      if (kind === "place") {
+        // 竹笼木屉轻叩声
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(340, now);
+        o.frequency.exponentialRampToValueAtTime(190, now + 0.08);
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(now);
+        o.stop(now + 0.1);
+      } else if (kind === "ready") {
+        // 温润木鱼暖铃双音
+        var notes = [659.25, 880.0];
+        for (var i = 0; i < notes.length; i++) {
+          var osc = ctx.createOscillator();
+          var gn = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(notes[i], now + i * 0.065);
+          gn.gain.setValueAtTime(0.08, now + i * 0.065);
+          gn.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.22);
+          osc.connect(gn);
+          gn.connect(ctx.destination);
+          osc.start(now + i * 0.065);
+          osc.stop(now + i * 0.065 + 0.23);
+        }
+      } else {
+        // 青瓷小碟上盘轻脆声
+        var o2 = ctx.createOscillator();
+        var g2 = ctx.createGain();
+        o2.type = "sine";
+        o2.frequency.setValueAtTime(987.77, now);
+        o2.frequency.exponentialRampToValueAtTime(1318.51, now + 0.09);
+        g2.gain.setValueAtTime(0.075, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        o2.connect(g2);
+        g2.connect(ctx.destination);
+        o2.start(now);
+        o2.stop(now + 0.13);
+      }
+    } catch (_) { }
+  }
+
+  function buildPastryStationsHTML() {
+    return '' +
+      '<div class="drink-station-box pastry-station-box">' +
+      '<canvas class="drink-effect-canvas" id="pastry-canvas-0"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 底层柔影与蒸笼底座 -->' +
+      '<ellipse cx="105" cy="144" rx="84" ry="11" fill="#5A4232" opacity="0.24" />' +
+      '<path d="M26,74 L32,126 Q105,146 178,126 L184,74 Z" fill="#D4B07A" stroke="#6B4C2A" stroke-width="2.2" stroke-linejoin="round" />' +
+      '<path d="M29,94 Q105,112 181,94 M31,112 Q105,130 179,112" fill="none" stroke="#A67E46" stroke-width="2" />' +
+      '<!-- 左右竹编提耳 -->' +
+      '<path d="M26,78 Q12,78 14,94 Q16,108 30,104" fill="none" stroke="#8C6634" stroke-width="4" stroke-linecap="round" />' +
+      '<path d="M184,78 Q198,78 196,94 Q194,108 180,104" fill="none" stroke="#8C6634" stroke-width="4" stroke-linecap="round" />' +
+      '<!-- 蒸笼敞口内膛与竹屉网格 -->' +
+      '<ellipse cx="105" cy="70" rx="80" ry="44" fill="#E9CFA0" stroke="#6B4C2A" stroke-width="2.4" />' +
+      '<ellipse cx="105" cy="70" rx="71" ry="37" fill="#F8EBD0" stroke="#B68E56" stroke-width="1.5" />' +
+      '<g stroke="#D2B484" stroke-width="1.2" opacity="0.72">' +
+      '<line x1="48" y1="54" x2="162" y2="54" /><line x1="40" y1="70" x2="170" y2="70" /><line x1="48" y1="86" x2="162" y2="86" />' +
+      '<line x1="76" y1="36" x2="76" y2="104" /><line x1="105" y1="33" x2="105" y2="107" /><line x1="134" y1="36" x2="134" y2="104" />' +
+      '</g>' +
+      '<!-- 荷叶油纸垫 -->' +
+      '<ellipse cx="105" cy="70" rx="56" ry="27" fill="#DCE9D4" stroke="#8FB080" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.82" />' +
+      '<text x="105" y="148" font-size="11" fill="#543B22" font-weight="bold" text-anchor="middle">竹编热蒸笼</text>' +
+      '</svg>' +
+      '<div class="pastry-slots-layer">' +
+      '<div class="pastry-slot" data-pslot="0"></div>' +
+      '<div class="pastry-slot" data-pslot="1"></div>' +
+      '<div class="pastry-slot" data-pslot="2"></div>' +
+      '<div class="pastry-slot" data-pslot="3"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="drink-station-box pastry-station-box">' +
+      '<canvas class="drink-effect-canvas" id="pastry-canvas-1"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 紫檀木雕花点心橱底座 -->' +
+      '<rect x="24" y="148" width="14" height="8" rx="2" fill="#6E4A42" stroke="#3E2520" stroke-width="1.8" />' +
+      '<rect x="172" y="148" width="14" height="8" rx="2" fill="#6E4A42" stroke="#3E2520" stroke-width="1.8" />' +
+      '<polygon points="6,126 204,126 198,150 12,150" fill="#8C6258" stroke="#3E2520" stroke-width="2" />' +
+      '<line x1="10" y1="138" x2="200" y2="138" stroke="#6B4840" stroke-width="1.8" />' +
+      '<!-- 橱面紫檀木框与暖光宣纸衬垫 -->' +
+      '<polygon points="16,10 194,10 206,126 4,126" fill="#A67B6E" stroke="#3E2520" stroke-width="2.2" />' +
+      '<polygon points="24,18 186,18 194,116 16,116" fill="#FBF4E6" stroke="#7A5248" stroke-width="1.8" />' +
+      '<!-- 宣纸暗纹菱格与金边花角 -->' +
+      '<path d="M28,67 L182,67 M105,22 L105,112" stroke="#E2D2BA" stroke-width="1.2" stroke-dasharray="4 3" />' +
+      '<g fill="none" stroke="#CFA664" stroke-width="1.4" opacity="0.85">' +
+      '<path d="M28,28 L38,28 L38,22 M182,28 L172,28 L172,22" />' +
+      '<path d="M24,106 L34,106 L34,112 M186,106 L176,106 L176,112" />' +
+      '</g>' +
+      '<circle cx="64" cy="44" r="16" fill="none" stroke="#DEC5A0" stroke-width="1.1" stroke-dasharray="3 3" />' +
+      '<circle cx="146" cy="44" r="16" fill="none" stroke="#DEC5A0" stroke-width="1.1" stroke-dasharray="3 3" />' +
+      '<circle cx="64" cy="92" r="16" fill="none" stroke="#DEC5A0" stroke-width="1.1" stroke-dasharray="3 3" />' +
+      '<circle cx="146" cy="92" r="16" fill="none" stroke="#DEC5A0" stroke-width="1.1" stroke-dasharray="3 3" />' +
+      '<path d="M16,10 L4,126 M194,10 L206,126" stroke="#E5CBBF" stroke-width="2.2" fill="none" opacity="0.7" />' +
+      '<text x="105" y="143" font-size="11" fill="#FFF4E6" font-weight="bold" text-anchor="middle">紫檀点心橱</text>' +
+      '</svg>' +
+      '<div class="pastry-slots-layer">' +
+      '<div class="pastry-slot" data-pslot="4"></div>' +
+      '<div class="pastry-slot" data-pslot="5"></div>' +
+      '<div class="pastry-slot" data-pslot="6"></div>' +
+      '<div class="pastry-slot" data-pslot="7"></div>' +
       '</div>' +
       '</div>';
   }
@@ -582,6 +851,86 @@
   }
 
   /* =========================================================================
+     5.3 冰沙透明本体渲染（严禁回退海报卡片！优先 spriteDataUrl，否则按配方动态矢量重绘）
+     ========================================================================= */
+  function parseShavedIcePalette(item) {
+    var text = ((item && item.name) || "") + " " + ((item && item.desc) || "");
+    var syrup = "#F28B9C", ice = "#FFF7FA", bowl = "#C7E2EA", top = "#FFFDF8";
+    if (/抹茶|青提|薄荷|青柠|翡翠|竹/.test(text)) { syrup = "#7BB874"; ice = "#F1FAF0"; bowl = "#D4E4DA"; }
+    else if (/芒|柠|桂|橙|蜜|黄|凤梨/.test(text)) { syrup = "#F2B649"; ice = "#FFF9EA"; bowl = "#E8DFD0"; }
+    else if (/蓝|海|蝶豆|冰晶|薄荷蓝|星/.test(text)) { syrup = "#6CAEE0"; ice = "#EEF8FF"; bowl = "#CFE2F2"; }
+    else if (/紫|葡萄|芋|桑葚|蓝莓/.test(text)) { syrup = "#9F7BC9"; ice = "#F7F1FC"; bowl = "#DDD5EA"; }
+    else if (/可可|巧|黑糖|红豆|乌梅/.test(text)) { syrup = "#8C5A44"; ice = "#F8EFEA"; bowl = "#DFCFC6"; }
+    return { syrup: syrup, ice: ice, bowl: bowl, top: top };
+  }
+
+  function getCraftShavedIceHTML(item) {
+    if (item && item.spriteDataUrl) {
+      return '<img class="craft-shavedice-sprite" src="' + item.spriteDataUrl + '" alt="' + escHtml(item.name || "冰沙") + '">';
+    }
+    var p = parseShavedIcePalette(item);
+    return '' +
+      '<svg viewBox="0 0 88 96">' +
+      '<!-- 琉璃冰碗底座 -->' +
+      '<ellipse cx="44" cy="86" rx="20" ry="5" fill="#9BBCC7" stroke="#425C66" stroke-width="1.5"/>' +
+      '<path d="M35,76 L32,85 L56,85 L53,76 Z" fill="' + p.bowl + '" stroke="#425C66" stroke-width="1.5"/>' +
+      '<path d="M14,54 Q18,78 44,80 Q70,78 74,54 Z" fill="' + p.bowl + '" stroke="#425C66" stroke-width="1.8"/>' +
+      '<!-- 绵密刨冰山 -->' +
+      '<path d="M16,54 Q20,24 44,18 Q68,24 72,54 Z" fill="' + p.ice + '" stroke="#5D7882" stroke-width="1.6"/>' +
+      '<!-- 鲜果淋浆与滴落 -->' +
+      '<path d="M22,42 Q28,22 44,18 Q60,22 66,42 Q58,50 52,41 Q45,52 38,42 Q30,50 22,42 Z" fill="' + p.syrup + '" opacity="0.88"/>' +
+      '<!-- 厚奶盖与顶果 -->' +
+      '<path d="M31,26 Q44,14 57,26 Q49,31 44,27 Q39,31 31,26 Z" fill="' + p.top + '" stroke="#C2B5BC" stroke-width="1"/>' +
+      '<circle cx="44" cy="18" r="5" fill="' + p.syrup + '" stroke="#5E2B36" stroke-width="1.2"/>' +
+      '<circle cx="42.5" cy="16.5" r="1.5" fill="#FFFFFF" opacity="0.88"/>' +
+      '<ellipse cx="52" cy="19" rx="4.5" ry="2.4" transform="rotate(-24 52 19)" fill="#78B568" stroke="#3F6B34" stroke-width="1"/>' +
+      '<!-- 碗口高光 -->' +
+      '<ellipse cx="44" cy="54" rx="30" ry="5" fill="none" stroke="#425C66" stroke-width="1.6"/>' +
+      '</svg>';
+  }
+
+  /* =========================================================================
+     5.4 古法点心透明本体渲染（严禁回退海报卡片！优先 spriteDataUrl，否则按配方动态矢量重绘）
+     ========================================================================= */
+  function parsePastryPalette(item) {
+    var text = ((item && item.name) || "") + " " + ((item && item.desc) || "");
+    var body = "#E8D5A8", accent = "#C99642", stamp = "#A84A3A";
+    if (/桃花|荷花|樱|粉|红豆|玫瑰|枣/.test(text)) { body = "#F3CDD2"; accent = "#D88290"; stamp = "#9E3B4A"; }
+    else if (/绿豆|青团|抹茶|艾草|青梅|竹/.test(text)) { body = "#BFD8AE"; accent = "#7FA66B"; stamp = "#4B6E3A"; }
+    else if (/紫薯|芋|山药|兰/.test(text)) { body = "#D8C6E4"; accent = "#9A7CB2"; stamp = "#664882"; }
+    else if (/桂花|黄|蛋黄|栗|松子|奶黄/.test(text)) { body = "#F4DC9A"; accent = "#D49E3C"; stamp = "#9C5B20"; }
+    else if (/黑芝麻|可可|乌梅|核桃/.test(text)) { body = "#B8A69E"; accent = "#6B564E"; stamp = "#3F2E28"; }
+    return { body: body, accent: accent, stamp: stamp };
+  }
+
+  function getCraftPastryHTML(item) {
+    if (item && item.spriteDataUrl) {
+      return '<img class="craft-pastry-sprite" src="' + item.spriteDataUrl + '" alt="' + escHtml(item.name || "点心") + '">';
+    }
+    var p = parsePastryPalette(item);
+    return '' +
+      '<svg viewBox="0 0 88 88">' +
+      '<!-- 花瓣形中式酥点/雕花糕体 -->' +
+      '<g stroke="#6B4E42" stroke-width="1.8" stroke-linejoin="round">' +
+      '<circle cx="44" cy="24" r="14" fill="' + p.body + '"/>' +
+      '<circle cx="62" cy="37" r="14" fill="' + p.body + '"/>' +
+      '<circle cx="55" cy="59" r="14" fill="' + p.body + '"/>' +
+      '<circle cx="33" cy="59" r="14" fill="' + p.body + '"/>' +
+      '<circle cx="26" cy="37" r="14" fill="' + p.body + '"/>' +
+      '</g>' +
+      '<circle cx="44" cy="44" r="20" fill="' + p.body + '"/>' +
+      '<circle cx="44" cy="44" r="13" fill="none" stroke="' + p.accent + '" stroke-width="1.5" stroke-dasharray="3 2.5"/>' +
+      '<!-- 朱砂花蕊点印 -->' +
+      '<circle cx="44" cy="44" r="4.5" fill="' + p.stamp + '" opacity="0.88"/>' +
+      '<circle cx="44" cy="35" r="1.8" fill="' + p.stamp + '" opacity="0.72"/>' +
+      '<circle cx="52" cy="41" r="1.8" fill="' + p.stamp + '" opacity="0.72"/>' +
+      '<circle cx="49" cy="51" r="1.8" fill="' + p.stamp + '" opacity="0.72"/>' +
+      '<circle cx="39" cy="51" r="1.8" fill="' + p.stamp + '" opacity="0.72"/>' +
+      '<circle cx="36" cy="41" r="1.8" fill="' + p.stamp + '" opacity="0.72"/>' +
+      '</svg>';
+  }
+
+  /* =========================================================================
      5.5 历史旧作品海报自动抠图引擎（从已保存海报精确裁切玩家真实作品本体并去背景）
      ========================================================================= */
   var _posterSpriteCache = {};
@@ -616,6 +965,18 @@
             sy = Math.round(ih * 0.12);
             sw = Math.round(iw * 0.72);
             sh = Math.round(ih * 0.68);
+          } else if (kind === "shavedice") {
+            // 冰沙手账配方卡：画框主体位于中部 x: 8%~92%, y: 14%~72%（避开顶栏标题与底部签名栏）
+            sx = Math.round(iw * 0.08);
+            sy = Math.round(ih * 0.14);
+            sw = Math.round(iw * 0.84);
+            sh = Math.round(ih * 0.58);
+          } else if (kind === "pastry") {
+            // 古法点心缩略图/藏品卡：核心点心位于画布中央 x: 14%~86%, y: 14%~86%
+            sx = Math.round(iw * 0.14);
+            sy = Math.round(ih * 0.14);
+            sw = Math.round(iw * 0.72);
+            sh = Math.round(ih * 0.72);
           } else {
             // tanghulu：画面框在 x:68..PW-68, y:68..1128（约 y: 5.5% ~ 69%）
             sx = Math.round(iw * 0.18);
@@ -794,7 +1155,10 @@
       { id: "cake-canvas-0", mode: "cake", kind: "warm" },
       { id: "cake-canvas-1", mode: "cake", kind: "sparkle" },
       { id: "candy-canvas-0", mode: "candy", kind: "sparkle" },
-      { id: "candy-canvas-1", mode: "candy", kind: "frost" }
+      { id: "candy-canvas-1", mode: "candy", kind: "frost" },
+      { id: "shavedice-canvas-0", mode: "shavedice", kind: "frost" },
+      { id: "pastry-canvas-0", mode: "pastry", kind: "warm" },
+      { id: "pastry-canvas-1", mode: "pastry", kind: "sparkle" }
     ];
     var instances = configs.map(function (cfg) {
       var cvs = document.getElementById(cfg.id);
@@ -865,12 +1229,18 @@
     buildTanghuluStationsHTML: buildTanghuluStationsHTML,
     buildCakeStationsHTML: buildCakeStationsHTML,
     buildCandyStationsHTML: buildCandyStationsHTML,
+    buildShavedIceStationsHTML: buildShavedIceStationsHTML,
+    buildPastryStationsHTML: buildPastryStationsHTML,
     getCraftTanghuluHTML: getCraftTanghuluHTML,
     getCraftCakeHTML: getCraftCakeHTML,
     getCraftCandyHTML: getCraftCandyHTML,
+    getCraftShavedIceHTML: getCraftShavedIceHTML,
+    getCraftPastryHTML: getCraftPastryHTML,
     extractTransparentSpriteFromPoster: extractTransparentSpriteFromPoster,
     playTanghuluSound: playTanghuluSound,
     playCandySound: playCandySound,
+    playShavedIceSound: playShavedIceSound,
+    playPastrySound: playPastrySound,
     startStationFxLoop: startStationFxLoop
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,3751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>百味酱坊 · HAN SAUCE ATELIER</title>
+  <style>
+    :root {
+      --bg-parchment: #F5EFE3;
+      --bg-card: #FBF8F1;
+      --bg-soft: #EFE6D6;
+      --wood: #8B6547;
+      --wood-dark: #5E412C;
+      --terracotta: #B66E48;
+      --terracotta-soft: #F7E8DE;
+      --sauce-dark: #4D3026;
+      --bean: #8A613B;
+      --fish: #A87852;
+      --accent: #B7A078;
+      --ink-dark: #3B2820;
+      --ink-mid: #6E5648;
+      --ink-light: #9A8472;
+      --border: #E0D3BE;
+      --seal: #A94638;
+      --sage: #5E7D6B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", -apple-system, BlinkMacSystemFont, serif;
+      color: var(--ink-dark);
+      background-color: #E7DCCB;
+      background-image:
+        linear-gradient(rgba(255, 252, 245, 0.45) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 252, 245, 0.45) 1px, transparent 1px),
+        radial-gradient(circle at 14% 16%, rgba(182, 110, 72, 0.16), transparent 45%),
+        radial-gradient(circle at 86% 84%, rgba(139, 101, 71, 0.18), transparent 46%);
+      background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 1460px;
+      margin: 0 auto;
+      background: var(--bg-parchment);
+      box-shadow: 0 0 42px rgba(77, 48, 38, 0.16);
+    }
+
+    @media (min-width: 960px) {
+      body {
+        padding: 10px;
+      }
+
+      #app {
+        height: calc(100dvh - 20px);
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1.5px solid #D9C8AE;
+      }
+    }
+
+    /* 顶部栏 */
+    .top-header {
+      flex-shrink: 0;
+      padding: 8px 14px 7px;
+      z-index: 30;
+      background: linear-gradient(180deg, #FBF7EE 0%, #F2E8D8 100%);
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-seal {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #B66E48 0%, #8B5236 100%);
+      border: 1.5px solid #D6BA8C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(139, 82, 54, 0.24);
+    }
+
+    .brand-main {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--sauce-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 9.5px;
+      color: var(--ink-light);
+      letter-spacing: 0.7px;
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .brand-sub {
+        display: block;
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .header-actions::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill-btn {
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1.2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-mid);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--terracotta);
+      color: var(--sauce-dark);
+      background: var(--terracotta-soft);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.36;
+      pointer-events: none;
+    }
+
+    .pill-btn.icon-only {
+      width: 29px;
+      padding: 0;
+    }
+
+    .pill-btn.primary {
+      border-color: #9A5534;
+      background: linear-gradient(135deg, #C0764E 0%, #9E5634 100%);
+      color: #FFF9F0;
+      box-shadow: 0 3px 9px rgba(158, 86, 52, 0.25);
+    }
+
+    .pill-btn.wood {
+      border-color: var(--wood-dark);
+      background: linear-gradient(135deg, #9A7252 0%, #765339 100%);
+      color: #FFF9F0;
+    }
+
+    /* 6 步横向平滑滚动胶囊条（手机端零截断） */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: #EAE0CE;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 3px;
+    }
+
+    .stepper::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-item {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-mid);
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.16s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .step-item.active {
+      background: linear-gradient(135deg, #B66E48 0%, #934F2E 100%);
+      color: #FFFDF8;
+      box-shadow: 0 2px 7px rgba(147, 79, 46, 0.26);
+    }
+
+    .step-item.done {
+      color: var(--sage);
+      background: #E9F0EA;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      font-size: 9px;
+      background: rgba(255, 255, 255, 0.65);
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-num {
+      background: rgba(255, 255, 255, 0.26);
+      color: #FFF;
+    }
+
+    /* 三栏自适应工作区 */
+    .workspace {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 960px) {
+      .workspace {
+        display: grid;
+        grid-template-columns: 232px 1fr 358px;
+        grid-template-rows: 1fr;
+      }
+    }
+
+    .left-rail {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 11px 10px;
+      background: linear-gradient(180deg, #FBF7EE 0%, #F1E7D7 100%);
+      border-right: 1.5px solid var(--border);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    @media (min-width: 960px) {
+      .left-rail {
+        display: flex;
+      }
+    }
+
+    .rail-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--wood-dark);
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .han-divider {
+      height: 7px;
+      width: 100%;
+      flex-shrink: 0;
+      opacity: 0.72;
+      background-repeat: repeat-x;
+      background-position: center;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7'%3E%3Cpath d='M0 3.5 H6 V1 H12 V6 H18 V3.5 H24' fill='none' stroke='%23B7A078' stroke-width='1.1'/%3E%3C/svg%3E");
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .cat-card {
+      background: var(--bg-card);
+      border: 1.4px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s;
+    }
+
+    .cat-card:hover {
+      border-color: var(--terracotta);
+    }
+
+    .cat-card.active {
+      border-color: var(--terracotta);
+      background: var(--terracotta-soft);
+      box-shadow: 0 2px 8px rgba(182, 110, 72, 0.16);
+    }
+
+    .cat-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+    }
+
+    .hist-badge {
+      font-size: 8.8px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .hist-badge.hist {
+      background: #E9F0EA;
+      color: #4A6D57;
+    }
+
+    .hist-badge.tbd {
+      background: #F5EBD6;
+      color: #8A6533;
+    }
+
+    .hist-badge.creative {
+      background: #F7E5DF;
+      color: #A6523B;
+    }
+
+    .shelf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .shelf-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 7px;
+      border-radius: 12px;
+      border: 1.3px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+    }
+
+    .shelf-row.active {
+      border-color: var(--terracotta);
+      background: var(--terracotta-soft);
+    }
+
+    .shelf-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #EFE6D6;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .shelf-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .shelf-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shelf-meta {
+      font-size: 9.5px;
+      color: var(--ink-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #FFF;
+      color: var(--ink-mid);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 中央工作台 */
+    .stage-wrap {
+      flex: 1 1 0;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-parchment);
+    }
+
+    #sauceCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .stage-top-right {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+    }
+
+    .stage-float-br {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 15;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .stage-float-br .stage-pill {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 50%;
+      justify-content: center;
+    }
+
+    .stage-float-br .stage-pill:disabled {
+      opacity: 0.36;
+      pointer-events: none;
+    }
+
+    .stage-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(251, 248, 241, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1.2px solid rgba(183, 160, 120, 0.65);
+      color: var(--sauce-dark);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(77, 48, 38, 0.09);
+      transition: all 0.14s;
+    }
+
+    .stage-pill.active {
+      background: linear-gradient(135deg, #B66E48 0%, #934F2E 100%);
+      color: #FFF;
+      border-color: transparent;
+    }
+
+    /* 左下角可折叠 6 维风味比例小卡片 */
+    .flavor-hud {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      z-index: 14;
+      background: rgba(251, 248, 241, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1.2px solid rgba(183, 160, 120, 0.68);
+      border-radius: 13px;
+      padding: 6px 9px;
+      min-width: 136px;
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: 0 4px 12px rgba(77, 48, 38, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .flavor-hud.collapsed {
+      min-width: auto;
+      padding: 5px 10px;
+      border-radius: 999px;
+      gap: 0;
+    }
+
+    .flavor-hud.collapsed .flavor-hud-head {
+      border-bottom: none;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+
+    .flavor-hud.collapsed .flavor-hud-list {
+      display: none;
+    }
+
+    .flavor-hud-head {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 2px;
+      border-bottom: 1px dashed rgba(183, 160, 120, 0.45);
+      white-space: nowrap;
+    }
+
+    .flavor-hud-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+    }
+
+    .fh-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9.5px;
+    }
+
+    .fh-lbl {
+      width: 22px;
+      color: var(--ink-mid);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .fh-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(77, 48, 38, 0.12);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .fh-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.24s ease;
+    }
+
+    .fh-pct {
+      width: 26px;
+      text-align: right;
+      color: var(--ink-mid);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .toast-banner {
+      position: absolute;
+      left: 50%;
+      top: 52px;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 25;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(77, 48, 38, 0.92);
+      color: #FFF9F0;
+      font-size: 11.5px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 响应式控制坞 */
+    .control-dock {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #FBF8F1 0%, #F1E7D7 100%);
+      border-top: 1.5px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -8px 22px rgba(77, 48, 38, 0.11);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 46dvh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    @media (min-width: 960px) {
+      .control-dock {
+        border-top: none;
+        border-left: 1.5px solid var(--border);
+        border-radius: 0;
+        box-shadow: none;
+        max-height: none;
+        height: 100%;
+        padding: 12px 13px;
+        gap: 9px;
+      }
+
+      .mobile-only {
+        display: none !important;
+      }
+    }
+
+    .dock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dock-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+    }
+
+    .sub-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .sub-tab {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1.2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-mid);
+      font-size: 10.8px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .sub-tab.active {
+      background: var(--sauce-dark);
+      border-color: var(--sauce-dark);
+      color: #FFF9F0;
+    }
+
+    .dock-card {
+      background: var(--bg-card);
+      border: 1.2px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 3px 10px rgba(77, 48, 38, 0.06);
+    }
+
+    .card-lbl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--wood-dark);
+      gap: 6px;
+    }
+
+    .h-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 1px 4px;
+      scrollbar-width: none;
+    }
+
+    .h-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .chip-grid.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .chip-grid.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .opt-tile {
+      flex: 0 0 auto;
+      min-width: 64px;
+      padding: 6px 6px;
+      border-radius: 11px;
+      border: 1.3px solid var(--border);
+      background: #FFFDF9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s;
+    }
+
+    .opt-tile:hover {
+      border-color: var(--terracotta);
+    }
+
+    .opt-tile.active {
+      border-color: var(--terracotta);
+      background: var(--terracotta-soft);
+    }
+
+    .opt-t {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+      white-space: nowrap;
+    }
+
+    .opt-s {
+      font-size: 9px;
+      color: var(--ink-light);
+      white-space: nowrap;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+    }
+
+    .slider-lbl {
+      width: 58px;
+      color: var(--ink-mid);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .slider-val {
+      width: 38px;
+      text-align: right;
+      color: var(--ink-light);
+      font-weight: 700;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #E5D5BC 0%, #C68B64 100%);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #FFFDF8;
+      border: 2.5px solid var(--terracotta);
+      box-shadow: 0 2px 5px rgba(77, 48, 38, 0.28);
+      cursor: pointer;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .swatch-dot {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      border: 2px solid #FFF;
+      box-shadow: 0 1px 4px rgba(77, 48, 38, 0.24);
+      cursor: pointer;
+    }
+
+    .swatch-dot.active {
+      outline: 2px solid var(--terracotta);
+    }
+
+    .text-input,
+    .select-input,
+    .textarea-input {
+      width: 100%;
+      border: 1.2px solid var(--border);
+      border-radius: 10px;
+      background: #FFFDF9;
+      padding: 6px 9px;
+      font-size: 12px;
+      color: var(--ink-dark);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .textarea-input {
+      resize: none;
+      height: 48px;
+    }
+
+    .dock-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .disclaimer {
+      font-size: 9.5px;
+      color: var(--ink-light);
+      line-height: 1.4;
+      background: #EFE6D6;
+      border-radius: 9px;
+      padding: 5px 8px;
+    }
+
+    /* 风味轮容器 */
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wheel-svg {
+      width: 176px;
+      height: 176px;
+      cursor: pointer;
+      overflow: visible;
+    }
+
+    .wheel-slice {
+      transition: all 0.16s;
+    }
+
+    .wheel-slice:hover {
+      filter: brightness(1.06);
+    }
+
+    /* 酱坊藏瓮木架（步骤6与弹窗复用） */
+    .wood-shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      background: linear-gradient(180deg, #9C7556 0%, #7C593F 100%);
+      border: 2px solid #64452E;
+      border-radius: 14px;
+      padding: 9px;
+    }
+
+    .jar-slot {
+      background: linear-gradient(180deg, #FBF7EE 0%, #EFE5D3 100%);
+      border: 1.5px solid #D7C3A5;
+      border-radius: 11px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(48, 29, 18, 0.24);
+    }
+
+    .jar-slot.active {
+      outline: 2.5px solid #E9B973;
+    }
+
+    .jar-slot-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+      text-align: center;
+    }
+
+    .jar-slot-sub {
+      font-size: 9px;
+      color: var(--ink-mid);
+      text-align: center;
+    }
+
+    /* 弹窗 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(54, 36, 28, 0.48);
+      backdrop-filter: blur(5px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-parchment);
+      border-radius: 20px;
+      border: 1.5px solid #D5BF9D;
+      box-shadow: 0 22px 54px rgba(48, 29, 18, 0.34);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-card.wide {
+      max-width: 680px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .gallery-card {
+      background: var(--bg-card);
+      border: 1.3px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .gallery-thumb {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: contain;
+      background: #EFE6D6;
+      border-radius: 9px;
+    }
+
+    .gallery-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--sauce-dark);
+    }
+
+    .gallery-desc {
+      font-size: 10px;
+      color: var(--ink-mid);
+      line-height: 1.4;
+    }
+
+    .gallery-ops {
+      display: flex;
+      gap: 5px;
+      margin-top: auto;
+    }
+
+    .sig-wrap {
+      width: 100%;
+      height: 66px;
+      border: 1.3px dashed var(--accent);
+      border-radius: 10px;
+      background: #FFFDF9;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #sigCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .sig-hint {
+      position: absolute;
+      top: 5px;
+      left: 9px;
+      font-size: 10px;
+      color: var(--ink-light);
+      pointer-events: none;
+    }
+
+    .sig-clear {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink-mid);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .poster-img {
+      width: 100%;
+      max-width: 330px;
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 1.5px solid var(--accent);
+      display: block;
+    }
+
+    .asset-box {
+      width: 100%;
+      height: 170px;
+      border-radius: 12px;
+      border: 1.5px dashed var(--accent);
+      background: #EFE6D6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Step 2: 原料叠加、自定义删除与只读风味图谱 */
+    .opt-tile {
+      position: relative;
+    }
+
+    .ing-cnt-badge {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      background: var(--terracotta);
+      color: #FFF9F0;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 99px;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+
+    .custom-del-x {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1px solid rgba(169, 70, 56, 0.35);
+      background: rgba(251, 248, 241, 0.94);
+      color: var(--terracotta);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 3;
+      padding: 0;
+    }
+
+    .custom-del-x:hover {
+      background: var(--terracotta);
+      color: #FFF9F0;
+    }
+
+    .opt-tile.has-del .ing-cnt-badge {
+      right: 22px;
+    }
+
+    .ing-stack-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .ing-stack-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #F6EFE2;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .ing-stack-chip:hover {
+      border-color: var(--terracotta);
+      color: var(--terracotta);
+    }
+
+    .ing-stack-clear {
+      margin-left: auto;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 2px 4px;
+    }
+
+    .auto-flv-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .auto-flv-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 38px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .auto-flv-lbl {
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .auto-flv-bar {
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(139, 101, 71, 0.14);
+      overflow: hidden;
+    }
+
+    .auto-flv-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .28s ease;
+    }
+
+    .auto-flv-pct {
+      text-align: right;
+      font-weight: 800;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .auto-flv-note {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .ci-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ci-chip {
+      padding: 4px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #F7F0E3;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ci-chip:hover {
+      border-color: var(--terracotta);
+      color: var(--terracotta);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="app">
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand-wrap" id="hsc-top-slot" style="display:inline-flex;align-items:center;gap:6px;"></div>
+
+        <div class="header-actions">
+          <button type="button" class="pill-btn icon-only" id="soundBtn" title="工坊音效">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            </svg>
+          </button>
+          <button type="button" class="pill-btn primary" id="openExportBtn">贴签 · 导出</button>
+        </div>
+      </div>
+
+      <div class="stepper" id="stepperBar">
+        <button type="button" class="step-item active" data-step="0"><span class="step-num">1</span>原料主题</button>
+        <button type="button" class="step-item" data-step="1"><span class="step-num">2</span>酱体混合</button>
+        <button type="button" class="step-item" data-step="2"><span class="step-num">3</span>颗粒编辑</button>
+        <button type="button" class="step-item" data-step="3"><span class="step-num">4</span>风味调配</button>
+        <button type="button" class="step-item" data-step="4"><span class="step-num">5</span>器皿贴签</button>
+        <button type="button" class="step-item" data-step="5"><span class="step-num">6</span>酱坊藏瓮</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- PC 左侧栏：7大酱料分类 + 酱坊系列藏瓮 -->
+      <aside class="left-rail">
+        <div class="rail-title"><span>酱料分类</span></div>
+        <div class="cat-grid" id="railCatGrid"></div>
+        <div class="han-divider"></div>
+        <div class="rail-title">
+          <span id="railSeriesTitle">江河百味系列</span>
+          <button type="button" class="mini-btn" id="railNewSauceBtn" title="新制一瓮">+</button>
+        </div>
+        <div class="shelf-list" id="railShelfList"></div>
+        <div class="han-divider"></div>
+        <div class="rail-title">
+          <span>自定义颗粒 / 纹样</span>
+          <button type="button" class="mini-btn" id="railUploadBtn" title="上传素材">↑</button>
+        </div>
+        <div id="railAssetStrip" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+      </aside>
+
+      <!-- 中央陶碗/陶瓮交互舞台 -->
+      <main class="stage-wrap" id="stageWrap">
+        <canvas id="sauceCanvas"></canvas>
+        <div class="stage-top-right">
+          <button type="button" class="stage-pill" id="sceneBtn">案席：素陶木案</button>
+          <button type="button" class="stage-pill" id="resetSauceBtn" title="清空当前酱瓮重调">重调</button>
+        </div>
+        <div class="toast-banner" id="toastBanner"></div>
+
+        <!-- 左下角：可折叠 6 维风味比例小卡片 -->
+        <div class="flavor-hud" id="flavorHud" title="点击收起或展开风味比例">
+          <div class="flavor-hud-head"><span id="flavorHudTitle">风味比例 ▾</span></div>
+          <div class="flavor-hud-list" id="flavorHudList"></div>
+        </div>
+
+        <!-- 右下角：藏瓮 / 撤销 / 重做 -->
+        <div class="stage-float-br">
+          <button type="button" class="stage-pill" id="openShelfBtn" title="酱坊藏瓮阁">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </button>
+          <button type="button" class="stage-pill" id="undoBtn" title="撤销 (Ctrl+Z)" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v6h6" />
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+            </svg>
+          </button>
+          <button type="button" class="stage-pill" id="redoBtn" title="重做 (Ctrl+Y)" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 7v6h-6" />
+              <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13" />
+            </svg>
+          </button>
+        </div>
+      </main>
+
+      <!-- 响应式属性与工艺控制坞 -->
+      <section class="control-dock" id="controlDock"></section>
+    </div>
+  </div>
+
+  <!-- 弹窗 1：酱坊藏瓮阁（全部已入瓮收藏） -->
+  <div class="modal-overlay" id="shelfModal">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div class="modal-title">百味酱坊藏瓮阁 · HanSauceAtelierDB</div>
+        <button type="button" class="pill-btn icon-only" data-close="shelfModal">×</button>
+      </div>
+      <div class="gallery-grid" id="shelfModalGrid"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：自定义颗粒 / 纹样图片上传 -->
+  <div class="modal-overlay" id="uploadModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">上传自定义颗粒 / 装饰纹样</div>
+        <button type="button" class="pill-btn icon-only" data-close="uploadModal">×</button>
+      </div>
+      <input type="file" id="assetFileInput" accept="image/png,image/jpeg,image/webp" class="text-input">
+      <div class="asset-box"><canvas id="assetPrevCanvas" width="160" height="160"></canvas></div>
+      <input type="text" id="assetNameInput" class="text-input" maxlength="14" placeholder="素材名称（如：花椒粒/酱坊印）">
+      <select id="assetUsageSelect" class="select-input">
+        <option value="particle">作为可拖拽酱体颗粒</option>
+        <option value="pattern">作为器皿 / 标签装饰纹样</option>
+      </select>
+      <button type="button" class="pill-btn primary" id="saveAssetBtn" style="height:35px;">存入素材库并立即应用</button>
+    </div>
+  </div>
+
+  <!-- 弹窗 3.5：自定义原料 -->
+  <div class="modal-overlay" id="customIngModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">新增自定义原料</div>
+        <button type="button" class="pill-btn icon-only" data-close="customIngModal">×</button>
+      </div>
+      <input type="text" id="ciNameInput" class="text-input" maxlength="14" placeholder="原料名称（支持任意风味，如：折耳根碎、黑松露）">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:12px;font-weight:700;color:var(--ink-soft);">酱色倾向</span>
+        <input type="color" id="ciColorInput" value="#8F4B38" style="width:42px;height:30px;border:1px solid var(--border);border-radius:8px;background:#FFF;cursor:pointer;">
+        <span style="font-size:11px;color:var(--ink-muted);">系统将根据名称自动演算风味占比</span>
+      </div>
+      <div class="ci-chip-row" id="ciInspoRow"></div>
+      <button type="button" class="pill-btn primary" id="ciSaveBtn" style="height:36px;">保存并投入一勺</button>
+    </div>
+  </div>
+
+  <!-- 弹窗 4：贴签归档 & 高清 PNG 导出 -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">酱瓮入架 · 导出高清酱谱图 PNG</div>
+        <button type="button" class="pill-btn icon-only" data-close="exportModal">×</button>
+      </div>
+      <input type="text" class="text-input" id="expTitleInput" maxlength="14" placeholder="酱品名称">
+      <textarea class="textarea-input" id="expNoteInput" maxlength="64" placeholder="风味手记..."></textarea>
+      <div class="sig-wrap">
+        <span class="sig-hint">酱坊主人落款签名（随笔速呈现墨锋）</span>
+        <button type="button" class="sig-clear" id="clearSigBtn">重书</button>
+        <canvas id="sigCanvas" width="420" height="66"></canvas>
+      </div>
+      <img id="expPreviewImg" class="poster-img hidden" alt="百味酱谱成品卡">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="pill-btn primary" id="genPosterBtn" style="height:35px;">生成酱谱收藏图</button>
+        <button type="button" class="pill-btn" id="dlCleanBtn" style="height:35px;">下载透明器皿 PNG</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="pill-btn wood" id="saveShelfBtn" style="height:34px;">封瓮摆入酱坊架</button>
+        <button type="button" class="pill-btn primary hidden" id="dlPosterBtn" style="height:34px;">下载收藏图 PNG ↓</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ==================== 0. 工具函数与拟真陶木音效 ==================== */
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const clone = o => JSON.parse(JSON.stringify(o));
+
+      function hexToRgb(hex) {
+        const h = (hex || '#80513A').replace('#', '');
+        return [parseInt(h.slice(0, 2), 16) || 128, parseInt(h.slice(2, 4), 16) || 81, parseInt(h.slice(4, 6), 16) || 58];
+      }
+      function rgbToHex(r, g, b) {
+        const f = n => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0');
+        return `#${f(r)}${f(g)}${f(b)}`;
+      }
+      function rgba(hex, a = 1) {
+        const [r, g, b] = hexToRgb(hex);
+        return `rgba(${r},${g},${b},${clamp(a, 0, 1).toFixed(3)})`;
+      }
+      function mixColor(colorA, colorB, ratio) {
+        const [r1, g1, b1] = hexToRgb(colorA), [r2, g2, b2] = hexToRgb(colorB);
+        return rgbToHex(lerp(r1, r2, ratio), lerp(g1, g2, ratio), lerp(b1, b2, ratio));
+      }
+      function shiftColor(hex, d) {
+        const [r, g, b] = hexToRgb(hex);
+        return rgbToHex(r + d, g + d, b + d);
+      }
+      function seededRand(seed) {
+        let s = (Math.abs(seed || 1) * 9301 + 49297) % 233280;
+        return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+      }
+
+      const sfx = {
+        ctx: null, enabled: true,
+        init() { if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+        play(freq = 360, dur = 0.12, type = 'triangle', vol = 0.06) {
+          if (!this.enabled) return; this.init(); if (!this.ctx) return;
+          const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, now); o.frequency.exponentialRampToValueAtTime(freq * 0.78, now + dur);
+          g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.02);
+        },
+        chime() { [392, 523.2, 659.2].forEach((f, i) => setTimeout(() => this.play(f, 0.18, 'sine', 0.045), i * 75)); }
+      };
+
+      /* ==================== 1. IndexedDB (`HanSauceAtelierDB` 11 Stores) ==================== */
+      const DB_STORES = ['projects', 'sauces', 'ingredients', 'materials', 'flavorProfiles', 'particles', 'vessels', 'decorations', 'assets', 'labels', 'settings'];
+      const SauceDB = {
+        db: null,
+        async open() {
+          if (this.db) return this.db;
+          return new Promise((res, rej) => {
+            if (!window.indexedDB) return rej();
+            const req = indexedDB.open('HanSauceAtelierDB', 1);
+            req.onupgradeneeded = e => {
+              const db = e.target.result;
+              DB_STORES.forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); });
+            };
+            req.onsuccess = () => { this.db = req.result; res(this.db); };
+            req.onerror = () => rej(req.error);
+          });
+        },
+        async put(store, rec) {
+          try {
+            const db = await this.open();
+            return await new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(rec); tx.oncomplete = () => res(rec); tx.onerror = () => rej(); });
+          } catch (_) { try { localStorage.setItem(`hsa_${store}_${rec.id}`, JSON.stringify(rec)); } catch (__) { } return rec; }
+        },
+        async get(store, id) {
+          try {
+            const db = await this.open();
+            return await new Promise((res, rej) => { const r = db.transaction(store, 'readonly').objectStore(store).get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(); });
+          } catch (_) { try { return JSON.parse(localStorage.getItem(`hsa_${store}_${id}`) || 'null'); } catch (__) { return null; } }
+        },
+        async getAll(store) {
+          try {
+            const db = await this.open();
+            return await new Promise((res, rej) => { const r = db.transaction(store, 'readonly').objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(); });
+          } catch (_) { return []; }
+        },
+        async del(store, id) {
+          try {
+            const db = await this.open();
+            return await new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).delete(id); tx.oncomplete = () => res(true); tx.onerror = () => rej(); });
+          } catch (_) { return false; }
+        }
+      };
+
+      const Assets = {
+        list: [], imgs: new Map(), thumbs: new Map(), rev: 0,
+        async loadAll() {
+          this.list = (await SauceDB.getAll('assets')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          for (const a of this.list) {
+            const b = a.displayBlob || a.rawBlob;
+            if (b instanceof Blob) {
+              const url = URL.createObjectURL(b);
+              this.thumbs.set(a.id, url);
+              await new Promise(res => { const im = new Image(); im.onload = () => { this.imgs.set(a.id, im); res(); }; im.onerror = res; im.src = url; });
+            }
+          }
+          this.rev++;
+        },
+        img(id) { return id ? this.imgs.get(id) || null : null; },
+        thumb(id) { return id ? this.thumbs.get(id) || '' : ''; }
+      };
+
+      /* ==================== 2. 数据目录：分类、原料、材质、颗粒、风味、器皿、标签 ==================== */
+
+      const SAUCE_CATEGORIES = [
+        { id: 'fishPaste', name: '鱼醢', status: 'hist', matType: 'fiberPaste', color: '#9C6B47', subColor: '#734B30', pType: 'fiber', pColor: '#C89E72', desc: '古籍可考鱼醢名目，琥珀棕褐配细腻纤维视觉' },
+        { id: 'crabPaste', name: '蟹醢·蟹胥', status: 'hist', matType: 'glossyPaste', color: '#C06D3B', subColor: '#8E4722', pType: 'crumb', pColor: '#E5A254', desc: '蟹醢/蟹胥文献词汇入口，橙褐金泽配颗粒视觉' },
+        { id: 'meatPaste', name: '肉醢', status: 'hist', matType: 'coarsePaste', color: '#633B2C', subColor: '#45261B', pType: 'chunk', pColor: '#8E5B45', desc: '深褐厚重肉末质感，呈现粗颗粒层次' },
+        { id: 'beanPaste', name: '豆类酱', status: 'tbd', matType: 'beanPaste', color: '#6E452A', subColor: '#4B2B18', pType: 'bean', pColor: '#4A2C1D', desc: '深棕黄褐酱底与分明豆粒分布（时代细节待考）' },
+        { id: 'fruitPaste', name: '果蔬酱', status: 'creative', matType: 'fruitPaste', color: '#9C4B3B', subColor: '#753125', pType: 'fruit', pColor: '#C86D52', desc: '梅枣暗红或青梅黄绿果泥视觉（创意扩展）' },
+        { id: 'spicePaste', name: '辛香酱', status: 'creative', matType: 'coarsePaste', color: '#A67C46', subColor: '#7A562C', pType: 'herb', pColor: '#697B48', desc: '葱芥草木风味主题，配可见草本碎叶颗粒' },
+        { id: 'creativePaste', name: '创意复合酱', status: 'creative', matType: 'glossyPaste', color: '#84543C', subColor: '#5B3423', pType: 'crumb', pColor: '#C7965E', desc: '多主题融合的自定义复合酱品' }
+      ];
+
+      const INGREDIENT_THEMES = [
+        { id: 'fish', name: '江鱼主题', status: 'hist', color: '#A0704C', pType: 'fiber', pColor: '#CFA67B' },
+        { id: 'crab', name: '秋蟹主题', status: 'hist', color: '#C4703C', pType: 'crumb', pColor: '#E8A856' },
+        { id: 'meat', name: '脯肉主题', status: 'hist', color: '#663D2D', pType: 'chunk', pColor: '#915C46' },
+        { id: 'bean', name: '大豆豆豉', status: 'tbd', color: '#70472C', pType: 'bean', pColor: '#3E2316' },
+        { id: 'plum', name: '青梅枣果', status: 'creative', color: '#99473A', pType: 'fruit', pColor: '#CC785C' },
+        { id: 'herb', name: '葱芥草木', status: 'creative', color: '#8A7B47', pType: 'herb', pColor: '#5C7444' },
+        { id: 'grain', name: '麦曲谷物', status: 'tbd', color: '#AF8954', pType: 'fine', pColor: '#DEC08A' },
+        { id: 'pepper', name: '茱萸辛香', status: 'hist', color: '#8F3F2E', pType: 'crumb', pColor: '#B84A34' }
+      ];
+
+      const MATERIAL_TYPES = [
+        { id: 'finePaste', name: '细腻酱泥' },
+        { id: 'coarsePaste', name: '粗颗粒酱' },
+        { id: 'beanPaste', name: '豆粒酱' },
+        { id: 'fiberPaste', name: '纤维酱' },
+        { id: 'glossyPaste', name: '油润酱' },
+        { id: 'fruitPaste', name: '果泥酱' }
+      ];
+
+      const CONSISTENCY_LABELS = ['', '轻薄', '柔滑', '浓稠', '厚重', '粗糙厚实'];
+
+      const PARTICLE_TYPES = [
+        { id: 'bean', name: '豆粒', color: '#4A2D1E' },
+        { id: 'crumb', name: '小碎粒', color: '#D49A58' },
+        { id: 'fine', name: '细末', color: '#DFC398' },
+        { id: 'fiber', name: '纤维丝', color: '#C29368' },
+        { id: 'fruit', name: '果肉块', color: '#BD5842' },
+        { id: 'chunk', name: '不规则块', color: '#7D4B38' },
+        { id: 'herb', name: '植物碎叶', color: '#607846' }
+      ];
+
+      const SAUCE_SWATCHES = [
+        '#4D3026', '#633B2C', '#7A4732', '#8A613B', '#A87852', '#B66E48',
+        '#C4763E', '#D1934E', '#9E4838', '#7A332B', '#887A46', '#69784C'
+      ];
+
+      /* 六维风味系统（虚拟感官权重，与材质完全独立） */
+      const FLAVOR_DIMS = [
+        { key: 'savory', short: '鲜', name: '鲜味印象', color: '#B66E48', tags: ['醇厚', '清鲜', '海味', '豆香'] },
+        { key: 'salty', short: '咸', name: '咸味印象', color: '#8A613B', tags: ['沉稳咸鲜', '微咸', '古陶浓咸'] },
+        { key: 'sour', short: '酸', name: '酸味印象', color: '#7B8F56', tags: ['微酸', '果酸', '清爽酸'] },
+        { key: 'sweet', short: '甜', name: '甜味印象', color: '#C9964D', tags: ['回甘', '谷物甜', '果甜'] },
+        { key: 'spicy', short: '辛', name: '辛味印象', color: '#B04D3B', tags: ['微辛', '温和辛香', '鲜明辛香'] },
+        { key: 'aroma', short: '香', name: '香气印象', color: '#6E8577', tags: ['草木香', '木香', '豆香', '鱼鲜香'] }
+      ];
+
+      const FLAVOR_PRESETS = [
+        { name: '江畔秋鲜', dims: { savory: 0.42, salty: 0.22, sour: 0.08, sweet: 0.06, spicy: 0.04, aroma: 0.18 }, tags: ['醇厚', '海味', '草木香'] },
+        { name: '山野豆香', dims: { savory: 0.34, salty: 0.26, sour: 0.04, sweet: 0.12, spicy: 0.04, aroma: 0.2 }, tags: ['豆香', '温润', '醇厚'] },
+        { name: '梅雨清香', dims: { savory: 0.12, salty: 0.08, sour: 0.36, sweet: 0.24, spicy: 0.02, aroma: 0.18 }, tags: ['微酸', '果香', '清雅'] },
+        { name: '古陶浓香', dims: { savory: 0.36, salty: 0.32, sour: 0.04, sweet: 0.06, spicy: 0.06, aroma: 0.16 }, tags: ['沉稳咸鲜', '厚重', '木香'] },
+        { name: '海味清韵', dims: { savory: 0.44, salty: 0.18, sour: 0.1, sweet: 0.04, spicy: 0.1, aroma: 0.14 }, tags: ['清鲜', '海味', '微辛'] },
+        { name: '秋林草木', dims: { savory: 0.2, salty: 0.14, sour: 0.08, sweet: 0.1, spicy: 0.18, aroma: 0.3 }, tags: ['草木香', '温和辛香', '醇厚'] }
+      ];
+
+      /* 7 种东汉灵感器皿 & 5 种标签风格 */
+      const VESSELS = [
+        { id: 'clayBowl', name: '素陶碗', color: '#B57350', rimColor: '#915536', openRx: 174, openRy: 144, kind: 'bowl' },
+        { id: 'clayJar', name: '古陶罐', color: '#9E6142', rimColor: '#7A472E', openRx: 142, openRy: 112, kind: 'jar' },
+        { id: 'urn', name: '小陶瓮', color: '#8A563C', rimColor: '#6B3E28', openRx: 132, openRy: 100, kind: 'urn' },
+        { id: 'liddedPot', name: '带盖陶器', color: '#A96B4B', rimColor: '#824D32', openRx: 146, openRy: 112, kind: 'jar', defaultLid: true },
+        { id: 'woodBowl', name: '胡桃木碗', color: '#8B6547', rimColor: '#63442C', openRx: 170, openRy: 140, kind: 'wood' },
+        { id: 'lacquerDish', name: '朱漆小盘', color: '#8F3127', rimColor: '#36201A', openRx: 176, openRy: 142, kind: 'lacquer' },
+        { id: 'douVessel', name: '盛酱豆器', color: '#7D6E5E', rimColor: '#5B4E42', openRx: 152, openRy: 116, kind: 'dou' }
+      ];
+
+      const LABEL_STYLES = [
+        { id: 'bamboo', name: '东汉简牍风', bg: '#EEDBB8', border: '#8B6547', text: '#3E271C', accent: '#A94638' },
+        { id: 'woodTag', name: '古朴木牌风', bg: '#9B7250', border: '#5E412C', text: '#FAF3E3', accent: '#E5C487' },
+        { id: 'carvedClay', name: '陶器刻纹风', bg: '#B66E48', border: '#754127', text: '#F9EFE2', accent: '#E6CFA8' },
+        { id: 'paper', name: '朴素纸签风', bg: '#FAF5E9', border: '#C9B596', text: '#4D3026', accent: '#A94638' },
+        { id: 'modern', name: '极简现代风', bg: '#FFFFFF', border: '#D9CBB6', text: '#3B2820', accent: '#8B6547' }
+      ];
+
+      const SCENES = [
+        { name: '素陶木案', bg1: '#F6F0E4', bg2: '#E9DEC9', wood: '#8B6547', mat: '#EFE5D3' },
+        { name: '竹席暖窗', bg1: '#F3ECE0', bg2: '#E1D4BC', wood: '#74543B', mat: '#E6D9C0' },
+        { name: '青灰石台', bg1: '#ECE9E2', bg2: '#DDD7CC', wood: '#665D56', mat: '#E4E0D8' }
+      ];
+
+      /* ==================== 3. 颗粒生成、系统风味演算引擎与酱品工厂 ==================== */
+      let customIngredients = [];
+
+      const CAT_FLAVOR_WEIGHTS = {
+        fishPaste:     { savory: 36, salty: 24, sour: 6,  sweet: 6,  spicy: 4,  aroma: 14 },
+        crabPaste:     { savory: 40, salty: 20, sour: 5,  sweet: 10, spicy: 3,  aroma: 12 },
+        meatPaste:     { savory: 34, salty: 26, sour: 3,  sweet: 7,  spicy: 8,  aroma: 12 },
+        beanPaste:     { savory: 30, salty: 28, sour: 4,  sweet: 10, spicy: 4,  aroma: 14 },
+        fruitPaste:    { savory: 6,  salty: 5,  sour: 34, sweet: 30, spicy: 2,  aroma: 13 },
+        spicePaste:    { savory: 14, salty: 14, sour: 6,  sweet: 5,  spicy: 34, aroma: 17 },
+        creativePaste: { savory: 20, salty: 16, sour: 14, sweet: 14, spicy: 12, aroma: 14 }
+      };
+
+      const ING_FLAVOR_WEIGHTS = {
+        '江鱼主题': { savory: 26, salty: 12, sour: 2,  sweet: 2,  spicy: 1,  aroma: 7 },
+        '秋蟹主题': { savory: 28, salty: 10, sour: 2,  sweet: 6,  spicy: 1,  aroma: 5 },
+        '脯肉主题': { savory: 22, salty: 16, sour: 1,  sweet: 4,  spicy: 3,  aroma: 6 },
+        '大豆豆豉': { savory: 20, salty: 18, sour: 2,  sweet: 5,  spicy: 1,  aroma: 8 },
+        '青梅枣果': { savory: 2,  salty: 1,  sour: 24, sweet: 20, spicy: 0,  aroma: 7 },
+        '葱芥草木': { savory: 5,  salty: 4,  sour: 3,  sweet: 2,  spicy: 18, aroma: 18 },
+        '麦曲谷物': { savory: 10, salty: 6,  sour: 4,  sweet: 16, spicy: 0,  aroma: 14 },
+        '茱萸辛香': { savory: 4,  salty: 5,  sour: 2,  sweet: 2,  spicy: 28, aroma: 11 }
+      };
+
+      const PARTICLE_FLAVOR_WEIGHTS = {
+        bean:  { savory: 8, salty: 8, sour: 0, sweet: 2, spicy: 0, aroma: 5 },
+        crumb: { savory: 7, salty: 4, sour: 0, sweet: 2, spicy: 3, aroma: 5 },
+        fine:  { savory: 4, salty: 5, sour: 1, sweet: 4, spicy: 2, aroma: 5 },
+        fiber: { savory: 9, salty: 5, sour: 0, sweet: 1, spicy: 0, aroma: 4 },
+        fruit: { savory: 0, salty: 0, sour: 9, sweet: 9, spicy: 0, aroma: 4 },
+        chunk: { savory: 8, salty: 6, sour: 0, sweet: 1, spicy: 2, aroma: 4 },
+        herb:  { savory: 1, salty: 1, sour: 2, sweet: 0, spicy: 7, aroma: 11 }
+      };
+
+      const CUSTOM_ING_INSPOS = [
+        { name: '折耳根碎', color: '#5E7847' },
+        { name: '青花椒油', color: '#7D8B46' },
+        { name: '黑松露',   color: '#3D312B' },
+        { name: '桂花蜜',   color: '#D49A45' },
+        { name: '山葵泥',   color: '#7EA058' },
+        { name: '蒜蓉辣油', color: '#B5402E' }
+      ];
+
+      function inferSauceIngFlavor(name) {
+        const s = String(name || '').trim();
+        const w = { savory: 0, salty: 0, sour: 0, sweet: 0, spicy: 0, aroma: 0 };
+        if (/鲜|鱼|蟹|肉|虾|海|菌|菇|松露|蚝|贝|干贝|鲍|鸡|骨|汤|豉|酱油|昆布/.test(s)) w.savory += 22;
+        if (/咸|盐|豉|腌|腊|腐乳|虾酱|卤|酱|味噌/.test(s)) w.salty += 18;
+        if (/酸|梅|醋|柠|柚|楂|番茄|酵|泡菜|杏|百香/.test(s)) w.sour += 24;
+        if (/甜|蜜|糖|枣|桂花|麦芽|焦糖|红糖|梨|桃|荔枝|柿|饴/.test(s)) w.sweet += 24;
+        if (/辣|椒|辛|茱萸|芥|蒜|姜|葱|麻|花椒|山葵|胡椒|咖喱|折耳根|洋葱|韭/.test(s)) w.spicy += 26;
+        if (/香|草|木|茶|芝麻|松|酒|糟|烟熏|陈皮|桂|茴|八角|丁香|紫苏|薄荷|香菜|折耳根|松露|油/.test(s)) w.aroma += 18;
+        const total = Object.values(w).reduce((a, b) => a + b, 0);
+        if (total <= 0) {
+          w.aroma = 16;
+          w.savory = 10;
+        }
+        return w;
+      }
+
+      function normalizeFlavorPcts(raw) {
+        const keys = FLAVOR_DIMS.map(d => d.key);
+        let sum = 0;
+        keys.forEach(k => { sum += Math.max(0, Number(raw[k]) || 0); });
+        if (sum <= 0) {
+          const out = {};
+          keys.forEach((k, i) => { out[k] = i === 0 ? 20 : 16; });
+          return out;
+        }
+        const exact = keys.map(k => {
+          const val = (Math.max(0, Number(raw[k]) || 0) / sum) * 100;
+          return { k, floor: Math.floor(val), rem: val - Math.floor(val) };
+        });
+        let remSum = 100 - exact.reduce((a, b) => a + b.floor, 0);
+        exact.slice().sort((a, b) => b.rem - a.rem).forEach(item => {
+          if (remSum > 0) { item.floor += 1; remSum -= 1; }
+        });
+        const out = {};
+        exact.forEach(item => { out[item.k] = item.floor; });
+        return out;
+      }
+
+      function recalculateSauceFlavor(sauce) {
+        if (!sauce) return;
+        const fp = getFlavor(sauce);
+        const acc = { savory: 0, salty: 0, sour: 0, sweet: 0, spicy: 0, aroma: 0 };
+        const addW = (w, mult = 1) => {
+          if (!w) return;
+          FLAVOR_DIMS.forEach(d => { acc[d.key] += (Number(w[d.key]) || 0) * mult; });
+        };
+
+        // 1. 基底酱类权重
+        addW(CAT_FLAVOR_WEIGHTS[sauce.category] || CAT_FLAVOR_WEIGHTS.fishPaste, 1);
+
+        // 2. 第一步叠加原料与已融合双酱权重（支持多勺叠加，带温和递减）
+        const counts = {};
+        (sauce.ingredients || []).forEach(name => {
+          counts[name] = (counts[name] || 0) + 1;
+          const scoopIdx = counts[name] - 1;
+          const mult = 1 / (1 + 0.14 * scoopIdx);
+          if (ING_FLAVOR_WEIGHTS[name]) {
+            addW(ING_FLAVOR_WEIGHTS[name], mult);
+          } else {
+            const cust = customIngredients.find(c => c.name === name);
+            if (cust) {
+              addW(cust.flavor || inferSauceIngFlavor(cust.name), mult);
+            } else {
+              const cat = SAUCE_CATEGORIES.find(c => c.name === name);
+              if (cat) addW(CAT_FLAVOR_WEIGHTS[cat.id], 0.55 * mult);
+              else addW(inferSauceIngFlavor(name), mult);
+            }
+          }
+        });
+
+        // 3. 第二步正在搅拌中的双酱临时影响
+        if (ui && ui.mixState && ui.mixState.active && ui.mixState.nameB) {
+          const mixCat = SAUCE_CATEGORIES.find(c => c.name === ui.mixState.nameB);
+          if (mixCat) addW(CAT_FLAVOR_WEIGHTS[mixCat.id], 0.5 * clamp(ui.mixState.progress || 0.1, 0.1, 1));
+        }
+
+        // 4. 第三步颗粒配比影响
+        const pCounts = {};
+        (sauce.particles || []).forEach(p => {
+          const t = p.type || 'crumb';
+          pCounts[t] = (pCounts[t] || 0) + 1;
+        });
+        Object.keys(pCounts).forEach(t => {
+          if (PARTICLE_FLAVOR_WEIGHTS[t]) {
+            addW(PARTICLE_FLAVOR_WEIGHTS[t], Math.sqrt(pCounts[t]) * 0.28);
+          }
+        });
+
+        const pcts = normalizeFlavorPcts(acc);
+        fp.pcts = pcts;
+        fp.dimensions = {};
+        FLAVOR_DIMS.forEach(d => { fp.dimensions[d.key] = pcts[d.key] / 100; });
+
+        const sorted = FLAVOR_DIMS.slice().sort((a, b) => pcts[b.key] - pcts[a.key]);
+        fp.tags = [sorted[0].tags[0], sorted[1].tags[0], sorted[2].tags[0]];
+        fp.description = buildFlavorDesc(fp);
+      }
+
+      function normalizeDims(dims) {
+        const out = {};
+        let sum = 0;
+        FLAVOR_DIMS.forEach(d => { out[d.key] = Math.max(0, Number(dims[d.key]) || 0); sum += out[d.key]; });
+        if (sum <= 0) {
+          FLAVOR_DIMS.forEach(d => { out[d.key] = 1 / FLAVOR_DIMS.length; });
+          return out;
+        }
+        FLAVOR_DIMS.forEach(d => { out[d.key] = out[d.key] / sum; });
+        return out;
+      }
+
+      function buildFlavorDesc(fp) {
+        const pcts = fp.pcts || normalizeFlavorPcts(fp.dimensions || {});
+        const sorted = FLAVOR_DIMS.slice().sort((a, b) => (pcts[b.key] || 0) - (pcts[a.key] || 0));
+        const main = sorted[0], sub = sorted[1];
+        const tagStr = (fp.tags && fp.tags.length) ? fp.tags.slice(0, 3).join('、') : `${main.tags[0]}、${sub.tags[0]}`;
+        return `以${main.name.replace('印象', '')}为主（${pcts[main.key]}%），辅以${sub.name.replace('印象', '')}（${pcts[sub.key]}%）与${tagStr}，层次分明。`;
+      }
+
+      function createFlavorProfile(presetIdx = 0) {
+        const p = FLAVOR_PRESETS[presetIdx % FLAVOR_PRESETS.length];
+        const fp = { id: uid('flv'), name: p.name, dimensions: normalizeDims(p.dims), tags: p.tags.slice(), description: '' };
+        fp.description = buildFlavorDesc(fp);
+        return fp;
+      }
+
+      function generateSeedParticles(mat, seed, customList = []) {
+        const rnd = seededRand(seed);
+        const count = Math.round(14 + (mat.particleDensity ?? 0.45) * 66);
+        const baseSize = 0.04 + (mat.particleSize ?? 0.42) * 0.085;
+        const vary = mat.particleVariation ?? 0.65;
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          const a = rnd() * Math.PI * 2;
+          const dist = Math.sqrt(rnd()) * 0.84;
+          arr.push({
+            id: `sp_${seed}_${i}`,
+            type: mat.particleType || 'crumb',
+            x: Math.cos(a) * dist,
+            y: Math.sin(a) * dist,
+            size: baseSize * (1 - vary * 0.45 + rnd() * vary * 0.95),
+            rotation: rnd() * Math.PI * 2,
+            color: rnd() > 0.28 ? (mat.particleColor || '#C89E72') : shiftColor(mat.particleColor || '#C89E72', -22),
+            opacity: 0.78 + rnd() * 0.2,
+            manual: false
+          });
+        }
+        return arr.concat(customList || []);
+      }
+
+      function createSauce(catId = 'fishPaste', flavorId = null, overrides = {}) {
+        const cat = SAUCE_CATEGORIES.find(c => c.id === catId) || SAUCE_CATEGORIES[0];
+        const seed = Math.floor(Math.random() * 9000) + 100;
+        const mat = {
+          type: cat.matType,
+          baseColor: cat.color,
+          subColor: cat.subColor,
+          opacity: 0.97,
+          glossiness: cat.matType === 'glossyPaste' ? 0.62 : 0.36,
+          roughness: cat.matType === 'coarsePaste' ? 0.72 : 0.45,
+          consistency: 3,
+          particleDensity: cat.matType === 'finePaste' ? 0.18 : 0.48,
+          particleSize: cat.matType === 'beanPaste' ? 0.58 : 0.42,
+          particleVariation: 0.62,
+          surfaceVariation: 0.45,
+          oilinessVisual: cat.matType === 'glossyPaste' ? 0.55 : 0.28,
+          particleType: cat.pType,
+          particleColor: cat.pColor
+        };
+        const sauce = {
+          id: uid('sauce'),
+          name: overrides.name || `${cat.name}·初酿`,
+          category: cat.id,
+          historicalStatus: cat.status,
+          ingredients: [],
+          seed,
+          swirlAngle: 0,
+          material: mat,
+          particles: generateSeedParticles(mat, seed),
+          flavorProfileId: flavorId,
+          vessel: { id: 'clayBowl', color: '#B57350', rimColor: '#915536', hasLid: false, pattern: 'cloud', customAssetId: null },
+          label: { styleId: 'bamboo', workshop: '曲水百味坊', series: '江河百味', note: '东汉饮食灵感创意作' },
+          createdAt: Date.now()
+        };
+        return Object.assign(sauce, overrides);
+      }
+
+      /* ==================== 4. 6 套独立酱体材质渲染器 (`sauceRenderers`) + 器皿与标签渲染 ==================== */
+      function makeGritTile() {
+        const c = document.createElement('canvas'); c.width = 96; c.height = 96;
+        const g = c.getContext('2d'), rnd = seededRand(808);
+        for (let i = 0; i < 420; i++) {
+          g.fillStyle = rnd() > 0.5 ? `rgba(255,248,236,${0.06 + rnd() * 0.1})` : `rgba(48,26,18,${0.08 + rnd() * 0.14})`;
+          g.beginPath(); g.arc(rnd() * 96, rnd() * 96, 0.5 + rnd() * 1.4, 0, Math.PI * 2); g.fill();
+        }
+        return c;
+      }
+      const GRIT_TILE = makeGritTile();
+
+      function drawParticle(ctx, p, rx, ry) {
+        const x = p.x * rx, y = p.y * ry, s = Math.max(3, p.size * Math.min(rx, ry));
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(p.rotation || 0); ctx.globalAlpha = clamp(p.opacity ?? 0.9, 0.15, 1);
+
+        if (p.type === 'custom' && p.customAssetId) {
+          const im = Assets.img(p.customAssetId);
+          if (im) ctx.drawImage(im, -s * 1.5, -s * 1.5, s * 3, s * 3);
+          ctx.restore(); return;
+        }
+        // 颗粒微暗埋入阴影
+        ctx.fillStyle = 'rgba(42, 22, 14, 0.26)';
+        ctx.beginPath(); ctx.ellipse(1.5, 2, s * 0.92, s * 0.68, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (p.type === 'bean') {
+          const bg = ctx.createRadialGradient(-s * 0.25, -s * 0.25, 1, 0, 0, s);
+          bg.addColorStop(0, shiftColor(p.color, 34)); bg.addColorStop(1, shiftColor(p.color, -18));
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.ellipse(0, 0, s * 1.05, s * 0.74, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,240,215,0.34)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-s * 0.55, 0); ctx.quadraticCurveTo(0, -s * 0.18, s * 0.55, 0); ctx.stroke();
+        } else if (p.type === 'fiber') {
+          ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1.8, s * 0.26); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-s * 1.3, -s * 0.2); ctx.quadraticCurveTo(0, s * 0.45, s * 1.3, -s * 0.15); ctx.stroke();
+        } else if (p.type === 'fruit') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.roundRect(-s * 0.85, -s * 0.65, s * 1.7, s * 1.3, s * 0.35); ctx.fill();
+          ctx.fillStyle = 'rgba(255,244,225,0.34)';
+          ctx.beginPath(); ctx.arc(-s * 0.25, -s * 0.2, s * 0.25, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'herb') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * 0.85, s, 0); ctx.quadraticCurveTo(0, s * 0.75, -s, 0); ctx.fill();
+        } else if (p.type === 'chunk') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.8, -s * 0.3); ctx.lineTo(0, -s * 0.85); ctx.lineTo(s * 0.9, -s * 0.2);
+          ctx.lineTo(s * 0.55, s * 0.75); ctx.lineTo(-s * 0.65, s * 0.65); ctx.closePath(); ctx.fill();
+        } else if (p.type === 'fine') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(0, 0, s * 0.48, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, s * 0.82, s * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function renderSauceBaseAndSwirl(ctx, sauce, rx, ry) {
+        const m = sauce.material;
+        const g = ctx.createRadialGradient(-rx * 0.16, -ry * 0.18, rx * 0.08, 0, 0, Math.max(rx, ry) * 1.04);
+        g.addColorStop(0, shiftColor(m.baseColor, 20));
+        g.addColorStop(0.58, m.baseColor);
+        g.addColorStop(1, m.subColor || shiftColor(m.baseColor, -34));
+        ctx.fillStyle = g;
+        ctx.fillRect(-rx * 1.1, -ry * 1.1, rx * 2.2, ry * 2.2);
+
+        // 浓稠表面不均匀起伏与旋纹（非平面纯色泥）
+        const rnd = seededRand(sauce.seed + 55);
+        const rings = 3 + (m.consistency || 3);
+        ctx.save(); ctx.rotate(sauce.swirlAngle || 0);
+        for (let i = 0; i < rings; i++) {
+          const r1 = (0.2 + (i / rings) * 0.66) * rx;
+          const r2 = r1 * (ry / rx);
+          ctx.strokeStyle = i % 2 === 0 ? rgba(shiftColor(m.baseColor, -26), 0.22 + m.surfaceVariation * 0.2) : rgba(shiftColor(m.baseColor, 28), 0.18 + m.surfaceVariation * 0.15);
+          ctx.lineWidth = 4 + (m.consistency || 3) * 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          const sa = rnd() * Math.PI * 2;
+          ctx.ellipse((rnd() - 0.5) * 12, (rnd() - 0.5) * 10, r1, r2, 0, sa, sa + 1.4 + rnd() * 2.2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderFinePaste(ctx, sauce, rx, ry) {
+        renderSauceBaseAndSwirl(ctx, sauce, rx, ry);
+        ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = ctx.createPattern(GRIT_TILE, 'repeat'); ctx.fillRect(-rx, -ry, rx * 2, ry * 2); ctx.restore();
+      }
+      function renderCoarsePaste(ctx, sauce, rx, ry) {
+        renderSauceBaseAndSwirl(ctx, sauce, rx, ry);
+        const rnd = seededRand(sauce.seed + 111);
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = i % 2 === 0 ? rgba(shiftColor(sauce.material.baseColor, -28), 0.28) : rgba(shiftColor(sauce.material.baseColor, 26), 0.22);
+          ctx.beginPath(); ctx.ellipse((rnd() - 0.5) * rx * 1.5, (rnd() - 0.5) * ry * 1.5, 8 + rnd() * 18, 5 + rnd() * 11, rnd() * Math.PI, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.save(); ctx.globalAlpha = 0.65; ctx.fillStyle = ctx.createPattern(GRIT_TILE, 'repeat'); ctx.fillRect(-rx, -ry, rx * 2, ry * 2); ctx.restore();
+      }
+      function renderBeanPaste(ctx, sauce, rx, ry) {
+        renderCoarsePaste(ctx, sauce, rx, ry);
+        // 豆酱特有的深色豆皮晕染与油脂微边
+        const g = ctx.createRadialGradient(0, 0, rx * 0.55, 0, 0, rx);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(46,24,14,0.34)');
+        ctx.fillStyle = g; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+      }
+      function renderFiberPaste(ctx, sauce, rx, ry) {
+        renderSauceBaseAndSwirl(ctx, sauce, rx, ry);
+        const rnd = seededRand(sauce.seed + 222);
+        ctx.strokeStyle = rgba(shiftColor(sauce.material.baseColor, 34), 0.34); ctx.lineWidth = 1.6;
+        for (let i = 0; i < 48; i++) {
+          const x = (rnd() - 0.5) * rx * 1.5, y = (rnd() - 0.5) * ry * 1.5, a = rnd() * Math.PI;
+          ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 10, y - Math.sin(a) * 10); ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.stroke();
+        }
+      }
+      function renderGlossyPaste(ctx, sauce, rx, ry) {
+        renderSauceBaseAndSwirl(ctx, sauce, rx, ry);
+        const rnd = seededRand(sauce.seed + 333);
+        for (let i = 0; i < 14; i++) {
+          ctx.fillStyle = rgba(shiftColor(sauce.material.baseColor, 42), 0.22);
+          ctx.beginPath(); ctx.ellipse((rnd() - 0.5) * rx * 1.4, (rnd() - 0.5) * ry * 1.4, 14 + rnd() * 22, 8 + rnd() * 14, rnd(), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      function renderFruitPaste(ctx, sauce, rx, ry) {
+        renderSauceBaseAndSwirl(ctx, sauce, rx, ry);
+        const rnd = seededRand(sauce.seed + 444);
+        for (let i = 0; i < 36; i++) {
+          ctx.fillStyle = 'rgba(255,244,220,0.36)';
+          ctx.beginPath(); ctx.arc((rnd() - 0.5) * rx * 1.5, (rnd() - 0.5) * ry * 1.5, 1.5 + rnd() * 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      const sauceRenderers = {
+        finePaste: renderFinePaste,
+        coarsePaste: renderCoarsePaste,
+        beanPaste: renderBeanPaste,
+        fiberPaste: renderFiberPaste,
+        glossyPaste: renderGlossyPaste,
+        fruitPaste: renderFruitPaste
+      };
+
+      /* 局部柔和高光（只做细小局部油润反光，避免整面发黄） */
+      function renderSauceGloss(ctx, sauce, rx, ry) {
+        const oil = clamp((sauce.material.oilinessVisual ?? 0.28) * 0.7 + (sauce.material.glossiness ?? 0.4) * 0.5, 0, 1);
+        if (oil < 0.08) return;
+        const rnd = seededRand(sauce.seed + 777);
+        ctx.save();
+        for (let i = 0; i < 7; i++) {
+          const gx = -rx * 0.42 + rnd() * rx * 0.84;
+          const gy = -ry * 0.44 + rnd() * ry * 0.68;
+          const rw = 8 + rnd() * 18, rh = 3 + rnd() * 6;
+          ctx.fillStyle = `rgba(255, 250, 242, ${(oil * (0.24 + rnd() * 0.26)).toFixed(2)})`;
+          ctx.beginPath(); ctx.ellipse(gx, gy, rw, rh, -0.4 + rnd() * 0.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /* 统一酱体+双酱混合+颗粒+器皿渲染 */
+      function renderVesselAndSauce(ctx, sauce, cx, cy, opts = {}) {
+        const vDef = VESSELS.find(v => v.id === (sauce.vessel && sauce.vessel.id)) || VESSELS[0];
+        const vCol = (sauce.vessel && sauce.vessel.color) || vDef.color;
+        const rCol = (sauce.vessel && sauce.vessel.rimColor) || vDef.rimColor;
+        const rx = vDef.openRx, ry = vDef.openRy;
+        const mix = opts.mixState; // 双酱未拌匀状态
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // 1. 桌面投影
+        ctx.save();
+        ctx.fillStyle = 'rgba(58, 36, 26, 0.22)';
+        ctx.beginPath(); ctx.ellipse(8, ry * 0.58 + 34, rx * 0.94, ry * 0.64, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 2. 器皿外壁（豆器高足 / 陶瓮厚腹 / 陶碗 / 木碗 / 漆盘）
+        if (vDef.kind === 'dou') {
+          ctx.fillStyle = shiftColor(vCol, -18);
+          ctx.beginPath(); ctx.roundRect(-24, ry * 0.35, 48, 86, 10); ctx.fill();
+          ctx.fillStyle = vCol; ctx.beginPath(); ctx.ellipse(0, ry * 0.35 + 84, 72, 20, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        const bodyG = ctx.createLinearGradient(-rx, 0, rx, 0);
+        bodyG.addColorStop(0, shiftColor(vCol, -24));
+        bodyG.addColorStop(0.38, shiftColor(vCol, 16));
+        bodyG.addColorStop(1, shiftColor(vCol, -32));
+        ctx.fillStyle = bodyG;
+        ctx.beginPath();
+        if (vDef.kind === 'urn' || vDef.kind === 'jar') {
+          ctx.ellipse(0, 38, rx * 1.18, ry * 1.18, 0, 0, Math.PI * 2);
+        } else {
+          ctx.ellipse(0, 26, rx * 1.08, ry * 1.02, 0, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        // 器皿外壁淡金回纹装饰带
+        ctx.strokeStyle = 'rgba(245, 232, 206, 0.28)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 38, rx * 1.08, ry * 0.96, 0, 0.16 * Math.PI, 0.84 * Math.PI); ctx.stroke();
+
+        // 3. 器皿口沿外圈
+        ctx.fillStyle = rCol;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx + 12, ry + 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,244,225,0.32)'; ctx.lineWidth = 2; ctx.stroke();
+
+        // 4. 器皿内腔裁剪 -> 酱体 + 双酱混入池 + 颗粒 + 油润高光
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(0, 0, rx - 3, ry - 3, 0, 0, Math.PI * 2); ctx.clip();
+
+        const renderer = sauceRenderers[sauce.material.type] || renderCoarsePaste;
+        renderer(ctx, sauce, rx, ry);
+
+        // 若处于双酱混合阶段，叠加尚未完全融合的第二味酱涡流
+        if (mix && mix.active) {
+          const rem = 1 - clamp(mix.progress, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = clamp(rem * 0.96, 0.08, 0.96);
+          ctx.rotate(mix.swirl || 0);
+          ctx.fillStyle = mix.colorB;
+          ctx.beginPath();
+          ctx.ellipse(rx * 0.24 * rem, -ry * 0.06, rx * (0.58 + (1 - rem) * 0.35), ry * (0.52 + (1 - rem) * 0.35), 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          // 搅拌拉丝纹
+          ctx.strokeStyle = rgba(mix.colorB, 0.72); ctx.lineWidth = 14 * rem + 4; ctx.lineCap = 'round';
+          for (let k = 0; k < 4; k++) {
+            ctx.beginPath(); ctx.arc(0, 0, rx * (0.25 + k * 0.16), k * 1.2, k * 1.2 + 2.2 * (1 - rem * 0.5)); ctx.stroke();
+          }
+          ctx.restore();
+          (mix.particlesB || []).forEach(p => drawParticle(ctx, p, rx, ry));
+        }
+
+        // 颗粒层（种子随机颗粒 + 手动放置/拖拽颗粒）
+        (sauce.particles || []).forEach(p => drawParticle(ctx, p, rx, ry));
+
+        renderSauceGloss(ctx, sauce, rx, ry);
+
+        // 器皿内壁接触暗影（让酱体深深陷在碗内！）
+        ctx.strokeStyle = 'rgba(38, 20, 12, 0.44)'; ctx.lineWidth = 18;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx + 2, ry + 2, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // 5. 选中颗粒虚线框（颗粒编辑步骤）
+        if (opts.selectedPid) {
+          const sp = (sauce.particles || []).find(x => x.id === opts.selectedPid);
+          if (sp) {
+            ctx.save(); ctx.strokeStyle = '#FFF5DC'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.arc(sp.x * rx, sp.y * ry, Math.max(14, sp.size * Math.min(rx, ry) * 1.8), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
+        }
+
+        // 6. 可选器盖（半掩在右上方，露出一角酱面）
+        if (sauce.vessel && sauce.vessel.hasLid) {
+          ctx.save(); ctx.translate(rx * 0.52, -ry * 0.44);
+          ctx.fillStyle = 'rgba(42,24,16,0.22)'; ctx.beginPath(); ctx.ellipse(6, 12, rx * 0.66, ry * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = shiftColor(vCol, 8); ctx.strokeStyle = rCol; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.65, ry * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = rCol; ctx.beginPath(); ctx.arc(0, -4, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 7. 贴在器皿前腹的汉风酱瓮标签
+        if (opts.showLabel) {
+          const ls = LABEL_STYLES.find(x => x.id === (sauce.label && sauce.label.styleId)) || LABEL_STYLES[0];
+          ctx.save(); ctx.translate(0, ry + 28);
+          ctx.fillStyle = ls.bg; ctx.strokeStyle = ls.border; ctx.lineWidth = 2;
+          ctx.shadowColor = 'rgba(48,29,18,0.18)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+          ctx.beginPath(); ctx.roundRect(-86, -24, 172, 48, ls.id === 'bamboo' ? 4 : 10); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+          ctx.fillStyle = ls.accent; ctx.font = '700 10px "Songti SC", serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${(sauce.label && sauce.label.workshop) || '百味酱坊'}`, 0, -6);
+          ctx.fillStyle = ls.text; ctx.font = '800 15px "Songti SC", serif';
+          ctx.fillText((sauce.name || '百味酱').slice(0, 10), 0, 14);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* 离屏缓存（非搅拌拖拽时直接高速复用） */
+      const SauceCache = {
+        map: new Map(),
+        getBmp(sauce, showLabel) {
+          const key = `${sauce.id}_${showLabel ? 1 : 0}_${Assets.rev}_${JSON.stringify(sauce)}`;
+          const hit = this.map.get(sauce.id);
+          if (hit && hit.key === key) return hit.canvas;
+          const c = document.createElement('canvas'); c.width = 560; c.height = 520;
+          renderVesselAndSauce(c.getContext('2d'), sauce, 280, 232, { showLabel });
+          this.map.set(sauce.id, { key, canvas: c });
+          return c;
+        },
+        draw(ctx, sauce, x, y, sc = 1, showLabel = false) {
+          const bmp = this.getBmp(sauce, showLabel);
+          ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.drawImage(bmp, -280, -232); ctx.restore();
+        },
+        clear(id) { if (id) this.map.delete(id); else this.map.clear(); }
+      };
+
+      /* ==================== 5. 全局项目、撤销重做与自动保存 ==================== */
+      function createDefaultProject() {
+        const f1 = createFlavorProfile(0), f2 = createFlavorProfile(1), f3 = createFlavorProfile(2);
+        const s1 = createSauce('fishPaste', f1.id, { name: '江畔秋鱼醢' });
+        const s2 = createSauce('beanPaste', f2.id, { name: '山野豆粒酱', vessel: { id: 'clayJar', color: '#9E6142', rimColor: '#7A472E', hasLid: false, pattern: 'cloud' } });
+        const s3 = createSauce('crabPaste', f3.id, { name: '金秋蟹胥', vessel: { id: 'lacquerDish', color: '#8F3127', rimColor: '#36201A', hasLid: false, pattern: 'cloud' } });
+        return {
+          id: uid('proj'), workshopName: '曲水百味坊', seriesName: '江河百味',
+          sceneIdx: 0, activeSauceId: s1.id,
+          sauces: [s1, s2, s3],
+          flavorProfiles: { [f1.id]: f1, [f2.id]: f2, [f3.id]: f3 },
+          updatedAt: Date.now()
+        };
+      }
+
+      let project = createDefaultProject();
+      const ui = {
+        step: 0, stirMode: false, placeParticleMode: false, selectedPid: null,
+        mixState: { active: false, colorB: '#C06D3B', nameB: '蟹醢', particlesB: [], progress: 0, swirl: 0, strokePts: [] },
+        drag: null, lastPoster: ''
+      };
+
+      function getSauce() {
+        let s = project.sauces.find(x => x.id === project.activeSauceId);
+        if (!s) {
+          const f = createFlavorProfile(0); project.flavorProfiles[f.id] = f;
+          s = createSauce('fishPaste', f.id); project.sauces.push(s); project.activeSauceId = s.id;
+        }
+        return s;
+      }
+      function getFlavor(sauce = getSauce()) {
+        if (!sauce.flavorProfileId || !project.flavorProfiles[sauce.flavorProfileId]) {
+          const f = createFlavorProfile(0); project.flavorProfiles[f.id] = f; sauce.flavorProfileId = f.id;
+        }
+        return project.flavorProfiles[sauce.flavorProfileId];
+      }
+
+      const History = {
+        undoS: [], redoS: [],
+        commit() {
+          const snap = JSON.stringify(project);
+          if (this.undoS.length && this.undoS[this.undoS.length - 1] === snap) return;
+          this.undoS.push(snap); if (this.undoS.length > 38) this.undoS.shift();
+          this.redoS = []; this.sync(); scheduleSave();
+        },
+        undo() {
+          if (this.undoS.length <= 1) return;
+          this.redoS.push(this.undoS.pop()); project = JSON.parse(this.undoS[this.undoS.length - 1]);
+          SauceCache.clear(); this.sync(); refreshAll(); toast('已撤销');
+        },
+        redo() {
+          if (!this.redoS.length) return;
+          const n = this.redoS.pop(); this.undoS.push(n); project = JSON.parse(n);
+          SauceCache.clear(); this.sync(); refreshAll(); toast('已重做');
+        },
+        sync() {
+          document.getElementById('undoBtn').disabled = this.undoS.length <= 1;
+          document.getElementById('redoBtn').disabled = this.redoS.length === 0;
+        }
+      };
+
+      let _st = null;
+      function scheduleSave() {
+        clearTimeout(_st);
+        _st = setTimeout(async () => {
+          project.updatedAt = Date.now();
+          await SauceDB.put('settings', { id: 'autosave_han_sauce', project: clone(project) });
+          for (const s of project.sauces) await SauceDB.put('sauces', clone(s));
+          for (const f of Object.values(project.flavorProfiles)) await SauceDB.put('flavorProfiles', clone(f));
+        }, 550);
+      }
+      let _tt = null;
+      function toast(msg) {
+        const el = document.getElementById('toastBanner'); el.textContent = msg; el.classList.add('show');
+        clearTimeout(_tt); _tt = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      /* ==================== 6. 中央工作台循环与画布交互（搅拌 + 颗粒点放与拖拽） ==================== */
+      const stageWrap = document.getElementById('stageWrap');
+      const canvas = document.getElementById('sauceCanvas');
+      const ctx = canvas.getContext('2d');
+      const WW = 760, WH = 640, CX = 380, CY = 300;
+      const view = { w: 760, h: 640, dpr: 1, scale: 1, ox: 0, oy: 0 };
+
+      function resizeStage() {
+        const r = stageWrap.getBoundingClientRect();
+        view.w = Math.max(200, r.width); view.h = Math.max(200, r.height);
+        view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
+        view.scale = Math.min(view.w / WW, view.h / WH);
+        view.ox = (view.w - WW * view.scale) * 0.5; view.oy = (view.h - WH * view.scale) * 0.5;
+      }
+      new ResizeObserver(resizeStage).observe(stageWrap);
+      resizeStage();
+
+      function toWorld(cx, cy) {
+        const r = canvas.getBoundingClientRect();
+        return { x: (cx - r.left - view.ox) / view.scale, y: (cy - r.top - view.oy) / view.scale };
+      }
+
+      function drawTableBg(c, w, h, sc) {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, sc.bg1); bg.addColorStop(1, sc.bg2);
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        // 木案横纹
+        c.strokeStyle = 'rgba(139,101,71,0.08)'; c.lineWidth = 1.4;
+        for (let y = 26; y < h; y += 34) { c.beginPath(); c.moveTo(0, y); c.quadraticCurveTo(w * 0.5, y + 6, w, y - 3); c.stroke(); }
+        // 竹草杯垫方席
+        const mw = Math.min(w * 0.72, 490), mh = Math.min(h * 0.68, 410);
+        c.save(); c.translate(w * 0.5, h * 0.5);
+        c.fillStyle = sc.mat; c.strokeStyle = 'rgba(183,160,120,0.65)'; c.lineWidth = 2;
+        c.beginPath(); c.roundRect(-mw * 0.5, -mh * 0.5, mw, mh, 18); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(183,160,120,0.32)'; c.lineWidth = 1;
+        c.beginPath(); c.roundRect(-mw * 0.5 + 10, -mh * 0.5 + 10, mw - 20, mh - 20, 12); c.stroke();
+        c.restore();
+      }
+
+      function renderLoop() {
+        const sauce = getSauce();
+        const sc = SCENES[project.sceneIdx % SCENES.length];
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+        drawTableBg(ctx, view.w, view.h, sc);
+
+        ctx.save(); ctx.translate(view.ox, view.oy); ctx.scale(view.scale, view.scale);
+        const showLbl = ui.step >= 4;
+        if (ui.mixState.active || ui.selectedPid || ui.drag) {
+          renderVesselAndSauce(ctx, sauce, CX, CY, { mixState: ui.mixState, selectedPid: ui.selectedPid, showLabel: showLbl });
+        } else {
+          SauceCache.draw(ctx, sauce, CX, CY, 1, showLbl);
+        }
+
+        // 搅拌木勺与局部轨迹
+        if (ui.drag && ui.drag.kind === 'stir') {
+          const pts = ui.mixState.strokePts || [];
+          if (pts.length > 1) {
+            ctx.save(); ctx.strokeStyle = 'rgba(255,248,234,0.52)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+            ctx.beginPath(); pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke(); ctx.restore();
+          }
+          const tip = pts[pts.length - 1];
+          if (tip) {
+            ctx.save(); ctx.strokeStyle = '#7C5438'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(tip.x + 54, tip.y - 110); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+            ctx.fillStyle = '#9C704E'; ctx.beginPath(); ctx.ellipse(tip.x, tip.y, 13, 8, 0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+        requestAnimationFrame(renderLoop);
+      }
+
+      function getCurVesselDef(sauce) {
+        return VESSELS.find(v => v.id === (sauce.vessel && sauce.vessel.id)) || VESSELS[0];
+      }
+
+      function completeDoubleMix(sauce) {
+        const m = ui.mixState;
+        if (!m.active) return;
+        sauce.material.baseColor = mixColor(sauce.material.baseColor, m.colorB, 0.45);
+        sauce.material.subColor = shiftColor(sauce.material.baseColor, -30);
+        // 合并双酱颗粒并微调避免重叠堆叠
+        const merged = (sauce.particles || []).slice(0, 56);
+        (m.particlesB || []).forEach((p, idx) => {
+          const a = idx * 1.9 + sauce.seed * 0.1;
+          merged.push(Object.assign({}, p, { id: uid('mp'), x: clamp(p.x * 0.85 + Math.cos(a) * 0.12, -0.82, 0.82), y: clamp(p.y * 0.85 + Math.sin(a) * 0.12, -0.82, 0.82) }));
+        });
+        sauce.particles = merged;
+        sauce.historicalStatus = 'creative';
+        if (!sauce.ingredients) sauce.ingredients = [];
+        sauce.ingredients.push(m.nameB);
+        m.active = false; m.progress = 0; m.particlesB = []; m.strokePts = [];
+        SauceCache.clear(sauce.id);
+        History.commit(); sfx.chime();
+        toast(`双酱融合完成！已融入「${m.nameB}」风味`);
+        refreshAll();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = toWorld(e.clientX, e.clientY);
+        const sauce = getSauce(), v = getCurVesselDef(sauce);
+        const nx = (pt.x - CX) / v.openRx, ny = (pt.y - CY) / v.openRy;
+        const inBowl = (nx * nx + ny * ny) <= 0.94;
+        if (!inBowl) return;
+
+        // 1. 搅拌模式或双酱混合中 -> 按住拖动搅拌
+        if (ui.stirMode || ui.mixState.active) {
+          ui.drag = { kind: 'stir', last: pt };
+          ui.mixState.strokePts = [pt];
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        // 2. 颗粒编辑步骤：先判断是否命中已有颗粒（支持直接拖拽单颗颗粒定位）
+        if (ui.step === 2) {
+          const list = sauce.particles || [];
+          for (let i = list.length - 1; i >= 0; i--) {
+            const p = list[i];
+            const px = CX + p.x * v.openRx, py = CY + p.y * v.openRy;
+            const hitR = Math.max(16, p.size * Math.min(v.openRx, v.openRy) * 1.8);
+            if (Math.hypot(pt.x - px, pt.y - py) <= hitR) {
+              ui.selectedPid = p.id;
+              ui.drag = { kind: 'particle', p, rx: v.openRx, ry: v.openRy };
+              canvas.setPointerCapture(e.pointerId);
+              renderDock();
+              return;
+            }
+          }
+          // 点碗落粒模式：点击空处精准放一颗新颗粒
+          if (ui.placeParticleMode) {
+            const np = {
+              id: uid('mp'),
+              type: sauce.material.particleType || 'bean',
+              x: clamp(nx, -0.82, 0.82), y: clamp(ny, -0.82, 0.82),
+              size: 0.055 + (sauce.material.particleSize || 0.42) * 0.08,
+              rotation: Math.random() * Math.PI * 2,
+              color: sauce.material.particleColor || '#4A2D1E',
+              opacity: 0.94, manual: true
+            };
+            sauce.particles.push(np);
+            ui.selectedPid = np.id;
+            SauceCache.clear(sauce.id); sfx.play(480, 0.08, 'sine', 0.05);
+            History.commit(); renderDock();
+            return;
+          }
+        }
+
+        // 3. 其他步骤直接轻滑陶碗也可搅拌出旋纹
+        ui.drag = { kind: 'stir', last: pt };
+        ui.mixState.strokePts = [pt];
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!ui.drag) return;
+        const pt = toWorld(e.clientX, e.clientY);
+        const sauce = getSauce();
+
+        if (ui.drag.kind === 'particle') {
+          const { p, rx, ry } = ui.drag;
+          let nx = (pt.x - CX) / rx, ny = (pt.y - CY) / ry;
+          const dist = Math.hypot(nx, ny);
+          if (dist > 0.84) { nx = (nx / dist) * 0.84; ny = (ny / dist) * 0.84; }
+          p.x = nx; p.y = ny; p.manual = true;
+          SauceCache.clear(sauce.id);
+          return;
+        }
+
+        if (ui.drag.kind === 'stir') {
+          const stepDist = Math.hypot(pt.x - ui.drag.last.x, pt.y - ui.drag.last.y);
+          ui.drag.last = pt;
+          ui.mixState.strokePts.push(pt);
+          if (ui.mixState.strokePts.length > 26) ui.mixState.strokePts.shift();
+
+          const deltaRot = clamp(stepDist * 0.008, 0, 0.12);
+          sauce.swirlAngle = (sauce.swirlAngle || 0) + deltaRot;
+          // 轻微带动颗粒随搅拌旋转
+          const c = Math.cos(deltaRot * 0.55), s = Math.sin(deltaRot * 0.55);
+          (sauce.particles || []).forEach(p => {
+            const ox = p.x, oy = p.y;
+            p.x = ox * c - oy * s; p.y = ox * s + oy * c; p.rotation += deltaRot * 0.6;
+          });
+
+          if (ui.mixState.active) {
+            ui.mixState.swirl += deltaRot * 1.4;
+            ui.mixState.progress = clamp(ui.mixState.progress + stepDist * 0.0018, 0, 1);
+            if (ui.mixState.progress >= 0.99) {
+              ui.drag = null;
+              completeDoubleMix(sauce);
+              return;
+            }
+          }
+          if (stepDist > 12) sfx.play(260 + Math.random() * 80, 0.06, 'triangle', 0.025);
+        }
+      });
+
+      function endCanvasDrag() {
+        if (!ui.drag) return;
+        const kind = ui.drag.kind;
+        ui.drag = null; ui.mixState.strokePts = [];
+        SauceCache.clear(getSauce().id);
+        if (kind === 'particle' || (kind === 'stir' && !ui.mixState.active)) History.commit();
+      }
+      canvas.addEventListener('pointerup', endCanvasDrag);
+      canvas.addEventListener('pointercancel', endCanvasDrag);
+
+      /* ==================== 7. 左侧栏、HUD 与六大步骤控制坞 ==================== */
+      function drawMiniJar(cvs, sauce) {
+        const g = cvs.getContext('2d'); g.clearRect(0, 0, cvs.width, cvs.height);
+        SauceCache.draw(g, sauce, cvs.width * 0.5, cvs.height * 0.46, Math.min(cvs.width, cvs.height) / 480, true);
+      }
+
+      function updateHUD() {
+        const sauce = getSauce(), fp = getFlavor(sauce);
+        recalculateSauceFlavor(sauce);
+
+        const hudEl = document.getElementById('flavorHud');
+        const titleEl = document.getElementById('flavorHudTitle');
+        const listEl = document.getElementById('flavorHudList');
+        if (hudEl && listEl) {
+          const pcts = fp.pcts || normalizeFlavorPcts(fp.dimensions || {});
+          const items = FLAVOR_DIMS.map(d => ({
+            short: d.short,
+            color: d.color,
+            pct: pcts[d.key] || 0
+          })).sort((a, b) => b.pct - a.pct);
+          const top = items[0];
+          const isCol = hudEl.classList.contains('collapsed');
+          if (titleEl) {
+            titleEl.textContent = isCol ? `风味 · ${top.short}${top.pct}% ▸` : '风味比例 ▾';
+          }
+          listEl.innerHTML = items.slice(0, 4).map(it => `
+        <div class="fh-row">
+          <span class="fh-lbl">${it.short}</span>
+          <div class="fh-bar"><div class="fh-fill" style="width:${it.pct}%;background:${it.color};"></div></div>
+          <span class="fh-pct">${it.pct}%</span>
+        </div>
+      `).join('');
+        }
+
+        document.querySelectorAll('#stepperBar .step-item').forEach((b, i) => {
+          b.classList.toggle('active', i === ui.step);
+          b.classList.toggle('done', i < ui.step);
+          if (i === ui.step && b.scrollIntoView) {
+            try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (_) { }
+          }
+        });
+        const sceneBtn = document.getElementById('sceneBtn');
+        if (sceneBtn) sceneBtn.textContent = `案席：${SCENES[project.sceneIdx % SCENES.length].name}`;
+      }
+
+      function renderRail() {
+        const active = getSauce();
+        const cGrid = document.getElementById('railCatGrid'); cGrid.innerHTML = '';
+        SAUCE_CATEGORIES.forEach(cat => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = `cat-card ${active.category === cat.id ? 'active' : ''}`;
+          b.innerHTML = `<span class="cat-name">${cat.name}</span>`;
+          b.onclick = () => switchCategory(cat.id);
+          cGrid.appendChild(b);
+        });
+
+        document.getElementById('railSeriesTitle').textContent = `${project.seriesName} (${project.sauces.length}瓮)`;
+        const sList = document.getElementById('railShelfList'); sList.innerHTML = '';
+        project.sauces.forEach(s => {
+          const row = document.createElement('div'); row.className = `shelf-row ${s.id === active.id ? 'active' : ''}`;
+          const tc = document.createElement('canvas'); tc.className = 'shelf-thumb'; tc.width = 42; tc.height = 42;
+          drawMiniJar(tc, s); row.appendChild(tc);
+          const info = document.createElement('div'); info.className = 'shelf-info';
+          const vName = (VESSELS.find(v => v.id === (s.vessel && s.vessel.id)) || VESSELS[0]).name;
+          info.innerHTML = `<div class="shelf-name">${s.name}</div><div class="shelf-meta">${vName}</div>`;
+          row.appendChild(info);
+          if (project.sauces.length > 1) {
+            const del = document.createElement('button'); del.type = 'button'; del.className = 'mini-btn'; del.textContent = '×';
+            del.onclick = ev => { ev.stopPropagation(); project.sauces = project.sauces.filter(x => x.id !== s.id); if (project.activeSauceId === s.id) project.activeSauceId = project.sauces[0].id; History.commit(); refreshAll(); };
+            row.appendChild(del);
+          }
+          row.onclick = () => { project.activeSauceId = s.id; ui.selectedPid = null; ui.mixState.active = false; sfx.play(380); refreshAll(); };
+          sList.appendChild(row);
+        });
+
+        const aStrip = document.getElementById('railAssetStrip'); aStrip.innerHTML = '';
+        if (!Assets.list.length) aStrip.innerHTML = '<span style="font-size:10px;color:var(--ink-light);">可点 ↑ 上传自定义颗粒或印纹</span>';
+        Assets.list.slice(0, 6).forEach(a => {
+          const b = document.createElement('button'); b.type = 'button'; b.title = a.name;
+          b.style.cssText = 'width:38px;height:38px;border-radius:8px;border:1.2px solid var(--border);background:#FFF;padding:2px;cursor:pointer;';
+          b.innerHTML = `<img src="${Assets.thumb(a.id)}" style="width:100%;height:100%;object-fit:contain;">`;
+          b.onclick = () => applyAsset(a, a.usage);
+          aStrip.appendChild(b);
+        });
+      }
+
+      function switchCategory(catId) {
+        const sauce = getSauce(), cat = SAUCE_CATEGORIES.find(c => c.id === catId);
+        if (!cat) return;
+        sauce.category = cat.id; sauce.historicalStatus = cat.status; sauce.name = `${cat.name}·特调`;
+        sauce.ingredients = [];
+        sauce.material.type = cat.matType; sauce.material.baseColor = cat.color; sauce.material.subColor = cat.subColor;
+        sauce.material.particleType = cat.pType; sauce.material.particleColor = cat.pColor;
+        sauce.particles = generateSeedParticles(sauce.material, sauce.seed);
+        SauceCache.clear(sauce.id); History.commit(); sfx.play(420); refreshAll();
+      }
+
+      function makeSlider(lbl, min, max, step, val, fmt, onInp) {
+        const row = document.createElement('div'); row.className = 'slider-row';
+        row.innerHTML = `<span class="slider-lbl">${lbl}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><span class="slider-val">${fmt(val)}</span>`;
+        const inp = row.querySelector('input'), vEl = row.querySelector('.slider-val');
+        inp.oninput = () => { const v = Number(inp.value); vEl.textContent = fmt(v); onInp(v); updateHUD(); };
+        inp.onchange = () => History.commit();
+        return row;
+      }
+
+      /* 只读六维风味轮 SVG 构建器（随投料与配方自动演算） */
+      function buildFlavorWheelEl(fp) {
+        const wrap = document.createElement('div'); wrap.className = 'wheel-wrap';
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '-100 -100 200 200'); svg.classList.add('wheel-svg');
+        const stepA = (Math.PI * 2) / FLAVOR_DIMS.length;
+        const pcts = fp.pcts || normalizeFlavorPcts(fp.dimensions || {});
+
+        FLAVOR_DIMS.forEach((d, idx) => {
+          const pct = pcts[d.key] || 0;
+          const w = pct / 100;
+          const r = 36 + clamp(w * 125, 8, 56);
+          const a0 = idx * stepA - Math.PI * 0.5, a1 = (idx + 1) * stepA - Math.PI * 0.5;
+          const x1 = Math.cos(a0) * r, y1 = Math.sin(a0) * r, x2 = Math.cos(a1) * r, y2 = Math.sin(a1) * r;
+
+          const bg = document.createElementNS(ns, 'path');
+          const bx1 = Math.cos(a0) * 92, by1 = Math.sin(a0) * 92, bx2 = Math.cos(a1) * 92, by2 = Math.sin(a1) * 92;
+          bg.setAttribute('d', `M0,0 L${bx1},${by1} A92,92 0 0,1 ${bx2},${by2} Z`);
+          bg.setAttribute('fill', rgba(d.color, 0.14)); bg.setAttribute('stroke', '#E4D8C4'); bg.setAttribute('stroke-width', '1.2');
+
+          const fg = document.createElementNS(ns, 'path');
+          fg.setAttribute('d', `M0,0 L${x1},${y1} A${r},${r} 0 0,1 ${x2},${y2} Z`);
+          fg.setAttribute('fill', rgba(d.color, 0.76)); fg.setAttribute('stroke', '#FBF8F1'); fg.setAttribute('stroke-width', '1.5');
+          fg.style.pointerEvents = 'none';
+
+          const midA = (a0 + a1) * 0.5;
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', Math.cos(midA) * 70); txt.setAttribute('y', Math.sin(midA) * 70 + 4);
+          txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('font-size', '12'); txt.setAttribute('font-weight', '800');
+          txt.setAttribute('fill', '#3B2820'); txt.style.pointerEvents = 'none';
+          txt.textContent = `${d.short} ${pct}%`;
+
+          svg.appendChild(bg); svg.appendChild(fg); svg.appendChild(txt);
+        });
+
+        const center = document.createElementNS(ns, 'circle');
+        center.setAttribute('r', '22'); center.setAttribute('fill', '#FBF8F1'); center.setAttribute('stroke', '#C8B494'); center.setAttribute('stroke-width', '1.5');
+        svg.appendChild(center);
+        const ct = document.createElementNS(ns, 'text');
+        ct.setAttribute('y', '4'); ct.setAttribute('text-anchor', 'middle'); ct.setAttribute('font-size', '10.5'); ct.setAttribute('font-weight', '800'); ct.setAttribute('fill', '#5E412C');
+        ct.textContent = '风味轮';
+        svg.appendChild(ct);
+
+        wrap.appendChild(svg);
+        return wrap;
+      }
+
+      const controlDock = document.getElementById('controlDock');
+      const stageHint = { set textContent(_) { } };
+
+      function renderDock() {
+        const sauce = getSauce(), fp = getFlavor(sauce);
+        controlDock.innerHTML = '';
+
+        /* -------- 步骤 1：原料主题与分类 -------- */
+        if (ui.step === 0) {
+          controlDock.innerHTML = `<div class="dock-head"><div class="dock-title">第一步 · 酱料分类与原料主题</div></div>`;
+
+          const cCard = document.createElement('div'); cCard.className = 'dock-card';
+          cCard.innerHTML = `<div class="card-lbl"><span>酱料类别</span></div>`;
+          const cs = document.createElement('div'); cs.className = 'h-scroll';
+          SAUCE_CATEGORIES.forEach(cat => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `opt-tile ${sauce.category === cat.id ? 'active' : ''}`;
+            b.innerHTML = `<span class="opt-t">${cat.name}</span>`;
+            b.onclick = () => switchCategory(cat.id);
+            cs.appendChild(b);
+          });
+          cCard.appendChild(cs); controlDock.appendChild(cCard);
+
+          const iCard = document.createElement('div'); iCard.className = 'dock-card';
+          iCard.innerHTML = `<div class="card-lbl"><span>叠加原料（可重复点击加勺）</span></div>`;
+
+          // 统计已投原料勺数
+          const ingCounts = {};
+          (sauce.ingredients || []).forEach(nm => { ingCounts[nm] = (ingCounts[nm] || 0) + 1; });
+          const stackedNames = Object.keys(ingCounts);
+          if (stackedNames.length > 0) {
+            const sRow = document.createElement('div'); sRow.className = 'ing-stack-row';
+            stackedNames.forEach(nm => {
+              const chip = document.createElement('button');
+              chip.type = 'button'; chip.className = 'ing-stack-chip';
+              chip.title = '点击减一勺';
+              chip.textContent = `${nm} ×${ingCounts[nm]}`;
+              chip.onclick = () => {
+                const idx = sauce.ingredients.lastIndexOf(nm);
+                if (idx >= 0) sauce.ingredients.splice(idx, 1);
+                SauceCache.clear(sauce.id); sfx.play(320); History.commit(); refreshAll();
+              };
+              sRow.appendChild(chip);
+            });
+            const clrBtn = document.createElement('button');
+            clrBtn.type = 'button'; clrBtn.className = 'ing-stack-clear';
+            clrBtn.textContent = '清空原料';
+            clrBtn.onclick = () => {
+              const cat = SAUCE_CATEGORIES.find(c => c.id === sauce.category) || SAUCE_CATEGORIES[0];
+              sauce.ingredients = [];
+              sauce.material.baseColor = cat.color;
+              sauce.material.subColor = cat.subColor;
+              SauceCache.clear(sauce.id); sfx.play(300); History.commit(); refreshAll();
+            };
+            sRow.appendChild(clrBtn);
+            iCard.appendChild(sRow);
+          }
+
+          const ig = document.createElement('div'); ig.className = 'chip-grid cols-2';
+          const allIngs = INGREDIENT_THEMES.map(x => Object.assign({ isCustom: false }, x))
+            .concat(customIngredients.map(x => Object.assign({ isCustom: true }, x)));
+
+          allIngs.forEach(ing => {
+            const cnt = ingCounts[ing.name] || 0;
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = `opt-tile ${cnt > 0 ? 'active' : ''} ${ing.isCustom ? 'has-del' : ''}`;
+            b.style.flexDirection = 'row'; b.style.justifyContent = 'flex-start'; b.style.gap = '6px';
+            b.innerHTML = `<span style="width:14px;height:14px;border-radius:50%;background:${ing.color};flex-shrink:0;"></span><span class="opt-t">${ing.name}</span>${cnt > 0 ? `<span class="ing-cnt-badge">×${cnt}</span>` : ''}`;
+            b.onclick = () => {
+              if (!sauce.ingredients) sauce.ingredients = [];
+              sauce.ingredients.push(ing.name);
+              sauce.material.baseColor = mixColor(sauce.material.baseColor, ing.color, 0.28);
+              sauce.material.subColor = shiftColor(sauce.material.baseColor, -30);
+              SauceCache.clear(sauce.id); sfx.play(400 + Math.min(cnt, 6) * 28); History.commit(); refreshAll();
+            };
+            if (ing.isCustom) {
+              const del = document.createElement('span');
+              del.className = 'custom-del-x';
+              del.title = '删除自定义原料';
+              del.textContent = '×';
+              del.onclick = async (ev) => {
+                ev.stopPropagation();
+                customIngredients = customIngredients.filter(c => c.id !== ing.id);
+                sauce.ingredients = (sauce.ingredients || []).filter(nm => nm !== ing.name);
+                await SauceDB.put('settings', { id: 'custom_sauce_ings', list: customIngredients });
+                SauceCache.clear(sauce.id); sfx.play(260); History.commit();
+                toast(`已删除自定义原料「${ing.name}」`);
+                refreshAll();
+              };
+              b.appendChild(del);
+            }
+            ig.appendChild(b);
+          });
+
+          const addCustomBtn = document.createElement('button');
+          addCustomBtn.type = 'button'; addCustomBtn.className = 'opt-tile';
+          addCustomBtn.style.cssText = 'flex-direction:row;justify-content:center;gap:6px;border-style:dashed;color:var(--terracotta);';
+          addCustomBtn.innerHTML = `<span class="opt-t">＋ 自定义原料</span>`;
+          addCustomBtn.onclick = () => openCustomIngModal();
+          ig.appendChild(addCustomBtn);
+
+          iCard.appendChild(ig); controlDock.appendChild(iCard);
+
+          const act = document.createElement('div'); act.className = 'dock-action-row';
+          act.innerHTML = `<button type="button" class="pill-btn primary" style="margin-left:auto;" id="s0N">下一步：酱体与双酱混合 ›</button>`;
+          controlDock.appendChild(act);
+          document.getElementById('s0N').onclick = () => goStep(1);
+          return;
+        }
+
+        /* -------- 步骤 2：酱体质地设计与双酱搅拌混合 -------- */
+        if (ui.step === 1) {
+          stageHint.textContent = ui.mixState.active ? '在陶碗上按住拖动搅拌棒，让双酱色泽与颗粒逐渐融合！' : '可独立调节酱体材质、浓稠与油润感，或倒入第二味酱体验双酱混合';
+          controlDock.innerHTML = `<div class="dock-head"><div class="dock-title">第二步 · 酱体质地与双酱混合</div></div>`;
+
+          // 亮点功能 2：双酱混合交互卡
+          const mixCard = document.createElement('div'); mixCard.className = 'dock-card';
+          mixCard.innerHTML = `<div class="card-lbl"><span>双酱混合 · 陶碗搅拌融合</span><span style="color:var(--terracotta);">${ui.mixState.active ? `融合度 ${Math.round(ui.mixState.progress * 100)}%` : '挑第二味倒入'}</span></div>`;
+          const mRow = document.createElement('div'); mRow.className = 'h-scroll';
+          SAUCE_CATEGORIES.slice(0, 6).forEach(cat => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'opt-tile';
+            b.innerHTML = `<span style="width:14px;height:14px;border-radius:50%;background:${cat.color};"></span><span class="opt-t">倒·${cat.name}</span>`;
+            b.onclick = () => {
+              const fakeMat = { particleDensity: 0.25, particleSize: 0.45, particleVariation: 0.5, particleType: cat.pType, particleColor: cat.pColor };
+              ui.mixState = {
+                active: true, colorB: cat.color, nameB: cat.name,
+                particlesB: generateSeedParticles(fakeMat, Math.floor(Math.random() * 9999)).slice(0, 18),
+                progress: 0.08, swirl: 0, strokePts: []
+              };
+              sfx.play(320, 0.16, 'sine', 0.06);
+              toast(`已倒入「${cat.name}」，请按住陶碗拖动搅拌融合！`);
+              refreshAll();
+            };
+            mRow.appendChild(b);
+          });
+          mixCard.appendChild(mRow);
+          if (ui.mixState.active) {
+            const mb = document.createElement('div'); mb.style.cssText = 'display:flex;gap:6px;';
+            mb.innerHTML = `<button type="button" class="pill-btn primary" id="autoStirBtn" style="flex:1;">搅拌并一键融合</button><button type="button" class="pill-btn" id="cancelMixBtn">取消倒入</button>`;
+            mixCard.appendChild(mb);
+          }
+          controlDock.appendChild(mixCard);
+          if (ui.mixState.active) {
+            document.getElementById('autoStirBtn').onclick = () => completeDoubleMix(sauce);
+            document.getElementById('cancelMixBtn').onclick = () => { ui.mixState.active = false; refreshAll(); };
+          }
+
+          // 6 种独立材质渲染器与色泽滑块
+          const matCard = document.createElement('div'); matCard.className = 'dock-card';
+          matCard.innerHTML = `<div class="card-lbl"><span>酱体材质类型</span></div>`;
+          const mg = document.createElement('div'); mg.className = 'chip-grid';
+          MATERIAL_TYPES.forEach(mt => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `opt-tile ${sauce.material.type === mt.id ? 'active' : ''}`;
+            b.innerHTML = `<span class="opt-t">${mt.name}</span>`;
+            b.onclick = () => { sauce.material.type = mt.id; SauceCache.clear(sauce.id); History.commit(); renderDock(); };
+            mg.appendChild(b);
+          });
+          matCard.appendChild(mg);
+
+          const sw = document.createElement('div'); sw.className = 'swatch-row';
+          const nat = document.createElement('input'); nat.type = 'color'; nat.value = sauce.material.baseColor;
+          nat.style.cssText = 'width:22px;height:22px;border:none;background:none;cursor:pointer;';
+          nat.oninput = () => { sauce.material.baseColor = nat.value; sauce.material.subColor = shiftColor(nat.value, -32); SauceCache.clear(sauce.id); };
+          nat.onchange = () => History.commit();
+          sw.appendChild(nat);
+          SAUCE_SWATCHES.forEach(c => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `swatch-dot ${sauce.material.baseColor.toLowerCase() === c.toLowerCase() ? 'active' : ''}`;
+            b.style.background = c;
+            b.onclick = () => { sauce.material.baseColor = c; sauce.material.subColor = shiftColor(c, -32); SauceCache.clear(sauce.id); History.commit(); renderDock(); };
+            sw.appendChild(b);
+          });
+          matCard.appendChild(sw);
+
+          matCard.appendChild(makeSlider('浓稠视觉', 1, 5, 1, sauce.material.consistency || 3, v => CONSISTENCY_LABELS[v] || '浓稠', v => { sauce.material.consistency = v; SauceCache.clear(sauce.id); }));
+          matCard.appendChild(makeSlider('油润高光', 0, 1, 0.05, sauce.material.oilinessVisual ?? 0.28, v => `${Math.round(v * 100)}%`, v => { sauce.material.oilinessVisual = v; SauceCache.clear(sauce.id); }));
+          matCard.appendChild(makeSlider('肌理起伏', 0, 1, 0.05, sauce.material.surfaceVariation ?? 0.45, v => `${Math.round(v * 100)}%`, v => { sauce.material.surfaceVariation = v; SauceCache.clear(sauce.id); }));
+          controlDock.appendChild(matCard);
+
+          const act = document.createElement('div'); act.className = 'dock-action-row';
+          act.innerHTML = `<button type="button" class="pill-btn" id="s1P">‹ 原料</button><button type="button" class="pill-btn primary" id="s1N">下一步：颗粒编辑器 ›</button>`;
+          controlDock.appendChild(act);
+          document.getElementById('s1P').onclick = () => goStep(0);
+          document.getElementById('s1N').onclick = () => goStep(2);
+          return;
+        }
+
+        /* -------- 步骤 3：酱体颗粒编辑器（亮点功能 1：种子控制 + 手指直接拖放单颗颗粒） -------- */
+        if (ui.step === 2) {
+          stageHint.textContent = ui.placeParticleMode ? '轻点陶碗任意处落粒 · 按住已有颗粒可直接拖到指定位置' : '按住陶碗中任意一颗豆粒/碎料可直接拖拽定位，或开启点碗落粒';
+          const m = sauce.material;
+          controlDock.innerHTML = `<div class="dock-head"><div class="dock-title">第三步 · 酱体颗粒编辑器 (${(sauce.particles || []).length} 粒)</div>
+        <button type="button" class="pill-btn ${ui.placeParticleMode ? 'primary' : ''}" id="toggleDropModeBtn">${ui.placeParticleMode ? '点碗落粒：开' : '开启点碗落粒'}</button></div>`;
+          document.getElementById('toggleDropModeBtn').onclick = () => { ui.placeParticleMode = !ui.placeParticleMode; ui.stirMode = false; renderDock(); };
+
+          const pCard = document.createElement('div'); pCard.className = 'dock-card';
+          pCard.innerHTML = `<div class="card-lbl"><span>颗粒种类（固定种子 #${sauce.seed} 持久复现）</span><button type="button" class="pill-btn" id="reseedBtn" style="height:23px;font-size:10px;">换随机分布</button></div>`;
+          const pg = document.createElement('div'); pg.className = 'chip-grid cols-4';
+          PARTICLE_TYPES.forEach(pt => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `opt-tile ${m.particleType === pt.id ? 'active' : ''}`;
+            b.innerHTML = `<span style="width:12px;height:12px;border-radius:50%;background:${pt.color};"></span><span class="opt-t">${pt.name}</span>`;
+            b.onclick = () => {
+              m.particleType = pt.id; m.particleColor = pt.color;
+              const manuals = (sauce.particles || []).filter(x => x.manual);
+              sauce.particles = generateSeedParticles(m, sauce.seed, manuals);
+              SauceCache.clear(sauce.id); History.commit(); renderDock();
+            };
+            pg.appendChild(b);
+          });
+          pCard.appendChild(pg);
+
+          const regen = () => {
+            const manuals = (sauce.particles || []).filter(x => x.manual);
+            sauce.particles = generateSeedParticles(m, sauce.seed, manuals);
+            SauceCache.clear(sauce.id);
+          };
+          pCard.appendChild(makeSlider('颗粒密度', 0, 1, 0.05, m.particleDensity, v => `${Math.round(v * 100)}%`, v => { m.particleDensity = v; regen(); }));
+          pCard.appendChild(makeSlider('颗粒大小', 0.1, 1, 0.05, m.particleSize, v => `${Math.round(v * 100)}%`, v => { m.particleSize = v; regen(); }));
+          pCard.appendChild(makeSlider('大小随机', 0, 1, 0.05, m.particleVariation, v => `${Math.round(v * 100)}%`, v => { m.particleVariation = v; regen(); }));
+
+          const sw = document.createElement('div'); sw.className = 'swatch-row';
+          ['#3E2316', '#5A3624', '#8A613B', '#C89E72', '#E5A856', '#BD5842', '#607846', '#DFC398'].forEach(c => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `swatch-dot ${m.particleColor === c ? 'active' : ''}`;
+            b.style.background = c;
+            b.onclick = () => { m.particleColor = c; regen(); History.commit(); renderDock(); };
+            sw.appendChild(b);
+          });
+          pCard.appendChild(sw);
+
+          const selP = (sauce.particles || []).find(x => x.id === ui.selectedPid);
+          if (selP) {
+            pCard.innerHTML += `<div class="card-lbl" style="margin-top:3px;color:var(--terracotta);"><span>已选中单颗颗粒（可在陶碗中直接拖动）</span><button type="button" class="mini-btn" id="delSelPBtn">×</button></div>`;
+            pCard.appendChild(makeSlider('单粒大小', 0.03, 0.22, 0.01, selP.size, v => `${Math.round(v * 100)}`, v => { selP.size = v; SauceCache.clear(sauce.id); }));
+            pCard.appendChild(makeSlider('单粒角度', 0, 6.28, 0.1, selP.rotation || 0, v => `${Math.round(v * 57.3)}°`, v => { selP.rotation = v; SauceCache.clear(sauce.id); }));
+          }
+          controlDock.appendChild(pCard);
+
+          document.getElementById('reseedBtn').onclick = () => { sauce.seed = Math.floor(Math.random() * 9000) + 100; regen(); sfx.play(450); History.commit(); renderDock(); };
+          const delP = document.getElementById('delSelPBtn');
+          if (delP) delP.onclick = () => { sauce.particles = sauce.particles.filter(x => x.id !== ui.selectedPid); ui.selectedPid = null; SauceCache.clear(sauce.id); History.commit(); renderDock(); };
+
+          const upBtn = document.createElement('button'); upBtn.type = 'button'; upBtn.className = 'pill-btn';
+          upBtn.textContent = '↑ 上传自定义图片颗粒（如香料/干花）';
+          upBtn.onclick = () => { renderUpPrev(); document.getElementById('uploadModal').classList.add('show'); };
+          controlDock.appendChild(upBtn);
+
+          const act = document.createElement('div'); act.className = 'dock-action-row';
+          act.innerHTML = `<button type="button" class="pill-btn" id="s2P">‹ 酱体</button><button type="button" class="pill-btn primary" id="s2N">下一步：风味调配 ›</button>`;
+          controlDock.appendChild(act);
+          document.getElementById('s2P').onclick = () => goStep(1);
+          document.getElementById('s2N').onclick = () => goStep(3);
+          return;
+        }
+
+        /* -------- 步骤 4：六维风味图谱（系统自动演算，只读展示） -------- */
+        if (ui.step === 3) {
+          recalculateSauceFlavor(sauce);
+          controlDock.innerHTML = `<div class="dock-head"><div class="dock-title">第四步 · 六维风味图谱</div><span class="sub-tab active" style="cursor:default;">系统自动演算</span></div>`;
+
+          const wCard = document.createElement('div'); wCard.className = 'dock-card';
+          wCard.appendChild(buildFlavorWheelEl(fp));
+          controlDock.appendChild(wCard);
+
+          const sCard = document.createElement('div'); sCard.className = 'dock-card';
+          const lbl = document.createElement('div'); lbl.className = 'card-lbl';
+          lbl.innerHTML = `<span>风味构成占比</span><span style="color:var(--ink-muted);font-weight:600;">由类别·原料·混合·颗粒实时算出</span>`;
+          sCard.appendChild(lbl);
+
+          const pcts = fp.pcts || normalizeFlavorPcts(fp.dimensions || {});
+          const grid = document.createElement('div'); grid.className = 'auto-flv-grid';
+          FLAVOR_DIMS.forEach(d => {
+            const pct = pcts[d.key] || 0;
+            const row = document.createElement('div'); row.className = 'auto-flv-row';
+            row.innerHTML = `<span class="auto-flv-lbl">${d.name.replace('印象', '')}</span><div class="auto-flv-bar"><div class="auto-flv-fill" style="width:${pct}%;background:${d.color};"></div></div><span class="auto-flv-pct">${pct}%</span>`;
+            grid.appendChild(row);
+          });
+          sCard.appendChild(grid);
+
+          const note = document.createElement('div'); note.className = 'auto-flv-note';
+          note.textContent = fp.description;
+          sCard.appendChild(note);
+          controlDock.appendChild(sCard);
+
+          const act = document.createElement('div'); act.className = 'dock-action-row';
+          act.innerHTML = `<button type="button" class="pill-btn" id="s3P">‹ 颗粒</button><button type="button" class="pill-btn primary" id="s3N">下一步：器皿与贴签 ›</button>`;
+          controlDock.appendChild(act);
+          document.getElementById('s3P').onclick = () => goStep(2);
+          document.getElementById('s3N').onclick = () => goStep(4);
+          return;
+        }
+
+        /* -------- 步骤 5：器皿装盛与汉风贴签 -------- */
+        if (ui.step === 4) {
+          stageHint.textContent = '择一古朴器皿盛装酱品，拟定酱名并挑选简牍/木牌标签样式';
+          controlDock.innerHTML = `<div class="dock-head"><div class="dock-title">第五步 · 器皿选择与贴签</div></div>`;
+
+          const vCard = document.createElement('div'); vCard.className = 'dock-card';
+          vCard.innerHTML = `<div class="card-lbl"><span>7 款东汉灵感盛酱器皿</span><button type="button" class="sub-tab ${sauce.vessel.hasLid ? 'active' : ''}" id="dockLidBtn">${sauce.vessel.hasLid ? '器盖：半掩' : '配器盖'}</button></div>`;
+          const vg = document.createElement('div'); vg.className = 'chip-grid';
+          VESSELS.forEach(v => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `opt-tile ${sauce.vessel.id === v.id ? 'active' : ''}`;
+            b.innerHTML = `<span style="width:14px;height:14px;border-radius:50%;background:${v.color};"></span><span class="opt-t">${v.name}</span>`;
+            b.onclick = () => {
+              sauce.vessel.id = v.id; sauce.vessel.color = v.color; sauce.vessel.rimColor = v.rimColor;
+              sauce.vessel.hasLid = Boolean(v.defaultLid);
+              SauceCache.clear(sauce.id); sfx.play(320); History.commit(); refreshAll();
+            };
+            vg.appendChild(b);
+          });
+          vCard.appendChild(vg);
+
+          const sw = document.createElement('div'); sw.className = 'swatch-row';
+          ['#B57350', '#9E6142', '#8A563C', '#8B6547', '#8F3127', '#7D6E5E', '#5E5953', '#C49A6C'].forEach(c => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `swatch-dot ${sauce.vessel.color === c ? 'active' : ''}`;
+            b.style.background = c;
+            b.onclick = () => { sauce.vessel.color = c; sauce.vessel.rimColor = shiftColor(c, -26); SauceCache.clear(sauce.id); History.commit(); renderDock(); };
+            sw.appendChild(b);
+          });
+          vCard.appendChild(sw); controlDock.appendChild(vCard);
+          document.getElementById('dockLidBtn').onclick = () => { sauce.vessel.hasLid = !sauce.vessel.hasLid; SauceCache.clear(sauce.id); History.commit(); refreshAll(); };
+
+          const lCard = document.createElement('div'); lCard.className = 'dock-card';
+          lCard.innerHTML = `<div class="card-lbl"><span>酱瓮贴签风格</span></div>`;
+          const lr = document.createElement('div'); lr.className = 'h-scroll';
+          LABEL_STYLES.forEach(ls => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `sub-tab ${sauce.label.styleId === ls.id ? 'active' : ''}`;
+            b.textContent = ls.name;
+            b.onclick = () => { sauce.label.styleId = ls.id; SauceCache.clear(sauce.id); History.commit(); renderDock(); };
+            lr.appendChild(b);
+          });
+          lCard.appendChild(lr);
+
+          const nInp = document.createElement('input'); nInp.className = 'text-input'; nInp.maxLength = 12; nInp.value = sauce.name; nInp.placeholder = '酱品名称';
+          nInp.oninput = () => { sauce.name = nInp.value; SauceCache.clear(sauce.id); updateHUD(); renderRail(); }; nInp.onchange = () => History.commit();
+          const wInp = document.createElement('input'); wInp.className = 'text-input'; wInp.maxLength = 12; wInp.value = sauce.label.workshop || project.workshopName; wInp.placeholder = '酱坊字号';
+          wInp.oninput = () => { sauce.label.workshop = wInp.value; project.workshopName = wInp.value; SauceCache.clear(sauce.id); }; wInp.onchange = () => History.commit();
+          const sInp = document.createElement('input'); sInp.className = 'text-input'; sInp.maxLength = 12; sInp.value = project.seriesName; sInp.placeholder = '酱品系列名（如：江河百味）';
+          sInp.oninput = () => { project.seriesName = sInp.value; sauce.label.series = sInp.value; renderRail(); }; sInp.onchange = () => History.commit();
+          lCard.appendChild(nInp); lCard.appendChild(wInp); lCard.appendChild(sInp);
+          controlDock.appendChild(lCard);
+
+          const act = document.createElement('div'); act.className = 'dock-action-row';
+          act.innerHTML = `<button type="button" class="pill-btn" id="s4P">‹ 风味</button><button type="button" class="pill-btn primary" id="s4N">摆入酱坊藏瓮架 ›</button>`;
+          controlDock.appendChild(act);
+          document.getElementById('s4P').onclick = () => goStep(3);
+          document.getElementById('s4N').onclick = () => goStep(5);
+          return;
+        }
+
+        /* -------- 步骤 6：酱瓮收藏系统（亮点功能 3：木架陈列每一瓮独立档案） -------- */
+        stageHint.textContent = '点击木架上的任意酱瓮查看独立档案，也可新制一瓮或导出高清酱谱图';
+        controlDock.innerHTML = `<div class="dock-head"><div class="dock-title">第六步 · ${project.workshopName} 藏瓮木架</div>
+      <button type="button" class="pill-btn wood" id="shelfAddJarBtn">+ 新制一瓮</button></div>`;
+        document.getElementById('shelfAddJarBtn').onclick = addNewJar;
+
+        const shelf = document.createElement('div'); shelf.className = 'wood-shelf-grid';
+        project.sauces.forEach(s => {
+          const f = getFlavor(s);
+          const vDef = VESSELS.find(v => v.id === (s.vessel && s.vessel.id)) || VESSELS[0];
+          const slot = document.createElement('div'); slot.className = `jar-slot ${s.id === sauce.id ? 'active' : ''}`;
+          const tc = document.createElement('canvas'); tc.width = 110; tc.height = 96;
+          drawMiniJar(tc, s); slot.appendChild(tc);
+          slot.innerHTML += `<div class="jar-slot-name">${s.name}</div><div class="jar-slot-sub">${vDef.name} · ${f.tags.slice(0, 2).join('·')}</div>`;
+          drawMiniJar(slot.querySelector('canvas'), s);
+          slot.onclick = () => { project.activeSauceId = s.id; sfx.play(380); refreshAll(); };
+          shelf.appendChild(slot);
+        });
+        controlDock.appendChild(shelf);
+
+        const archCard = document.createElement('div'); archCard.className = 'dock-card';
+        archCard.innerHTML = `<div class="card-lbl"><span>当前选中酱瓮档案 · ${sauce.name}</span></div>
+      <div style="font-size:11px;color:var(--ink-mid);line-height:1.55;">
+        <div><strong>叠加原料：</strong>${(sauce.ingredients && sauce.ingredients.length) ? sauce.ingredients.join('、') : '原味基底'}</div>
+        <div><strong>酱体质地：</strong>${(MATERIAL_TYPES.find(x => x.id === sauce.material.type) || MATERIAL_TYPES[0]).name}（${CONSISTENCY_LABELS[sauce.material.consistency]} · ${sauce.particles.length}粒）</div>
+        <div><strong>风味手记：</strong>${fp.description}</div>
+      </div>
+      <button type="button" class="pill-btn primary" id="s5ExpBtn" style="height:35px;">封瓮归档 · 导出高清酱谱图 PNG</button>`;
+        controlDock.appendChild(archCard);
+        document.getElementById('s5ExpBtn').onclick = openExport;
+
+        const act = document.createElement('div'); act.className = 'dock-action-row';
+        act.innerHTML = `<button type="button" class="pill-btn" id="s5P">‹ 器皿贴签</button><button type="button" class="pill-btn" id="s5All">查看藏瓮阁</button>`;
+        controlDock.appendChild(act);
+        document.getElementById('s5P').onclick = () => goStep(4);
+        document.getElementById('s5All').onclick = openShelfModal;
+      }
+
+      function addNewJar() {
+        const idx = project.sauces.length;
+        const cat = SAUCE_CATEGORIES[idx % SAUCE_CATEGORIES.length];
+        const v = VESSELS[idx % VESSELS.length];
+        const fp = createFlavorProfile(idx);
+        project.flavorProfiles[fp.id] = fp;
+        const ns = createSauce(cat.id, fp.id, {
+          name: `${cat.name}·第${idx + 1}瓮`,
+          vessel: { id: v.id, color: v.color, rimColor: v.rimColor, hasLid: Boolean(v.defaultLid), pattern: 'cloud' },
+          label: { styleId: LABEL_STYLES[idx % LABEL_STYLES.length].id, workshop: project.workshopName, series: project.seriesName, note: '' }
+        });
+        project.sauces.push(ns); project.activeSauceId = ns.id;
+        History.commit(); sfx.chime(); toast(`已新开一瓮「${ns.name}」`); refreshAll();
+      }
+
+      function applyAsset(a, usage) {
+        const sauce = getSauce();
+        if (usage === 'particle') {
+          const np = { id: uid('cp'), type: 'custom', customAssetId: a.id, x: (Math.random() - 0.5) * 0.6, y: (Math.random() - 0.5) * 0.6, size: 0.1, rotation: 0, color: '#8A613B', opacity: 0.96, manual: true };
+          sauce.particles.push(np); ui.selectedPid = np.id;
+          toast(`已投入自定义颗粒「${a.name}」，可拖动定位`);
+        } else {
+          sauce.vessel.customAssetId = a.id;
+          toast(`已关联自定义纹样「${a.name}」`);
+        }
+        SauceCache.clear(sauce.id); History.commit(); refreshAll();
+      }
+
+      function goStep(s) { ui.step = clamp(s, 0, 5); ui.stirMode = false; if (ui.step !== 2) { ui.placeParticleMode = false; ui.selectedPid = null; } sfx.play(360 + ui.step * 30); refreshAll(); }
+      function refreshAll() { updateHUD(); renderRail(); renderDock(); }
+
+      /* ==================== 8. 藏瓮阁 / 上传素材 / 落款签名与高清 PNG 导出 ==================== */
+      async function openShelfModal() {
+        const grid = document.getElementById('shelfModalGrid'); grid.innerHTML = '';
+        const saved = (await SauceDB.getAll('projects')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        if (!saved.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;font-size:12px;color:var(--ink-light);">藏瓮阁尚空，点击右上「贴签 · 导出」即可将当前酱坊封瓮入阁（IndexedDB 持久保存）。</div>';
+        } else {
+          saved.forEach(item => {
+            const card = document.createElement('div'); card.className = 'gallery-card';
+            card.innerHTML = `<img class="gallery-thumb" src="${item.thumbUrl || ''}" alt="${item.title}">
+          <div class="gallery-name">${item.title}</div>
+          <div class="gallery-desc">${item.workshopName || ''} · ${item.count || 1} 瓮</div>
+          <div class="gallery-ops"><button type="button" class="pill-btn primary load-b" style="flex:1;height:26px;font-size:10.5px;">开瓮编辑</button><button type="button" class="pill-btn del-b" style="height:26px;font-size:10.5px;">删去</button></div>`;
+            card.querySelector('.load-b').onclick = () => { project = clone(item.data); SauceCache.clear(); History.commit(); document.getElementById('shelfModal').classList.remove('show'); refreshAll(); toast(`已打开「${item.title}」`); };
+            card.querySelector('.del-b').onclick = async () => { await SauceDB.del('projects', item.id); openShelfModal(); };
+            grid.appendChild(card);
+          });
+        }
+        document.getElementById('shelfModal').classList.add('show');
+      }
+
+      const upObj = { file: null, img: null };
+      const apC = document.getElementById('assetPrevCanvas'), apG = apC.getContext('2d');
+      function renderUpPrev() {
+        apG.clearRect(0, 0, 160, 160);
+        if (!upObj.img) { apG.fillStyle = '#9A8472'; apG.font = '700 11px serif'; apG.textAlign = 'center'; apG.fillText('选择透明 PNG / JPG', 80, 84); return; }
+        apG.save(); apG.beginPath(); apG.arc(80, 80, 74, 0, Math.PI * 2); apG.clip();
+        const sc = Math.max(150 / upObj.img.naturalWidth, 150 / upObj.img.naturalHeight);
+        apG.drawImage(upObj.img, 80 - upObj.img.naturalWidth * sc * 0.5, 80 - upObj.img.naturalHeight * sc * 0.5, upObj.img.naturalWidth * sc, upObj.img.naturalHeight * sc);
+        apG.restore();
+      }
+      document.getElementById('assetFileInput').onchange = e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        upObj.file = f; document.getElementById('assetNameInput').value = f.name.replace(/\.[^.]+$/, '').slice(0, 12);
+        const im = new Image(); im.onload = () => { upObj.img = im; renderUpPrev(); }; im.src = URL.createObjectURL(f);
+      };
+      document.getElementById('saveAssetBtn').onclick = async () => {
+        if (!upObj.img || !upObj.file) return toast('请先选择图片');
+        const displayBlob = await new Promise(r => apC.toBlob(r, 'image/png'));
+        const rec = { id: uid('ast'), name: document.getElementById('assetNameInput').value.trim() || '自定义颗粒', usage: document.getElementById('assetUsageSelect').value, rawBlob: upObj.file, displayBlob, createdAt: Date.now() };
+        await SauceDB.put('assets', rec); await Assets.loadAll();
+        document.getElementById('uploadModal').classList.remove('show');
+        applyAsset(rec, rec.usage);
+      };
+
+      /* 毛笔落款签名 + 高清酱谱收藏图导出 */
+      const sigC = document.getElementById('sigCanvas'), sigG = sigC.getContext('2d');
+      let sD = false, sL = null, sW = 3;
+      sigC.addEventListener('pointerdown', e => { const r = sigC.getBoundingClientRect(); sD = true; sW = 3.4; sL = { x: (e.clientX - r.left) * (sigC.width / r.width), y: (e.clientY - r.top) * (sigC.height / r.height), t: performance.now() }; sigC.setPointerCapture(e.pointerId); });
+      sigC.addEventListener('pointermove', e => {
+        if (!sD || !sL) return;
+        const r = sigC.getBoundingClientRect(), x = (e.clientX - r.left) * (sigC.width / r.width), y = (e.clientY - r.top) * (sigC.height / r.height);
+        const now = performance.now(), sp = Math.hypot(x - sL.x, y - sL.y) / Math.max(4, now - sL.t);
+        sW = lerp(sW, clamp(4.2 - sp * 1.9, 1.3, 4.6), 0.35);
+        sigG.strokeStyle = '#3B2820'; sigG.lineCap = 'round'; sigG.lineWidth = sW;
+        sigG.beginPath(); sigG.moveTo(sL.x, sL.y); sigG.lineTo(x, y); sigG.stroke(); sL = { x, y, t: now };
+      });
+      sigC.addEventListener('pointerup', () => { sD = false; sL = null; });
+      document.getElementById('clearSigBtn').onclick = () => sigG.clearRect(0, 0, sigC.width, sigC.height);
+
+      function openExport() {
+        const s = getSauce(), f = getFlavor(s);
+        document.getElementById('expTitleInput').value = s.name;
+        document.getElementById('expNoteInput').value = s.label.note || f.description.slice(0, 56);
+        document.getElementById('expPreviewImg').classList.add('hidden');
+        document.getElementById('dlPosterBtn').classList.add('hidden');
+        document.getElementById('exportModal').classList.add('show');
+      }
+
+      function buildPosterDataUrl() {
+        const sauce = getSauce(), fp = getFlavor(sauce), sc = SCENES[project.sceneIdx % SCENES.length];
+        const W = 900, H = 1200, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#F5EFE3'; g.fillRect(0, 0, W, H);
+        g.strokeStyle = '#B7A078'; g.lineWidth = 4; g.strokeRect(24, 24, W - 48, H - 48);
+        g.strokeStyle = 'rgba(139,101,71,0.35)'; g.lineWidth = 1.5; g.strokeRect(34, 34, W - 68, H - 68);
+
+        // 主器皿与酱面渲染
+        const snap = document.createElement('canvas'); snap.width = 760; snap.height = 620;
+        const sg = snap.getContext('2d');
+        drawTableBg(sg, 760, 620, sc);
+        renderVesselAndSauce(sg, sauce, 380, 290, { showLabel: true });
+        g.save(); g.beginPath(); g.roundRect(70, 66, 760, 620, 18); g.clip(); g.drawImage(snap, 70, 66); g.restore();
+        g.strokeStyle = '#D5C3A5'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(70, 66, 760, 620, 18); g.stroke();
+
+        const title = document.getElementById('expTitleInput').value.trim() || sauce.name;
+        const note = document.getElementById('expNoteInput').value.trim() || '';
+        g.fillStyle = '#4D3026'; g.font = '800 40px "Songti SC", serif'; g.textAlign = 'left';
+        g.fillText(title, 74, 760);
+
+        // 朱红酱坊小印
+        g.fillStyle = '#A94638'; g.beginPath(); g.roundRect(764, 718, 64, 64, 8); g.fill();
+        g.fillStyle = '#FAF5E9'; g.font = '800 20px "Songti SC", serif'; g.textAlign = 'center';
+        g.fillText('百味', 796, 744); g.fillText('酱坊', 796, 770);
+
+        g.textAlign = 'left'; g.fillStyle = '#8B6547'; g.font = '700 20px "Songti SC", serif';
+        const vName = getCurVesselDef(sauce).name;
+        g.fillText(`${sauce.label.workshop || project.workshopName}  ·  ${project.seriesName}  ·  ${vName}`, 74, 804);
+
+        // 六维风味权重条
+        g.fillStyle = '#6E5648'; g.font = '700 18px "Songti SC", serif';
+        const fline = FLAVOR_DIMS.map(d => `${d.short} ${Math.round((fp.dimensions[d.key] || 0) * 100)}%`).join('   ');
+        g.fillText(fline, 74, 848);
+
+        // 风味手记换行 + 落款
+        g.fillStyle = '#4D3026'; g.font = '600 20px "Songti SC", serif';
+        let line = '', ly = 898;
+        for (const ch of note) {
+          if (g.measureText(line + ch).width > 470) { g.fillText(line, 74, ly); line = ch; ly += 32; } else line += ch;
+        }
+        if (line) g.fillText(line, 74, ly);
+        g.drawImage(sigC, 540, 990, 290, 56);
+
+        g.fillStyle = '#9A8472'; g.font = '600 14px sans-serif';
+        g.fillText('注：本酱谱为东汉饮食文化灵感虚拟创作记录，不作为真实食品发酵或食用配方。', 74, 1134);
+        return c.toDataURL('image/png');
+      }
+
+      async function saveToShelf(thumbUrl) {
+        const s = getSauce();
+        s.name = document.getElementById('expTitleInput').value.trim() || s.name;
+        s.label.note = document.getElementById('expNoteInput').value.trim() || '';
+        project.updatedAt = Date.now();
+        await SauceDB.put('projects', {
+          id: project.id, title: `${project.seriesName} · ${s.name}`, workshopName: project.workshopName,
+          count: project.sauces.length, thumbUrl: thumbUrl || buildPosterDataUrl(),
+          data: clone(project), updatedAt: project.updatedAt
+        });
+        SauceCache.clear(s.id); toast('已封瓮摆入酱坊藏瓮阁 (IndexedDB)'); refreshAll();
+      }
+
+      document.getElementById('genPosterBtn').onclick = async () => {
+        const url = buildPosterDataUrl(); ui.lastPoster = url;
+        const im = document.getElementById('expPreviewImg'); im.src = url; im.classList.remove('hidden');
+        document.getElementById('dlPosterBtn').classList.remove('hidden');
+        await saveToShelf(url); sfx.chime();
+      };
+      document.getElementById('dlPosterBtn').onclick = () => { if (!ui.lastPoster) return; const a = document.createElement('a'); a.href = ui.lastPoster; a.download = `${getSauce().name}-酱谱.png`; a.click(); };
+      document.getElementById('dlCleanBtn').onclick = () => {
+        const s = getSauce(), c = document.createElement('canvas'); c.width = 720; c.height = 680;
+        renderVesselAndSauce(c.getContext('2d'), s, 360, 310, { showLabel: true });
+        const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `${s.name}-器皿.png`; a.click();
+        sfx.chime(); toast('已导出透明背景器皿 PNG');
+      };
+      document.getElementById('saveShelfBtn').onclick = async () => { await saveToShelf(); document.getElementById('exportModal').classList.remove('show'); goStep(5); sfx.chime(); };
+
+      function openCustomIngModal() {
+        const inp = document.getElementById('ciNameInput');
+        const col = document.getElementById('ciColorInput');
+        const row = document.getElementById('ciInspoRow');
+        if (inp) inp.value = '';
+        if (col) col.value = '#8F4B38';
+        if (row) {
+          row.innerHTML = '';
+          CUSTOM_ING_INSPOS.forEach(item => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'ci-chip';
+            b.textContent = item.name;
+            b.onclick = () => { if (inp) inp.value = item.name; if (col) col.value = item.color; };
+            row.appendChild(b);
+          });
+        }
+        document.getElementById('customIngModal').classList.add('show');
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+
+      /* ==================== 9. 全局事件绑定与启动 ==================== */
+      function bindEvents() {
+        const ciSaveBtn = document.getElementById('ciSaveBtn');
+        if (ciSaveBtn) {
+          ciSaveBtn.onclick = async () => {
+            const name = (document.getElementById('ciNameInput').value || '').trim();
+            const color = document.getElementById('ciColorInput').value || '#8F4B38';
+            if (!name) { toast('请先输入自定义原料名称'); return; }
+            let existing = customIngredients.find(c => c.name === name);
+            if (!existing) {
+              existing = { id: uid('cing'), name, color, flavor: inferSauceIngFlavor(name) };
+              customIngredients.push(existing);
+              await SauceDB.put('settings', { id: 'custom_sauce_ings', list: customIngredients });
+            }
+            const sauce = getSauce();
+            if (!sauce.ingredients) sauce.ingredients = [];
+            sauce.ingredients.push(existing.name);
+            sauce.material.baseColor = mixColor(sauce.material.baseColor, existing.color, 0.28);
+            sauce.material.subColor = shiftColor(sauce.material.baseColor, -30);
+            SauceCache.clear(sauce.id);
+            document.getElementById('customIngModal').classList.remove('show');
+            History.commit(); sfx.chime();
+            toast(`已投入一勺「${existing.name}」`);
+            refreshAll();
+          };
+        }
+        document.getElementById('undoBtn').onclick = () => History.undo();
+        document.getElementById('redoBtn').onclick = () => History.redo();
+        document.getElementById('openShelfBtn').onclick = openShelfModal;
+        document.getElementById('openExportBtn').onclick = openExport;
+        document.getElementById('soundBtn').onclick = e => { sfx.enabled = !sfx.enabled; e.currentTarget.style.opacity = sfx.enabled ? '1' : '0.4'; };
+        document.querySelectorAll('#stepperBar .step-item').forEach(b => b.onclick = () => goStep(Number(b.dataset.step)));
+        document.getElementById('railNewSauceBtn').onclick = addNewJar;
+        document.getElementById('railUploadBtn').onclick = () => { renderUpPrev(); document.getElementById('uploadModal').classList.add('show'); };
+        document.getElementById('sceneBtn').onclick = () => { project.sceneIdx = (project.sceneIdx + 1) % SCENES.length; History.commit(); updateHUD(); };
+
+        const resetBtn = document.getElementById('resetSauceBtn');
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            const s = getSauce();
+            const cat = SAUCE_CATEGORIES.find(c => c.id === s.category) || SAUCE_CATEGORIES[0];
+            s.ingredients = [];
+            s.particles = [];
+            s.material.baseColor = cat.color;
+            s.material.subColor = cat.subColor;
+            ui.mixState.active = false;
+            ui.stirMode = false;
+            SauceCache.clear(s.id);
+            History.commit();
+            sfx.play(360);
+            toast('已清空当前酱瓮，可重新调配');
+            refreshAll();
+          };
+        }
+
+        const hudEl = document.getElementById('flavorHud');
+        if (hudEl) {
+          hudEl.onclick = () => {
+            hudEl.classList.toggle('collapsed');
+            updateHUD();
+          };
+        }
+
+        document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => document.getElementById(b.dataset.close).classList.remove('show'));
+        document.querySelectorAll('.modal-overlay').forEach(ov => ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('show'); }));
+        window.addEventListener('keydown', e => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) History.redo(); else History.undo(); }
+          else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); History.redo(); }
+        });
+        window.addEventListener('beforeunload', () => SauceDB.put('settings', { id: 'autosave_han_sauce', project: clone(project) }));
+      }
+
+      async function boot() {
+        await Assets.loadAll();
+        const savedIngs = await SauceDB.get('settings', 'custom_sauce_ings');
+        if (savedIngs && Array.isArray(savedIngs.list)) {
+          customIngredients = savedIngs.list;
+        }
+        const saved = await SauceDB.get('settings', 'autosave_han_sauce');
+        if (saved && saved.project && Array.isArray(saved.project.sauces) && saved.project.sauces.length) {
+          project = saved.project;
+        }
+        History.commit();
+        bindEvents();
+        renderUpPrev();
+        refreshAll();
+        requestAnimationFrame(renderLoop);
+      }
+      // ==================== 东汉工坊 · 百味酱坊 Co-Creation API ====================
+      window.__SAUCE_CO_API__ = {
+        getSnapshot: function () {
+          const s = getSauce();
+          const f = getFlavor(s);
+          const cat = SAUCE_CATEGORIES.find(c => c.id === s.category) || SAUCE_CATEGORIES[0];
+          const mat = MATERIAL_TYPES.find(m => m.id === (s.material && s.material.type)) || MATERIAL_TYPES[0];
+          const v = VESSELS.find(x => x.id === (s.vessel && s.vessel.type)) || VESSELS[0];
+          return {
+            sauceName: s.name || (cat ? cat.name : '百味秘酱'),
+            categoryId: s.category,
+            categoryName: cat ? cat.name : '鱼醢',
+            materialType: s.material ? s.material.type : 'finePaste',
+            materialName: mat ? mat.name : '细腻酱泥',
+            particleType: s.material ? s.material.particleType : 'crumb',
+            sauceColor: s.material ? s.material.baseColor : '#C86438',
+            vesselId: s.vessel ? s.vessel.type : 'clayJar',
+            vesselName: v ? v.name : '古陶罐',
+            labelStyle: s.label ? s.label.style : 'bamboo',
+            flavorDesc: typeof buildFlavorDesc === 'function' ? buildFlavorDesc(f) : '咸鲜醇厚'
+          };
+        },
+        applyStep: function (stepData) {
+          if (!stepData || typeof stepData !== 'object') return;
+          const s = getSauce();
+          if (stepData.categoryId && SAUCE_CATEGORIES.some(c => c.id === stepData.categoryId)) {
+            const cat = SAUCE_CATEGORIES.find(c => c.id === stepData.categoryId);
+            s.category = cat.id;
+            if (s.material && !stepData.sauceColor) {
+              s.material.baseColor = cat.color;
+              s.material.subColor = cat.subColor;
+            }
+          }
+          if (stepData.ingredientTheme) {
+            const ingObj = INGREDIENT_THEMES.find(x => x.id === stepData.ingredientTheme);
+            if (ingObj) {
+              s.ingredients = Array.isArray(s.ingredients) ? s.ingredients : [];
+              if (!s.ingredients.some(x => x.id === ingObj.id)) {
+                s.ingredients.push({ id: ingObj.id, name: ingObj.name, color: ingObj.color });
+              }
+            }
+          }
+          if (stepData.materialType && MATERIAL_TYPES.some(m => m.id === stepData.materialType)) {
+            if (s.material) s.material.type = stepData.materialType;
+          }
+          if (stepData.sauceColor && /^#[0-9a-fA-F]{6}$/.test(stepData.sauceColor)) {
+            if (s.material) s.material.baseColor = stepData.sauceColor;
+          }
+          if (stepData.particleType && PARTICLE_TYPES.some(p => p.id === stepData.particleType)) {
+            if (s.material) {
+              s.material.particleType = stepData.particleType;
+              s.material.particleDensity = Math.max(0.35, s.material.particleDensity || 0.45);
+            }
+          }
+          if (stepData.vesselId && VESSELS.some(v => v.id === stepData.vesselId)) {
+            s.vessel = s.vessel || {};
+            s.vessel.type = stepData.vesselId;
+          }
+          if (stepData.labelStyle && LABEL_STYLES.some(l => l.id === stepData.labelStyle)) {
+            s.label = s.label || {};
+            s.label.style = stepData.labelStyle;
+          }
+          if (stepData.sauceName) {
+            s.name = stepData.sauceName;
+            s.label = s.label || {};
+            s.label.title = stepData.sauceName;
+          }
+          if (stepData.labelNote) {
+            s.label = s.label || {};
+            s.label.subtitle = stepData.labelNote.slice(0, 24);
+          }
+          if (typeof stepData.stepIndex === 'number' && typeof goStep === 'function') {
+            try { goStep(Math.max(0, Math.min(4, stepData.stepIndex))); } catch (_) {}
+          }
+          try { recalculateSauceFlavor(s); } catch (_) {}
+          History.commit();
+          refreshAll();
+        },
+        exportThumbDataUrl: function () {
+          try {
+            const src = document.getElementById('sauceCanvas');
+            if (!src) return '';
+            const maxW = 720;
+            const scale = Math.min(1, maxW / src.width);
+            const off = document.createElement('canvas');
+            off.width = Math.round(src.width * scale);
+            off.height = Math.round(src.height * scale);
+            const ctx = off.getContext('2d');
+            ctx.fillStyle = '#FBF5EC';
+            ctx.fillRect(0, 0, off.width, off.height);
+            ctx.drawImage(src, 0, 0, off.width, off.height);
+            return off.toDataURL('image/jpeg', 0.84);
+          } catch (_) {
+            return '';
+          }
+        }
+      };
+
+      boot();
+    })();
+  </script>
+  <!-- ==================== 东汉工坊 · 百味酱坊 Co-Creation Bridge（0 Emoji） ==================== -->
+  <style>
+    #hsc-fab-bar{display:inline-flex;align-items:center;gap:6px;font-family:'Noto Serif SC','Songti SC',sans-serif;flex-shrink:0;}
+    .hsc-icon-back{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:1.4px solid rgba(168,120,82,0.65);background:rgba(255,250,242,0.96);color:#5A3C26;cursor:pointer;box-shadow:0 2px 8px rgba(74,48,28,0.14);padding:0;flex-shrink:0;}
+    .hsc-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1.4px solid rgba(168,120,82,0.65);background:rgba(255,250,242,0.95);color:#5A3C26;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(74,48,28,0.14);white-space:nowrap;}
+    .hsc-pill.primary{background:#B5583A;color:#FFFDF9;border-color:#934329;}
+    #hsc-bubble{position:fixed;left:12px;top:max(56px,calc(env(safe-area-inset-top) + 50px));z-index:9905;width:min(330px,calc(100vw - 24px));background:rgba(255,250,244,0.98);border:1.5px solid #DEC0A8;border-radius:16px;padding:12px 13px;box-shadow:0 10px 28px rgba(60,36,20,0.22);display:none;flex-direction:column;gap:8px;font-family:'Noto Serif SC','Songti SC',sans-serif;color:#4B3121;}
+    #hsc-bubble.show{display:flex;}
+    #hsc-modal-mask{position:fixed;inset:0;z-index:9950;background:rgba(36,22,16,0.58);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;font-family:'Noto Serif SC','Songti SC',sans-serif;}
+    #hsc-modal-mask.show{display:flex;}
+    .hsc-sheet{width:100%;max-width:420px;max-height:84dvh;background:#FFFBF5;border-radius:20px;border:1.5px solid #DFC2AA;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 40px rgba(34,18,12,0.34);color:#4B3121;}
+    .hsc-btn{border:1px solid #DEC0A8;background:#FFFDF9;color:#6E462E;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;}
+    .hsc-btn.accent{background:#B5583A;color:#FFFDF9;border-color:#934329;}
+  </style>
+  <script>
+    (function () {
+      "use strict";
+      const inIframe = window.parent && window.parent !== window;
+      const pendingRpc = new Map();
+      let hostChars = [];
+      let activeChar = null;
+      let relayStep = 0;
+      let relayHistory = [];
+      let fullPlan = null;
+      let fullStepIdx = 0;
+
+      function rpcCall(type, payload) {
+        return new Promise((resolve, reject) => {
+          if (!inIframe) return reject(new Error("请在东汉工坊中打开以连接名士与 AI"));
+          const reqId = "hsc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+          const timer = setTimeout(() => {
+            pendingRpc.delete(reqId);
+            reject(new Error("请求超时，请稍后重试"));
+          }, 45000);
+          pendingRpc.set(reqId, { resolve, reject, timer });
+          window.parent.postMessage({ type, requestId: reqId, payload: payload || {} }, "*");
+        });
+      }
+
+      window.addEventListener("message", (ev) => {
+        const d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.type === "WORKSHOP_SAUCE_HOST_SYNC" && d.payload) {
+          hostChars = Array.isArray(d.payload.characters) ? d.payload.characters : [];
+          if (!activeChar && hostChars.length > 0) activeChar = hostChars[0];
+          refreshFabLabel();
+          return;
+        }
+        if (d.requestId && pendingRpc.has(d.requestId)) {
+          const item = pendingRpc.get(d.requestId);
+          clearTimeout(item.timer);
+          pendingRpc.delete(d.requestId);
+          if (d.error) item.reject(new Error(d.error));
+          else item.resolve(d.result);
+        }
+      });
+
+      const fabBar = document.createElement("div");
+      fabBar.id = "hsc-fab-bar";
+      fabBar.innerHTML =
+        (inIframe
+          ? '<button type="button" id="hsc-back-btn" class="hsc-icon-back" aria-label="返回东汉工坊" title="返回东汉工坊">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
+            "</button>"
+          : "") +
+        '<button type="button" id="hsc-toggle-btn" class="hsc-pill primary">名士共酱</button>';
+      const topSlot = document.getElementById("hsc-top-slot");
+      if (topSlot) topSlot.appendChild(fabBar);
+      else document.body.appendChild(fabBar);
+
+      const bubble = document.createElement("div");
+      bubble.id = "hsc-bubble";
+      document.body.appendChild(bubble);
+
+      const modalMask = document.createElement("div");
+      modalMask.id = "hsc-modal-mask";
+      document.body.appendChild(modalMask);
+      modalMask.addEventListener("click", (e) => { if (e.target === modalMask) modalMask.classList.remove("show"); });
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function refreshFabLabel() {
+        const btn = document.getElementById("hsc-toggle-btn");
+        if (btn) btn.textContent = activeChar ? ("共酱 · " + activeChar.name) : "名士共酱";
+      }
+
+      function renderBubble(statusLine) {
+        const charName = activeChar ? activeChar.name : "未选名士";
+        const charOptions = hostChars.map((c) =>
+          '<option value="' + esc(c.id) + '"' + (activeChar && String(activeChar.id) === String(c.id) ? " selected" : "") + ">" + esc(c.name) + "</option>"
+        ).join("");
+        let extraCtrl = "";
+        if (fullPlan && fullStepIdx < 5) {
+          extraCtrl =
+            '<div style="display:flex;gap:6px;margin-top:4px;">' +
+              '<button type="button" id="hsc-next-step" class="hsc-btn accent" style="flex:1;">看下一步 (' + (fullStepIdx + 1) + '/5)</button>' +
+              '<button type="button" id="hsc-skip-all" class="hsc-btn">直达成品</button>' +
+            "</div>";
+        }
+        bubble.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+            '<span style="font-size:12.5px;font-weight:800;">东汉工坊 · 百味共酱</span>' +
+            '<button type="button" id="hsc-hide-bubble" class="hsc-btn" style="padding:2px 8px;font-size:10.5px;">收起</button>' +
+          "</div>" +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<select id="hsc-char-select" style="flex:1;padding:5px 8px;border-radius:10px;border:1px solid #DEC0A8;background:#FFF;font-size:11.5px;color:#4B3121;">' +
+              (charOptions || '<option value="">未检测到传讯名士</option>') +
+            "</select>" +
+            '<button type="button" id="hsc-history-btn" class="hsc-btn" style="padding:5px 9px;">历史</button>' +
+          "</div>" +
+          (statusLine ? '<div style="padding:8px 10px;border-radius:10px;background:#FFF4EB;border:1px solid #EBD0BE;font-size:11.5px;line-height:1.55;">' + esc(statusLine) + "</div>" : "") +
+          extraCtrl +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+            '<button type="button" id="hsc-taste-btn" class="hsc-btn accent">端给 ' + esc(charName) + ' 尝</button>' +
+            '<button type="button" id="hsc-self-btn" class="hsc-btn">自尝一口</button>' +
+            '<button type="button" id="hsc-relay-btn" class="hsc-btn">接力制酱(第' + (relayStep + 1) + '步)</button>' +
+            '<button type="button" id="hsc-charmake-btn" class="hsc-btn">请 ' + esc(charName) + ' 研酱</button>' +
+          "</div>";
+
+        const sel = bubble.querySelector("#hsc-char-select");
+        if (sel) sel.onchange = () => {
+          activeChar = hostChars.find((c) => String(c.id) === String(sel.value)) || null;
+          refreshFabLabel();
+          renderBubble("");
+        };
+        bubble.querySelector("#hsc-hide-bubble").onclick = () => bubble.classList.remove("show");
+        bubble.querySelector("#hsc-history-btn").onclick = openHistoryModal;
+        bubble.querySelector("#hsc-taste-btn").onclick = runCharTaste;
+        bubble.querySelector("#hsc-self-btn").onclick = runSelfTaste;
+        bubble.querySelector("#hsc-relay-btn").onclick = runRelayStep;
+        bubble.querySelector("#hsc-charmake-btn").onclick = runCharFullMake;
+        const nextBtn = bubble.querySelector("#hsc-next-step");
+        if (nextBtn) nextBtn.onclick = () => applyFullPlanStep(fullStepIdx);
+        const skipBtn = bubble.querySelector("#hsc-skip-all");
+        if (skipBtn) skipBtn.onclick = finishFullPlanNow;
+      }
+
+      async function runSelfTaste() {
+        const api = window.__SAUCE_CO_API__;
+        const snap = api ? api.getSnapshot() : {};
+        try {
+          const res = await rpcCall("WORKSHOP_SAUCE_SELF_TASTE_REQUEST", { snapshot: snap });
+          openMemorialCard({
+            sauceName: snap.sauceName,
+            thumb: api ? api.exportThumbDataUrl() : "",
+            commentTitle: "自尝品鉴 · " + (res.tag || "百味调和"),
+            commentText: res.comment,
+            snapshot: snap,
+            stepLines: []
+          });
+        } catch (e) { renderBubble(e.message); }
+      }
+
+      async function runCharTaste() {
+        if (!activeChar) return renderBubble("请先选择一位传讯名士");
+        const api = window.__SAUCE_CO_API__;
+        const snap = api ? api.getSnapshot() : {};
+        const thumb = api ? api.exportThumbDataUrl() : "";
+        renderBubble(activeChar.name + " 正在细尝你的《" + snap.sauceName + "》…");
+        try {
+          const res = await rpcCall("WORKSHOP_SAUCE_TASTE_REQUEST", { charId: activeChar.id, snapshot: snap, imageDataUrl: thumb });
+          const card = {
+            sauceName: snap.sauceName,
+            thumb,
+            charName: res.charName || activeChar.name,
+            commentTitle: (res.charName || activeChar.name) + " 品鉴 · " + (res.tag || "醇厚鲜香") + "（" + (res.score || 91) + "分）",
+            commentText: res.comment,
+            snapshot: snap,
+            stepLines: []
+          };
+          rpcCall("WORKSHOP_SAUCE_SAVE_HISTORY", { sauceName: card.sauceName, image: thumb, charName: card.charName, comment: card.commentText, snapshot: snap }).catch(() => {});
+          renderBubble(card.charName + "：" + res.comment);
+          openMemorialCard(card);
+        } catch (e) { renderBubble(e.message); }
+      }
+
+      async function runRelayStep() {
+        if (!activeChar) return renderBubble("请先选择一位传讯名士");
+        const api = window.__SAUCE_CO_API__;
+        const snap = api ? api.getSnapshot() : {};
+        renderBubble(activeChar.name + " 正在接力第 " + (relayStep + 1) + " 步…");
+        try {
+          const res = await rpcCall("WORKSHOP_SAUCE_STEP_RELAY_REQUEST", {
+            charId: activeChar.id,
+            stepIndex: relayStep,
+            snapshot: snap,
+            relayHistory,
+            imageDataUrl: api ? api.exportThumbDataUrl() : ""
+          });
+          if (api) api.applyStep(Object.assign({}, res, { stepIndex: relayStep }));
+          relayHistory.push({ step: relayStep + 1, speaker: activeChar.name, line: res.line });
+          relayStep = (relayStep + 1) % 5;
+          renderBubble(activeChar.name + "：" + res.line);
+        } catch (e) { renderBubble(e.message); }
+      }
+
+      async function runCharFullMake() {
+        if (!activeChar) return renderBubble("请先选择一位传讯名士");
+        renderBubble(activeChar.name + " 正在拟定 5 步东汉古酱秘方…");
+        try {
+          fullPlan = await rpcCall("WORKSHOP_SAUCE_FULL_MAKE_REQUEST", { charId: activeChar.id });
+          fullStepIdx = 0;
+          applyFullPlanStep(0);
+        } catch (e) { renderBubble(e.message); }
+      }
+
+      function applyFullPlanStep(idx) {
+        if (!fullPlan) return;
+        const api = window.__SAUCE_CO_API__;
+        if (idx === 0) api.applyStep({ categoryId: fullPlan.categoryId, ingredientTheme: fullPlan.ingredientTheme, sauceName: fullPlan.sauceName, stepIndex: 0 });
+        else if (idx === 1) api.applyStep({ materialType: fullPlan.materialType, sauceColor: fullPlan.sauceColor, stepIndex: 1 });
+        else if (idx === 2) api.applyStep({ particleType: fullPlan.particleType, stepIndex: 2 });
+        else if (idx === 3) api.applyStep({ vesselId: fullPlan.vesselId, stepIndex: 3 });
+        else if (idx === 4) api.applyStep({ labelStyle: fullPlan.labelStyle, labelNote: fullPlan.labelNote, stepIndex: 4 });
+
+        const line = (fullPlan.stepLines && fullPlan.stepLines[idx]) || fullPlan.introNote;
+        fullStepIdx = idx + 1;
+        renderBubble(fullPlan.charName + "（" + fullStepIdx + "/5）：" + line);
+        if (fullStepIdx >= 5) {
+          const thumb = api ? api.exportThumbDataUrl() : "";
+          const snap = api ? api.getSnapshot() : {};
+          const card = {
+            sauceName: fullPlan.sauceName,
+            thumb,
+            charName: fullPlan.charName,
+            charId: fullPlan.charId,
+            commentTitle: fullPlan.charName + " 亲研秘酱 · 罐签寄语",
+            commentText: fullPlan.labelNote,
+            sketchSvg: fullPlan.sketchSvg || "",
+            stepLines: fullPlan.stepLines || [],
+            snapshot: snap,
+            allowFeedback: true
+          };
+          rpcCall("WORKSHOP_SAUCE_SAVE_HISTORY", { sauceName: card.sauceName, image: thumb, charName: card.charName, comment: card.commentText, stepLines: card.stepLines, snapshot: snap }).catch(() => {});
+          openMemorialCard(card);
+        }
+      }
+
+      function finishFullPlanNow() {
+        while (fullPlan && fullStepIdx < 5) applyFullPlanStep(fullStepIdx);
+      }
+
+      function openMemorialCard(card) {
+        let activeTab = "card";
+        function renderSheet(noticeText) {
+          const stepsHtml = (card.stepLines || []).length > 0
+            ? card.stepLines.map((ln, i) => '<div style="padding:7px 9px;border-radius:9px;background:#FFF4EB;border:1px solid #EAD0BE;font-size:11.5px;line-height:1.5;"><b>第 ' + (i + 1) + ' 步：</b>' + esc(ln) + "</div>").join("")
+            : '<div style="font-size:12px;color:#8D7466;padding:12px 0;text-align:center;">品类：' + esc((card.snapshot && card.snapshot.categoryName) || "古法秘酱") + " · 器皿：" + esc((card.snapshot && card.snapshot.vesselName) || "古陶罐") + "</div>";
+
+          modalMask.innerHTML =
+            '<div class="hsc-sheet">' +
+              '<div style="padding:12px 15px;background:#FFF3E8;border-bottom:1px solid #EAD2BE;display:flex;align-items:center;justify-content:space-between;">' +
+                '<div style="font-size:14px;font-weight:800;">《' + esc(card.sauceName) + '》纪念卡</div>' +
+                '<button type="button" id="hsc-m-close" class="hsc-btn" style="padding:3px 10px;">关闭</button>' +
+              "</div>" +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 14px 0;">' +
+                '<button type="button" id="hsc-tab-card" class="hsc-btn' + (activeTab === "card" ? " accent" : "") + '">成品纪念卡</button>' +
+                '<button type="button" id="hsc-tab-mind" class="hsc-btn' + (activeTab === "mind" ? " accent" : "") + '">TA 的制酱心意</button>' +
+              "</div>" +
+              '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;">' +
+                (activeTab === "card"
+                  ? (card.thumb ? '<img src="' + esc(card.thumb) + '" alt="" style="width:100%;border-radius:12px;border:1px solid #EBD3BE;display:block;">' : "") +
+                    '<div style="padding:10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid #EDD8C6;">' +
+                      '<div style="font-size:11px;font-weight:800;color:#A1492C;margin-bottom:4px;">' + esc(card.commentTitle) + "</div>" +
+                      '<div style="font-size:12.5px;line-height:1.65;">' + esc(card.commentText) + "</div>" +
+                    "</div>" +
+                    (card.sketchSvg ? '<div style="padding:6px;border-radius:10px;background:#FFFDF9;border:1px dashed #DFBDA6;text-align:center;">' + card.sketchSvg + "</div>" : "") +
+                    (card.allowFeedback
+                      ? '<div style="display:flex;gap:6px;"><input id="hsc-fb-in" type="text" placeholder="写一句你的品尝反馈给 TA…" style="flex:1;padding:7px 10px;border-radius:10px;border:1px solid #DEC0A8;font-size:12px;"><button type="button" id="hsc-fb-send" class="hsc-btn accent">回话</button></div>'
+                      : "")
+                  : stepsHtml) +
+                (noticeText ? '<div style="font-size:11.5px;color:#3F7655;font-weight:700;text-align:center;">' + esc(noticeText) + "</div>" : "") +
+              "</div>" +
+              '<div style="padding:10px 14px 13px;border-top:1px solid #EAD2BE;background:#FFF8F1;display:flex;gap:8px;">' +
+                '<button type="button" id="hsc-bp-btn" class="hsc-btn" style="flex:1;">存入行囊</button>' +
+                '<button type="button" id="hsc-chat-btn" class="hsc-btn accent" style="flex:1;">转发传讯</button>' +
+              "</div>" +
+            "</div>";
+
+          modalMask.classList.add("show");
+          modalMask.querySelector("#hsc-m-close").onclick = () => modalMask.classList.remove("show");
+          modalMask.querySelector("#hsc-tab-card").onclick = () => { activeTab = "card"; renderSheet(""); };
+          modalMask.querySelector("#hsc-tab-mind").onclick = () => { activeTab = "mind"; renderSheet(""); };
+          const fbBtn = modalMask.querySelector("#hsc-fb-send");
+          if (fbBtn) fbBtn.onclick = async () => {
+            const val = (modalMask.querySelector("#hsc-fb-in").value || "").trim();
+            if (!val) return;
+            renderSheet("正在等 " + card.charName + " 回应…");
+            try {
+              const r = await rpcCall("WORKSHOP_SAUCE_FEEDBACK_REQUEST", { charId: card.charId || (activeChar && activeChar.id), sauceName: card.sauceName, feedback: val });
+              renderSheet(r.charName + "：" + r.reply);
+            } catch (e) { renderSheet(e.message); }
+          };
+          modalMask.querySelector("#hsc-bp-btn").onclick = async () => {
+            try {
+              const r = await rpcCall("WORKSHOP_SAUCE_SAVE_BACKPACK", { name: card.sauceName, image: card.thumb, desc: card.commentText, from: "百味酱坊 · " + (card.charName || "自制") });
+              renderSheet(r.ok ? r.message : r.error);
+            } catch (e) { renderSheet(e.message); }
+          };
+          modalMask.querySelector("#hsc-chat-btn").onclick = async () => {
+            if (!activeChar) return renderSheet("请先选择传讯名士");
+            try {
+              const r = await rpcCall("WORKSHOP_SAUCE_SEND_CHAT", { charId: activeChar.id, name: card.sauceName, image: card.thumb, note: card.commentText.slice(0, 50) });
+              renderSheet(r.ok ? r.message : r.error);
+            } catch (e) { renderSheet(e.message); }
+          };
+        }
+        renderSheet("");
+      }
+
+      async function openHistoryModal() {
+        try {
+          const res = await rpcCall("WORKSHOP_SAUCE_LIST_HISTORY", {});
+          const list = (res && res.records) || [];
+          modalMask.innerHTML =
+            '<div class="hsc-sheet">' +
+              '<div style="padding:12px 15px;background:#FFF3E8;border-bottom:1px solid #EAD2BE;display:flex;align-items:center;justify-content:space-between;">' +
+                '<div style="font-size:14px;font-weight:800;">百味酱坊 · 历史藏酱 (' + list.length + ')</div>' +
+                '<button type="button" id="hsc-h-close" class="hsc-btn" style="padding:3px 10px;">关闭</button>' +
+              "</div>" +
+              '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;">' +
+                (list.length === 0
+                  ? '<div style="text-align:center;padding:28px 0;font-size:12px;color:#9B8070;">暂无共酱历史记录</div>'
+                  : list.map((it) =>
+                      '<div style="display:flex;gap:10px;padding:9px;border-radius:12px;background:#FFF;border:1px solid #EDD8C6;align-items:center;">' +
+                        (it.image ? '<img src="' + esc(it.image) + '" alt="" style="width:54px;height:54px;border-radius:9px;object-fit:cover;flex-shrink:0;">' : "") +
+                        '<div style="flex:1;min-width:0;">' +
+                          '<div style="font-size:13px;font-weight:800;">《' + esc(it.sauceName || "古酱") + '》</div>' +
+                          '<div style="font-size:11px;color:#7D5E4C;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(it.comment || "") + "</div>" +
+                        "</div>" +
+                        '<button type="button" data-hsc-del="' + esc(it.id) + '" class="hsc-btn" style="padding:3px 8px;font-size:10.5px;">删</button>' +
+                      "</div>"
+                    ).join("")) +
+              "</div>" +
+            "</div>";
+          modalMask.classList.add("show");
+          modalMask.querySelector("#hsc-h-close").onclick = () => modalMask.classList.remove("show");
+          modalMask.querySelectorAll("[data-hsc-del]").forEach((b) => {
+            b.onclick = async () => {
+              await rpcCall("WORKSHOP_SAUCE_DELETE_HISTORY", { id: b.getAttribute("data-hsc-del") });
+              openHistoryModal();
+            };
+          });
+        } catch (e) { renderBubble(e.message); }
+      }
+
+      const backBtn = document.getElementById("hsc-back-btn");
+      if (backBtn) backBtn.onclick = () => window.parent.postMessage({ type: "WORKSHOP_SAUCE_CLOSE" }, "*");
+      const toggleBtn = document.getElementById("hsc-toggle-btn");
+      if (toggleBtn) toggleBtn.onclick = () => {
+        if (bubble.classList.contains("show")) bubble.classList.remove("show");
+        else { renderBubble(""); bubble.classList.add("show"); }
+      };
+
+      if (inIframe) {
+        window.parent.postMessage({ type: "WORKSHOP_SAUCE_REQUEST_SYNC" }, "*");
+      }
+    })();
+  </script>
+</body>
+
+</html>

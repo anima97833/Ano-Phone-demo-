@@ -1,0 +1,4442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>中华小厨房 · 多幸感手绘料理工坊</title>
+  <style>
+    :root {
+      /* 图1 多幸感珊瑚粉配色体系 + 图2 温暖手绘厨房 */
+      --coral-bg: #FFE5E0;
+      --coral-grid: #F9C6BE;
+      --coral-card: #FFFDF9;
+      --coral-soft: #FFEDE1;
+      --coral-pink: #FABDB6;
+      --coral-accent: #FF8E71;
+      --coral-deep: #E06A55;
+      --ribbon-pink: #F8BBD0;
+      --ribbon-dark: #E48AA6;
+      --mint-badge: #C8E6C9;
+      --mint-text: #3E7B46;
+      --butter-yellow: #FFF9C4;
+      --sky-soft: #E1F5FE;
+      --lavender-soft: #F3E5F5;
+      --wood-plaque: #8D6249;
+      --wood-light: #C99E73;
+      --wood-border: #5E3E2B;
+      --ink-brown: #655344;
+      --ink-muted: #9C8777;
+      --border-warm: #E6D5C7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Rounded Mplus 1c", sans-serif;
+      color: var(--ink-brown);
+      /* 图1 珊瑚粉格纹外框背景 */
+      background-color: var(--coral-bg);
+      background-image:
+        linear-gradient(rgba(250, 189, 182, 0.42) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, rgba(250, 189, 182, 0.42) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 1180px;
+      height: 100%;
+      margin: 0 auto;
+      position: relative;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+
+    /* ================= 顶部图2风格：木牌蝴蝶结 + 资源胶囊栏 ================= */
+    .top-header {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #FFFDFB 0%, #FFF5EE 100%);
+      border: 2.5px solid var(--wood-light);
+      border-radius: 22px;
+      padding: 7px 14px;
+      box-shadow: 0 6px 18px rgba(141, 98, 73, 0.14), inset 0 2px 0 #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand-plaque-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-plaque {
+      position: relative;
+      background: linear-gradient(180deg, #9C6D52 0%, #7B523B 100%);
+      border: 2.5px solid var(--wood-border);
+      border-radius: 16px;
+      padding: 4px 16px;
+      color: #FFF9F2;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 1px;
+      box-shadow: 0 3px 0 var(--wood-border), inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-plaque::before,
+    .brand-plaque::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #E7C496;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+    }
+
+    .ribbon-deco {
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 58px;
+      height: 10px;
+      border-radius: 8px;
+      background: var(--ribbon-pink);
+      border: 1.5px solid var(--ribbon-dark);
+      z-index: -1;
+    }
+
+    /* 图2风格资源计数胶囊 */
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .status-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #F7EFE6;
+      border: 1.5px solid #E3D2C3;
+      border-radius: 999px;
+      padding: 3px 10px 3px 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink-brown);
+      white-space: nowrap;
+      box-shadow: inset 0 1px 2px rgba(101, 83, 68, 0.08);
+    }
+
+    .stat-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      background: var(--coral-soft);
+      border: 1.5px solid var(--coral-pink);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cute-btn {
+      border: 2px solid #D9C3B0;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FDF3EA 100%);
+      color: var(--ink-brown);
+      border-radius: 14px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2.5px 0 #D9C3B0;
+      transition: transform 0.12s, box-shadow 0.12s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .cute-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0.5px 0 #D9C3B0;
+    }
+
+    .cute-btn.coral {
+      background: linear-gradient(180deg, #FF9E84 0%, #FF8264 100%);
+      border-color: #D95E43;
+      color: #FFFFFF;
+      box-shadow: 0 2.5px 0 #D95E43;
+    }
+
+    .cute-btn.mint {
+      background: linear-gradient(180deg, #DCF2DD 0%, #C2E5C4 100%);
+      border-color: #8BBF8E;
+      color: #2D6333;
+      box-shadow: 0 2.5px 0 #8BBF8E;
+    }
+
+    .cute-btn.icon-only {
+      padding: 5px 8px;
+      border-radius: 12px;
+    }
+
+    /* ================= 中央主工作区（左：图2风食材卡片库 | 中：厨房交互舞台 | 右：属性与调味面板） ================= */
+    .workspace {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 300px 1fr 250px;
+      gap: 10px;
+    }
+
+    .panel-card {
+      background: var(--coral-card);
+      border: 2.5px solid #E5CFC1;
+      border-radius: 24px;
+      box-shadow: 0 8px 22px rgba(141, 98, 73, 0.12), inset 0 2px 0 #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 9px 12px 7px;
+      background: linear-gradient(180deg, #FFF7F2 0%, #FCECE4 100%);
+      border-bottom: 2px dashed #EBD7CA;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-brown);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--coral-accent);
+      box-shadow: 0 0 0 2px #FFE5E0;
+    }
+
+    /* 左侧分类标签 */
+    .category-tabs {
+      display: flex;
+      gap: 5px;
+      padding: 7px 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: #FFF9F5;
+      border-bottom: 1.5px solid #F2E4DA;
+      flex-shrink: 0;
+    }
+
+    .category-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-tab {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #E5D2C4;
+      background: #FFFFFF;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .cat-tab.active {
+      background: var(--coral-accent);
+      color: #FFFFFF;
+      border-color: var(--coral-deep);
+      box-shadow: 0 2px 6px rgba(255, 142, 113, 0.35);
+    }
+
+    /* 图2风格：圆角精致食材网格卡片 */
+    .ingredient-grid {
+      flex: 1 1 0;
+      overflow-y: auto;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      align-content: start;
+    }
+
+    .ingredient-grid::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .ingredient-grid::-webkit-scrollbar-thumb {
+      background: #E5CFC1;
+      border-radius: 4px;
+    }
+
+    .ing-card {
+      position: relative;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF8F2 100%);
+      border: 2px solid #E7D6C8;
+      border-radius: 16px;
+      padding: 14px 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #E7D6C8;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+
+    .ing-card:hover {
+      border-color: var(--coral-pink);
+      transform: translateY(-1px);
+    }
+
+    .ing-card:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #E7D6C8;
+    }
+
+    /* 图2 左上角薄荷绿等级/分类角标 */
+    .ing-badge {
+      position: absolute;
+      top: 3px;
+      left: 4px;
+      background: var(--mint-badge);
+      color: var(--mint-text);
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 7px;
+      border: 1px solid #A7D7A9;
+      letter-spacing: 0.2px;
+    }
+
+    .ing-badge.coral {
+      background: #FFE0D8;
+      color: #C44F39;
+      border-color: #F5B5A8;
+    }
+
+    .ing-del-btn {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: rgba(101, 83, 68, 0.12);
+      color: var(--ink-brown);
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 14px;
+      text-align: center;
+    }
+
+    .ing-card canvas {
+      width: 48px;
+      height: 42px;
+      display: block;
+      pointer-events: none;
+    }
+
+    .ing-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-brown);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .ing-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    /* ================= 中央厨房舞台 ================= */
+    .stage-card {
+      position: relative;
+      background: #FFF9F2;
+      border: 3px solid #DFC5B2;
+      border-radius: 26px;
+      box-shadow: 0 10px 26px rgba(141, 98, 73, 0.15), inset 0 0 0 3px #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .stage-canvas-wrap {
+      flex: 1 1 0;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #FFFDF9 0%, #F7EAE0 100%);
+    }
+
+    #kitchenCanvas {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      touch-action: none;
+      display: block;
+    }
+
+    /* 舞台顶部浮动工具条（锅具/切刀/汤底快捷切换） */
+    .stage-top-bar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .stage-pill-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(6px);
+      border: 2px solid #E5CFC1;
+      border-radius: 16px;
+      padding: 4px 6px;
+      box-shadow: 0 4px 12px rgba(101, 83, 68, 0.1);
+    }
+
+    .stage-tool-btn {
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--ink-brown);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+
+    .stage-tool-btn.active {
+      background: var(--coral-accent);
+      color: #FFFFFF;
+      border-color: var(--coral-deep);
+      box-shadow: 0 2px 5px rgba(255, 142, 113, 0.3);
+    }
+
+    /* 舞台底部提示与火候控制浮窗 */
+    .stage-bottom-hud {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .heat-control-box {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 252, 247, 0.94);
+      border: 2px solid #E5CFC1;
+      border-radius: 16px;
+      padding: 5px 12px;
+      box-shadow: 0 4px 12px rgba(101, 83, 68, 0.12);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .heat-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      height: 8px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #FFE082 0%, #FF8A65 55%, #E53935 100%);
+      outline: none;
+      border: 1px solid #D4A383;
+    }
+
+    .heat-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFDF9;
+      border: 2.5px solid #E05A47;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .stage-hint-badge {
+      background: rgba(101, 83, 68, 0.86);
+      color: #FFFDF9;
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    /* ================= 右侧属性与口味配比面板 ================= */
+    .inspector-body {
+      flex: 1 1 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prop-group {
+      background: #FFF9F4;
+      border: 1.5px solid #EDE0D4;
+      border-radius: 16px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .prop-group-title {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--ink-brown);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .prop-slider {
+      flex: 1;
+      accent-color: var(--coral-accent);
+      height: 6px;
+    }
+
+    .state-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .state-chip {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: #F3E5F5;
+      color: #7B4B8A;
+      border: 1px solid #DFC4E3;
+    }
+
+    .state-chip.done {
+      background: var(--mint-badge);
+      color: var(--mint-text);
+      border-color: #A7D7A9;
+    }
+
+    /* ================= 底部五大模式切换栏 ================= */
+    .bottom-mode-bar {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF4EC 100%);
+      border: 2.5px solid #E5CFC1;
+      border-radius: 22px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(141, 98, 73, 0.12);
+    }
+
+    .mode-btn {
+      border: 2px solid #E8D7C9;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 7px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--ink-brown);
+      box-shadow: 0 3px 0 #E8D7C9;
+      transition: all 0.15s;
+    }
+
+    .mode-btn .mode-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--coral-soft);
+      color: var(--coral-deep);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, #FF9B80 0%, #FF8364 100%);
+      border-color: #D45B3E;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #D45B3E;
+    }
+
+    .mode-btn.active .mode-num {
+      background: #FFFFFF;
+      color: var(--coral-deep);
+    }
+
+    /* ================= 弹窗系统（菜谱、作品集、自定义上传、成品海报） ================= */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 53, 40, 0.52);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      background: var(--coral-card);
+      border: 3px solid var(--wood-light);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(62, 40, 26, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px dashed #E7D4C5;
+      padding-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink-brown);
+    }
+
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .recipe-item {
+      background: #FFF9F3;
+      border: 2px solid #E7D5C7;
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .recipe-item:hover {
+      border-color: var(--coral-accent);
+      transform: translateY(-2px);
+    }
+
+    .recipe-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--ink-brown);
+    }
+
+    .recipe-desc {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 12px;
+      border: 2px solid #E4D0C1;
+      background: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-brown);
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--coral-accent);
+    }
+
+    /* 移动端与窄屏响应式布局 */
+    @media (max-width: 920px) {
+      #app {
+        padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+        gap: 5px;
+      }
+
+      .top-header {
+        padding: 5px 9px;
+        border-radius: 16px;
+      }
+
+      .brand-plaque {
+        font-size: 13px;
+        padding: 3px 10px;
+      }
+
+      .status-pills {
+        display: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        gap: 6px;
+      }
+
+      .panel-card.right-inspector {
+        display: none;
+      }
+
+      .panel-card.left-dock {
+        max-height: 195px;
+        border-radius: 18px;
+      }
+
+      .ingredient-grid {
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 7px 8px;
+        gap: 7px;
+      }
+
+      .ing-card {
+        flex: 0 0 74px;
+        padding: 12px 4px 5px;
+      }
+
+      .bottom-mode-bar {
+        padding: 4px 6px;
+        gap: 4px;
+        border-radius: 16px;
+      }
+
+      .mode-btn {
+        font-size: 11px;
+        padding: 6px 2px;
+        border-radius: 12px;
+        gap: 3px;
+      }
+
+      .mode-btn .mode-num {
+        width: 16px;
+        height: 16px;
+        font-size: 9.5px;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="Milvus/kitchen_mobile_layout.css?v=7">
+</head>
+
+<body>
+
+  <div id="app">
+    <!-- 顶部图2风格木牌蝴蝶结顶栏 -->
+    <header class="top-header">
+      <div class="brand-plaque-wrap">
+        <div id="hkc-top-slot" style="display:flex;align-items:center;gap:6px;flex-shrink:0;"></div>
+        <div class="status-pills">
+          <div class="stat-pill" title="锅内/台上食材总数">
+            <span class="stat-icon">菜</span>
+            <span id="statIngCount">0 份</span>
+          </div>
+          <div class="stat-pill" title="当前火候与温度">
+            <span class="stat-icon" style="background:#FFF3E0;border-color:#FFCC80;">火</span>
+            <span id="statHeatText">中火 55°</span>
+          </div>
+          <div class="stat-pill" title="当前烹饪平均熟度">
+            <span class="stat-icon" style="background:#E8F5E9;border-color:#A5D6A7;">熟</span>
+            <span id="statCookPct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="cute-btn icon-only" id="undoBtn" title="撤销上一步 (Ctrl+Z)">↶ 撤销</button>
+        <button type="button" class="cute-btn icon-only" id="redoBtn" title="重做 (Ctrl+Y)">↷ 重做</button>
+        <button type="button" class="cute-btn mint" id="randomRecipeBtn">🎲 今天吃什么</button>
+        <button type="button" class="cute-btn" id="openRecipesBtn">📖 菜谱模板</button>
+        <button type="button" class="cute-btn" id="openGalleryBtn">🍱 我的作品</button>
+        <button type="button" class="cute-btn coral" id="exportShowcaseBtn">✨ 完成出菜</button>
+      </div>
+    </header>
+
+    <!-- 中央主工作区 -->
+    <div class="workspace">
+      <!-- 左侧：图2风格手绘食材与调料卡片库 -->
+      <aside class="panel-card left-dock">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-dot"></span><span id="leftPanelTitle">食材与厨具库</span></div>
+          <button type="button" class="cute-btn" id="openCustomUploadBtn" style="padding:2px 8px;font-size:10.5px;">＋
+            自定义食材</button>
+        </div>
+        <div class="category-tabs" id="categoryTabs"></div>
+        <div class="ingredient-grid" id="ingredientGrid"></div>
+      </aside>
+
+      <!-- 中央：分层 Canvas 互动厨房舞台 -->
+      <main class="stage-card">
+        <div class="stage-canvas-wrap">
+          <canvas id="kitchenCanvas" width="760" height="580"></canvas>
+
+          <!-- 舞台顶部子工具栏（随模式切换：洗切工具 / 锅具 / 汤底 / 餐具） -->
+          <div class="stage-top-bar">
+            <div class="stage-pill-group" id="stageSubToolbar"></div>
+            <div class="stage-pill-group">
+              <button type="button" class="stage-tool-btn" id="soundSwitchBtn">🔊 音效: 开</button>
+              <button type="button" class="stage-tool-btn" id="clearStageBtn" style="color:#D95E43;">清空重做</button>
+            </div>
+          </div>
+
+          <!-- 舞台底部火候滑块与实时操作引导 -->
+          <div class="stage-bottom-hud">
+            <div class="heat-control-box" id="heatControlBox">
+              <span>🔥 火力</span>
+              <input type="range" class="heat-slider" id="heatSlider" min="0" max="100" value="55">
+              <span id="heatLabel">中火</span>
+            </div>
+            <div class="stage-hint-badge" id="stageHintBadge">点击左侧食材放入砧板，可拖入水盆清洗或用菜刀划过切块/切片/切丝</div>
+          </div>
+        </div>
+      </main>
+
+      <!-- 右侧：当前选中食材属性与六维调味配比面板 -->
+      <aside class="panel-card right-inspector">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-dot" style="background:#81C784;"></span><span>料理台详情</span></div>
+          <button type="button" class="cute-btn" id="saveDraftBtn" style="padding:2px 8px;font-size:10.5px;">💾
+            存草稿</button>
+        </div>
+        <div class="inspector-body">
+          <!-- 选中食材实时控制 -->
+          <div class="prop-group" id="selectedItemBox">
+            <div class="prop-group-title">
+              <span id="selItemName">未选中食材</span>
+              <button type="button" class="cute-btn" id="deleteSelItemBtn"
+                style="padding:1px 6px;font-size:10px;display:none;color:#D95E43;">移除</button>
+            </div>
+            <div class="state-tags" id="selItemTags">
+              <span class="state-chip">点击画布中的食材可调整大小与旋转</span>
+            </div>
+            <div class="prop-row">
+              <span>尺寸缩放</span>
+              <input type="range" class="prop-slider" id="selScaleSlider" min="50" max="160" value="100" disabled>
+            </div>
+            <div class="prop-row">
+              <span>旋转角度</span>
+              <input type="range" class="prop-slider" id="selRotSlider" min="-180" max="180" value="0" disabled>
+            </div>
+          </div>
+
+          <!-- 六维调味配方滑块 -->
+          <div class="prop-group">
+            <div class="prop-group-title">
+              <span>我的调味配方</span>
+              <span style="font-size:10px;color:var(--coral-deep);" id="flavorSummaryTag">家常均衡</span>
+            </div>
+            <div class="prop-row"><span>🧂 咸味</span><input type="range" class="prop-slider flavor-range" data-f="salty"
+                min="0" max="100" value="25"></div>
+            <div class="prop-row"><span>🍯 甜味</span><input type="range" class="prop-slider flavor-range" data-f="sweet"
+                min="0" max="100" value="15"></div>
+            <div class="prop-row"><span>🍋 酸味</span><input type="range" class="prop-slider flavor-range" data-f="sour"
+                min="0" max="100" value="10"></div>
+            <div class="prop-row"><span>🌶️ 辣味</span><input type="range" class="prop-slider flavor-range" data-f="spicy"
+                min="0" max="100" value="10"></div>
+            <div class="prop-row"><span>🍄 鲜味</span><input type="range" class="prop-slider flavor-range" data-f="umami"
+                min="0" max="100" value="30"></div>
+            <div class="prop-row"><span>🌿 香味</span><input type="range" class="prop-slider flavor-range" data-f="aroma"
+                min="0" max="100" value="25"></div>
+          </div>
+
+          <!-- 锅内烹饪概况 -->
+          <div class="prop-group">
+            <div class="prop-group-title"><span>当前锅内状态</span></div>
+            <div class="prop-row"><span>锅具/器皿</span><strong id="infoCookware">铁艺双耳炒锅</strong></div>
+            <div class="prop-row"><span>油量/汤量</span><strong id="infoLiquid">油量 0%</strong></div>
+            <div class="prop-row"><span>主色泽</span><strong id="infoBrothName">清亮原色</strong></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 底部五大烹饪模式导航栏（切换不丢失进度） -->
+    <nav class="bottom-mode-bar">
+      <button type="button" class="mode-btn active" data-mode="prep">
+        <span class="mode-num">1</span><span>食材准备</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="stir_fry">
+        <span class="mode-num">2</span><span>炒菜模式</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="boil">
+        <span class="mode-num">3</span><span>煮菜模式</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="season">
+        <span class="mode-num">4</span><span>调味模式</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="plate">
+        <span class="mode-num">5</span><span>装盘模式</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 弹窗 1：预设菜谱模板 -->
+  <div class="modal-mask" id="recipesModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">📖 经典中华菜谱模板（点击载入可自由改装）</span>
+        <button type="button" class="cute-btn icon-only" id="closeRecipesModal">✕</button>
+      </div>
+      <div class="recipe-grid" id="recipeTemplateList"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：自定义食材图片上传与裁切 -->
+  <div class="modal-mask" id="customUploadModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">🥕 上传自定义手绘食材</span>
+        <button type="button" class="cute-btn icon-only" id="closeCustomModal">✕</button>
+      </div>
+      <input type="text" class="form-input" id="customIngName" placeholder="输入食材名称（如：秘制卤蛋、松茸）" maxlength="10">
+      <div style="display:flex;gap:8px;">
+        <select class="form-input" id="customIngCat" style="flex:1;">
+          <option value="meat">肉类</option>
+          <option value="vegetable">蔬菜</option>
+          <option value="mushroom">菌菇</option>
+          <option value="seafood">海鲜</option>
+          <option value="tofu">豆制品</option>
+          <option value="staple">主食面点</option>
+          <option value="custom" selected>自定义私房</option>
+        </select>
+        <input type="file" id="customIngFile" accept="image/png,image/jpeg,image/webp" class="form-input"
+          style="flex:1.2;">
+      </div>
+      <div
+        style="display:flex;align-items:center;justify-content:center;background:#FFF5EE;border:2px dashed #E4C7B5;border-radius:16px;padding:10px;min-height:130px;">
+        <canvas id="customPreviewCanvas" width="120" height="120"
+          style="background:repeating-conic-gradient(#F7EBE2 0% 25%, #FFFFFF 0% 50%) 50% / 16px 16px;border-radius:12px;"></canvas>
+      </div>
+      <div style="display:flex;gap:10px;font-size:11.5px;font-weight:800;flex-wrap:wrap;">
+        <label><input type="checkbox" id="customAutoBg" checked> 智能柔和去白底</label>
+        <label><input type="checkbox" id="customCanCut" checked> 支持切块/切片</label>
+        <label><input type="checkbox" id="customCanFry" checked> 支持翻炒与煮制</label>
+      </div>
+      <button type="button" class="cute-btn coral" id="confirmSaveCustomIng"
+        style="justify-content:center;padding:10px;">保存至食材库 (持久化存入 IndexedDB)</button>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：作品展示与双轨保存（烹饪过程草稿 vs 最终装盘成品） -->
+  <div class="modal-mask" id="showcaseModal">
+    <div class="modal-card" style="align-items:center;">
+      <div class="modal-head" style="width:100%;">
+        <span class="modal-title">✨ 料理手账卡 · 作品封存</span>
+        <button type="button" class="cute-btn icon-only" id="closeShowcaseModal">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;width:100%;">
+        <input type="text" class="form-input" id="dishTitleInput" value="多幸感番茄滑蛋" maxlength="16" placeholder="为这道菜起个名字"
+          style="flex:1;">
+        <input type="text" class="form-input" id="dishChefInput" value="主厨：小当家" maxlength="14" placeholder="主厨署名"
+          style="flex:0.8;">
+      </div>
+      <img id="posterPreviewImg" alt="菜品成品卡"
+        style="width:100%;max-width:340px;border-radius:18px;border:3px solid #E5CFC1;box-shadow:0 10px 24px rgba(101,83,68,0.18);">
+      <div style="display:flex;gap:8px;width:100%;">
+        <button type="button" class="cute-btn coral" id="downloadPngBtn"
+          style="flex:1;justify-content:center;padding:10px;">📥 导出高清 PNG</button>
+        <button type="button" class="cute-btn mint" id="saveArtworkDbBtn"
+          style="flex:1;justify-content:center;padding:10px;">🍱 存入「我的作品」</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 4：我的作品与烹饪过程草稿库 -->
+  <div class="modal-mask" id="galleryModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">🍱 厨房档案库（烹饪过程草稿 & 最终装盘作品）</span>
+        <button type="button" class="cute-btn icon-only" id="closeGalleryModal">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="cute-btn active" id="tabArtworksBtn"
+          style="flex:1;justify-content:center;">最终装盘作品</button>
+        <button type="button" class="cute-btn" id="tabDraftsBtn" style="flex:1;justify-content:center;">烹饪过程草稿
+          (可继续回锅)</button>
+      </div>
+      <div id="galleryListContainer"
+        style="display:flex;flex-direction:column;gap:8px;max-height:55dvh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================================
+       * 1. 工具函数与 Web Audio 拟真厨房声效引擎（切菜、水花、倒油、滋滋翻炒、咕嘟沸腾）
+       * ============================================================================ */
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+      function hexToRgb(hex) {
+        const s = String(hex || '#FFFFFF').trim();
+        const rgbMatch = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+        if (rgbMatch) {
+          return [
+            clamp(Math.round(Number(rgbMatch[1])), 0, 255),
+            clamp(Math.round(Number(rgbMatch[2])), 0, 255),
+            clamp(Math.round(Number(rgbMatch[3])), 0, 255)
+          ];
+        }
+        const h = s.replace('#', '');
+        const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+        if (Number.isNaN(n)) return [255, 255, 255];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function mixHex(hex1, hex2, t) {
+        const [r1, g1, b1] = hexToRgb(hex1);
+        const [r2, g2, b2] = hexToRgb(hex2);
+        const r = Math.round(lerp(r1, r2, clamp(t, 0, 1)));
+        const g = Math.round(lerp(g1, g2, clamp(t, 0, 1)));
+        const b = Math.round(lerp(b1, b2, clamp(t, 0, 1)));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      class KitchenAudio {
+        constructor() { this.ctx = null; this.enabled = true; this.lastSizzle = 0; }
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        }
+        playChop() {
+          if (!this.enabled) return;
+          this.init(); if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(58, now + 0.075);
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.085);
+        }
+        playSplash() {
+          if (!this.enabled) return;
+          this.init(); if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.14);
+        }
+        playSizzle(intensity = 0.5) {
+          if (!this.enabled) return;
+          const nowMs = performance.now();
+          if (nowMs - this.lastSizzle < 90) return;
+          this.lastSizzle = nowMs;
+          this.init(); if (!this.ctx) return;
+          const len = Math.floor(this.ctx.sampleRate * 0.11);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          const src = this.ctx.createBufferSource(); src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass'; filter.frequency.value = 1800 + intensity * 1400; filter.Q.value = 1.8;
+          const g = this.ctx.createGain(); g.gain.value = 0.06 * clamp(intensity, 0.2, 1);
+          src.connect(filter); filter.connect(g); g.connect(this.ctx.destination);
+          src.start();
+        }
+        playPop(freq = 560) {
+          if (!this.enabled) return;
+          this.init(); if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.32, now + 0.08);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.095);
+        }
+        playChime() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.playPop(f), i * 80));
+        }
+      }
+      const sfx = new KitchenAudio();
+
+      /* ============================================================================
+       * 2. 数据驱动目录：8大食材分类、调味品库、汤底库、锅具库、餐具库、装饰库
+       * ============================================================================ */
+      const CATEGORIES = [
+        { id: 'meat', name: '🥩 肉类', badge: 'LV.1' },
+        { id: 'vegetable', name: '🥬 蔬菜', badge: 'LV.1' },
+        { id: 'mushroom', name: '🍄 菌菇', badge: 'LV.1' },
+        { id: 'seafood', name: '🦐 海鲜', badge: 'LV.2' },
+        { id: 'tofu', name: '🧊 豆制品', badge: 'LV.1' },
+        { id: 'staple', name: '🍜 主食', badge: 'LV.1' },
+        { id: 'aromatics', name: '🧄 配料', badge: 'LV.1' },
+        { id: 'seasoning', name: '🧂 调味', badge: '调味' },
+        { id: 'garnish', name: '🌸 装盘点缀', badge: '点缀' },
+        { id: 'custom', name: '✨ 自定义', badge: '私房' }
+      ];
+
+      // 内置手绘食材定义（每种包含：基础色、内瓤色、熟化色、汤染贡献色、手绘造型类型）
+      const BUILTIN_INGREDIENTS = [
+        // A. 肉类
+        { id: 'pork_belly', name: '五花肉', category: 'meat', shape: 'layered_meat', color: '#F28B82', inner: '#FFF0E6', cookedColor: '#C86D51', brothTint: '#E8D5B5', canPeel: false, canCut: true, floatType: 'sink' },
+        { id: 'beef_cube', name: '雪花牛肉', category: 'meat', shape: 'beef', color: '#C64941', inner: '#F8D7D4', cookedColor: '#7A3E32', brothTint: '#C88A5A', canPeel: false, canCut: true, floatType: 'sink' },
+        { id: 'chicken_wing', name: '鲜嫩鸡翅', category: 'meat', shape: 'wing', color: '#FAD2B8', inner: '#FFF5EB', cookedColor: '#D9823B', brothTint: '#F2D88F', canPeel: false, canCut: true, floatType: 'sink' },
+        { id: 'egg_raw', name: '农家土鸡蛋', category: 'meat', shape: 'egg', color: '#FFF3B0', inner: '#FF9800', cookedColor: '#FFD54F', brothTint: '#FCE8A6', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'ham_slice', name: '金华火腿', category: 'meat', shape: 'layered_meat', color: '#E57373', inner: '#FFCDD2', cookedColor: '#B74B4B', brothTint: '#E8C8A0', canPeel: false, canCut: true, floatType: 'sink' },
+
+        // B. 蔬菜
+        { id: 'tomato', name: '红熟番茄', category: 'vegetable', shape: 'tomato', color: '#FF5A4E', inner: '#FF8A7A', cookedColor: '#D93829', brothTint: '#F06449', canPeel: true, canCut: true, floatType: 'mid' },
+        { id: 'potato', name: '黄心土豆', category: 'vegetable', shape: 'potato', color: '#D7B377', inner: '#FFF1B8', cookedColor: '#E5B84B', brothTint: '#ECD9A8', canPeel: true, canCut: true, floatType: 'sink' },
+        { id: 'bok_choy', name: '上海青', category: 'vegetable', shape: 'leafy', color: '#66BB6A', inner: '#C8E6C9', cookedColor: '#388E3C', brothTint: '#C5E1A5', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'carrot', name: '脆甜胡萝卜', category: 'vegetable', shape: 'carrot', color: '#FF7043', inner: '#FFAB91', cookedColor: '#E64A19', brothTint: '#F5A66B', canPeel: true, canCut: true, floatType: 'sink' },
+        { id: 'green_pepper', name: '翠绿青椒', category: 'vegetable', shape: 'pepper', color: '#4CAF50', inner: '#A5D6A7', cookedColor: '#2E7D32', brothTint: '#B8D8A0', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'lotus_root', name: '洪湖莲藕', category: 'vegetable', shape: 'lotus', color: '#F5E6D3', inner: '#FFFDF9', cookedColor: '#D7B899', brothTint: '#E6D2C0', canPeel: true, canCut: true, floatType: 'sink' },
+        { id: 'eggplant', name: '紫长茄', category: 'vegetable', shape: 'eggplant', color: '#7E57C2', inner: '#F3E5E5', cookedColor: '#5E35B1', brothTint: '#C5B4D9', canPeel: true, canCut: true, floatType: 'mid' },
+        { id: 'corn', name: '水果甜玉米', category: 'vegetable', shape: 'corn', color: '#FDD835', inner: '#FFF59D', cookedColor: '#FBC02D', brothTint: '#F9E79F', canPeel: false, canCut: true, floatType: 'sink' },
+
+        // C. 菌菇
+        { id: 'shiitake', name: '鲜香菇', category: 'mushroom', shape: 'shiitake', color: '#8D5B4C', inner: '#F5E6D8', cookedColor: '#5D3A2E', brothTint: '#C69F73', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'enoki', name: '金针菇', category: 'mushroom', shape: 'enoki', color: '#FFF8E1', inner: '#FFECB3', cookedColor: '#E6CE92', brothTint: '#DEC49A', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'wood_ear', name: '秋木耳', category: 'mushroom', shape: 'wood_ear', color: '#4A3B36', inner: '#6D5851', cookedColor: '#2E2421', brothTint: '#B89E82', canPeel: false, canCut: true, floatType: 'float' },
+
+        // D. 海鲜
+        { id: 'shrimp', name: 'Q弹虾仁', category: 'seafood', shape: 'shrimp', color: '#FFAB91', inner: '#FFF3E0', cookedColor: '#FF6E40', brothTint: '#F7B787', canPeel: false, canCut: false, floatType: 'mid' },
+        { id: 'fish_ball', name: '潮汕鱼丸', category: 'seafood', shape: 'ball', color: '#FFF8EE', inner: '#F5E6D3', cookedColor: '#F0D4A8', brothTint: '#EFE3C8', canPeel: false, canCut: true, floatType: 'bob' },
+        { id: 'clam', name: '花蛤蜊', category: 'seafood', shape: 'clam', color: '#BCAAA4', inner: '#FFCCBC', cookedColor: '#8D6E63', brothTint: '#E6DCC8', canPeel: false, canCut: false, floatType: 'sink' },
+
+        // E. 豆制品
+        { id: 'soft_tofu', name: '嫩滑豆腐', category: 'tofu', shape: 'tofu', color: '#FFFDF9', inner: '#F7EFE4', cookedColor: '#F3DFC1', brothTint: '#F4EBD9', canPeel: false, canCut: true, floatType: 'mid' },
+        { id: 'tofu_puff', name: '金黄油豆腐', category: 'tofu', shape: 'ball', color: '#E8A856', inner: '#FBE5C0', cookedColor: '#C98234', brothTint: '#E5C68E', canPeel: false, canCut: true, floatType: 'bob' },
+
+        // F. 主食
+        { id: 'noodles', name: '手擀拉面', category: 'staple', shape: 'noodles', color: '#FFF1B8', inner: '#FFE082', cookedColor: '#F7D774', brothTint: '#F2E3B6', canPeel: false, canCut: false, floatType: 'wave' },
+        { id: 'dumpling', name: '元宝水饺', category: 'staple', shape: 'dumpling', color: '#FFFBF2', inner: '#F2DFCE', cookedColor: '#F5E6C8', brothTint: '#EFE4CE', canPeel: false, canCut: false, floatType: 'bob' },
+        { id: 'rice_cake', name: '软糯年糕', category: 'staple', shape: 'tofu', color: '#FFFDF7', inner: '#F2EAE1', cookedColor: '#F5DEC2', brothTint: '#F0E6D8', canPeel: false, canCut: true, floatType: 'sink' },
+
+        // G. 配料
+        { id: 'scallion', name: '脆嫩香葱', category: 'aromatics', shape: 'scallion', color: '#43A047', inner: '#E8F5E9', cookedColor: '#2E7D32', brothTint: '#C8E6C9', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'ginger_garlic', name: '姜蒜拍瓣', category: 'aromatics', shape: 'garlic', color: '#FFF5CC', inner: '#FFFDE7', cookedColor: '#E0B96B', brothTint: '#EFE2B8', canPeel: false, canCut: true, floatType: 'float' },
+        { id: 'chili_pod', name: '红小米辣', category: 'aromatics', shape: 'chili', color: '#E53935', inner: '#FFCDD2', cookedColor: '#B71C1C', brothTint: '#E04832', canPeel: false, canCut: true, floatType: 'float' }
+      ];
+
+      // H. 调味品目录（点击或拖入锅中产生粒子动画 + 改变酱色/汤色 + 联动六维口味）
+      const SEASONINGS = [
+        { id: 'oil', name: '花生香油', badge: '基础', type: 'drop', color: '#F5C443', sauceAdd: 0.02, flavor: { aroma: 12 } },
+        { id: 'salt', name: '精制海盐', badge: '基础', type: 'powder', color: '#FFFFFF', sauceAdd: 0, flavor: { salty: 15 } },
+        { id: 'sugar', name: '绵白冰糖', badge: '基础', type: 'powder', color: '#FFF9E6', sauceAdd: 0.04, flavor: { sweet: 16 } },
+        { id: 'light_soy', name: '特级生抽', badge: '酱汁', type: 'drop', color: '#8D4925', sauceAdd: 0.16, flavor: { salty: 12, umami: 14 } },
+        { id: 'dark_soy', name: '陈年老抽', badge: '上色', type: 'drop', color: '#4A2210', sauceAdd: 0.30, flavor: { salty: 8, sweet: 5 } },
+        { id: 'vinegar', name: '镇江香醋', badge: '基础', type: 'drop', color: '#5C331E', sauceAdd: 0.10, flavor: { sour: 18, aroma: 6 } },
+        { id: 'oyster_sauce', name: '鲜味蚝油', badge: '酱料', type: 'drop', color: '#6E351C', sauceAdd: 0.22, flavor: { umami: 18, salty: 10 } },
+        { id: 'doubanjiang', name: '郫县豆瓣酱', badge: '川味', type: 'paste', color: '#B72818', sauceAdd: 0.28, flavor: { spicy: 22, salty: 12, aroma: 12 } },
+        { id: 'ketchup', name: '浓郁番茄酱', badge: '酸甜', type: 'paste', color: '#E53935', sauceAdd: 0.22, flavor: { sour: 14, sweet: 16 } },
+        { id: 'chili_powder', name: '香辣辣椒面', badge: '香辛', type: 'powder', color: '#D32F2F', sauceAdd: 0.14, flavor: { spicy: 20, aroma: 8 } },
+        { id: 'pepper_powder', name: '现磨白胡椒', badge: '香辛', type: 'powder', color: '#E6DEC8', sauceAdd: 0.02, flavor: { spicy: 8, aroma: 14 } },
+        { id: 'sesame_sprinkle', name: '熟白芝麻', badge: '提香', type: 'seed', color: '#FFF3CC', sauceAdd: 0, flavor: { aroma: 15 } }
+      ];
+
+      // I. 装盘装饰点缀目录
+      const GARNISH_DECORS = [
+        { id: 'chopped_scallion', name: '翠绿葱花', color: '#4CAF50' },
+        { id: 'cilantro_leaf', name: '鲜香菜叶', color: '#66BB6A' },
+        { id: 'chili_ring', name: '红椒圈', color: '#E53935' },
+        { id: 'sesame_top', name: '醇香白芝麻', color: '#FFF5CC' },
+        { id: 'lemon_slice', name: '清香柠檬片', color: '#FFEE58' },
+        { id: 'cherry_tomato', name: '圣女小番茄', color: '#FF5252' },
+        { id: 'edible_flower', name: '三色食用花', color: '#F48FB1' },
+        { id: 'star_anise', name: '八角香料', color: '#795548' }
+      ];
+
+      // 锅具目录
+      const COOKWARE_LIST = [
+        { id: 'wok', name: '铁艺双耳炒锅', rimColor: '#3E3935', innerColor: '#514B45', radius: 186, handleType: 'ears' },
+        { id: 'skillet', name: '木柄平底煎锅', rimColor: '#4A4643', innerColor: '#5D5853', radius: 174, handleType: 'long' },
+        { id: 'stockpot', name: '珐琅珊瑚汤锅', rimColor: '#E06A55', innerColor: '#F7EFE8', radius: 180, handleType: 'coral_ears' },
+        { id: 'claypot', name: '古法紫砂煲', rimColor: '#7B4B36', innerColor: '#5C3728', radius: 172, handleType: 'clay_ears' }
+      ];
+
+      // 预设汤底目录
+      const BROTH_BASES = [
+        { id: 'water', name: '清泉水', color: '#DDF2F9', opacity: 0.52 },
+        { id: 'bone', name: '浓白骨汤', color: '#F5EBD6', opacity: 0.84 },
+        { id: 'chicken', name: '金黄鸡汤', color: '#F5D680', opacity: 0.78 },
+        { id: 'tomato_broth', name: '浓郁番茄汤', color: '#EC634B', opacity: 0.86 },
+        { id: 'mushroom_broth', name: '山珍菌菇汤', color: '#C69B6D', opacity: 0.82 },
+        { id: 'mala_broth', name: '川味麻辣汤', color: '#C83726', opacity: 0.89 }
+      ];
+
+      // 装盘餐具目录
+      const TABLEWARE_LIST = [
+        { id: 'coral_plate', name: '珊瑚粉花边盘', outer: '#FABDB6', inner: '#FFFDF9', rim: '#FF8E71', shape: 'round' },
+        { id: 'blue_porcelain', name: '青花瓷圆盘', outer: '#E8F1F8', inner: '#FFFFFF', rim: '#4A78A8', shape: 'round' },
+        { id: 'wood_tray', name: '日系原木餐盘', outer: '#C99E73', inner: '#DFB78C', rim: '#8D6249', shape: 'round' },
+        { id: 'celadon_bowl', name: '龙泉青瓷汤碗', outer: '#B8D4C8', inner: '#E5F2EC', rim: '#6F9E8B', shape: 'bowl' },
+        { id: 'bento_box', name: '和风木格便当盒', outer: '#8D5842', inner: '#FBE8D3', rim: '#D95E43', shape: 'bento' }
+      ];
+
+      // 经典菜谱模板（点击后自动布置一份可自由修改的初始食材与状态）
+      const RECIPE_TEMPLATES = [
+        {
+          id: 'tomato_egg', name: '🍅 番茄炒蛋', desc: '国民下饭菜：红熟番茄切块 + 土鸡蛋翻炒，酸甜多汁。',
+          mode: 'stir_fry', cookware: 'wok', oil: 0.55,
+          items: [
+            { id: 'tomato', cutType: 'chunk', count: 5, cooked: 0.45 },
+            { id: 'egg_raw', cutType: 'chunk', count: 5, cooked: 0.55 },
+            { id: 'scallion', cutType: 'slice', count: 4, cooked: 0.2 }
+          ],
+          flavor: { salty: 30, sweet: 42, sour: 38, spicy: 5, umami: 45, aroma: 35 }
+        },
+        {
+          id: 'pepper_pork', name: '🫑 青椒肉丝', desc: '爽脆青椒切丝配滑嫩五花肉丝，大火快炒香气四溢。',
+          mode: 'stir_fry', cookware: 'wok', oil: 0.6,
+          items: [
+            { id: 'pork_belly', cutType: 'shred', count: 6, cooked: 0.5 },
+            { id: 'green_pepper', cutType: 'shred', count: 6, cooked: 0.4 },
+            { id: 'ginger_garlic', cutType: 'slice', count: 3, cooked: 0.3 }
+          ],
+          flavor: { salty: 45, sweet: 15, sour: 10, spicy: 28, umami: 52, aroma: 48 }
+        },
+        {
+          id: 'beef_potato_stew', name: '🥘 土豆炖牛肉', desc: '雪花牛肉块与黄心土豆慢火浓汤炖煮，软烂入味。',
+          mode: 'boil', cookware: 'claypot', broth: 'bone',
+          items: [
+            { id: 'beef_cube', cutType: 'chunk', count: 5, cooked: 0.7 },
+            { id: 'potato', cutType: 'chunk', count: 5, cooked: 0.65 },
+            { id: 'carrot', cutType: 'chunk', count: 4, cooked: 0.6 }
+          ],
+          flavor: { salty: 48, sweet: 22, sour: 10, spicy: 15, umami: 68, aroma: 55 }
+        },
+        {
+          id: 'mapo_tofu', name: '🌶️ 麻婆豆腐', desc: '嫩滑豆腐切丁，配郫县豆瓣酱与红椒慢煨，麻辣鲜香。',
+          mode: 'stir_fry', cookware: 'wok', oil: 0.65,
+          items: [
+            { id: 'soft_tofu', cutType: 'chunk', count: 7, cooked: 0.5, sauce: 0.45 },
+            { id: 'pork_belly', cutType: 'chunk', count: 4, cooked: 0.65, sauce: 0.5 },
+            { id: 'chili_pod', cutType: 'slice', count: 4, cooked: 0.4 }
+          ],
+          flavor: { salty: 52, sweet: 12, sour: 8, spicy: 78, umami: 60, aroma: 65 }
+        },
+        {
+          id: 'mushroom_soup', name: '🍄 鲜美菌菇汤', desc: '鲜香菇、金针菇与秋木耳汇聚一锅，汤色醇厚鲜甜。',
+          mode: 'boil', cookware: 'stockpot', broth: 'mushroom_broth',
+          items: [
+            { id: 'shiitake', cutType: 'slice', count: 5, cooked: 0.6 },
+            { id: 'enoki', cutType: 'whole', count: 4, cooked: 0.55 },
+            { id: 'wood_ear', cutType: 'whole', count: 4, cooked: 0.55 },
+            { id: 'bok_choy', cutType: 'whole', count: 3, cooked: 0.4 }
+          ],
+          flavor: { salty: 35, sweet: 20, sour: 5, spicy: 0, umami: 85, aroma: 60 }
+        },
+        {
+          id: 'seafood_noodle', name: '🦐 海鲜拉面煲', desc: '手擀拉面配Q弹虾仁、潮汕鱼丸与花蛤，热气腾腾。',
+          mode: 'boil', cookware: 'stockpot', broth: 'chicken',
+          items: [
+            { id: 'noodles', cutType: 'whole', count: 3, cooked: 0.55 },
+            { id: 'shrimp', cutType: 'whole', count: 4, cooked: 0.65 },
+            { id: 'fish_ball', cutType: 'whole', count: 4, cooked: 0.6 },
+            { id: 'bok_choy', cutType: 'whole', count: 3, cooked: 0.45 }
+          ],
+          flavor: { salty: 42, sweet: 18, sour: 8, spicy: 12, umami: 78, aroma: 52 }
+        }
+      ];
+
+      /* ============================================================================
+       * 3. IndexedDB 数据库 (`LittleKitchenDB`)：分离保存「烹饪过程草稿」与「最终作品」
+       * ============================================================================ */
+      const DB_NAME = 'LittleKitchenDB';
+      const DB_VERSION = 1;
+      let dbInstance = null;
+
+      function openKitchenDB() {
+        if (dbInstance) return Promise.resolve(dbInstance);
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('artworks')) db.createObjectStore('artworks', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('ingredients')) db.createObjectStore('ingredients', { keyPath: 'id' });
+          };
+          req.onsuccess = () => { dbInstance = req.result; resolve(dbInstance); };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbPut(storeName, record) {
+        try {
+          const db = await openKitchenDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).put(record);
+            tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) { }
+      }
+
+      async function dbGetAll(storeName) {
+        try {
+          const db = await openKitchenDB();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)));
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) { return []; }
+      }
+
+      async function dbDelete(storeName, id) {
+        try {
+          const db = await openKitchenDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).delete(id);
+            tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) { }
+      }
+
+      /* ============================================================================
+       * 4. 全局厨房状态与命令模式撤销/重做栈
+       * ============================================================================ */
+      const canvas = document.getElementById('kitchenCanvas');
+      const ctx = canvas.getContext('2d');
+      const STAGE_W = 760, STAGE_H = 580;
+      const POT_CX = 415, POT_CY = 300; // 锅具与餐盘中心
+
+      const state = {
+        mode: 'prep', // 'prep' | 'stir_fry' | 'boil' | 'season' | 'plate'
+        activeCategory: 'vegetable',
+        prepTool: 'hand', // 'hand' | 'peeler' | 'knife_slice' | 'knife_chunk' | 'knife_shred'
+        cookwareId: 'wok',
+        tablewareId: 'coral_plate',
+        heat: 55, // 0..100
+        pan: {
+          oilAmount: 0.15,
+          sauceTint: '#8D4925',
+          sauceStrength: 0
+        },
+        liquid: {
+          baseId: 'bone',
+          color: '#F5EBD6',
+          targetColor: '#F5EBD6',
+          amount: 0.72,
+          opacity: 0.82,
+          wavePhase: 0,
+          seasoningDrops: []
+        },
+        flavor: { salty: 25, sweet: 15, sour: 10, spicy: 10, umami: 30, aroma: 25 },
+        ingredients: [], // 舞台上的所有食材实例（含砧板上/锅内/盘中）
+        decorations: [], // 装盘装饰点缀实例
+        selectedId: null,
+        customIngredients: [], // 用户上传的自定义食材定义
+        customImageCache: {},  // { id: HTMLImageElement }
+
+        // 实时交互瞬态（不入库）
+        pointer: { down: false, x: 0, y: 0, lastX: 0, lastY: 0, vx: 0, vy: 0, mode: null, cutPath: [] },
+        waterRipples: [],
+        sizzleParticles: [],
+        soupBubbles: [],
+        steamParticles: [],
+        seasoningParticles: [],
+        pourAnim: null // { color, timer, label }
+      };
+
+      // 命令模式历史栈
+      const historyStack = {
+        undoList: [],
+        redoList: [],
+        maxLen: 25,
+        snapshot() {
+          return JSON.stringify({
+            mode: state.mode,
+            cookwareId: state.cookwareId,
+            tablewareId: state.tablewareId,
+            heat: state.heat,
+            pan: state.pan,
+            liquid: { baseId: state.liquid.baseId, color: state.liquid.color, targetColor: state.liquid.targetColor, amount: state.liquid.amount, opacity: state.liquid.opacity },
+            flavor: state.flavor,
+            ingredients: state.ingredients,
+            decorations: state.decorations
+          });
+        },
+        push() {
+          const snap = this.snapshot();
+          if (this.undoList.length && this.undoList[this.undoList.length - 1] === snap) return;
+          this.undoList.push(snap);
+          if (this.undoList.length > this.maxLen) this.undoList.shift();
+          this.redoList = [];
+          this.syncButtons();
+          scheduleAutoSaveDraft();
+        },
+        restore(snapStr) {
+          try {
+            const data = JSON.parse(snapStr);
+            state.cookwareId = data.cookwareId || 'wok';
+            state.tablewareId = data.tablewareId || 'coral_plate';
+            state.heat = typeof data.heat === 'number' ? data.heat : 55;
+            Object.assign(state.pan, data.pan || {});
+            Object.assign(state.liquid, data.liquid || {});
+            Object.assign(state.flavor, data.flavor || {});
+            state.ingredients = Array.isArray(data.ingredients) ? data.ingredients : [];
+            state.decorations = Array.isArray(data.decorations) ? data.decorations : [];
+            state.selectedId = null;
+            syncInspectorUI();
+            renderStageSubToolbar();
+          } catch (_) { }
+        },
+        undo() {
+          if (this.undoList.length <= 1) return;
+          const cur = this.undoList.pop();
+          this.redoList.push(cur);
+          this.restore(this.undoList[this.undoList.length - 1]);
+          this.syncButtons();
+          sfx.playPop(440);
+        },
+        redo() {
+          if (!this.redoList.length) return;
+          const next = this.redoList.pop();
+          this.undoList.push(next);
+          this.restore(next);
+          this.syncButtons();
+          sfx.playPop(620);
+        },
+        syncButtons() {
+          document.getElementById('undoBtn').style.opacity = this.undoList.length > 1 ? '1' : '0.45';
+          document.getElementById('redoBtn').style.opacity = this.redoList.length > 0 ? '1' : '0.45';
+        }
+      };
+
+      let autoSaveTimer = null;
+      function scheduleAutoSaveDraft() {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => {
+          dbPut('projects', {
+            id: 'autosave_current',
+            name: (document.getElementById('dishTitleInput').value || '当前料理台草稿') + ' (自动保存)',
+            updatedAt: Date.now(),
+            snapshot: historyStack.snapshot()
+          });
+        }, 600);
+      }
+
+      function getIngredientDef(defId) {
+        return BUILTIN_INGREDIENTS.find(x => x.id === defId) ||
+          state.customIngredients.find(x => x.id === defId) ||
+          BUILTIN_INGREDIENTS[0];
+      }
+
+      /* ============================================================================
+       * 5. 手绘美食插画矢量渲染引擎（支持完整/去皮/切片/切块/切丝/熟度变色/焦化斑/酱色包裹）
+       * ============================================================================ */
+      function drawIngredientVector(c, item, isThumb = false) {
+        const def = getIngredientDef(item.defId);
+        c.save();
+
+        const cutType = item.cutType || 'whole';
+        const cooked = clamp(item.cookingProgress || 0, 0, 1.35);
+        const sauce = clamp(item.sauceCoverage || 0, 0, 1);
+        const peeled = Boolean(item.peeled);
+
+        // 根据熟度插值颜色（超过 1.0 开始出现焦化深棕）；洗净未下锅时呈现清透鲜亮感
+        let baseCol = peeled ? mixHex(def.color, def.inner, 0.72) : def.color;
+        if (item.washed && cooked < 0.15) {
+          baseCol = mixHex(baseCol, '#FFFFFF', 0.11);
+        }
+        if (cooked > 0) {
+          baseCol = mixHex(baseCol, def.cookedColor || '#C87A4B', clamp(cooked, 0, 1));
+        }
+        if (cooked > 1.0) {
+          baseCol = mixHex(baseCol, '#3E2518', clamp((cooked - 1.0) * 1.8, 0, 0.75));
+        }
+        if (sauce > 0.02) {
+          baseCol = mixHex(baseCol, state.pan.sauceTint || '#7A381C', sauce * 0.55);
+        }
+
+        const innerCol = cooked > 0
+          ? mixHex(def.inner || '#FFF5E6', def.cookedColor || '#D99B52', clamp(cooked * 0.7, 0, 0.85))
+          : (def.inner || '#FFF5E6');
+
+        // 柔和手绘底部投影
+        if (!isThumb) {
+          const lift = item.flipZ || 0;
+          c.fillStyle = 'rgba(82, 56, 38, 0.18)';
+          c.beginPath();
+          c.ellipse(2, 6 + lift * 0.35, 22 * (1 - lift * 0.004), 13 * (1 - lift * 0.004), 0, 0, Math.PI * 2);
+          c.fill();
+          if (lift > 0) c.translate(0, -lift);
+        }
+
+        // 自定义上传图片食材分支
+        if (def.isCustom && state.customImageCache[def.id]) {
+          const img = state.customImageCache[def.id];
+          const r = cutType === 'chunk' ? 18 : (cutType === 'slice' ? 21 : 26);
+          c.save();
+          if (cutType === 'shred') {
+            c.beginPath(); c.roundRect(-22, -6, 44, 12, 5); c.clip();
+          } else if (cutType === 'chunk') {
+            c.beginPath(); c.moveTo(-16, -12); c.lineTo(14, -15); c.lineTo(18, 12); c.lineTo(-12, 16); c.closePath(); c.clip();
+          }
+          c.drawImage(img, -r, -r, r * 2, r * 2);
+          // 叠加非破坏性熟度与酱色色调
+          if (cooked > 0.1 || sauce > 0.05) {
+            c.globalCompositeOperation = 'source-atop';
+            c.fillStyle = `rgba(185, 92, 38, ${clamp(cooked * 0.28 + sauce * 0.32, 0, 0.55)})`;
+            c.fillRect(-r, -r, r * 2, r * 2);
+          }
+          c.restore();
+          drawIngredientPostEffects(c, item, cooked, isThumb);
+          c.restore();
+          return;
+        }
+
+        c.strokeStyle = '#5E4334';
+        c.lineWidth = 1.8;
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+
+        // 1) 切丝形态 (Shred)
+        if (cutType === 'shred') {
+          for (let i = -1; i <= 1; i++) {
+            c.save();
+            c.translate(i * 4, i * 2);
+            c.rotate(i * 0.14);
+            c.fillStyle = i === 0 ? innerCol : baseCol;
+            c.beginPath();
+            c.roundRect(-21, -4, 42, 8, 4);
+            c.fill(); c.stroke();
+            c.restore();
+          }
+          drawIngredientPostEffects(c, item, cooked, isThumb);
+          c.restore();
+          return;
+        }
+
+        // 2) 切块形态 (Chunk)
+        if (cutType === 'chunk') {
+          c.fillStyle = baseCol;
+          c.beginPath();
+          c.moveTo(-15, -11); c.lineTo(12, -15); c.lineTo(17, 8); c.lineTo(2, 16); c.lineTo(-16, 10);
+          c.closePath();
+          c.fill(); c.stroke();
+          // 切面内瓤
+          c.fillStyle = innerCol;
+          c.beginPath();
+          c.moveTo(-11, -7); c.lineTo(9, -10); c.lineTo(12, 6); c.lineTo(-10, 7);
+          c.closePath();
+          c.fill();
+          drawIngredientPostEffects(c, item, cooked, isThumb);
+          c.restore();
+          return;
+        }
+
+        // 3) 切片形态 (Slice)
+        if (cutType === 'slice') {
+          c.fillStyle = baseCol;
+          c.beginPath(); c.ellipse(0, 0, 21, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = innerCol;
+          c.beginPath(); c.ellipse(0, 0, 16, 10, 0, 0, Math.PI * 2); c.fill();
+          if (def.shape === 'lotus') {
+            c.fillStyle = '#FFFDF9';
+            for (let a = 0; a < 6; a++) {
+              const ang = (a / 6) * Math.PI * 2;
+              c.beginPath(); c.arc(Math.cos(ang) * 8, Math.sin(ang) * 5, 2.2, 0, Math.PI * 2); c.fill();
+            }
+          } else if (def.shape === 'tomato') {
+            c.fillStyle = '#FFAB91';
+            for (let a = 0; a < 4; a++) {
+              const ang = (a / 4) * Math.PI * 2 + 0.3;
+              c.beginPath(); c.ellipse(Math.cos(ang) * 7, Math.sin(ang) * 4.5, 3.5, 2, ang, 0, Math.PI * 2); c.fill();
+            }
+          }
+          drawIngredientPostEffects(c, item, cooked, isThumb);
+          c.restore();
+          return;
+        }
+
+        // 4) 完整形态 (Whole) —— 按食材手绘造型绘制
+        switch (def.shape) {
+          case 'tomato': {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.ellipse(0, 2, 23, 19, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            // 绿色番茄蒂
+            c.fillStyle = '#4CAF50';
+            c.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+              c.lineTo(Math.cos(a) * 9, -11 + Math.sin(a) * 6);
+              c.lineTo(Math.cos(a + 0.3) * 3, -11 + Math.sin(a + 0.3) * 2);
+            }
+            c.closePath(); c.fill(); c.stroke();
+            break;
+          }
+          case 'potato': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-22, -4);
+            c.bezierCurveTo(-24, -18, 8, -21, 21, -8);
+            c.bezierCurveTo(27, 4, 18, 19, -4, 18);
+            c.bezierCurveTo(-20, 17, -23, 6, -22, -4);
+            c.fill(); c.stroke();
+            if (!peeled) {
+              c.fillStyle = '#9E7B4F';
+              [[-8, -5], [7, 4], [2, -8]].forEach(([px, py]) => {
+                c.beginPath(); c.arc(px, py, 1.5, 0, Math.PI * 2); c.fill();
+              });
+            }
+            break;
+          }
+          case 'leafy': {
+            // 白菜/上海青翠绿菜帮与叶片
+            c.fillStyle = '#E8F5E9';
+            c.beginPath(); c.ellipse(-9, 3, 13, 8, -0.1, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = baseCol;
+            c.beginPath(); c.ellipse(8, -2, 16, 13, 0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.strokeStyle = '#C8E6C9'; c.lineWidth = 1.4;
+            c.beginPath(); c.moveTo(-12, 3); c.quadraticCurveTo(4, 0, 16, -3); c.stroke();
+            break;
+          }
+          case 'carrot': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-21, -10); c.quadraticCurveTo(8, -12, 24, 2);
+            c.quadraticCurveTo(6, 12, -21, 7);
+            c.quadraticCurveTo(-26, -1, -21, -10);
+            c.fill(); c.stroke();
+            c.fillStyle = '#66BB6A';
+            c.beginPath(); c.ellipse(-24, -2, 6, 3, -0.3, 0, Math.PI * 2); c.fill();
+            break;
+          }
+          case 'layered_meat': {
+            // 五花肉/火腿红白相间纹理
+            c.fillStyle = baseCol;
+            c.beginPath(); c.roundRect(-22, -13, 44, 26, 8); c.fill(); c.stroke();
+            c.fillStyle = innerCol;
+            c.fillRect(-20, -6, 40, 5);
+            c.fillRect(-20, 3, 40, 4);
+            break;
+          }
+          case 'shrimp': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.arc(0, 0, 17, -0.4, Math.PI * 1.25, false);
+            c.arc(-3, 2, 8, Math.PI * 1.25, -0.4, true);
+            c.closePath(); c.fill(); c.stroke();
+            // 虾仁红白条纹
+            c.strokeStyle = '#FFFFFF'; c.lineWidth = 2;
+            [-0.2, 0.6, 1.4].forEach(a => {
+              c.beginPath();
+              c.moveTo(Math.cos(a) * 9, Math.sin(a) * 9);
+              c.lineTo(Math.cos(a) * 16, Math.sin(a) * 16);
+              c.stroke();
+            });
+            break;
+          }
+          case 'shiitake': {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.arc(0, 0, 20, 0, Math.PI * 2); c.fill(); c.stroke();
+            // 香菇十字花刀星纹
+            c.strokeStyle = '#F5E6D8'; c.lineWidth = 2.2;
+            c.beginPath(); c.moveTo(-10, -3); c.lineTo(10, 3); c.moveTo(-3, 10); c.lineTo(3, -10); c.stroke();
+            break;
+          }
+          case 'egg': {
+            // 荷包蛋/蛋液造型
+            c.fillStyle = '#FFFDF7';
+            c.beginPath(); c.ellipse(0, 1, 23, 17, 0.15, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#FFA000';
+            c.beginPath(); c.arc(2, 0, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          }
+          case 'tofu': {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.roundRect(-19, -15, 38, 30, 6); c.fill(); c.stroke();
+            c.fillStyle = 'rgba(220,195,165,0.35)';
+            c.beginPath(); c.arc(-7, -4, 2, 0, Math.PI * 2); c.arc(8, 5, 1.6, 0, Math.PI * 2); c.fill();
+            break;
+          }
+          case 'noodles': {
+            c.strokeStyle = '#5E4334'; c.lineWidth = 5.6;
+            for (let r = -10; r <= 10; r += 5) {
+              c.beginPath();
+              c.moveTo(-21, r);
+              c.bezierCurveTo(-8, r - 8, 8, r + 8, 21, r);
+              c.stroke();
+            }
+            c.strokeStyle = baseCol; c.lineWidth = 3.2;
+            for (let r = -10; r <= 10; r += 5) {
+              c.beginPath();
+              c.moveTo(-21, r);
+              c.bezierCurveTo(-8, r - 8, 8, r + 8, 21, r);
+              c.stroke();
+            }
+            break;
+          }
+          case 'beef': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-21, -7);
+            c.bezierCurveTo(-20, -18, 2, -20, 16, -13);
+            c.bezierCurveTo(25, -7, 24, 9, 13, 15);
+            c.bezierCurveTo(0, 19, -18, 16, -22, 6);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.strokeStyle = innerCol; c.lineWidth = 2.6;
+            c.beginPath();
+            c.moveTo(-16, -12); c.quadraticCurveTo(0, -16, 14, -10);
+            c.stroke();
+            c.strokeStyle = innerCol; c.lineWidth = 1.45;
+            c.beginPath();
+            c.moveTo(-13, -2); c.quadraticCurveTo(-4, -6, 4, -1); c.quadraticCurveTo(11, 3, 16, -2);
+            c.moveTo(-15, 6); c.quadraticCurveTo(-5, 3, 3, 8); c.quadraticCurveTo(10, 11, 14, 7);
+            c.moveTo(-3, -10); c.quadraticCurveTo(-1, 0, -5, 11);
+            c.moveTo(7, -8); c.quadraticCurveTo(9, 1, 6, 10);
+            c.stroke();
+            break;
+          }
+          case 'wing': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-22, 4);
+            c.bezierCurveTo(-24, -4, -15, -14, -1, -14);
+            c.bezierCurveTo(12, -14, 21, -5, 22, 3);
+            c.bezierCurveTo(23, 10, 15, 13, 9, 9);
+            c.bezierCurveTo(3, 6, -5, 7, -11, 10);
+            c.bezierCurveTo(-17, 13, -22, 10, -22, 4);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.fillStyle = '#FFF8EE';
+            c.beginPath(); c.ellipse(-18, 6, 3.5, 2.6, -0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.ellipse(18, 5, 3.2, 2.4, 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.strokeStyle = mixHex(def.color, '#7D4424', 0.45); c.lineWidth = 1.4;
+            c.beginPath();
+            c.moveTo(-6, -9); c.quadraticCurveTo(-4, -2, -7, 3);
+            c.moveTo(4, -9); c.quadraticCurveTo(6, -2, 3, 3);
+            c.stroke();
+            c.fillStyle = 'rgba(255,255,255,0.48)';
+            c.beginPath(); c.ellipse(-2, -8, 8, 2.6, -0.1, 0, Math.PI * 2); c.fill();
+            break;
+          }
+          case 'pepper': {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.ellipse(-9, 3, 10, 14, -0.16, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.ellipse(9, 3, 10, 14, 0.16, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.ellipse(0, 4, 10.5, 15, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#2E7D32';
+            c.beginPath(); c.ellipse(0, -10, 5.5, 2.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.strokeStyle = '#33691E'; c.lineWidth = 2.6;
+            c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(1, -18, 6, -18); c.stroke();
+            c.fillStyle = 'rgba(255,255,255,0.42)';
+            c.beginPath(); c.ellipse(-4, -1, 2.6, 6.5, -0.12, 0, Math.PI * 2); c.fill();
+            break;
+          }
+          case 'lotus': {
+            c.fillStyle = peeled ? innerCol : mixHex(baseCol, '#C69F78', 0.28);
+            c.beginPath(); c.ellipse(0, 0, 22, 18, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = innerCol;
+            c.beginPath(); c.ellipse(0, 0, 19.5, 15.5, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#E8D5C4';
+            c.strokeStyle = '#8C6E58'; c.lineWidth = 1.2;
+            c.beginPath(); c.ellipse(0, 0, 2.3, 2.0, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            for (let i = 0; i < 7; i++) {
+              const a = (i / 7) * Math.PI * 2 - Math.PI / 2;
+              const hx = Math.cos(a) * 10.2;
+              const hy = Math.sin(a) * 8.1;
+              c.beginPath(); c.ellipse(hx, hy, 3.1, 2.5, a, 0, Math.PI * 2); c.fill(); c.stroke();
+            }
+            break;
+          }
+          case 'eggplant': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-16, -9);
+            c.bezierCurveTo(-6, -13, 12, -8, 22, 2);
+            c.bezierCurveTo(26, 9, 17, 17, 6, 15);
+            c.bezierCurveTo(-8, 12, -18, 3, -18, -5);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.fillStyle = '#4CAF50';
+            c.beginPath();
+            c.moveTo(-19, -7);
+            c.lineTo(-10, -14); c.lineTo(-8, -7); c.lineTo(-12, -3); c.lineTo(-9, 3); c.lineTo(-19, -1);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.strokeStyle = '#388E3C'; c.lineWidth = 2.4;
+            c.beginPath(); c.moveTo(-18, -5); c.quadraticCurveTo(-23, -10, -21, -15); c.stroke();
+            c.strokeStyle = 'rgba(255,255,255,0.52)'; c.lineWidth = 2.2;
+            c.beginPath(); c.moveTo(-5, -5); c.quadraticCurveTo(6, -2, 15, 5); c.stroke();
+            break;
+          }
+          case 'corn': {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.ellipse(2, -1, 19, 11.5, -0.22, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.strokeStyle = '#D49A1A'; c.lineWidth = 1.1;
+            for (let x = -10; x <= 14; x += 6) {
+              c.beginPath(); c.moveTo(x - 2, -10); c.lineTo(x + 2, 9); c.stroke();
+            }
+            c.beginPath();
+            c.moveTo(-14, -4); c.quadraticCurveTo(2, -6, 18, -6);
+            c.moveTo(-13, 2); c.quadraticCurveTo(2, 1, 18, 0);
+            c.stroke();
+            c.fillStyle = '#66BB6A'; c.strokeStyle = '#5E4334'; c.lineWidth = 1.6;
+            c.beginPath();
+            c.moveTo(-20, 6); c.quadraticCurveTo(-12, -8, -4, -9); c.quadraticCurveTo(-10, 2, -14, 10); c.closePath();
+            c.fill(); c.stroke();
+            c.beginPath();
+            c.moveTo(-19, 7); c.quadraticCurveTo(-6, 15, 4, 11); c.quadraticCurveTo(-7, 6, -15, 3); c.closePath();
+            c.fill(); c.stroke();
+            break;
+          }
+          case 'enoki': {
+            c.fillStyle = '#E8D3B0';
+            c.beginPath(); c.ellipse(-13, 3, 6, 9, 0.1, 0, Math.PI * 2); c.fill(); c.stroke();
+            const stalks = [
+              { y0: -4, y1: -12, x1: 14 },
+              { y0: -1, y1: -6,  x1: 18 },
+              { y0: 2,  y1: 1,   x1: 20 },
+              { y0: 5,  y1: 7,   x1: 17 },
+              { y0: 8,  y1: 13,  x1: 13 }
+            ];
+            stalks.forEach(st => {
+              c.strokeStyle = '#5E4334'; c.lineWidth = 4.2;
+              c.beginPath(); c.moveTo(-10, st.y0); c.quadraticCurveTo(4, (st.y0 + st.y1) * 0.5, st.x1, st.y1); c.stroke();
+              c.strokeStyle = baseCol; c.lineWidth = 2.4;
+              c.beginPath(); c.moveTo(-10, st.y0); c.quadraticCurveTo(4, (st.y0 + st.y1) * 0.5, st.x1, st.y1); c.stroke();
+              c.fillStyle = innerCol; c.strokeStyle = '#5E4334'; c.lineWidth = 1.4;
+              c.beginPath(); c.arc(st.x1 + 2, st.y1, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+            });
+            break;
+          }
+          case 'wood_ear': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-16, 4);
+            c.bezierCurveTo(-24, -6, -14, -18, -3, -13);
+            c.bezierCurveTo(5, -20, 21, -14, 19, -2);
+            c.bezierCurveTo(24, 9, 10, 18, 0, 13);
+            c.bezierCurveTo(-9, 18, -20, 12, -16, 4);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.strokeStyle = innerCol; c.lineWidth = 1.6;
+            c.beginPath();
+            c.moveTo(-8, -4); c.quadraticCurveTo(0, -10, 9, -4);
+            c.moveTo(-6, 5); c.quadraticCurveTo(2, 0, 11, 5);
+            c.stroke();
+            break;
+          }
+          case 'ball': {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = 'rgba(255,255,255,0.48)';
+            c.beginPath(); c.ellipse(-5, -6, 6, 3.2, -0.45, 0, Math.PI * 2); c.fill();
+            c.fillStyle = 'rgba(130,90,55,0.22)';
+            [[-4, 6], [6, 3], [4, -6]].forEach(([dx, dy]) => {
+              c.beginPath(); c.arc(dx, dy, 1.5, 0, Math.PI * 2); c.fill();
+            });
+            break;
+          }
+          case 'clam': {
+            c.fillStyle = '#FFAB91';
+            c.beginPath(); c.ellipse(10, 3, 10, 6, 0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-18, 2);
+            c.bezierCurveTo(-14, -16, 6, -18, 17, -4);
+            c.quadraticCurveTo(4, 3, -18, 2);
+            c.closePath(); c.fill(); c.stroke();
+            c.beginPath();
+            c.moveTo(-18, 2);
+            c.bezierCurveTo(-12, 16, 8, 17, 16, 8);
+            c.quadraticCurveTo(2, 4, -18, 2);
+            c.closePath(); c.fill(); c.stroke();
+            c.strokeStyle = '#6D4C41'; c.lineWidth = 1.1;
+            [-8, -2, 4].forEach(dy => {
+              c.beginPath(); c.moveTo(-14, 1); c.lineTo(10, dy); c.stroke();
+            });
+            break;
+          }
+          case 'dumpling': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-21, 5);
+            c.quadraticCurveTo(-18, -14, 0, -15);
+            c.quadraticCurveTo(18, -14, 21, 5);
+            c.quadraticCurveTo(0, 15, -21, 5);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.strokeStyle = '#B89B82'; c.lineWidth = 1.4;
+            [-10, -4, 2, 8].forEach(px => {
+              c.beginPath(); c.moveTo(px, -13); c.lineTo(px * 0.7, -5); c.stroke();
+            });
+            break;
+          }
+          case 'scallion': {
+            [-1, 1].forEach(dir => {
+              c.save();
+              c.rotate(dir * 0.16);
+              c.translate(0, dir * 3);
+              c.fillStyle = '#FFFDF7'; c.strokeStyle = '#5E4334'; c.lineWidth = 1.5;
+              c.beginPath(); c.roundRect(-21, -3.5, 16, 7, 3.5); c.fill(); c.stroke();
+              c.fillStyle = baseCol;
+              c.beginPath();
+              c.moveTo(-6, -3.5); c.lineTo(22, -2.2); c.lineTo(22, 2.2); c.lineTo(-6, 3.5); c.closePath();
+              c.fill(); c.stroke();
+              c.strokeStyle = '#C9B59C'; c.lineWidth = 1.1;
+              c.beginPath();
+              c.moveTo(-21, -1.5); c.lineTo(-25, -3);
+              c.moveTo(-21, 0.5); c.lineTo(-25, 1.2);
+              c.moveTo(-21, 2); c.lineTo(-24, 4);
+              c.stroke();
+              c.restore();
+            });
+            break;
+          }
+          case 'garlic': {
+            c.fillStyle = '#E5B96D'; c.strokeStyle = '#5E4334'; c.lineWidth = 1.6;
+            c.beginPath();
+            c.moveTo(-20, 4);
+            c.bezierCurveTo(-22, -5, -13, -10, -7, -5);
+            c.bezierCurveTo(-2, -12, 6, -6, 3, 2);
+            c.bezierCurveTo(6, 10, -4, 14, -12, 11);
+            c.bezierCurveTo(-18, 12, -21, 9, -20, 4);
+            c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(9, -15);
+            c.bezierCurveTo(13, -8, 22, -3, 21, 7);
+            c.bezierCurveTo(20, 14, 12, 16, 7, 15);
+            c.bezierCurveTo(1, 15, -3, 10, -1, 2);
+            c.bezierCurveTo(1, -5, 7, -9, 9, -15);
+            c.closePath(); c.fill(); c.stroke();
+            c.strokeStyle = '#CBB89D'; c.lineWidth = 1.2;
+            c.beginPath();
+            c.moveTo(9, -9); c.quadraticCurveTo(5, 2, 7, 14);
+            c.moveTo(10, -9); c.quadraticCurveTo(15, 2, 13, 14);
+            c.stroke();
+            break;
+          }
+          case 'chili': {
+            c.fillStyle = baseCol;
+            c.beginPath();
+            c.moveTo(-16, -6);
+            c.bezierCurveTo(-6, -12, 10, -6, 22, 10);
+            c.bezierCurveTo(11, 12, -4, 9, -15, 3);
+            c.bezierCurveTo(-20, 0, -19, -4, -16, -6);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.fillStyle = '#43A047';
+            c.beginPath(); c.ellipse(-16, -2, 4.5, 5.5, 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.strokeStyle = '#2E7D32'; c.lineWidth = 2.2;
+            c.beginPath(); c.moveTo(-19, -3); c.quadraticCurveTo(-24, -8, -21, -13); c.stroke();
+            c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1.8;
+            c.beginPath(); c.moveTo(-7, -4); c.quadraticCurveTo(3, -3, 11, 3); c.stroke();
+            break;
+          }
+          default: {
+            c.fillStyle = baseCol;
+            c.beginPath(); c.ellipse(0, 0, 21, 16, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = innerCol;
+            c.beginPath(); c.ellipse(-3, -2, 11, 7, 0, 0, Math.PI * 2); c.fill();
+            break;
+          }
+        }
+
+        drawIngredientPostEffects(c, item, cooked, isThumb);
+        c.restore();
+      }
+
+      // 绘制食材表面的油光高光、洗后水珠、焦化斑点
+      function drawIngredientPostEffects(c, item, cooked, isThumb) {
+        if (isThumb) return;
+        // 1. 柔和手绘白色高光点
+        c.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        c.beginPath(); c.ellipse(-7, -6, 6, 2.5, -0.35, 0, Math.PI * 2); c.fill();
+
+        // 2. 洗净后的水润清透光膜 + 柔和镜面高光弧 + 灵动洁净星芒
+        if (item.washed && cooked < 0.15) {
+          c.save();
+          const sheen = c.createRadialGradient(-6, -7, 1, -2, -2, 22);
+          sheen.addColorStop(0, 'rgba(255, 255, 255, 0.56)');
+          sheen.addColorStop(0.45, 'rgba(224, 248, 255, 0.24)');
+          sheen.addColorStop(1, 'rgba(224, 248, 255, 0)');
+          c.fillStyle = sheen;
+          c.beginPath(); c.ellipse(-1, -1, 20, 15, -0.15, 0, Math.PI * 2); c.fill();
+
+          c.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+          c.lineWidth = 2.2;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.arc(-2, -1, 13.5, Math.PI * 1.12, Math.PI * 1.48);
+          c.stroke();
+
+          c.strokeStyle = 'rgba(218, 247, 255, 0.52)';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.arc(1, 2, 13.5, Math.PI * 0.12, Math.PI * 0.42);
+          c.stroke();
+
+          const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.0055 + (item.floatPhase || 0) * 1.9);
+          const sx = 12, sy = -11, sr = 4.6 * (0.82 + 0.25 * pulse);
+          c.fillStyle = `rgba(255, 255, 255, ${(0.55 + 0.42 * pulse).toFixed(2)})`;
+          c.beginPath();
+          c.moveTo(sx, sy - sr);
+          c.quadraticCurveTo(sx, sy, sx + sr, sy);
+          c.quadraticCurveTo(sx, sy, sx, sy + sr);
+          c.quadraticCurveTo(sx, sy, sx - sr, sy);
+          c.quadraticCurveTo(sx, sy, sx, sy - sr);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+
+        // 3. 煎炒焦香斑点
+        if (cooked > 0.65) {
+          const alpha = clamp((cooked - 0.65) * 0.85, 0, 0.65);
+          c.fillStyle = `rgba(92, 44, 18, ${alpha})`;
+          [[-6, 2, 3.5], [7, -2, 4], [1, 5, 3]].forEach(([bx, by, br]) => {
+            c.beginPath(); c.ellipse(bx, by, br, br * 0.65, 0.3, 0, Math.PI * 2); c.fill();
+          });
+        }
+      }
+
+      // 绘制装盘装饰小图标
+      function drawDecorVector(c, decorId, scale = 1) {
+        const def = GARNISH_DECORS.find(x => x.id === decorId) || GARNISH_DECORS[0];
+        c.save();
+        c.scale(scale, scale);
+        c.strokeStyle = '#5E4334'; c.lineWidth = 1.4;
+        if (decorId === 'chopped_scallion') {
+          [[-6, -3], [5, 2], [-1, 6], [7, -5]].forEach(([x, y]) => {
+            c.fillStyle = '#4CAF50';
+            c.beginPath(); c.ellipse(x, y, 5, 3.2, 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#C8E6C9';
+            c.beginPath(); c.ellipse(x, y, 2.2, 1.3, 0.3, 0, Math.PI * 2); c.fill();
+          });
+        } else if (decorId === 'chili_ring') {
+          c.fillStyle = '#E53935';
+          c.beginPath(); c.arc(0, 0, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#FFCDD2';
+          c.beginPath(); c.arc(0, 0, 6, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FFF59D';
+          [[-2, -2], [2, 2], [2, -2]].forEach(([sx, sy]) => {
+            c.beginPath(); c.arc(sx, sy, 1.3, 0, Math.PI * 2); c.fill();
+          });
+        } else if (decorId === 'lemon_slice') {
+          c.fillStyle = '#FDD835';
+          c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#FFFDE7';
+          c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FFF176';
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 11, a, a + 0.8); c.closePath(); c.fill();
+          }
+        } else if (decorId === 'edible_flower') {
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            c.fillStyle = i % 2 === 0 ? '#F48FB1' : '#CE93D8';
+            c.beginPath(); c.ellipse(Math.cos(a) * 7, Math.sin(a) * 7, 6, 4.5, a, 0, Math.PI * 2); c.fill(); c.stroke();
+          }
+          c.fillStyle = '#FFEE58'; c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
+        } else if (decorId === 'sesame_top') {
+          c.fillStyle = '#FFF3CC';
+          [[-8, -5], [6, -6], [0, 2], [-7, 7], [9, 5], [2, -8]].forEach(([x, y]) => {
+            c.beginPath(); c.ellipse(x, y, 3, 1.6, x * 0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+          });
+        } else {
+          c.fillStyle = def.color;
+          c.beginPath(); c.arc(0, 0, 11, 0, Math.PI * 2); c.fill(); c.stroke();
+        }
+        c.restore();
+      }
+
+      /* ============================================================================
+       * 6. 分层 Canvas 厨房舞台渲染（Layer 1~7：背景、砧板/水盆、灶台与锅具、汤底波纹、食材、粒子、交互框）
+       * ============================================================================ */
+      function renderKitchenScene(targetCtx, timestamp, isExport = false) {
+        const W = STAGE_W, H = STAGE_H;
+        targetCtx.clearRect(0, 0, W, H);
+
+        // Layer 1: 温暖木质台面与图1珊瑚粉瓷砖墙面
+        const wallH = 126;
+        targetCtx.fillStyle = '#FFF3EC';
+        targetCtx.fillRect(0, 0, W, wallH);
+        targetCtx.strokeStyle = 'rgba(250, 189, 182, 0.55)';
+        targetCtx.lineWidth = 1.5;
+        for (let x = 0; x < W; x += 38) {
+          targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, wallH); targetCtx.stroke();
+        }
+        for (let y = 0; y < wallH; y += 32) {
+          targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+        }
+
+        // 温暖原木料理台面
+        const deskGrad = targetCtx.createLinearGradient(0, wallH, 0, H);
+        deskGrad.addColorStop(0, '#E8C5A5');
+        deskGrad.addColorStop(0.06, '#D9AF87');
+        deskGrad.addColorStop(1, '#C5966B');
+        targetCtx.fillStyle = deskGrad;
+        targetCtx.fillRect(0, wallH, W, H - wallH);
+
+        // 台面柔和木纹
+        targetCtx.strokeStyle = 'rgba(130, 86, 52, 0.14)';
+        targetCtx.lineWidth = 2;
+        for (let y = wallH + 45; y < H; y += 62) {
+          targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.quadraticCurveTo(W * 0.5, y + 8, W, y - 4); targetCtx.stroke();
+        }
+
+        // 根据当前模式分支渲染 Layer 2 (工作台/锅具/餐盘)
+        if (state.mode === 'prep') {
+          renderPrepStation(targetCtx, timestamp);
+        } else if (state.mode === 'plate') {
+          renderPlatingStation(targetCtx, timestamp, isExport);
+        } else {
+          renderCookingStoveAndPot(targetCtx, timestamp);
+        }
+
+        // Layer 6: 调味品倾倒瓶动画与撒料粒子
+        if (!isExport) {
+          renderSeasoningEffects(targetCtx);
+          renderSelectionGizmo(targetCtx);
+        }
+      }
+
+      // 模式 1：食材准备台（左侧清澈水盆 + 右侧厚实原木砧板 + 切割轨迹）
+      function renderPrepStation(c, t) {
+        // 1. 左侧洗菜水盆 (中心 180, 305)
+        const bx = 180, by = 305, br = 112;
+        c.save();
+        c.fillStyle = 'rgba(92, 60, 38, 0.22)';
+        c.beginPath(); c.ellipse(bx + 4, by + 10, br + 6, br * 0.85, 0, 0, Math.PI * 2); c.fill();
+        // 珊瑚粉搪瓷水盆外圈
+        c.fillStyle = '#FABDB6'; c.strokeStyle = '#655344'; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(bx, by, br, br * 0.84, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        // 盆内清澈水波
+        const waterG = c.createRadialGradient(bx - 20, by - 15, 10, bx, by, br * 0.88);
+        waterG.addColorStop(0, '#E1F5FE');
+        waterG.addColorStop(1, '#81D4FA');
+        c.fillStyle = waterG;
+        c.beginPath(); c.ellipse(bx, by, br - 12, (br - 12) * 0.84, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+        // 水面动态波纹
+        state.waterRipples.forEach(rp => {
+          c.strokeStyle = `rgba(255, 255, 255, ${rp.alpha})`;
+          c.lineWidth = 2;
+          c.beginPath(); c.ellipse(rp.x, rp.y, rp.r, rp.r * 0.78, 0, 0, Math.PI * 2); c.stroke();
+        });
+        c.fillStyle = '#4A789C'; c.font = '800 12px sans-serif'; c.textAlign = 'center';
+        c.fillText('💧 拖入水盆清洗', bx, by + br * 0.84 + 22);
+        c.restore();
+
+        // 2. 右侧厚实银杏木砧板 (中心 495, 305)
+        const cx = 495, cy = 305, cw = 340, ch = 240;
+        c.save();
+        c.fillStyle = 'rgba(84, 52, 30, 0.26)';
+        c.beginPath(); c.roundRect(cx - cw / 2 + 6, cy - ch / 2 + 12, cw, ch, 26); c.fill();
+        // 砧板厚度边
+        c.fillStyle = '#B88456'; c.strokeStyle = '#655344'; c.lineWidth = 3;
+        c.beginPath(); c.roundRect(cx - cw / 2, cy - ch / 2 + 7, cw, ch, 24); c.fill(); c.stroke();
+        // 砧板正面
+        const boardG = c.createLinearGradient(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2);
+        boardG.addColorStop(0, '#F5DEC4');
+        boardG.addColorStop(1, '#E6C39E');
+        c.fillStyle = boardG;
+        c.beginPath(); c.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 24); c.fill(); c.stroke();
+        // 砧板挂孔
+        c.fillStyle = '#C99E73';
+        c.beginPath(); c.roundRect(cx + cw / 2 - 28, cy - 22, 14, 44, 7); c.fill(); c.stroke();
+
+        c.fillStyle = '#8D6249'; c.font = '800 12px sans-serif'; c.textAlign = 'center';
+        c.fillText('🔪 银杏木切菜砧板（选刀后在食材上划过即可切块/切片/切丝）', cx, cy + ch / 2 + 26);
+        c.restore();
+
+        // 3. 渲染舞台上的所有食材
+        state.ingredients.forEach(item => {
+          c.save();
+          c.translate(item.x, item.y);
+          c.rotate((item.rotation || 0) * Math.PI / 180);
+          const sc = item.scale || 1;
+          c.scale(sc, sc);
+          drawIngredientVector(c, item, false);
+          c.restore();
+        });
+
+        // 4. 切菜刀光轨迹线
+        if (state.pointer.cutPath && state.pointer.cutPath.length > 1) {
+          c.save();
+          c.strokeStyle = '#FFFFFF';
+          c.lineWidth = 4.5;
+          c.lineCap = 'round';
+          c.shadowColor = '#FF8E71';
+          c.shadowBlur = 8;
+          c.beginPath();
+          state.pointer.cutPath.forEach((pt, idx) => {
+            if (idx === 0) c.moveTo(pt.x, pt.y); else c.lineTo(pt.x, pt.y);
+          });
+          c.stroke();
+          c.restore();
+        }
+      }
+
+      // 模式 2/3/4：灶台、锅具、油层/变化汤底、锅内食材剪裁与翻炒锅铲
+      function renderCookingStoveAndPot(c, t) {
+        const cookware = COOKWARE_LIST.find(x => x.id === state.cookwareId) || COOKWARE_LIST[0];
+        const R = cookware.radius;
+
+        // Layer 2: 复古铸铁燃气灶架与火焰光晕
+        c.save();
+        c.fillStyle = '#6E6761'; c.strokeStyle = '#4A433E'; c.lineWidth = 3;
+        c.beginPath(); c.roundRect(POT_CX - 220, POT_CY - 205, 440, 410, 36); c.fill(); c.stroke();
+        // 火焰光圈（随火力大小跳动）
+        if (state.heat > 5) {
+          const fireR = R * (0.72 + (state.heat / 100) * 0.34) + Math.sin(t * 0.025) * 4;
+          const fireG = c.createRadialGradient(POT_CX, POT_CY, R * 0.4, POT_CX, POT_CY, fireR);
+          fireG.addColorStop(0, 'rgba(255, 180, 70, 0.45)');
+          fireG.addColorStop(0.75, 'rgba(255, 94, 58, 0.35)');
+          fireG.addColorStop(1, 'rgba(255, 94, 58, 0)');
+          c.fillStyle = fireG;
+          c.beginPath(); c.arc(POT_CX, POT_CY, fireR, 0, Math.PI * 2); c.fill();
+        }
+
+        // 锅柄/锅耳
+        c.strokeStyle = '#3E2E24'; c.lineWidth = 3;
+        if (cookware.handleType === 'long') {
+          c.fillStyle = '#C98A5B';
+          c.beginPath(); c.roundRect(POT_CX + R - 10, POT_CY - 16, 128, 32, 14); c.fill(); c.stroke();
+        } else {
+          c.fillStyle = cookware.id === 'stockpot' ? '#E06A55' : (cookware.id === 'claypot' ? '#7B4B36' : '#4A433E');
+          [-1, 1].forEach(dir => {
+            c.beginPath();
+            c.ellipse(POT_CX + dir * (R + 18), POT_CY, 26, 44, 0, 0, Math.PI * 2);
+            c.fill(); c.stroke();
+          });
+        }
+
+        // 锅体外沿与锅底
+        c.fillStyle = cookware.rimColor;
+        c.beginPath(); c.arc(POT_CX, POT_CY, R + 12, 0, Math.PI * 2); c.fill(); c.stroke();
+        const potGrad = c.createRadialGradient(POT_CX - 35, POT_CY - 35, 20, POT_CX, POT_CY, R);
+        potGrad.addColorStop(0, cookware.innerColor);
+        potGrad.addColorStop(1, mixHex(cookware.innerColor, '#1E1B18', 0.42));
+        c.fillStyle = potGrad;
+        c.beginPath(); c.arc(POT_CX, POT_CY, R, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.restore();
+
+        // ================= 锅内独立 Clip 遮罩区域（确保食材与汤水不超出锅沿） =================
+        c.save();
+        c.beginPath();
+        c.arc(POT_CX, POT_CY, R - 4, 0, Math.PI * 2);
+        c.clip();
+
+        if (state.mode === 'boil') {
+          // Layer 4 (煮菜模式)：动态汤色液体层 + 波纹
+          const liqR = (R - 6) * clamp(0.65 + state.liquid.amount * 0.35, 0.5, 1);
+          c.save();
+          c.globalAlpha = state.liquid.opacity;
+          const soupG = c.createRadialGradient(POT_CX - 30, POT_CY - 30, 15, POT_CX, POT_CY, liqR);
+          soupG.addColorStop(0, mixHex(state.liquid.color, '#FFFFFF', 0.22));
+          soupG.addColorStop(1, mixHex(state.liquid.color, '#5D3A24', 0.18));
+          c.fillStyle = soupG;
+          c.beginPath(); c.arc(POT_CX, POT_CY, liqR, 0, Math.PI * 2); c.fill();
+
+          // 汤面沸腾环形波纹
+          c.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+          c.lineWidth = 2;
+          for (let w = 0; w < 3; w++) {
+            const wr = ((t * 0.04 + w * 48) % (liqR - 18)) + 12;
+            c.beginPath(); c.arc(POT_CX, POT_CY, wr, 0, Math.PI * 2); c.stroke();
+          }
+          c.restore();
+        } else {
+          // Layer 4 (炒菜/调味模式)：晶亮食用油层
+          if (state.pan.oilAmount > 0.02) {
+            const oilR = (R - 22) * clamp(state.pan.oilAmount, 0.15, 0.95);
+            const oilG = c.createRadialGradient(POT_CX - 15, POT_CY - 15, 8, POT_CX, POT_CY, oilR);
+            oilG.addColorStop(0, 'rgba(255, 235, 130, 0.52)');
+            oilG.addColorStop(0.7, 'rgba(245, 190, 66, 0.34)');
+            oilG.addColorStop(1, 'rgba(245, 190, 66, 0)');
+            c.fillStyle = oilG;
+            c.beginPath(); c.arc(POT_CX, POT_CY, oilR, 0, Math.PI * 2); c.fill();
+          }
+        }
+
+        // Layer 3: 锅内食材渲染（支持煮菜浮沉与炒菜抛起Z轴高度排序）
+        const sortedIngs = [...state.ingredients].sort((a, b) => (a.flipZ || 0) - (b.flipZ || 0));
+        sortedIngs.forEach(item => {
+          c.save();
+          let drawX = item.x, drawY = item.y;
+          let drawRot = item.rotation || 0;
+          if (state.mode === 'boil') {
+            // 煮菜模式：根据食材浮沉特性产生温柔汤面浮动
+            const phase = (item.floatPhase || 0) + t * 0.003 * (0.6 + state.heat / 100);
+            drawX += Math.sin(phase) * 3.5;
+            drawY += Math.cos(phase * 1.3) * 3.2;
+            drawRot += Math.sin(phase * 0.8) * 4;
+          }
+          c.translate(drawX, drawY);
+          c.rotate(drawRot * Math.PI / 180);
+          const sc = (item.scale || 1) * (1 + (item.flipZ || 0) * 0.004);
+          c.scale(sc, sc);
+          drawIngredientVector(c, item, false);
+          c.restore();
+        });
+
+        // Layer 5 & 6: 油花飞溅粒子 / 沸腾咕嘟气泡 / 柔和蒸汽
+        if (state.mode === 'boil') {
+          // 汤面沸腾气泡
+          state.soupBubbles.forEach(b => {
+            c.save();
+            c.fillStyle = `rgba(255, 255, 255, ${b.alpha * 0.45})`;
+            c.strokeStyle = `rgba(255, 255, 255, ${b.alpha * 0.85})`;
+            c.lineWidth = 1.5;
+            c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.restore();
+          });
+        } else {
+          // 炒菜金黄油花粒子
+          state.sizzleParticles.forEach(p => {
+            c.fillStyle = p.color;
+            c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+          });
+        }
+
+        c.restore(); // 结束锅内 Clip
+
+        // 锅外上升柔和蒸汽粒子
+        state.steamParticles.forEach(st => {
+          c.save();
+          c.fillStyle = `rgba(255, 253, 250, ${st.alpha})`;
+          c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.fill();
+          c.restore();
+        });
+
+        // 炒菜模式：渲染跟随手势的木柄铁锅铲
+        if (state.mode === 'stir_fry') {
+          const sx = state.pointer.down ? state.pointer.x : POT_CX + 135;
+          const sy = state.pointer.down ? state.pointer.y : POT_CY + 95;
+          c.save();
+          c.translate(sx, sy);
+          c.rotate(-0.55 + (state.pointer.vx || 0) * 0.012);
+          // 锅铲铁铲头
+          c.fillStyle = '#CFD8DC'; c.strokeStyle = '#546E7A'; c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(-22, -18); c.lineTo(22, -18); c.lineTo(16, 18); c.lineTo(-16, 18); c.closePath();
+          c.fill(); c.stroke();
+          // 锅铲木柄
+          c.fillStyle = '#C98A5B'; c.strokeStyle = '#5E3E2B';
+          c.beginPath(); c.roundRect(-6, 16, 12, 78, 6); c.fill(); c.stroke();
+          c.restore();
+        }
+      }
+
+      // 模式 5：自由装盘餐桌舞台（餐盘/汤碗/便当盒 + 汤底盛入 + 食材与装饰自由摆放）
+      function renderPlatingStation(c, t, isExport) {
+        const plate = TABLEWARE_LIST.find(x => x.id === state.tablewareId) || TABLEWARE_LIST[0];
+        const R = 188;
+
+        // 珊瑚粉蕾丝餐垫
+        c.save();
+        c.fillStyle = '#FFF5F2'; c.strokeStyle = '#FABDB6'; c.lineWidth = 2.5;
+        c.beginPath(); c.roundRect(POT_CX - 235, POT_CY - 215, 470, 430, 32); c.fill(); c.stroke();
+        c.setLineDash([6, 6]);
+        c.strokeStyle = '#FF8E71';
+        c.beginPath(); c.roundRect(POT_CX - 223, POT_CY - 203, 446, 406, 26); c.stroke();
+        c.setLineDash([]);
+
+        // 阴影
+        c.fillStyle = 'rgba(92, 60, 40, 0.2)';
+        if (plate.shape === 'bento') {
+          c.beginPath(); c.roundRect(POT_CX - 180 + 8, POT_CY - 140 + 12, 360, 280, 22); c.fill();
+        } else {
+          c.beginPath(); c.arc(POT_CX + 6, POT_CY + 12, R + 4, 0, Math.PI * 2); c.fill();
+        }
+
+        // 餐具本体
+        c.strokeStyle = '#655344'; c.lineWidth = 3;
+        if (plate.shape === 'bento') {
+          c.fillStyle = plate.outer;
+          c.beginPath(); c.roundRect(POT_CX - 180, POT_CY - 140, 360, 280, 20); c.fill(); c.stroke();
+          c.fillStyle = plate.inner;
+          c.beginPath(); c.roundRect(POT_CX - 164, POT_CY - 124, 328, 248, 14); c.fill(); c.stroke();
+          // 便当盒十字木隔板
+          c.strokeStyle = plate.outer; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(POT_CX, POT_CY - 124); c.lineTo(POT_CX, POT_CY + 124); c.stroke();
+        } else {
+          c.fillStyle = plate.outer;
+          c.beginPath(); c.arc(POT_CX, POT_CY, R, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.strokeStyle = plate.rim; c.lineWidth = 3;
+          c.beginPath(); c.arc(POT_CX, POT_CY, R - 14, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = plate.inner; c.strokeStyle = '#E0CFC2'; c.lineWidth = 2;
+          c.beginPath(); c.arc(POT_CX, POT_CY, R - 26, 0, Math.PI * 2); c.fill(); c.stroke();
+        }
+
+        // 仅在选用「汤碗」时，在碗底绘制柔和透亮的醇厚汤汁层（平盘与便当盒保持干净瓷面/木面）
+        if (plate.shape === 'bowl' && state.liquid.amount > 0.2) {
+          c.save();
+          const soupR = R - 32;
+          const sg = c.createRadialGradient(POT_CX - 28, POT_CY - 28, 12, POT_CX, POT_CY, soupR);
+          sg.addColorStop(0, mixHex(state.liquid.color, '#FFFFFF', 0.24));
+          sg.addColorStop(1, mixHex(state.liquid.color, '#7A5438', 0.14));
+          c.globalAlpha = clamp(state.liquid.opacity || 0.78, 0.45, 0.88);
+          c.fillStyle = sg;
+          c.beginPath(); c.arc(POT_CX, POT_CY, soupR, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
+        c.restore();
+
+        // 渲染盘中所有食材
+        state.ingredients.forEach(item => {
+          c.save();
+          c.translate(item.x, item.y);
+          c.rotate((item.rotation || 0) * Math.PI / 180);
+          const sc = item.scale || 1;
+          c.scale(sc, sc);
+          drawIngredientVector(c, item, false);
+          c.restore();
+        });
+
+        // 渲染装盘点缀装饰（葱花、柠檬片、食用花等）
+        state.decorations.forEach(dec => {
+          c.save();
+          c.translate(dec.x, dec.y);
+          c.rotate((dec.rotation || 0) * Math.PI / 180);
+          drawDecorVector(c, dec.defId, dec.scale || 1);
+          c.restore();
+        });
+      }
+
+      // 渲染调味撒料粒子与选中食材控制框
+      function renderSeasoningEffects(c) {
+        state.seasoningParticles.forEach(p => {
+          c.save();
+          c.fillStyle = p.color;
+          c.strokeStyle = 'rgba(94,67,52,0.35)';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          c.fill(); c.stroke();
+          c.restore();
+        });
+
+        if (state.pourAnim && state.pourAnim.timer > 0) {
+          const pa = state.pourAnim;
+          c.save();
+          c.translate(POT_CX + 115, POT_CY - 135);
+          c.rotate(-0.72);
+          c.fillStyle = '#FFFDF9'; c.strokeStyle = '#655344'; c.lineWidth = 2.5;
+          c.beginPath(); c.roundRect(-18, -32, 36, 64, 10); c.fill(); c.stroke();
+          c.fillStyle = pa.color;
+          c.beginPath(); c.roundRect(-14, -10, 28, 38, 6); c.fill();
+          c.restore();
+        }
+      }
+      function renderSelectionGizmo(c) {
+        if (!state.selectedId) return;
+        const obj = state.ingredients.find(x => x.instanceId === state.selectedId) ||
+          state.decorations.find(x => x.instanceId === state.selectedId);
+        if (!obj) return;
+        c.save();
+        c.translate(obj.x, obj.y);
+        const r = 28 * (obj.scale || 1);
+        c.strokeStyle = '#FF8E71';
+        c.lineWidth = 2;
+        c.setLineDash([5, 4]);
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+
+      /* ============================================================================
+       * 7. 核心交互逻辑：添加食材、洗菜、削皮、划刀切菜、锅铲翻炒、煮汤变色、撒料调味
+       * ============================================================================ */
+      function addIngredientToStage(defId) {
+        const def = getIngredientDef(defId);
+        let x = POT_CX + (Math.random() - 0.5) * 150;
+        let y = POT_CY + (Math.random() - 0.5) * 130;
+        if (state.mode === 'prep') {
+          // 食材准备模式下默认放在右侧银杏木砧板上
+          x = 495 + (Math.random() - 0.5) * 190;
+          y = 305 + (Math.random() - 0.5) * 120;
+        }
+        const inst = {
+          instanceId: uid('ing'),
+          defId: def.id,
+          x, y,
+          vx: 0, vy: 0,
+          flipZ: 0, flipVz: 0,
+          scale: 1,
+          rotation: Math.round((Math.random() - 0.5) * 36),
+          washed: false,
+          peeled: false,
+          cutType: 'whole', // 'whole' | 'slice' | 'chunk' | 'shred'
+          cookingProgress: 0,
+          sauceCoverage: 0,
+          floatPhase: Math.random() * Math.PI * 2
+        };
+        state.ingredients.push(inst);
+        state.selectedId = inst.instanceId;
+
+        // 若在煮菜模式投入食材，触发汤底颜色融合与水花
+        if (state.mode === 'boil') {
+          recalculateBrothColor();
+          sfx.playSplash();
+        } else if (state.mode === 'stir_fry') {
+          spawnSizzleParticles(x, y, 6);
+          sfx.playSizzle(0.6);
+        } else {
+          sfx.playPop(540);
+        }
+        historyStack.push();
+        syncInspectorUI();
+      }
+
+      function addDecorationToPlate(decorId) {
+        if (state.mode !== 'plate') setMode('plate');
+        const dec = {
+          instanceId: uid('dec'),
+          defId: decorId,
+          x: POT_CX + (Math.random() - 0.5) * 160,
+          y: POT_CY + (Math.random() - 0.5) * 140,
+          scale: 1,
+          rotation: Math.round((Math.random() - 0.5) * 60)
+        };
+        state.decorations.push(dec);
+        state.selectedId = dec.instanceId;
+        sfx.playPop(660);
+        historyStack.push();
+        syncInspectorUI();
+      }
+
+      // 触发调味品撒入锅中
+      function applySeasoning(seasonId) {
+        const sDef = SEASONINGS.find(x => x.id === seasonId);
+        if (!sDef) return;
+
+        // 1. 如果是食用油，增加锅内油量
+        if (sDef.id === 'oil') {
+          state.pan.oilAmount = clamp(state.pan.oilAmount + 0.25, 0, 1);
+        }
+
+        // 2. 生成倾倒瓶动画与撒落粒子
+        state.pourAnim = { color: sDef.color, timer: 28, label: sDef.name };
+        for (let i = 0; i < 18; i++) {
+          state.seasoningParticles.push({
+            x: POT_CX + 65 + (Math.random() - 0.5) * 40,
+            y: POT_CY - 95 + (Math.random() - 0.5) * 20,
+            vx: -1.5 - Math.random() * 2.2,
+            vy: 2.2 + Math.random() * 2.5,
+            r: sDef.type === 'powder' ? 2.2 : (sDef.type === 'seed' ? 2.8 : 4.2),
+            color: sDef.color,
+            life: 26 + Math.floor(Math.random() * 14)
+          });
+        }
+
+        // 3. 联动食材酱色覆盖度与煮菜汤水染色（用量越多汤色越深、越浓郁）
+        if (!Array.isArray(state.liquid.seasoningDrops)) state.liquid.seasoningDrops = [];
+        if (sDef.sauceAdd > 0) {
+          state.pan.sauceTint = sDef.color;
+          state.ingredients.forEach(ing => {
+            ing.sauceCoverage = clamp((ing.sauceCoverage || 0) + sDef.sauceAdd, 0, 1);
+          });
+          state.liquid.seasoningDrops.push({ color: sDef.color, strength: sDef.sauceAdd });
+        } else if (sDef.id === 'salt' || sDef.id === 'sesame_sprinkle') {
+          state.liquid.seasoningDrops.push({ color: '#FFF7E8', strength: 0.03 });
+        }
+        if (state.liquid.seasoningDrops.length > 24) {
+          state.liquid.seasoningDrops = state.liquid.seasoningDrops.slice(-24);
+        }
+        recalculateBrothColor();
+
+        // 4. 联动右侧六维调味滑块
+        if (sDef.flavor) {
+          Object.entries(sDef.flavor).forEach(([k, addVal]) => {
+            state.flavor[k] = clamp((state.flavor[k] || 0) + addVal, 0, 100);
+          });
+        }
+
+        sfx.playSizzle(0.5);
+        historyStack.push();
+        syncInspectorUI();
+      }
+
+      // 核心灵魂效果 2：煮菜模式下根据汤底 + 锅内食材 + 调料用量动态计算汤色与浓淡
+      function recalculateBrothColor() {
+        const base = BROTH_BASES.find(x => x.id === state.liquid.baseId) || BROTH_BASES[0];
+        let col = base.color;
+        state.ingredients.forEach(ing => {
+          const def = getIngredientDef(ing.defId);
+          if (def && def.brothTint) {
+            const weight = clamp(0.12 + (ing.cookingProgress || 0) * 0.16, 0.1, 0.28);
+            col = mixHex(col, def.brothTint, weight);
+          }
+        });
+        // 调料按添加次数与着色力逐层加深汤色并提升汤体浓度（opacity）
+        let seasoningConc = 0;
+        const drops = Array.isArray(state.liquid.seasoningDrops) ? state.liquid.seasoningDrops : [];
+        drops.forEach(drop => {
+          const w = clamp((drop.strength || 0.08) * 0.78, 0.04, 0.34);
+          col = mixHex(col, drop.color, w);
+          seasoningConc += (drop.strength || 0.05) * 0.16;
+        });
+        state.liquid.targetColor = col;
+        state.liquid.opacity = clamp(base.opacity + state.ingredients.length * 0.015 + seasoningConc, 0.48, 0.96);
+      }
+
+      // 切菜分解：当菜刀划过砧板上的完整食材时，将其分裂为 3~4 个切片/切块/切丝实例
+      function performKnifeCutAlongPath(path) {
+        if (!path || path.length < 2) return;
+        const cutMode = state.prepTool === 'knife_chunk' ? 'chunk' : (state.prepTool === 'knife_shred' ? 'shred' : 'slice');
+        let anyCut = false;
+        const nextList = [];
+
+        state.ingredients.forEach(item => {
+          const def = getIngredientDef(item.defId);
+          // 检查刀迹是否划过该食材中心半径 32px 内
+          const hit = def.canCut !== false && item.cutType === 'whole' && path.some(pt => Math.hypot(pt.x - item.x, pt.y - item.y) < 32);
+          if (hit) {
+            anyCut = true;
+            const pieces = 3;
+            for (let i = 0; i < pieces; i++) {
+              const ang = (i / pieces) * Math.PI * 2 + Math.random() * 0.5;
+              const dist = 16 + Math.random() * 14;
+              nextList.push({
+                ...item,
+                instanceId: uid('ing'),
+                x: clamp(item.x + Math.cos(ang) * dist, 345, 640),
+                y: clamp(item.y + Math.sin(ang) * dist, 205, 405),
+                cutType: cutMode,
+                scale: 0.92,
+                rotation: Math.round((Math.random() - 0.5) * 80)
+              });
+            }
+          } else {
+            nextList.push(item);
+          }
+        });
+
+        if (anyCut) {
+          state.ingredients = nextList;
+          sfx.playChop();
+          historyStack.push();
+          syncInspectorUI();
+        }
+      }
+
+      function spawnSizzleParticles(x, y, count = 4) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 1 + Math.random() * 2.6;
+          state.sizzleParticles.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y: y + (Math.random() - 0.5) * 18,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            r: 1.8 + Math.random() * 2.4,
+            color: Math.random() > 0.4 ? '#FFF176' : '#FFB74D',
+            life: 16 + Math.floor(Math.random() * 12)
+          });
+        }
+      }
+
+      /* ============================================================================
+       * 8. 画布 Pointer Events 手势交互（拖拽、洗菜、削皮、划刀切菜、锅铲真实翻炒）
+       * ============================================================================ */
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (STAGE_W / rect.width),
+          y: (e.clientY - rect.top) * (STAGE_H / rect.height)
+        };
+      }
+
+      function pickStageObject(x, y) {
+        // 优先拾取装饰，再拾取顶层食材
+        if (state.mode === 'plate') {
+          for (let i = state.decorations.length - 1; i >= 0; i--) {
+            const d = state.decorations[i];
+            if (Math.hypot(x - d.x, y - d.y) < 24 * (d.scale || 1)) return { type: 'decor', obj: d };
+          }
+        }
+        for (let i = state.ingredients.length - 1; i >= 0; i--) {
+          const ing = state.ingredients[i];
+          if (Math.hypot(x - ing.x, y - ing.y) < 30 * (ing.scale || 1)) return { type: 'ing', obj: ing };
+        }
+        return null;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getCanvasPoint(e);
+        state.pointer.down = true;
+        state.pointer.x = pt.x; state.pointer.y = pt.y;
+        state.pointer.lastX = pt.x; state.pointer.lastY = pt.y;
+        state.pointer.vx = 0; state.pointer.vy = 0;
+        canvas.setPointerCapture(e.pointerId);
+
+        // 食材准备模式下若选择了菜刀，进入划刀切割轨迹模式
+        if (state.mode === 'prep' && state.prepTool.startsWith('knife_')) {
+          state.pointer.mode = 'cut';
+          state.pointer.cutPath = [pt];
+          return;
+        }
+
+        const picked = pickStageObject(pt.x, pt.y);
+        if (picked) {
+          state.selectedId = picked.obj.instanceId;
+          syncInspectorUI();
+
+          // 若是削皮刀工具且点击了可去皮食材
+          if (state.mode === 'prep' && state.prepTool === 'peeler' && picked.type === 'ing') {
+            const def = getIngredientDef(picked.obj.defId);
+            if (def.canPeel && !picked.obj.peeled) {
+              picked.obj.peeled = true;
+              sfx.playPop(680);
+              historyStack.push();
+              syncInspectorUI();
+              return;
+            }
+          }
+
+          // 炒菜模式下点击锅内优先触发锅铲翻炒，但也可拖动单个食材
+          if (state.mode === 'stir_fry') {
+            state.pointer.mode = 'spatula';
+          } else {
+            state.pointer.mode = 'drag';
+            state.pointer.dragTarget = picked.obj;
+            state.pointer.dragOx = picked.obj.x - pt.x;
+            state.pointer.dragOy = picked.obj.y - pt.y;
+          }
+        } else {
+          state.selectedId = null;
+          syncInspectorUI();
+          if (state.mode === 'stir_fry') {
+            state.pointer.mode = 'spatula';
+          } else {
+            state.pointer.mode = null;
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointer.down) return;
+        const pt = getCanvasPoint(e);
+        state.pointer.vx = pt.x - state.pointer.lastX;
+        state.pointer.vy = pt.y - state.pointer.lastY;
+        state.pointer.lastX = pt.x;
+        state.pointer.lastY = pt.y;
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+
+        // 1. 划刀切菜模式
+        if (state.pointer.mode === 'cut') {
+          state.pointer.cutPath.push(pt);
+          performKnifeCutAlongPath(state.pointer.cutPath);
+          return;
+        }
+
+        // 2. 拖动食材或装饰模式
+        if (state.pointer.mode === 'drag' && state.pointer.dragTarget) {
+          const target = state.pointer.dragTarget;
+          target.x = clamp(pt.x + state.pointer.dragOx, 45, STAGE_W - 45);
+          target.y = clamp(pt.y + state.pointer.dragOy, 65, STAGE_H - 45);
+
+          // 若在食材准备模式下拖入左侧水盆 (中心 180, 305)，触发水波纹与洗菜完成
+          if (state.mode === 'prep' && Math.hypot(target.x - 180, target.y - 305) < 92) {
+            if (!target.washed) {
+              target.washed = true;
+              sfx.playSplash();
+              syncInspectorUI();
+            }
+            if (Math.random() < 0.35) {
+              state.waterRipples.push({ x: target.x, y: target.y, r: 8, alpha: 0.85 });
+            }
+          }
+          return;
+        }
+
+        // 3. 灵魂交互 1：炒菜模式下的锅铲真实推动与抛翻
+        if (state.mode === 'stir_fry' && state.pointer.mode === 'spatula') {
+          const speed = Math.hypot(state.pointer.vx, state.pointer.vy);
+          if (speed < 1.2) return;
+          const cookware = COOKWARE_LIST.find(x => x.id === state.cookwareId) || COOKWARE_LIST[0];
+          const maxR = cookware.radius - 34;
+
+          state.ingredients.forEach(ing => {
+            const d = Math.hypot(ing.x - pt.x, ing.y - pt.y);
+            if (d < 68) {
+              const pushFactor = (1 - d / 68) * 0.72;
+              ing.vx = (ing.vx || 0) + state.pointer.vx * pushFactor + (Math.random() - 0.5) * 3;
+              ing.vy = (ing.vy || 0) + state.pointer.vy * pushFactor + (Math.random() - 0.5) * 3;
+              // 赋予向上抛起速度与翻转角速度
+              if ((ing.flipZ || 0) < 4) {
+                ing.flipVz = 3.2 + Math.min(4.5, speed * 0.18) + Math.random() * 1.5;
+              }
+              ing.rotation = (ing.rotation || 0) + (state.pointer.vx * 1.6);
+              // 翻炒加速受热熟化并均匀裹上酱汁
+              const heatFactor = (state.heat / 100) * (0.5 + state.pan.oilAmount * 0.8);
+              ing.cookingProgress = clamp((ing.cookingProgress || 0) + 0.012 * heatFactor, 0, 1.35);
+
+              // 约束在锅内反弹
+              const distCenter = Math.hypot(ing.x - POT_CX, ing.y - POT_CY);
+              if (distCenter > maxR) {
+                const ang = Math.atan2(ing.y - POT_CY, ing.x - POT_CX);
+                ing.x = POT_CX + Math.cos(ang) * maxR;
+                ing.y = POT_CY + Math.sin(ang) * maxR;
+                ing.vx *= -0.45; ing.vy *= -0.45;
+              }
+              if (Math.random() < 0.35) spawnSizzleParticles(ing.x, ing.y, 2);
+            }
+          });
+          sfx.playSizzle(clamp(speed / 18, 0.3, 1));
+        }
+      });
+
+      const endPointer = () => {
+        if (!state.pointer.down) return;
+        const wasMode = state.pointer.mode;
+        state.pointer.down = false;
+        state.pointer.mode = null;
+        state.pointer.dragTarget = null;
+        state.pointer.cutPath = [];
+        if (wasMode === 'drag' || wasMode === 'spatula') {
+          // 若在煮菜或装盘模式拖放，自动将跑出锅外的食材归拢至锅/盘附近
+          if (state.mode === 'boil' || state.mode === 'stir_fry') {
+            const cookware = COOKWARE_LIST.find(x => x.id === state.cookwareId) || COOKWARE_LIST[0];
+            const maxR = cookware.radius - 30;
+            state.ingredients.forEach(ing => {
+              const dc = Math.hypot(ing.x - POT_CX, ing.y - POT_CY);
+              if (dc > maxR) {
+                const a = Math.atan2(ing.y - POT_CY, ing.x - POT_CX);
+                ing.x = POT_CX + Math.cos(a) * maxR * 0.85;
+                ing.y = POT_CY + Math.sin(a) * maxR * 0.85;
+              }
+            });
+          }
+          historyStack.push();
+          syncInspectorUI();
+        }
+      };
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      /* ============================================================================
+       * 9. 统一 requestAnimationFrame 动画循环（物理抛落、火力持续烹饪、汤色渐变、沸腾气泡与蒸汽）
+       * ============================================================================ */
+      function updateKitchenSimulation() {
+        const cookware = COOKWARE_LIST.find(x => x.id === state.cookwareId) || COOKWARE_LIST[0];
+        const maxR = cookware.radius - 32;
+        const heatNorm = state.heat / 100;
+
+        // 1. 更新食材抛翻运动与随火候自动熟化
+        state.ingredients.forEach(ing => {
+          // 平面慣性位移
+          if (Math.abs(ing.vx) > 0.05 || Math.abs(ing.vy) > 0.05) {
+            ing.x += ing.vx;
+            ing.y += ing.vy;
+            ing.vx *= 0.84;
+            ing.vy *= 0.84;
+            if (state.mode === 'stir_fry' || state.mode === 'boil') {
+              const dc = Math.hypot(ing.x - POT_CX, ing.y - POT_CY);
+              if (dc > maxR) {
+                const a = Math.atan2(ing.y - POT_CY, ing.x - POT_CX);
+                ing.x = POT_CX + Math.cos(a) * maxR;
+                ing.y = POT_CY + Math.sin(a) * maxR;
+                ing.vx *= -0.5; ing.vy *= -0.5;
+              }
+            }
+          }
+          // 翻炒 Z 轴抛起与重力落回锅底
+          if ((ing.flipZ || 0) > 0 || (ing.flipVz || 0) !== 0) {
+            ing.flipZ = Math.max(0, (ing.flipZ || 0) + (ing.flipVz || 0));
+            ing.flipVz = (ing.flipVz || 0) - 0.42;
+            if (ing.flipZ <= 0) {
+              ing.flipZ = 0; ing.flipVz = 0;
+            }
+          }
+
+          // 在炒菜或煮菜模式下，只要开火就会缓慢受热熟化
+          if ((state.mode === 'stir_fry' || state.mode === 'boil') && heatNorm > 0.08) {
+            const rate = state.mode === 'stir_fry' ? 0.00055 * heatNorm : 0.00042 * heatNorm;
+            ing.cookingProgress = clamp((ing.cookingProgress || 0) + rate, 0, 1.35);
+          }
+        });
+
+        // 2. 煮菜模式：汤色平滑插值渐变 + 沸腾气泡生成
+        if (state.mode === 'boil') {
+          state.liquid.color = mixHex(state.liquid.color, state.liquid.targetColor, 0.05);
+          if (heatNorm > 0.15 && Math.random() < heatNorm * 0.45) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = Math.random() * (maxR - 15);
+            state.soupBubbles.push({
+              x: POT_CX + Math.cos(ang) * dist,
+              y: POT_CY + Math.sin(ang) * dist,
+              r: 2 + Math.random() * (4 + heatNorm * 5),
+              alpha: 0.85,
+              grow: 0.12 + heatNorm * 0.15
+            });
+          }
+        }
+
+        // 3. 炒菜模式：高温下随机滋滋油花
+        if (state.mode === 'stir_fry' && heatNorm > 0.25 && state.ingredients.length > 0 && Math.random() < heatNorm * 0.28) {
+          const pick = state.ingredients[Math.floor(Math.random() * state.ingredients.length)];
+          spawnSizzleParticles(pick.x, pick.y, 1);
+        }
+
+        // 4. 锅内柔和上升蒸汽粒子
+        if ((state.mode === 'stir_fry' || state.mode === 'boil') && heatNorm > 0.2 && Math.random() < heatNorm * 0.25) {
+          state.steamParticles.push({
+            x: POT_CX + (Math.random() - 0.5) * 180,
+            y: POT_CY + (Math.random() - 0.5) * 120,
+            r: 14 + Math.random() * 16,
+            vy: -0.7 - Math.random() * 0.8,
+            alpha: 0.26
+          });
+        }
+
+        // 5. 更新所有粒子生命周期
+        state.waterRipples.forEach(rp => { rp.r += 1.4; rp.alpha -= 0.03; });
+        state.waterRipples = state.waterRipples.filter(rp => rp.alpha > 0.02);
+
+        state.sizzleParticles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
+        state.sizzleParticles = state.sizzleParticles.filter(p => p.life > 0);
+
+        state.soupBubbles.forEach(b => { b.r += b.grow; b.alpha -= 0.028; });
+        state.soupBubbles = state.soupBubbles.filter(b => b.alpha > 0.04);
+
+        state.steamParticles.forEach(s => { s.y += s.vy; s.r += 0.25; s.alpha -= 0.0045; });
+        state.steamParticles = state.steamParticles.filter(s => s.alpha > 0.01);
+
+        state.seasoningParticles.forEach(sp => { sp.x += sp.vx; sp.y += sp.vy; sp.life--; });
+        state.seasoningParticles = state.seasoningParticles.filter(sp => sp.life > 0);
+
+        if (state.pourAnim && state.pourAnim.timer > 0) state.pourAnim.timer--;
+
+        // 6. 更新顶部胶囊统计数字
+        document.getElementById('statIngCount').textContent = `${state.ingredients.length} 份`;
+        if (state.ingredients.length > 0) {
+          const avg = state.ingredients.reduce((acc, i) => acc + Math.min(1, i.cookingProgress || 0), 0) / state.ingredients.length;
+          document.getElementById('statCookPct').textContent = `${Math.round(avg * 100)}%`;
+        } else {
+          document.getElementById('statCookPct').textContent = '0%';
+        }
+      }
+
+      function mainLoop(timestamp) {
+        updateKitchenSimulation();
+        renderKitchenScene(ctx, timestamp, false);
+        requestAnimationFrame(mainLoop);
+      }
+
+      /* ============================================================================
+       * 10. DOM 面板渲染：左侧图2风格卡片网格、顶部模式工具条、右侧属性检查器
+       * ============================================================================ */
+      function renderCategoryTabs() {
+        const wrap = document.getElementById('categoryTabs');
+        wrap.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `cat-tab ${state.activeCategory === cat.id ? 'active' : ''}`;
+          btn.textContent = cat.name;
+          btn.onclick = () => {
+            state.activeCategory = cat.id;
+            renderCategoryTabs();
+            renderIngredientGrid();
+          };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderIngredientGrid() {
+        const grid = document.getElementById('ingredientGrid');
+        grid.innerHTML = '';
+        const catId = state.activeCategory;
+
+        // 分支 A：调味品卡片
+        if (catId === 'seasoning') {
+          SEASONINGS.forEach(s => {
+            const card = document.createElement('div');
+            card.className = 'ing-card';
+            card.innerHTML = `
+          <span class="ing-badge coral">${s.badge}</span>
+          <div style="width:32px;height:36px;border-radius:10px;background:${s.color};border:2px solid #655344;box-shadow:inset 0 3px 0 rgba(255,255,255,0.4);margin:3px 0;"></div>
+          <div class="ing-name">${s.name}</div>
+          <div class="ing-tag">点击撒入</div>
+        `;
+            card.onclick = () => applySeasoning(s.id);
+            grid.appendChild(card);
+          });
+          return;
+        }
+
+        // 分支 B：装盘点缀装饰卡片
+        if (catId === 'garnish') {
+          GARNISH_DECORS.forEach(g => {
+            const card = document.createElement('div');
+            card.className = 'ing-card';
+            const cvs = document.createElement('canvas');
+            cvs.width = 48; cvs.height = 42;
+            const c = cvs.getContext('2d');
+            c.translate(24, 21);
+            drawDecorVector(c, g.id, 1.1);
+            card.innerHTML = `<span class="ing-badge coral">点缀</span>`;
+            card.appendChild(cvs);
+            const nameEl = document.createElement('div'); nameEl.className = 'ing-name'; nameEl.textContent = g.name;
+            const tagEl = document.createElement('div'); tagEl.className = 'ing-tag'; tagEl.textContent = '装盘装饰';
+            card.appendChild(nameEl); card.appendChild(tagEl);
+            card.onclick = () => addDecorationToPlate(g.id);
+            grid.appendChild(card);
+          });
+          return;
+        }
+
+        // 分支 C：常规食材 + 用户自定义食材
+        const allIngs = [...BUILTIN_INGREDIENTS, ...state.customIngredients].filter(x => x.category === catId);
+        allIngs.forEach(def => {
+          const card = document.createElement('div');
+          card.className = 'ing-card';
+          const badge = document.createElement('span');
+          badge.className = 'ing-badge';
+          badge.textContent = def.isCustom ? '私房' : 'LV.1';
+          card.appendChild(badge);
+
+          if (def.isCustom) {
+            const del = document.createElement('span');
+            del.className = 'ing-del-btn';
+            del.textContent = '×';
+            del.title = '删除自定义食材';
+            del.onclick = async (ev) => {
+              ev.stopPropagation();
+              state.customIngredients = state.customIngredients.filter(c => c.id !== def.id);
+              await dbDelete('ingredients', def.id);
+              renderIngredientGrid();
+            };
+            card.appendChild(del);
+          }
+
+          const cvs = document.createElement('canvas');
+          cvs.width = 56; cvs.height = 48;
+          const c = cvs.getContext('2d');
+          c.translate(28, 24);
+          drawIngredientVector(c, { defId: def.id, cutType: 'whole', cookingProgress: 0 }, true);
+          card.appendChild(cvs);
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'ing-name';
+          nameEl.textContent = def.name;
+          const tagEl = document.createElement('div');
+          tagEl.className = 'ing-tag';
+          tagEl.textContent = def.canCut !== false ? '可洗切' : '直接下锅';
+          card.appendChild(nameEl);
+          card.appendChild(tagEl);
+
+          card.onclick = () => addIngredientToStage(def.id);
+          grid.appendChild(card);
+        });
+
+        if (catId === 'custom' && allIngs.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'grid-column: 1 / -1; text-align:center; padding: 18px 8px; font-size: 11.5px; color: var(--ink-muted);';
+          empty.textContent = '还没有自定义食材，点击右上角「＋ 自定义食材」上传你的手绘或照片素材吧！';
+          grid.appendChild(empty);
+        }
+      }
+
+      // 舞台顶部动态工具条（随五大模式切换）
+      function renderStageSubToolbar() {
+        const bar = document.getElementById('stageSubToolbar');
+        const hint = document.getElementById('stageHintBadge');
+        const heatBox = document.getElementById('heatControlBox');
+        bar.innerHTML = '';
+
+        if (state.mode === 'prep') {
+          heatBox.style.display = 'none';
+          hint.textContent = '拖入水盆清洗；选「切片/切块/切丝刀」后在砧板食材上划过即可切开';
+          const tools = [
+            { id: 'hand', label: '✋ 移动/洗菜' },
+            { id: 'peeler', label: '🥔 削皮刀(点击去皮)' },
+            { id: 'knife_slice', label: '🔪 切片刀(划过切片)' },
+            { id: 'knife_chunk', label: '🔪 切块刀(划过切块)' },
+            { id: 'knife_shred', label: '🔪 切丝刀(划过切丝)' }
+          ];
+          tools.forEach(t => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `stage-tool-btn ${state.prepTool === t.id ? 'active' : ''}`;
+            b.textContent = t.label;
+            b.onclick = () => { state.prepTool = t.id; renderStageSubToolbar(); sfx.playPop(520); };
+            bar.appendChild(b);
+          });
+        } else if (state.mode === 'stir_fry') {
+          heatBox.style.display = 'flex';
+          hint.textContent = '按住鼠标或手指在锅内划动锅铲，真实推动食材抛起翻炒！';
+          COOKWARE_LIST.slice(0, 2).forEach(cw => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `stage-tool-btn ${state.cookwareId === cw.id ? 'active' : ''}`;
+            b.textContent = `🍳 ${cw.name}`;
+            b.onclick = () => { state.cookwareId = cw.id; renderStageSubToolbar(); syncInspectorUI(); };
+            bar.appendChild(b);
+          });
+          const oilBtn = document.createElement('button');
+          oilBtn.type = 'button';
+          oilBtn.className = 'stage-tool-btn active';
+          oilBtn.style.background = '#F5B041';
+          oilBtn.textContent = '🫗 倒入食用油';
+          oilBtn.onclick = () => applySeasoning('oil');
+          bar.appendChild(oilBtn);
+        } else if (state.mode === 'boil') {
+          heatBox.style.display = 'flex';
+          hint.textContent = '选择汤底并投入番茄、菌菇等食材，汤色与沸腾气泡会随之融合变化';
+          BROTH_BASES.forEach(br => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `stage-tool-btn ${state.liquid.baseId === br.id ? 'active' : ''}`;
+            b.textContent = br.name;
+            b.onclick = () => {
+              state.liquid.baseId = br.id;
+              state.liquid.seasoningDrops = [];
+              recalculateBrothColor();
+              sfx.playSplash();
+              renderStageSubToolbar();
+              syncInspectorUI();
+              historyStack.push();
+            };
+            bar.appendChild(b);
+          });
+        } else if (state.mode === 'season') {
+          heatBox.style.display = 'flex';
+          hint.textContent = '从左侧选择盐、生抽、老抽、豆瓣酱或辣椒面撒入锅中调味上色';
+          SEASONINGS.slice(0, 6).forEach(s => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'stage-tool-btn';
+            b.textContent = `＋ ${s.name}`;
+            b.onclick = () => applySeasoning(s.id);
+            bar.appendChild(b);
+          });
+        } else if (state.mode === 'plate') {
+          heatBox.style.display = 'none';
+          hint.textContent = '自由拖拽调整盘中食材位置，并在左侧「装盘点缀」中添加葱花、柠檬片等装饰';
+          TABLEWARE_LIST.forEach(tw => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `stage-tool-btn ${state.tablewareId === tw.id ? 'active' : ''}`;
+            b.textContent = `🍽️ ${tw.name}`;
+            b.onclick = () => { state.tablewareId = tw.id; renderStageSubToolbar(); syncInspectorUI(); historyStack.push(); };
+            bar.appendChild(b);
+          });
+        }
+      }
+
+      // 同步右侧检查器与六维口味面板
+      function syncInspectorUI() {
+        const selNameEl = document.getElementById('selItemName');
+        const delBtn = document.getElementById('deleteSelItemBtn');
+        const tagsEl = document.getElementById('selItemTags');
+        const scaleSlider = document.getElementById('selScaleSlider');
+        const rotSlider = document.getElementById('selRotSlider');
+
+        const ing = state.ingredients.find(x => x.instanceId === state.selectedId);
+        const dec = state.decorations.find(x => x.instanceId === state.selectedId);
+        const obj = ing || dec;
+
+        if (!obj) {
+          selNameEl.textContent = '未选中食材';
+          delBtn.style.display = 'none';
+          tagsEl.innerHTML = '<span class="state-chip">点击画布中的食材可调整大小与旋转</span>';
+          scaleSlider.disabled = true;
+          rotSlider.disabled = true;
+        } else {
+          scaleSlider.disabled = false;
+          rotSlider.disabled = false;
+          scaleSlider.value = Math.round((obj.scale || 1) * 100);
+          rotSlider.value = Math.round(obj.rotation || 0);
+          delBtn.style.display = 'inline-flex';
+
+          if (ing) {
+            const def = getIngredientDef(ing.defId);
+            selNameEl.textContent = def.name;
+            const cutMap = { whole: '完整', slice: '已切片', chunk: '已切块', shred: '已切丝' };
+            const cookPct = Math.round(Math.min(1, ing.cookingProgress || 0) * 100);
+            tagsEl.innerHTML = `
+          <span class="state-chip ${ing.washed ? 'done' : ''}">${ing.washed ? '已洗净' : '未洗'}</span>
+          ${def.canPeel ? `<span class="state-chip ${ing.peeled ? 'done' : ''}">${ing.peeled ? '已去皮' : '带皮'}</span>` : ''}
+          <span class="state-chip ${ing.cutType !== 'whole' ? 'done' : ''}">${cutMap[ing.cutType || 'whole']}</span>
+          <span class="state-chip ${cookPct > 60 ? 'done' : ''}">熟度 ${cookPct}%</span>
+        `;
+          } else {
+            const dDef = GARNISH_DECORS.find(x => x.id === dec.defId) || GARNISH_DECORS[0];
+            selNameEl.textContent = `点缀：${dDef.name}`;
+            tagsEl.innerHTML = '<span class="state-chip done">装盘装饰物</span>';
+          }
+        }
+
+        // 同步六维口味滑块
+        document.querySelectorAll('.flavor-range').forEach(el => {
+          const k = el.dataset.f;
+          el.value = state.flavor[k] || 0;
+        });
+        const topFlavor = Object.entries(state.flavor).sort((a, b) => b[1] - a[1])[0];
+        const fNames = { salty: '咸香家常', sweet: '蜜意甘甜', sour: '开胃酸爽', spicy: '川湘香辣', umami: '醇厚鲜美', aroma: '馥郁浓香' };
+        document.getElementById('flavorSummaryTag').textContent = topFlavor && topFlavor[1] > 35 ? fNames[topFlavor[0]] : '家常均衡';
+
+        // 同步底部锅具信息
+        const cw = COOKWARE_LIST.find(x => x.id === state.cookwareId) || COOKWARE_LIST[0];
+        const br = BROTH_BASES.find(x => x.id === state.liquid.baseId) || BROTH_BASES[0];
+        document.getElementById('infoCookware').textContent = state.mode === 'plate'
+          ? (TABLEWARE_LIST.find(x => x.id === state.tablewareId) || TABLEWARE_LIST[0]).name
+          : cw.name;
+        document.getElementById('infoLiquid').textContent = state.mode === 'boil'
+          ? `汤量 ${Math.round(state.liquid.amount * 100)}%`
+          : `油量 ${Math.round(state.pan.oilAmount * 100)}%`;
+        document.getElementById('infoBrothName').textContent = state.mode === 'boil' ? br.name : '金黄油亮';
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === newMode);
+        });
+
+        // 模式切换时绝不清空已有食材，只平滑归拢食材位置到锅内或盘内，并自动切到对应推荐分类
+        if (newMode === 'boil' && (state.cookwareId === 'wok' || state.cookwareId === 'skillet')) {
+          state.cookwareId = 'stockpot';
+          recalculateBrothColor();
+        } else if (newMode === 'stir_fry' && (state.cookwareId === 'stockpot' || state.cookwareId === 'claypot')) {
+          state.cookwareId = 'wok';
+        } else if (newMode === 'season') {
+          state.activeCategory = 'seasoning';
+          renderCategoryTabs();
+          renderIngredientGrid();
+        } else if (newMode === 'plate') {
+          state.activeCategory = 'garnish';
+          renderCategoryTabs();
+          renderIngredientGrid();
+        }
+
+        if (newMode !== 'prep') {
+          state.ingredients.forEach(ing => {
+            const d = Math.hypot(ing.x - POT_CX, ing.y - POT_CY);
+            if (d > 140) {
+              const a = Math.random() * Math.PI * 2;
+              const r = 25 + Math.random() * 100;
+              ing.x = POT_CX + Math.cos(a) * r;
+              ing.y = POT_CY + Math.sin(a) * r;
+            }
+          });
+        }
+
+        renderStageSubToolbar();
+        syncInspectorUI();
+        sfx.playPop(580);
+      }
+
+      /* ============================================================================
+       * 11. 菜谱模板载入、「今天吃什么」随机生成、自定义图片上传、作品海报导出
+       * ============================================================================ */
+      function loadRecipeTemplate(tpl) {
+        state.ingredients = [];
+        state.decorations = [];
+        state.cookwareId = tpl.cookware || 'wok';
+        state.pan.oilAmount = tpl.oil || 0.45;
+        if (tpl.broth) {
+          state.liquid.baseId = tpl.broth;
+        }
+        if (tpl.flavor) Object.assign(state.flavor, tpl.flavor);
+
+        (tpl.items || []).forEach(entry => {
+          const count = entry.count || 4;
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const r = 18 + Math.random() * 115;
+            state.ingredients.push({
+              instanceId: uid('ing'),
+              defId: entry.id,
+              x: POT_CX + Math.cos(a) * r,
+              y: POT_CY + Math.sin(a) * r,
+              vx: 0, vy: 0, flipZ: 0, flipVz: 0,
+              scale: 0.95,
+              rotation: Math.round((Math.random() - 0.5) * 90),
+              washed: true,
+              peeled: true,
+              cutType: entry.cutType || 'chunk',
+              cookingProgress: entry.cooked || 0.4,
+              sauceCoverage: entry.sauce || 0.15,
+              floatPhase: Math.random() * Math.PI * 2
+            });
+          }
+        });
+
+        document.getElementById('dishTitleInput').value = tpl.name.replace(/^[^\s]+\s/, '');
+        if (tpl.mode === 'boil') recalculateBrothColor();
+        setMode(tpl.mode || 'stir_fry');
+        historyStack.push();
+        sfx.playChime();
+      }
+
+      function generateRandomRecipe() {
+        const isBoil = Math.random() > 0.5;
+        const pool = [...BUILTIN_INGREDIENTS];
+        const picks = [];
+        for (let i = 0; i < 3; i++) {
+          const idx = Math.floor(Math.random() * pool.length);
+          picks.push(pool.splice(idx, 1)[0]);
+        }
+        const cuts = ['slice', 'chunk', 'shred'];
+        const tpl = {
+          name: `🎲 创意${picks[0].name}${isBoil ? '浓汤煲' : '小炒'}`,
+          mode: isBoil ? 'boil' : 'stir_fry',
+          cookware: isBoil ? 'stockpot' : 'wok',
+          broth: BROTH_BASES[Math.floor(Math.random() * BROTH_BASES.length)].id,
+          oil: 0.55,
+          items: picks.map(p => ({
+            id: p.id,
+            cutType: p.canCut !== false ? cuts[Math.floor(Math.random() * cuts.length)] : 'whole',
+            count: 4,
+            cooked: 0.35
+          })),
+          flavor: {
+            salty: 20 + Math.floor(Math.random() * 50),
+            sweet: 10 + Math.floor(Math.random() * 45),
+            sour: Math.floor(Math.random() * 40),
+            spicy: Math.floor(Math.random() * 60),
+            umami: 35 + Math.floor(Math.random() * 50),
+            aroma: 30 + Math.floor(Math.random() * 50)
+          }
+        };
+        loadRecipeTemplate(tpl);
+      }
+
+      // 生成最终图1珊瑚粉手绘料理手账海报
+      function generateShowcasePoster() {
+        const poster = document.createElement('canvas');
+        poster.width = 720; poster.height = 920;
+        const pc = poster.getContext('2d');
+
+        // 1. 图1多幸感珊瑚粉格纹背景
+        pc.fillStyle = '#FFE5E0';
+        pc.fillRect(0, 0, 720, 920);
+        pc.strokeStyle = 'rgba(250, 189, 182, 0.55)';
+        pc.lineWidth = 1.5;
+        for (let x = 0; x < 720; x += 24) { pc.beginPath(); pc.moveTo(x, 0); pc.lineTo(x, 920); pc.stroke(); }
+        for (let y = 0; y < 920; y += 24) { pc.beginPath(); pc.moveTo(0, y); pc.lineTo(720, y); pc.stroke(); }
+
+        // 2. 奶油白圆角手账内卡
+        pc.fillStyle = '#FFFDF9';
+        pc.strokeStyle = '#E5CFC1';
+        pc.lineWidth = 4;
+        pc.beginPath(); pc.roundRect(28, 28, 664, 864, 34); pc.fill(); pc.stroke();
+
+        // 3. 顶部珊瑚粉标题绶带
+        pc.fillStyle = '#FF8E71';
+        pc.beginPath(); pc.roundRect(210, 48, 300, 44, 22); pc.fill();
+        pc.fillStyle = '#FFFFFF';
+        pc.font = '900 20px "PingFang SC", sans-serif';
+        pc.textAlign = 'center';
+        pc.fillText('LITTLE CHINESE KITCHEN', 360, 77);
+
+        // 4. 截取当前餐盘/锅具菜品特写
+        const snap = document.createElement('canvas');
+        snap.width = STAGE_W; snap.height = STAGE_H;
+        renderKitchenScene(snap.getContext('2d'), performance.now(), true);
+
+        pc.save();
+        pc.beginPath(); pc.roundRect(60, 114, 600, 480, 26); pc.clip();
+        pc.drawImage(snap, 80, 50, 600, 480, 60, 114, 600, 480);
+        pc.restore();
+        pc.strokeStyle = '#FABDB6'; pc.lineWidth = 3;
+        pc.beginPath(); pc.roundRect(60, 114, 600, 480, 26); pc.stroke();
+
+        // 5. 菜品名称与主厨署名
+        const title = document.getElementById('dishTitleInput').value.trim() || '多幸感私房料理';
+        const chef = document.getElementById('dishChefInput').value.trim() || '主厨：小当家';
+        pc.fillStyle = '#655344';
+        pc.font = '900 34px "PingFang SC", sans-serif';
+        pc.fillText(title, 360, 648);
+
+        pc.fillStyle = '#9C8777';
+        pc.font = '700 17px "PingFang SC", sans-serif';
+        pc.fillText(`${chef} · 手作料理手账`, 360, 684);
+
+        // 6. 食材清单与六维调味配比胶囊
+        const uniqNames = [...new Set(state.ingredients.map(i => getIngredientDef(i.defId).name))].slice(0, 6);
+        pc.fillStyle = '#8D6249';
+        pc.font = '800 16px "PingFang SC", sans-serif';
+        pc.fillText(`精选食材：${uniqNames.join(' · ') || '主厨秘制'}`, 360, 726);
+
+        const fLabels = [
+          ['咸味', state.flavor.salty, '#FFE0B2'],
+          ['甜味', state.flavor.sweet, '#F8BBD0'],
+          ['酸味', state.flavor.sour, '#FFF9C4'],
+          ['辣味', state.flavor.spicy, '#FFCCBC'],
+          ['鲜味', state.flavor.umami, '#C8E6C9'],
+          ['香味', state.flavor.aroma, '#E1F5FE']
+        ];
+        fLabels.forEach(([lbl, val, bgCol], idx) => {
+          const col = idx % 3;
+          const row = Math.floor(idx / 3);
+          const bx = 98 + col * 184;
+          const by = 758 + row * 48;
+          pc.fillStyle = bgCol;
+          pc.strokeStyle = '#E5CFC1'; pc.lineWidth = 2;
+          pc.beginPath(); pc.roundRect(bx, by, 160, 34, 17); pc.fill(); pc.stroke();
+          pc.fillStyle = '#655344';
+          pc.font = '800 14px "PingFang SC", sans-serif';
+          pc.fillText(`${lbl} ${val}%`, bx + 80, by + 22);
+        });
+
+        const dataUrl = poster.toDataURL('image/png');
+        document.getElementById('posterPreviewImg').src = dataUrl;
+        return dataUrl;
+      }
+
+      /* ============================================================================
+       * 12. 绑定全局按钮、弹窗与自定义上传事件
+       * ============================================================================ */
+      function bindAllEvents() {
+        // 底部五大模式切换
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.onclick = () => setMode(btn.dataset.mode);
+        });
+
+        // 撤销 / 重做
+        document.getElementById('undoBtn').onclick = () => historyStack.undo();
+        document.getElementById('redoBtn').onclick = () => historyStack.redo();
+        window.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); historyStack.undo(); }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); historyStack.redo(); }
+        });
+
+        // 火力滑块
+        const heatSlider = document.getElementById('heatSlider');
+        heatSlider.oninput = () => {
+          state.heat = Number(heatSlider.value);
+          const lbl = state.heat < 25 ? '微火' : (state.heat < 65 ? '中火' : '猛火');
+          document.getElementById('heatLabel').textContent = lbl;
+          document.getElementById('statHeatText').textContent = `${lbl} ${state.heat}°`;
+        };
+
+        // 音效与清空舞台
+        document.getElementById('soundSwitchBtn').onclick = (e) => {
+          sfx.enabled = !sfx.enabled;
+          e.currentTarget.textContent = sfx.enabled ? '🔊 音效: 开' : '🔇 音效: 关';
+        };
+        document.getElementById('clearStageBtn').onclick = () => {
+          state.ingredients = [];
+          state.decorations = [];
+          state.selectedId = null;
+          historyStack.push();
+          syncInspectorUI();
+          sfx.playPop(360);
+        };
+
+        // 右侧检查器：缩放、旋转、删除选中项
+        document.getElementById('selScaleSlider').oninput = (e) => {
+          const obj = state.ingredients.find(x => x.instanceId === state.selectedId) ||
+            state.decorations.find(x => x.instanceId === state.selectedId);
+          if (obj) obj.scale = Number(e.target.value) / 100;
+        };
+        document.getElementById('selScaleSlider').onchange = () => historyStack.push();
+
+        document.getElementById('selRotSlider').oninput = (e) => {
+          const obj = state.ingredients.find(x => x.instanceId === state.selectedId) ||
+            state.decorations.find(x => x.instanceId === state.selectedId);
+          if (obj) obj.rotation = Number(e.target.value);
+        };
+        document.getElementById('selRotSlider').onchange = () => historyStack.push();
+
+        document.getElementById('deleteSelItemBtn').onclick = () => {
+          if (!state.selectedId) return;
+          state.ingredients = state.ingredients.filter(x => x.instanceId !== state.selectedId);
+          state.decorations = state.decorations.filter(x => x.instanceId !== state.selectedId);
+          state.selectedId = null;
+          historyStack.push();
+          syncInspectorUI();
+          sfx.playPop(380);
+        };
+
+        // 六维调味滑块手动调节
+        document.querySelectorAll('.flavor-range').forEach(el => {
+          el.oninput = () => {
+            state.flavor[el.dataset.f] = Number(el.value);
+            syncInspectorUI();
+          };
+          el.onchange = () => historyStack.push();
+        });
+
+        // 保存「烹饪过程草稿」到 IndexedDB projects 表
+        document.getElementById('saveDraftBtn').onclick = async () => {
+          const title = document.getElementById('dishTitleInput').value.trim() || '我的料理草稿';
+          await dbPut('projects', {
+            id: uid('draft'),
+            name: `${title} (${state.ingredients.length}份食材)`,
+            updatedAt: Date.now(),
+            snapshot: historyStack.snapshot()
+          });
+          sfx.playChime();
+          alert('已将当前烹饪过程（含每个食材切配、熟度与汤底状态）保存至草稿库！可随时在「我的作品 -> 烹饪过程草稿」中回锅继续烹饪。');
+        };
+
+        // 随机菜谱「今天吃什么」
+        document.getElementById('randomRecipeBtn').onclick = generateRandomRecipe;
+
+        // 菜谱模板弹窗
+        const recipesModal = document.getElementById('recipesModal');
+        document.getElementById('openRecipesBtn').onclick = () => {
+          const listEl = document.getElementById('recipeTemplateList');
+          listEl.innerHTML = '';
+          RECIPE_TEMPLATES.forEach(tpl => {
+            const item = document.createElement('div');
+            item.className = 'recipe-item';
+            item.innerHTML = `<div class="recipe-title">${tpl.name}</div><div class="recipe-desc">${tpl.desc}</div>`;
+            item.onclick = () => {
+              loadRecipeTemplate(tpl);
+              recipesModal.classList.remove('show');
+            };
+            listEl.appendChild(item);
+          });
+          recipesModal.classList.add('show');
+        };
+        document.getElementById('closeRecipesModal').onclick = () => recipesModal.classList.remove('show');
+
+        // 完成出菜 -> 生成料理手账卡与双轨保存
+        const showcaseModal = document.getElementById('showcaseModal');
+        document.getElementById('exportShowcaseBtn').onclick = () => {
+          setMode('plate');
+          generateShowcasePoster();
+          showcaseModal.classList.add('show');
+          sfx.playChime();
+        };
+        document.getElementById('dishTitleInput').oninput = generateShowcasePoster;
+        document.getElementById('dishChefInput').oninput = generateShowcasePoster;
+        document.getElementById('closeShowcaseModal').onclick = () => showcaseModal.classList.remove('show');
+
+        document.getElementById('downloadPngBtn').onclick = () => {
+          const url = generateShowcasePoster();
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${document.getElementById('dishTitleInput').value || '中华小厨房作品'}.png`;
+          a.click();
+        };
+
+        document.getElementById('saveArtworkDbBtn').onclick = async () => {
+          const url = generateShowcasePoster();
+          const title = document.getElementById('dishTitleInput').value.trim() || '多幸感私房菜';
+          await dbPut('artworks', {
+            id: uid('art'),
+            title,
+            chef: document.getElementById('dishChefInput').value.trim() || '主厨：小当家',
+            posterDataUrl: url,
+            snapshot: historyStack.snapshot(),
+            createdAt: Date.now()
+          });
+          sfx.playChime();
+          showcaseModal.classList.remove('show');
+          openGalleryModal('artworks');
+        };
+
+        // 「我的作品」与「烹饪过程草稿」双轨档案库弹窗
+        const galleryModal = document.getElementById('galleryModal');
+        let galleryTab = 'artworks';
+        async function renderGalleryList() {
+          const container = document.getElementById('galleryListContainer');
+          container.innerHTML = '';
+          document.getElementById('tabArtworksBtn').classList.toggle('coral', galleryTab === 'artworks');
+          document.getElementById('tabDraftsBtn').classList.toggle('coral', galleryTab === 'drafts');
+
+          if (galleryTab === 'artworks') {
+            const list = await dbGetAll('artworks');
+            if (!list.length) {
+              container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--ink-muted);font-size:12px;">还没有封存的装盘作品，点击右上角「✨ 完成出菜」保存你的第一道作品吧！</div>';
+              return;
+            }
+            list.forEach(art => {
+              const row = document.createElement('div');
+              row.style.cssText = 'display:flex;align-items:center;gap:10px;background:#FFF9F4;border:2px solid #E7D5C7;border-radius:16px;padding:8px;';
+              row.innerHTML = `
+            <img src="${art.posterDataUrl}" style="width:58px;height:74px;object-fit:cover;border-radius:10px;border:1.5px solid #E5CFC1;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13.5px;font-weight:900;color:var(--ink-brown);">${art.title}</div>
+              <div style="font-size:11px;color:var(--ink-muted);">${art.chef} · ${new Date(art.createdAt).toLocaleString()}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <button type="button" class="cute-btn mint load-btn">回锅再编辑</button>
+              <button type="button" class="cute-btn del-btn" style="color:#D95E43;">删除</button>
+            </div>
+          `;
+              row.querySelector('.load-btn').onclick = () => {
+                if (art.snapshot) { historyStack.restore(art.snapshot); historyStack.push(); }
+                galleryModal.classList.remove('show');
+              };
+              row.querySelector('.del-btn').onclick = async () => {
+                await dbDelete('artworks', art.id);
+                renderGalleryList();
+              };
+              container.appendChild(row);
+            });
+          } else {
+            const list = await dbGetAll('projects');
+            if (!list.length) {
+              container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--ink-muted);font-size:12px;">暂无烹饪过程草稿。</div>';
+              return;
+            }
+            list.forEach(dr => {
+              const row = document.createElement('div');
+              row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;background:#FFF9F4;border:2px solid #E7D5C7;border-radius:16px;padding:10px 12px;';
+              row.innerHTML = `
+            <div>
+              <div style="font-size:13px;font-weight:900;color:var(--ink-brown);">${dr.name}</div>
+              <div style="font-size:11px;color:var(--ink-muted);">保存于 ${new Date(dr.updatedAt).toLocaleString()}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="cute-btn coral load-btn">恢复烹饪过程</button>
+              <button type="button" class="cute-btn del-btn" style="color:#D95E43;">删除</button>
+            </div>
+          `;
+              row.querySelector('.load-btn').onclick = () => {
+                historyStack.restore(dr.snapshot);
+                historyStack.push();
+                galleryModal.classList.remove('show');
+                sfx.playChime();
+              };
+              row.querySelector('.del-btn').onclick = async () => {
+                await dbDelete('projects', dr.id);
+                renderGalleryList();
+              };
+              container.appendChild(row);
+            });
+          }
+        }
+        function openGalleryModal(defaultTab = 'artworks') {
+          galleryTab = defaultTab;
+          renderGalleryList();
+          galleryModal.classList.add('show');
+        }
+        document.getElementById('openGalleryBtn').onclick = () => openGalleryModal('artworks');
+        document.getElementById('tabArtworksBtn').onclick = () => { galleryTab = 'artworks'; renderGalleryList(); };
+        document.getElementById('tabDraftsBtn').onclick = () => { galleryTab = 'drafts'; renderGalleryList(); };
+        document.getElementById('closeGalleryModal').onclick = () => galleryModal.classList.remove('show');
+
+        // 自定义食材图片上传（File API + Canvas 自动柔和去白底 + IndexedDB 持久化）
+        const customModal = document.getElementById('customUploadModal');
+        const previewCvs = document.getElementById('customPreviewCanvas');
+        const previewCtx = previewCvs.getContext('2d');
+        let uploadedRawImage = null;
+
+        function refreshCustomPreview() {
+          previewCtx.clearRect(0, 0, 120, 120);
+          if (!uploadedRawImage) return;
+          const autoBg = document.getElementById('customAutoBg').checked;
+          const size = Math.min(uploadedRawImage.width, uploadedRawImage.height);
+          const sx = (uploadedRawImage.width - size) / 2;
+          const sy = (uploadedRawImage.height - size) / 2;
+          previewCtx.drawImage(uploadedRawImage, sx, sy, size, size, 8, 8, 104, 104);
+          if (autoBg) {
+            const imgData = previewCtx.getImageData(0, 0, 120, 120);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              if (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) {
+                d[i + 3] = 0;
+              }
+            }
+            previewCtx.putImageData(imgData, 0, 0);
+          }
+        }
+
+        document.getElementById('openCustomUploadBtn').onclick = () => customModal.classList.add('show');
+        document.getElementById('closeCustomModal').onclick = () => customModal.classList.remove('show');
+        document.getElementById('customAutoBg').onchange = refreshCustomPreview;
+
+        document.getElementById('customIngFile').onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              uploadedRawImage = img;
+              refreshCustomPreview();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        };
+
+        document.getElementById('confirmSaveCustomIng').onclick = async () => {
+          const name = document.getElementById('customIngName').value.trim() || '私房食材';
+          const category = document.getElementById('customIngCat').value || 'custom';
+          if (!uploadedRawImage) {
+            alert('请先选择一张图片文件（PNG / JPG / WebP）！');
+            return;
+          }
+          refreshCustomPreview();
+          const dataUrl = previewCvs.toDataURL('image/png');
+          const customDef = {
+            id: uid('custom_ing'),
+            name,
+            category,
+            isCustom: true,
+            dataUrl,
+            color: '#FFAB91',
+            inner: '#FFF3E0',
+            cookedColor: '#D97245',
+            brothTint: '#E6B88A',
+            canCut: document.getElementById('customCanCut').checked,
+            canPeel: false
+          };
+          const cachedImg = new Image();
+          cachedImg.src = dataUrl;
+          state.customImageCache[customDef.id] = cachedImg;
+          state.customIngredients.push(customDef);
+          await dbPut('ingredients', customDef);
+
+          state.activeCategory = category;
+          renderCategoryTabs();
+          renderIngredientGrid();
+          customModal.classList.remove('show');
+          sfx.playChime();
+        };
+      }
+
+      /* ============================================================================
+       * 13. 初始化启动与恢复上次自动保存的厨房作品
+       * ============================================================================ */
+      async function bootstrapKitchen() {
+        bindAllEvents();
+
+        // 1. 从 IndexedDB 恢复用户上传的自定义食材
+        const savedCustomIngs = await dbGetAll('ingredients');
+        savedCustomIngs.forEach(def => {
+          if (def && def.dataUrl) {
+            const img = new Image();
+            img.src = def.dataUrl;
+            state.customImageCache[def.id] = img;
+            state.customIngredients.push(def);
+          }
+        });
+
+        renderCategoryTabs();
+        renderIngredientGrid();
+        renderStageSubToolbar();
+
+        // 2. 恢复上次自动保存的厨房进度，若首次打开则默认在砧板上摆放番茄、土豆和五花肉供体验
+        const drafts = await dbGetAll('projects');
+        const autoDraft = drafts.find(d => d.id === 'autosave_current');
+        if (autoDraft && autoDraft.snapshot) {
+          historyStack.restore(autoDraft.snapshot);
+          historyStack.push();
+        } else {
+          ['tomato', 'potato', 'pork_belly', 'shiitake'].forEach((id, idx) => {
+            state.ingredients.push({
+              instanceId: uid('ing'),
+              defId: id,
+              x: 410 + idx * 55,
+              y: 285 + (idx % 2) * 45,
+              vx: 0, vy: 0, flipZ: 0, flipVz: 0,
+              scale: 1,
+              rotation: (idx - 1.5) * 12,
+              washed: false,
+              peeled: false,
+              cutType: 'whole',
+              cookingProgress: 0,
+              sauceCoverage: 0,
+              floatPhase: idx
+            });
+          });
+          historyStack.push();
+          syncInspectorUI();
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      // ==================== 东汉工坊共创画布桥接 API ====================
+      window.__KITCHEN_CO_API__ = {
+        getSnapshot: function () {
+          const cw = COOKWARE_LIST.find(x => x.id === state.cookwareId) || COOKWARE_LIST[0];
+          const tw = TABLEWARE_LIST.find(x => x.id === state.tablewareId) || TABLEWARE_LIST[0];
+          const br = BROTH_BASES.find(x => x.id === (state.liquid && state.liquid.baseId)) || BROTH_BASES[0];
+          const ingNames = [...new Set((state.ingredients || []).map(it => {
+            const def = getIngredientDef(it.defId);
+            return def ? def.name : it.defId;
+          }))];
+          const decorNames = [...new Set((state.decorations || []).map(d => {
+            const def = GARNISH_DECORS.find(x => x.id === d.decorId);
+            return def ? def.name : d.decorId;
+          }))];
+          const dishInput = document.getElementById('dishTitleInput');
+          return {
+            mode: state.mode,
+            cookwareId: state.cookwareId,
+            cookwareName: cw ? cw.name : '铁艺双耳炒锅',
+            brothId: state.liquid ? state.liquid.baseId : 'water',
+            brothName: br ? br.name : '清泉水',
+            tablewareId: state.tablewareId,
+            tablewareName: tw ? tw.name : '珊瑚粉花边盘',
+            dishName: (dishInput && dishInput.value.trim()) || '家常暖心小炒',
+            ingredients: ingNames,
+            seasonings: Array.isArray(window.__KITCHEN_USED_SEASONINGS__) ? window.__KITCHEN_USED_SEASONINGS__ : [],
+            garnishes: decorNames
+          };
+        },
+        applyStep: function (stepData) {
+          if (!stepData || typeof stepData !== 'object') return;
+          if (stepData.clearFirst) {
+            state.ingredients = [];
+            state.decorations = [];
+            window.__KITCHEN_USED_SEASONINGS__ = [];
+          }
+          if (stepData.cookwareId && COOKWARE_LIST.some(x => x.id === stepData.cookwareId)) {
+            state.cookwareId = stepData.cookwareId;
+          }
+          if (stepData.brothId && BROTH_BASES.some(x => x.id === stepData.brothId)) {
+            if (state.liquid) state.liquid.baseId = stepData.brothId;
+            recalculateBrothColor();
+          }
+          if (Array.isArray(stepData.ingredientIds) && stepData.ingredientIds.length > 0) {
+            stepData.ingredientIds.forEach(defId => {
+              for (let k = 0; k < 3; k++) {
+                const a = Math.random() * Math.PI * 2;
+                const r = 18 + Math.random() * 110;
+                state.ingredients.push({
+                  instanceId: uid('ing'),
+                  defId: defId,
+                  x: POT_CX + Math.cos(a) * r,
+                  y: POT_CY + Math.sin(a) * r,
+                  vx: 0, vy: 0, flipZ: 0, flipVz: 0,
+                  scale: 0.95,
+                  rotation: Math.round((Math.random() - 0.5) * 90),
+                  washed: true,
+                  peeled: true,
+                  cutType: 'chunk',
+                  cookingProgress: 0.65,
+                  sauceCoverage: 0.28,
+                  floatPhase: Math.random() * Math.PI * 2
+                });
+              }
+            });
+            if (typeof spawnSizzleParticles === 'function') spawnSizzleParticles(POT_CX, POT_CY, 14);
+          }
+          if (Array.isArray(stepData.seasoningIds) && stepData.seasoningIds.length > 0) {
+            window.__KITCHEN_USED_SEASONINGS__ = window.__KITCHEN_USED_SEASONINGS__ || [];
+            stepData.seasoningIds.forEach(sid => {
+              try { applySeasoning(sid); } catch (_) {}
+              const sObj = SEASONINGS.find(x => x.id === sid);
+              if (sObj && window.__KITCHEN_USED_SEASONINGS__.indexOf(sObj.name) === -1) {
+                window.__KITCHEN_USED_SEASONINGS__.push(sObj.name);
+              }
+            });
+          }
+          if (stepData.tablewareId && TABLEWARE_LIST.some(x => x.id === stepData.tablewareId)) {
+            state.tablewareId = stepData.tablewareId;
+          }
+          if (Array.isArray(stepData.garnishIds) && stepData.garnishIds.length > 0) {
+            stepData.garnishIds.forEach(gid => {
+              try { addDecorationToPlate(gid); } catch (_) {}
+            });
+          }
+          if (stepData.dishName) {
+            const dishInput = document.getElementById('dishTitleInput');
+            if (dishInput) dishInput.value = stepData.dishName;
+          }
+          if (stepData.mode) {
+            setMode(stepData.mode);
+          } else {
+            renderStageSubToolbar();
+            syncInspectorUI();
+          }
+          historyStack.push();
+        },
+        exportThumbDataUrl: function () {
+          try {
+            const src = document.getElementById('kitchenCanvas');
+            if (!src) return '';
+            const maxW = 720;
+            const scale = Math.min(1, maxW / src.width);
+            const off = document.createElement('canvas');
+            off.width = Math.round(src.width * scale);
+            off.height = Math.round(src.height * scale);
+            const ctx = off.getContext('2d');
+            ctx.fillStyle = '#FFF9F2';
+            ctx.fillRect(0, 0, off.width, off.height);
+            ctx.drawImage(src, 0, 0, off.width, off.height);
+            return off.toDataURL('image/jpeg', 0.84);
+          } catch (_) {
+            return '';
+          }
+        }
+      };
+
+      bootstrapKitchen();
+    })();
+  </script>
+  <script src="Milvus/kitchen_mobile_layout.js?v=7"></script>
+  <!-- ==================== 东汉工坊 · 中华小厨房 Co-Creation Bridge（0 Emoji） ==================== -->
+  <style>
+    #hkc-fab-bar{display:inline-flex;align-items:center;gap:6px;font-family:'Noto Serif SC','Songti SC',sans-serif;flex-shrink:0;}
+    .hkc-icon-back{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:1.4px solid rgba(224,106,85,0.65);background:rgba(255,250,244,0.95);color:#5A3528;cursor:pointer;box-shadow:0 2px 8px rgba(90,53,40,0.14);padding:0;flex-shrink:0;}
+    .hkc-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1.4px solid rgba(224,106,85,0.65);background:rgba(255,250,244,0.94);color:#5A3528;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(90,53,40,0.14);white-space:nowrap;}
+    .hkc-pill.primary{background:#E06A55;color:#FFFDF9;border-color:#C6533E;}
+    #hkc-bubble{position:fixed;left:12px;top:max(56px,calc(env(safe-area-inset-top) + 50px));z-index:9905;width:min(330px,calc(100vw - 24px));background:rgba(255,250,244,0.97);border:1.5px solid #E8B9AC;border-radius:16px;padding:12px 13px;box-shadow:0 10px 28px rgba(70,38,28,0.22);display:none;flex-direction:column;gap:8px;font-family:'Noto Serif SC','Songti SC',sans-serif;color:#4B2E24;}
+    #hkc-bubble.show{display:flex;}
+    #hkc-modal-mask{position:fixed;inset:0;z-index:9950;background:rgba(36,22,18,0.58);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;font-family:'Noto Serif SC','Songti SC',sans-serif;}
+    #hkc-modal-mask.show{display:flex;}
+    .hkc-sheet{width:100%;max-width:420px;max-height:84dvh;background:#FFFBF5;border-radius:20px;border:1.5px solid #EAC2B6;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 40px rgba(34,18,14,0.34);color:#4B2E24;}
+    .hkc-btn{border:1px solid #E4BCB0;background:#FFFDF9;color:#6E4032;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;}
+    .hkc-btn.accent{background:#E06A55;color:#FFFDF9;border-color:#C6533E;}
+  </style>
+  <script>
+    (function () {
+      "use strict";
+      const inIframe = window.parent && window.parent !== window;
+      const pendingRpc = new Map();
+      let hostChars = [];
+      let activeChar = null;
+      let coMode = "taste"; // "taste" | "relay" | "char_make"
+      let relayStep = 0;
+      let relayHistory = [];
+      let fullPlan = null;
+      let fullStepIdx = 0;
+      let lastCardData = null;
+
+      function rpcCall(type, payload, responseType) {
+        return new Promise((resolve, reject) => {
+          if (!inIframe) return reject(new Error("请在东汉工坊中打开以连接名士与 AI"));
+          const reqId = "hkc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+          const timer = setTimeout(() => {
+            pendingRpc.delete(reqId);
+            reject(new Error("请求超时，请稍后重试"));
+          }, 45000);
+          pendingRpc.set(reqId, { resolve, reject, timer, responseType });
+          window.parent.postMessage({ type, requestId: reqId, payload: payload || {} }, "*");
+        });
+      }
+
+      window.addEventListener("message", (ev) => {
+        const d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.type === "WORKSHOP_KITCHEN_HOST_SYNC" && d.payload) {
+          hostChars = Array.isArray(d.payload.characters) ? d.payload.characters : [];
+          if (!activeChar && hostChars.length > 0) activeChar = hostChars[0];
+          refreshFabLabel();
+          return;
+        }
+        if (d.requestId && pendingRpc.has(d.requestId)) {
+          const item = pendingRpc.get(d.requestId);
+          clearTimeout(item.timer);
+          pendingRpc.delete(d.requestId);
+          if (d.error) item.reject(new Error(d.error));
+          else item.resolve(d.result);
+        }
+      });
+
+      const fabBar = document.createElement("div");
+      fabBar.id = "hkc-fab-bar";
+      fabBar.innerHTML =
+        (inIframe
+          ? '<button type="button" id="hkc-back-btn" class="hkc-icon-back" aria-label="返回东汉工坊" title="返回东汉工坊">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
+            "</button>"
+          : "") +
+        '<button type="button" id="hkc-toggle-btn" class="hkc-pill primary">名士共厨</button>';
+      function mountFabBar() {
+        const topSlot = document.querySelector(".kml-brand-left") || document.getElementById("hkc-top-slot") || document.querySelector(".top-header");
+        if (topSlot) {
+          topSlot.style.display = "inline-flex";
+          topSlot.style.alignItems = "center";
+          topSlot.style.gap = "6px";
+          if (fabBar.parentNode !== topSlot) {
+            topSlot.appendChild(fabBar);
+          }
+        } else if (!fabBar.parentNode) {
+          document.body.appendChild(fabBar);
+        }
+      }
+      mountFabBar();
+      document.addEventListener("DOMContentLoaded", () => {
+        mountFabBar();
+        setTimeout(mountFabBar, 60);
+      });
+      setTimeout(mountFabBar, 180);
+
+      const bubble = document.createElement("div");
+      bubble.id = "hkc-bubble";
+      document.body.appendChild(bubble);
+
+      const modalMask = document.createElement("div");
+      modalMask.id = "hkc-modal-mask";
+      document.body.appendChild(modalMask);
+      modalMask.addEventListener("click", (e) => { if (e.target === modalMask) modalMask.classList.remove("show"); });
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function refreshFabLabel() {
+        const btn = document.getElementById("hkc-toggle-btn");
+        if (btn) btn.textContent = activeChar ? ("共厨 · " + activeChar.name) : "名士共厨";
+      }
+
+      function renderBubble(statusLine) {
+        const charName = activeChar ? activeChar.name : "未选名士";
+        const charOptions = hostChars.map((c) =>
+          '<option value="' + esc(c.id) + '"' + (activeChar && String(activeChar.id) === String(c.id) ? " selected" : "") + ">" + esc(c.name) + "</option>"
+        ).join("");
+        let extraCtrl = "";
+        if (fullPlan && fullStepIdx < 5) {
+          extraCtrl =
+            '<div style="display:flex;gap:6px;margin-top:4px;">' +
+              '<button type="button" id="hkc-next-step" class="hkc-btn accent" style="flex:1;">看下一步 (' + (fullStepIdx + 1) + '/5)</button>' +
+              '<button type="button" id="hkc-skip-all" class="hkc-btn">直达成品</button>' +
+            "</div>";
+        }
+        bubble.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+            '<span style="font-size:12.5px;font-weight:800;">东汉工坊 · 名士共厨</span>' +
+            '<button type="button" id="hkc-hide-bubble" class="hkc-btn" style="padding:2px 8px;font-size:10.5px;">收起</button>' +
+          "</div>" +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<select id="hkc-char-select" style="flex:1;padding:5px 8px;border-radius:10px;border:1px solid #E4BCB0;background:#FFF;font-size:11.5px;color:#4B2E24;">' +
+              (charOptions || '<option value="">未检测到传讯名士</option>') +
+            "</select>" +
+            '<button type="button" id="hkc-history-btn" class="hkc-btn" style="padding:5px 9px;">历史</button>' +
+          "</div>" +
+          (statusLine ? '<div style="padding:8px 10px;border-radius:10px;background:#FFF3EC;border:1px solid #F0C9BC;font-size:11.5px;line-height:1.55;">' + esc(statusLine) + "</div>" : "") +
+          extraCtrl +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+            '<button type="button" id="hkc-taste-btn" class="hkc-btn accent">端给 ' + esc(charName) + ' 尝</button>' +
+            '<button type="button" id="hkc-self-btn" class="hkc-btn">自尝一口</button>' +
+            '<button type="button" id="hkc-relay-btn" class="hkc-btn">接力掌勺(第' + (relayStep + 1) + '步)</button>' +
+            '<button type="button" id="hkc-charmake-btn" class="hkc-btn">请 ' + esc(charName) + ' 掌勺</button>' +
+          "</div>";
+
+        const sel = bubble.querySelector("#hkc-char-select");
+        if (sel) sel.onchange = () => {
+          activeChar = hostChars.find((c) => String(c.id) === String(sel.value)) || null;
+          refreshFabLabel();
+          renderBubble("");
+        };
+        const hideBtn = bubble.querySelector("#hkc-hide-bubble");
+        if (hideBtn) hideBtn.onclick = () => bubble.classList.remove("show");
+        const histBtn = bubble.querySelector("#hkc-history-btn");
+        if (histBtn) histBtn.onclick = openHistoryModal;
+        const tasteBtn = bubble.querySelector("#hkc-taste-btn");
+        if (tasteBtn) tasteBtn.onclick = runCharTaste;
+        const selfBtn = bubble.querySelector("#hkc-self-btn");
+        if (selfBtn) selfBtn.onclick = runSelfTaste;
+        const relayBtn = bubble.querySelector("#hkc-relay-btn");
+        if (relayBtn) relayBtn.onclick = runRelayStep;
+        const makeBtn = bubble.querySelector("#hkc-charmake-btn");
+        if (makeBtn) makeBtn.onclick = runCharFullMake;
+        const nextBtn = bubble.querySelector("#hkc-next-step");
+        if (nextBtn) nextBtn.onclick = () => applyFullPlanStep(fullStepIdx);
+        const skipBtn = bubble.querySelector("#hkc-skip-all");
+        if (skipBtn) skipBtn.onclick = finishFullPlanNow;
+      }
+
+      async function runSelfTaste() {
+        const api = window.__KITCHEN_CO_API__;
+        const snap = api ? api.getSnapshot() : {};
+        try {
+          const res = await rpcCall("WORKSHOP_KITCHEN_SELF_TASTE_REQUEST", { snapshot: snap });
+          openMemorialCard({
+            dishName: snap.dishName,
+            thumb: api ? api.exportThumbDataUrl() : "",
+            commentTitle: "自尝品鉴 · " + (res.tag || "色香俱全"),
+            commentText: res.comment,
+            snapshot: snap,
+            stepLines: []
+          });
+        } catch (e) {
+          renderBubble(e.message);
+        }
+      }
+
+      async function runCharTaste() {
+        if (!activeChar) return renderBubble("请先选择一位传讯名士");
+        const api = window.__KITCHEN_CO_API__;
+        const snap = api ? api.getSnapshot() : {};
+        const thumb = api ? api.exportThumbDataUrl() : "";
+        renderBubble(activeChar.name + " 正在端详品尝你的《" + snap.dishName + "》…");
+        try {
+          const res = await rpcCall("WORKSHOP_KITCHEN_TASTE_REQUEST", {
+            charId: activeChar.id,
+            snapshot: snap,
+            imageDataUrl: thumb
+          });
+          const card = {
+            dishName: snap.dishName,
+            thumb,
+            charName: res.charName || activeChar.name,
+            commentTitle: (res.charName || activeChar.name) + " 品鉴 · " + (res.tag || "佳肴") + "（" + (res.score || 92) + "分）",
+            commentText: res.comment,
+            snapshot: snap,
+            stepLines: []
+          };
+          rpcCall("WORKSHOP_KITCHEN_SAVE_HISTORY", {
+            dishName: card.dishName,
+            image: thumb,
+            charName: card.charName,
+            comment: card.commentText,
+            snapshot: snap
+          }).catch(() => {});
+          renderBubble(card.charName + "：" + res.comment);
+          openMemorialCard(card);
+        } catch (e) {
+          renderBubble(e.message);
+        }
+      }
+
+      async function runRelayStep() {
+        if (!activeChar) return renderBubble("请先选择一位传讯名士");
+        const api = window.__KITCHEN_CO_API__;
+        const snap = api ? api.getSnapshot() : {};
+        renderBubble(activeChar.name + " 正在接力第 " + (relayStep + 1) + " 步…");
+        try {
+          const res = await rpcCall("WORKSHOP_KITCHEN_STEP_RELAY_REQUEST", {
+            charId: activeChar.id,
+            stepIndex: relayStep,
+            snapshot: snap,
+            relayHistory,
+            imageDataUrl: api ? api.exportThumbDataUrl() : ""
+          });
+          const modeByStep = ["stir_fry", "stir_fry", "boil", "plate", "plate"][relayStep] || "plate";
+          if (api) {
+            api.applyStep({
+              cookwareId: res.cookwareId,
+              ingredientIds: res.ingredientIds,
+              brothId: res.brothId,
+              seasoningIds: res.seasoningIds,
+              tablewareId: res.tablewareId,
+              garnishIds: res.garnishIds,
+              dishName: res.dishName,
+              mode: modeByStep
+            });
+          }
+          relayHistory.push({ step: relayStep + 1, speaker: activeChar.name, line: res.line });
+          relayStep = (relayStep + 1) % 5;
+          renderBubble(activeChar.name + "：" + res.line);
+        } catch (e) {
+          renderBubble(e.message);
+        }
+      }
+
+      async function runCharFullMake() {
+        if (!activeChar) return renderBubble("请先选择一位传讯名士");
+        renderBubble(activeChar.name + " 正在拟定 5 步拿手菜谱…");
+        try {
+          fullPlan = await rpcCall("WORKSHOP_KITCHEN_FULL_MAKE_REQUEST", { charId: activeChar.id });
+          fullStepIdx = 0;
+          applyFullPlanStep(0);
+        } catch (e) {
+          renderBubble(e.message);
+        }
+      }
+
+      function applyFullPlanStep(idx) {
+        if (!fullPlan) return;
+        const api = window.__KITCHEN_CO_API__;
+        if (idx === 0) {
+          api.applyStep({ clearFirst: true, cookwareId: fullPlan.cookwareId, dishName: fullPlan.dishName, mode: "stir_fry" });
+        } else if (idx === 1) {
+          api.applyStep({ ingredientIds: fullPlan.ingredientIds, mode: "stir_fry" });
+        } else if (idx === 2) {
+          api.applyStep({ brothId: fullPlan.brothId, seasoningIds: fullPlan.seasoningIds, mode: "boil" });
+        } else if (idx === 3) {
+          api.applyStep({ tablewareId: fullPlan.tablewareId, mode: "plate" });
+        } else if (idx === 4) {
+          api.applyStep({ garnishIds: fullPlan.garnishIds, mode: "plate" });
+        }
+        const line = (fullPlan.stepLines && fullPlan.stepLines[idx]) || fullPlan.introNote;
+        fullStepIdx = idx + 1;
+        renderBubble(fullPlan.charName + "（" + fullStepIdx + "/5）：" + line);
+        if (fullStepIdx >= 5) {
+          const thumb = api ? api.exportThumbDataUrl() : "";
+          const snap = api ? api.getSnapshot() : {};
+          const card = {
+            dishName: fullPlan.dishName,
+            thumb,
+            charName: fullPlan.charName,
+            charId: fullPlan.charId,
+            commentTitle: fullPlan.charName + " 亲手掌勺 · 餐签寄语",
+            commentText: fullPlan.menuNote,
+            sketchSvg: fullPlan.sketchSvg || "",
+            stepLines: fullPlan.stepLines || [],
+            snapshot: snap,
+            allowFeedback: true
+          };
+          rpcCall("WORKSHOP_KITCHEN_SAVE_HISTORY", {
+            dishName: card.dishName,
+            image: thumb,
+            charName: card.charName,
+            comment: card.commentText,
+            stepLines: card.stepLines,
+            snapshot: snap
+          }).catch(() => {});
+          openMemorialCard(card);
+        }
+      }
+
+      function finishFullPlanNow() {
+        while (fullPlan && fullStepIdx < 5) {
+          applyFullPlanStep(fullStepIdx);
+        }
+      }
+
+      function openMemorialCard(card) {
+        lastCardData = card;
+        let activeTab = "card";
+        function renderSheet(noticeText) {
+          const stepsHtml = (card.stepLines || []).length > 0
+            ? card.stepLines.map((ln, i) => '<div style="padding:7px 9px;border-radius:9px;background:#FFF4EE;border:1px solid #F1CCC0;font-size:11.5px;line-height:1.5;"><b>第 ' + (i + 1) + ' 步：</b>' + esc(ln) + "</div>").join("")
+            : '<div style="font-size:12px;color:#8D746A;padding:12px 0;text-align:center;">食材：' + esc((card.snapshot && card.snapshot.ingredients || []).join("、") || "自选佳肴") + "</div>";
+
+          modalMask.innerHTML =
+            '<div class="hkc-sheet">' +
+              '<div style="padding:12px 15px;background:#FFF2EB;border-bottom:1px solid #F0D2C7;display:flex;align-items:center;justify-content:space-between;">' +
+                '<div style="font-size:14px;font-weight:800;">《' + esc(card.dishName) + '》纪念卡</div>' +
+                '<button type="button" id="hkc-m-close" class="hkc-btn" style="padding:3px 10px;">关闭</button>' +
+              "</div>" +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 14px 0;">' +
+                '<button type="button" id="hkc-tab-card" class="hkc-btn' + (activeTab === "card" ? " accent" : "") + '">成品纪念卡</button>' +
+                '<button type="button" id="hkc-tab-mind" class="hkc-btn' + (activeTab === "mind" ? " accent" : "") + '">TA 的掌勺心意</button>' +
+              "</div>" +
+              '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;">' +
+                (activeTab === "card"
+                  ? (card.thumb ? '<img src="' + esc(card.thumb) + '" alt="" style="width:100%;border-radius:12px;border:1px solid #EBD0C6;display:block;">' : "") +
+                    '<div style="padding:10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid #EED6CC;">' +
+                      '<div style="font-size:11px;font-weight:800;color:#B8523E;margin-bottom:4px;">' + esc(card.commentTitle) + "</div>" +
+                      '<div style="font-size:12.5px;line-height:1.65;">' + esc(card.commentText) + "</div>" +
+                    "</div>" +
+                    (card.sketchSvg ? '<div style="padding:6px;border-radius:10px;background:#FFFDF9;border:1px dashed #E2B8AA;text-align:center;">' + card.sketchSvg + "</div>" : "") +
+                    (card.allowFeedback
+                      ? '<div style="display:flex;gap:6px;"><input id="hkc-fb-in" type="text" placeholder="写一句你的试吃反馈给 TA…" style="flex:1;padding:7px 10px;border-radius:10px;border:1px solid #E4BCB0;font-size:12px;"><button type="button" id="hkc-fb-send" class="hkc-btn accent">回话</button></div>'
+                      : "")
+                  : stepsHtml) +
+                (noticeText ? '<div style="font-size:11.5px;color:#3F7655;font-weight:700;text-align:center;">' + esc(noticeText) + "</div>" : "") +
+              "</div>" +
+              '<div style="padding:10px 14px 13px;border-top:1px solid #F0D2C7;background:#FFF8F3;display:flex;gap:8px;">' +
+                '<button type="button" id="hkc-bp-btn" class="hkc-btn" style="flex:1;">存入行囊</button>' +
+                '<button type="button" id="hkc-chat-btn" class="hkc-btn accent" style="flex:1;">转发传讯</button>' +
+              "</div>" +
+            "</div>";
+
+          modalMask.classList.add("show");
+          modalMask.querySelector("#hkc-m-close").onclick = () => modalMask.classList.remove("show");
+          modalMask.querySelector("#hkc-tab-card").onclick = () => { activeTab = "card"; renderSheet(""); };
+          modalMask.querySelector("#hkc-tab-mind").onclick = () => { activeTab = "mind"; renderSheet(""); };
+          const fbBtn = modalMask.querySelector("#hkc-fb-send");
+          if (fbBtn) fbBtn.onclick = async () => {
+            const val = (modalMask.querySelector("#hkc-fb-in").value || "").trim();
+            if (!val) return;
+            renderSheet("正在等 " + card.charName + " 回应…");
+            try {
+              const r = await rpcCall("WORKSHOP_KITCHEN_FEEDBACK_REQUEST", { charId: card.charId || (activeChar && activeChar.id), dishName: card.dishName, feedback: val });
+              renderSheet(r.charName + "：" + r.reply);
+            } catch (e) { renderSheet(e.message); }
+          };
+          modalMask.querySelector("#hkc-bp-btn").onclick = async () => {
+            try {
+              const r = await rpcCall("WORKSHOP_KITCHEN_SAVE_BACKPACK", { name: card.dishName, image: card.thumb, desc: card.commentText, from: "中华小厨房 · " + (card.charName || "自制") });
+              renderSheet(r.ok ? r.message : r.error);
+            } catch (e) { renderSheet(e.message); }
+          };
+          modalMask.querySelector("#hkc-chat-btn").onclick = async () => {
+            if (!activeChar) return renderSheet("请先选择传讯名士");
+            try {
+              const r = await rpcCall("WORKSHOP_KITCHEN_SEND_CHAT", { charId: activeChar.id, name: card.dishName, image: card.thumb, note: card.commentText.slice(0, 50) });
+              renderSheet(r.ok ? r.message : r.error);
+            } catch (e) { renderSheet(e.message); }
+          };
+        }
+        renderSheet("");
+      }
+
+      async function openHistoryModal() {
+        try {
+          const res = await rpcCall("WORKSHOP_KITCHEN_LIST_HISTORY", {});
+          const list = (res && res.records) || [];
+          modalMask.innerHTML =
+            '<div class="hkc-sheet">' +
+              '<div style="padding:12px 15px;background:#FFF2EB;border-bottom:1px solid #F0D2C7;display:flex;align-items:center;justify-content:space-between;">' +
+                '<div style="font-size:14px;font-weight:800;">中华小厨房 · 历史作品 (' + list.length + ')</div>' +
+                '<button type="button" id="hkc-h-close" class="hkc-btn" style="padding:3px 10px;">关闭</button>' +
+              "</div>" +
+              '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;">' +
+                (list.length === 0
+                  ? '<div style="text-align:center;padding:28px 0;font-size:12px;color:#9B8076;">暂无共厨历史记录</div>'
+                  : list.map((it) =>
+                      '<div style="display:flex;gap:10px;padding:9px;border-radius:12px;background:#FFF;border:1px solid #EED6CC;align-items:center;">' +
+                        (it.image ? '<img src="' + esc(it.image) + '" alt="" style="width:54px;height:54px;border-radius:9px;object-fit:cover;flex-shrink:0;">' : "") +
+                        '<div style="flex:1;min-width:0;">' +
+                          '<div style="font-size:13px;font-weight:800;">《' + esc(it.dishName || "佳肴") + '》</div>' +
+                          '<div style="font-size:11px;color:#7D5E54;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(it.comment || "") + "</div>" +
+                        "</div>" +
+                        '<button type="button" data-hkc-del="' + esc(it.id) + '" class="hkc-btn" style="padding:3px 8px;font-size:10.5px;">删</button>' +
+                      "</div>"
+                    ).join("")) +
+              "</div>" +
+            "</div>";
+          modalMask.classList.add("show");
+          modalMask.querySelector("#hkc-h-close").onclick = () => modalMask.classList.remove("show");
+          modalMask.querySelectorAll("[data-hkc-del]").forEach((b) => {
+            b.onclick = async () => {
+              await rpcCall("WORKSHOP_KITCHEN_DELETE_HISTORY", { id: b.getAttribute("data-hkc-del") });
+              openHistoryModal();
+            };
+          });
+        } catch (e) {
+          renderBubble(e.message);
+        }
+      }
+
+      const backBtn = document.getElementById("hkc-back-btn");
+      if (backBtn) backBtn.onclick = () => window.parent.postMessage({ type: "WORKSHOP_KITCHEN_CLOSE" }, "*");
+      const toggleBtn = document.getElementById("hkc-toggle-btn");
+      if (toggleBtn) toggleBtn.onclick = () => {
+        if (bubble.classList.contains("show")) bubble.classList.remove("show");
+        else { renderBubble(""); bubble.classList.add("show"); }
+      };
+
+      if (inIframe) {
+        window.parent.postMessage({ type: "WORKSHOP_KITCHEN_REQUEST_SYNC" }, "*");
+      }
+    })();
+  </script>
+</body>
+
+</html>

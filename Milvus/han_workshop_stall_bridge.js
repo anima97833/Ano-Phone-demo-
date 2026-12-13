@@ -12,7 +12,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000450";
+  var PAGE_VERSION = "1795720000453";
   var PAGE_SRC = encodeURI("./复刻烧烤摊.html") + "?v=" + PAGE_VERSION;
   var AI_REPLY_PREF_KEY = "milvus_stall_ai_reply_enabled";
   var AI_EVENT_THROTTLE_MS = 12000;
@@ -35,6 +35,18 @@
   var CANDY_DB_NAME = "milvus_han_workshop_candy_idb";
   var CANDY_DB_VER = 1;
   var CANDY_STORE = "records";
+  var CANDY_LOCAL_DB_NAME = "CandyAtelierDB";
+  var CANDY_LOCAL_STORE = "projects";
+  var SHAVEDICE_DB_NAME = "milvus_han_workshop_shavedice_idb";
+  var SHAVEDICE_DB_VER = 1;
+  var SHAVEDICE_STORE = "records";
+  var SHAVEDICE_LOCAL_DB_NAME = "SlushieLabDB";
+  var SHAVEDICE_LOCAL_STORE = "projects";
+  var PASTRY_DB_NAME = "milvus_han_workshop_pastry_idb";
+  var PASTRY_DB_VER = 1;
+  var PASTRY_STORE = "records";
+  var PASTRY_LOCAL_DB_NAME = "HanPastryAtelierDB";
+  var PASTRY_LOCAL_STORE = "projects";
 
   var STALL_DB_NAME = "milvus_han_workshop_stall_idb";
   var STALL_DB_VER = 1;
@@ -436,25 +448,111 @@
     });
   }
 
+  async function readExistingIDBStore(dbName, storeName) {
+    if (!global.indexedDB) return [];
+    try {
+      if (typeof global.indexedDB.databases === "function") {
+        var dbs = await global.indexedDB.databases();
+        var exists = Array.isArray(dbs) && dbs.some(function (info) { return info && info.name === dbName; });
+        if (!exists) return [];
+      }
+    } catch (_) {}
+    try {
+      var db = await new Promise(function (resolve) {
+        var aborted = false;
+        var req = global.indexedDB.open(dbName);
+        req.onupgradeneeded = function (ev) {
+          if (ev.oldVersion === 0) {
+            aborted = true;
+            try { ev.target.transaction.abort(); } catch (_) {}
+          }
+        };
+        req.onsuccess = function (ev) {
+          if (aborted) {
+            try { ev.target.result.close(); } catch (_) {}
+            resolve(null);
+            return;
+          }
+          resolve(ev.target.result);
+        };
+        req.onerror = function () { resolve(null); };
+      });
+      if (!db) return [];
+      var list = await new Promise(function (resolve) {
+        try {
+          if (!db.objectStoreNames.contains(storeName)) return resolve([]);
+          var tx = db.transaction(storeName, "readonly");
+          var req = tx.objectStore(storeName).getAll();
+          req.onsuccess = function () { resolve(Array.isArray(req.result) ? req.result : []); };
+          req.onerror = function () { resolve([]); };
+        } catch (_) { resolve([]); }
+      });
+      try { db.close(); } catch (_) {}
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
   async function readCraftedCandiesFromDB(customReader) {
-    var list = typeof customReader === "function"
-      ? ((await customReader()) || [])
-      : await readAllFromReadonlyIDB(CANDY_DB_NAME, CANDY_DB_VER, CANDY_STORE);
+    var list = [];
+    if (typeof customReader === "function") {
+      list = (await customReader()) || [];
+    } else {
+      var pair = await Promise.all([
+        readAllFromReadonlyIDB(CANDY_DB_NAME, CANDY_DB_VER, CANDY_STORE),
+        readExistingIDBStore(CANDY_LOCAL_DB_NAME, CANDY_LOCAL_STORE)
+      ]);
+      var byId = {};
+      var merged = [];
+      var pushRec = function (it) {
+        if (!it || !it.id || !(it.title || it.name)) return;
+        var k = String(it.id);
+        var prev = byId[k];
+        if (!prev) {
+          byId[k] = it;
+          merged.push(it);
+        } else {
+          var prevHasSprite = Boolean(prev.spriteDataUrl);
+          var curHasSprite = Boolean(it.spriteDataUrl);
+          var prevTs = Number(prev.createdAt || prev.updatedAt || 0);
+          var curTs = Number(it.createdAt || it.updatedAt || 0);
+          if ((!prevHasSprite && curHasSprite) || (prevHasSprite === curHasSprite && curTs > prevTs)) {
+            byId[k] = Object.assign({}, prev, it, {
+              spriteDataUrl: it.spriteDataUrl || prev.spriteDataUrl || "",
+              thumbDataUrl: it.thumbDataUrl || it.thumbUrl || prev.thumbDataUrl || prev.thumbUrl || ""
+            });
+            var idx = merged.indexOf(prev);
+            if (idx >= 0) merged[idx] = byId[k];
+          }
+        }
+      };
+      (pair[0] || []).forEach(pushRec);
+      (pair[1] || []).forEach(pushRec);
+      list = merged;
+    }
     return list
       .filter(function (it) { return it && it.id && (it.title || it.name); })
-      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })
+      .sort(function (a, b) {
+        return (Number(b.createdAt || b.updatedAt || 0)) - (Number(a.createdAt || a.updatedAt || 0));
+      })
       .slice(0, 24)
       .map(function (it) {
+        var noteText = (it.candyRecipe && it.candyRecipe.note)
+          || (it.data && it.data.note)
+          || (Array.isArray(it.candies) && it.candies.length ? ("内含：" + it.candies.join("、")) : "")
+          || it.desc
+          || "东汉工坊手作糖果";
         return {
           candyId: String(it.id),
           menuKey: "candy_" + String(it.id),
           name: String(it.title || it.name || "梦幻手作糖果").trim().slice(0, 24),
-          desc: String((it.candyRecipe && it.candyRecipe.note) || it.desc || "东汉工坊手作糖果").trim().slice(0, 220),
+          desc: String(noteText).trim().slice(0, 220),
           spriteDataUrl: String(it.spriteDataUrl || ""),
-          posterDataUrl: String(it.thumbDataUrl || it.posterDataUrl || ""),
-          candyRecipe: it.candyRecipe || null,
+          posterDataUrl: String(it.thumbDataUrl || it.thumbUrl || it.posterDataUrl || ""),
+          candyRecipe: it.candyRecipe || (it.data ? { title: it.data.title, note: it.data.note, candyCount: (it.data.candies || []).length } : null),
           makerName: String(it.charName || "自制"),
-          createdAt: Number(it.createdAt || Date.now())
+          createdAt: Number(it.createdAt || it.updatedAt || Date.now())
         };
       });
   }
@@ -480,6 +578,183 @@
         createdAt: k.createdAt,
         listed: c ? Boolean(c.listed) : (idx < 4),
         price: c ? c.price : 32,
+        stock: c ? c.stock : 8,
+        soldCount: c ? c.soldCount : 0
+      };
+    });
+  }
+
+  async function readCraftedShavedIcesFromDB(customReader) {
+    var list = [];
+    if (typeof customReader === "function") {
+      list = (await customReader()) || [];
+    } else {
+      var pair = await Promise.all([
+        readAllFromReadonlyIDB(SHAVEDICE_DB_NAME, SHAVEDICE_DB_VER, SHAVEDICE_STORE),
+        readExistingIDBStore(SHAVEDICE_LOCAL_DB_NAME, SHAVEDICE_LOCAL_STORE)
+      ]);
+      var byId = {};
+      var merged = [];
+      var pushRec = function (it) {
+        if (!it || !it.id || !(it.title || it.name)) return;
+        var k = String(it.id);
+        var prev = byId[k];
+        if (!prev) {
+          byId[k] = it;
+          merged.push(it);
+        } else {
+          var prevHasSprite = Boolean(prev.spriteDataUrl);
+          var curHasSprite = Boolean(it.spriteDataUrl);
+          var prevTs = Number(prev.createdAt || prev.updatedAt || 0);
+          var curTs = Number(it.createdAt || it.updatedAt || 0);
+          if ((!prevHasSprite && curHasSprite) || (prevHasSprite === curHasSprite && curTs > prevTs)) {
+            byId[k] = Object.assign({}, prev, it, {
+              spriteDataUrl: it.spriteDataUrl || prev.spriteDataUrl || "",
+              thumbDataUrl: it.thumbDataUrl || it.dataUrl || prev.thumbDataUrl || prev.dataUrl || ""
+            });
+            var idx = merged.indexOf(prev);
+            if (idx >= 0) merged[idx] = byId[k];
+          }
+        }
+      };
+      (pair[0] || []).forEach(pushRec);
+      (pair[1] || []).forEach(pushRec);
+      list = merged;
+    }
+    return list
+      .filter(function (it) { return it && it.id && (it.title || it.name); })
+      .sort(function (a, b) {
+        return (Number(b.createdAt || b.updatedAt || 0)) - (Number(a.createdAt || a.updatedAt || 0));
+      })
+      .slice(0, 24)
+      .map(function (it) {
+        var noteText = (it.slushRecipe && (it.slushRecipe.msg || it.slushRecipe.note))
+          || it.desc
+          || "东汉工坊手作绵密冰沙";
+        return {
+          shavedIceId: String(it.id),
+          menuKey: "shavedice_" + String(it.id),
+          name: String(it.title || it.name || "夏日冰菓").trim().slice(0, 24),
+          desc: String(noteText).trim().slice(0, 220),
+          spriteDataUrl: String(it.spriteDataUrl || ""),
+          posterDataUrl: String(it.thumbDataUrl || it.dataUrl || it.posterDataUrl || ""),
+          slushRecipe: it.slushRecipe || null,
+          makerName: String(it.charName || "自制"),
+          createdAt: Number(it.createdAt || it.updatedAt || Date.now())
+        };
+      });
+  }
+
+  async function getMergedCraftShavedIces(customReader) {
+    var items = await readCraftedShavedIcesFromDB(customReader);
+    var configs = await getAllMenuConfigs();
+    var cfgMap = {};
+    for (var i = 0; i < configs.length; i++) cfgMap[configs[i].drinkId] = configs[i];
+    return items.map(function (s, idx) {
+      var key = s.menuKey || ("shavedice_" + s.shavedIceId);
+      var c = cfgMap[key];
+      return {
+        shavedIceId: s.shavedIceId,
+        menuKey: key,
+        drinkId: key,
+        name: s.name,
+        desc: s.desc,
+        spriteDataUrl: s.spriteDataUrl,
+        posterDataUrl: s.posterDataUrl,
+        slushRecipe: s.slushRecipe,
+        makerName: s.makerName,
+        createdAt: s.createdAt,
+        listed: c ? Boolean(c.listed) : (idx < 4),
+        price: c ? c.price : 38,
+        stock: c ? c.stock : 8,
+        soldCount: c ? c.soldCount : 0
+      };
+    });
+  }
+
+  async function readCraftedPastriesFromDB(customReader) {
+    var list = [];
+    if (typeof customReader === "function") {
+      list = (await customReader()) || [];
+    } else {
+      var pair = await Promise.all([
+        readAllFromReadonlyIDB(PASTRY_DB_NAME, PASTRY_DB_VER, PASTRY_STORE),
+        readExistingIDBStore(PASTRY_LOCAL_DB_NAME, PASTRY_LOCAL_STORE)
+      ]);
+      var byId = {};
+      var merged = [];
+      var pushRec = function (it) {
+        if (!it || !it.id || !(it.title || it.name)) return;
+        var k = String(it.id);
+        var prev = byId[k];
+        if (!prev) {
+          byId[k] = it;
+          merged.push(it);
+        } else {
+          var prevHasSprite = Boolean(prev.spriteDataUrl);
+          var curHasSprite = Boolean(it.spriteDataUrl);
+          var prevTs = Number(prev.createdAt || prev.updatedAt || 0);
+          var curTs = Number(it.createdAt || it.updatedAt || 0);
+          if ((!prevHasSprite && curHasSprite) || (prevHasSprite === curHasSprite && curTs > prevTs)) {
+            byId[k] = Object.assign({}, prev, it, {
+              spriteDataUrl: it.spriteDataUrl || prev.spriteDataUrl || "",
+              thumbDataUrl: it.thumbDataUrl || it.thumbnail || prev.thumbDataUrl || prev.thumbnail || ""
+            });
+            var idx = merged.indexOf(prev);
+            if (idx >= 0) merged[idx] = byId[k];
+          }
+        }
+      };
+      (pair[0] || []).forEach(pushRec);
+      (pair[1] || []).forEach(pushRec);
+      list = merged;
+    }
+    return list
+      .filter(function (it) { return it && it.id && (it.title || it.name); })
+      .sort(function (a, b) {
+        return (Number(b.createdAt || b.updatedAt || 0)) - (Number(a.createdAt || a.updatedAt || 0));
+      })
+      .slice(0, 24)
+      .map(function (it) {
+        var noteText = (it.pastryRecipe && it.pastryRecipe.description)
+          || it.description
+          || it.desc
+          || "东汉工坊古法手作点心";
+        return {
+          pastryId: String(it.id),
+          menuKey: "pastry_" + String(it.id),
+          name: String(it.title || it.name || "古法点心").trim().slice(0, 24),
+          desc: String(noteText).trim().slice(0, 220),
+          spriteDataUrl: String(it.spriteDataUrl || ""),
+          posterDataUrl: String(it.thumbDataUrl || it.thumbnail || it.posterDataUrl || ""),
+          pastryRecipe: it.pastryRecipe || (it.project ? { name: it.project.name, pastryId: it.project.pastryId, description: it.project.description } : null),
+          makerName: String(it.charName || "自制"),
+          createdAt: Number(it.createdAt || it.updatedAt || Date.now())
+        };
+      });
+  }
+
+  async function getMergedCraftPastries(customReader) {
+    var items = await readCraftedPastriesFromDB(customReader);
+    var configs = await getAllMenuConfigs();
+    var cfgMap = {};
+    for (var i = 0; i < configs.length; i++) cfgMap[configs[i].drinkId] = configs[i];
+    return items.map(function (p, idx) {
+      var key = p.menuKey || ("pastry_" + p.pastryId);
+      var c = cfgMap[key];
+      return {
+        pastryId: p.pastryId,
+        menuKey: key,
+        drinkId: key,
+        name: p.name,
+        desc: p.desc,
+        spriteDataUrl: p.spriteDataUrl,
+        posterDataUrl: p.posterDataUrl,
+        pastryRecipe: p.pastryRecipe,
+        makerName: p.makerName,
+        createdAt: p.createdAt,
+        listed: c ? Boolean(c.listed) : (idx < 4),
+        price: c ? c.price : 36,
         stock: c ? c.stock : 8,
         soldCount: c ? c.soldCount : 0
       };
@@ -920,6 +1195,18 @@
       for (var ci = 0; ci < p.craftCandyIds.length; ci++) {
         var cid = String(p.craftCandyIds[ci] || "");
         if (cid) craftIds.push(cid.indexOf("candy_") === 0 ? cid : ("candy_" + cid));
+      }
+    }
+    if (Array.isArray(p.craftShavedIceIds) && p.craftShavedIceIds.length > 0) {
+      for (var ii = 0; ii < p.craftShavedIceIds.length; ii++) {
+        var iid = String(p.craftShavedIceIds[ii] || "");
+        if (iid) craftIds.push(iid.indexOf("shavedice_") === 0 ? iid : ("shavedice_" + iid));
+      }
+    }
+    if (Array.isArray(p.craftPastryIds) && p.craftPastryIds.length > 0) {
+      for (var pi = 0; pi < p.craftPastryIds.length; pi++) {
+        var pid = String(p.craftPastryIds[pi] || "");
+        if (pid) craftIds.push(pid.indexOf("pastry_") === 0 ? pid : ("pastry_" + pid));
       }
     }
     if (craftIds.length > 0) {
@@ -1385,6 +1672,8 @@
             getMergedCraftTanghulus(),
             getMergedCraftCakes(),
             getMergedCraftCandies(),
+            getMergedCraftShavedIces(),
+            getMergedCraftPastries(),
             listSalesLedger(120)
           ]).then(function (arr) {
             replyToFrame(data.type + "_RES", reqId, {
@@ -1397,7 +1686,9 @@
                 craftTanghulus: arr[3],
                 craftCakes: arr[4],
                 craftCandies: arr[5],
-                ledgerSummary: computeLedgerSummary(arr[6]),
+                craftShavedIces: arr[6],
+                craftPastries: arr[7],
+                ledgerSummary: computeLedgerSummary(arr[8]),
                 aiReplyEnabled: getAiReplyEnabled()
               }
             });
@@ -1554,6 +1845,10 @@
     getMergedCraftCakes: getMergedCraftCakes,
     readCraftedCandiesFromDB: readCraftedCandiesFromDB,
     getMergedCraftCandies: getMergedCraftCandies,
+    readCraftedShavedIcesFromDB: readCraftedShavedIcesFromDB,
+    getMergedCraftShavedIces: getMergedCraftShavedIces,
+    readCraftedPastriesFromDB: readCraftedPastriesFromDB,
+    getMergedCraftPastries: getMergedCraftPastries,
     saveMenuConfig: saveMenuConfig,
     recordSaleAndReact: recordSaleAndReact,
     handleGuestEvent: handleGuestEvent,

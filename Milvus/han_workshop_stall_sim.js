@@ -66,6 +66,20 @@
       if (complexCandy) return { readySec: 2.6, burnSec: 12.0, difficulty: 2, label: "精包" };
       return { readySec: 2.0, burnSec: 10.5, difficulty: 1, label: "快装" };
     }
+    // 手作冰沙（cice_ 前缀）大冰台现刨凝霜节奏
+    if (tStr.indexOf("cice_") === 0 || (d && d.shavedIceId)) {
+      var iDesc = String(d.desc || "");
+      var complexIce = /奶盖|多层|果酱|爆珠|抹茶|双拼/.test(iDesc);
+      if (complexIce) return { readySec: 3.0, burnSec: 13.5, difficulty: 2, label: "层刨" };
+      return { readySec: 2.4, burnSec: 13.0, difficulty: 1, label: "现刨" };
+    }
+    // 古法点心（cpst_ 前缀）竹笼复蒸/紫檀摆盘节奏
+    if (tStr.indexOf("cpst_") === 0 || (d && d.pastryId)) {
+      var pDesc = String(d.desc || "");
+      var complexPastry = /荷花酥|桃花酥|酥皮|多层|流心|金箔|雕花/.test(pDesc);
+      if (complexPastry) return { readySec: 3.2, burnSec: 13.5, difficulty: 2, label: "精焙" };
+      return { readySec: 2.6, burnSec: 13.0, difficulty: 1, label: "温笼" };
+    }
     // 手作烤串（cskw_ 前缀）按食材种类与串块数量动态定级火候时长
     if (tStr.indexOf("cskw_") === 0 || (d && d.skewerRecipe)) {
       var sr = d.skewerRecipe && typeof d.skewerRecipe === "object" ? d.skewerRecipe : null;
@@ -231,6 +245,8 @@
       craftTanghulus: [],    // [{ typeKey, tanghuluId, name, desc, price, stock, listed, tanghuluRecipe }]
       craftCakes: [],        // [{ typeKey, cakeId, name, desc, price, stock, listed }]
       craftCandies: [],      // [{ typeKey, candyId, name, desc, price, stock, listed }]
+      craftShavedIces: [],   // [{ typeKey, shavedIceId, name, desc, price, stock, listed }]
+      craftPastries: [],     // [{ typeKey, pastryId, name, desc, price, stock, listed }]
       useFallbackSkewers: false,
       skewers: DEFAULT_SKEWERS.slice()
     };
@@ -288,6 +304,8 @@
       if (Array.isArray(patch.craftTanghulus)) catalog.craftTanghulus = patch.craftTanghulus.slice();
       if (Array.isArray(patch.craftCakes)) catalog.craftCakes = patch.craftCakes.slice();
       if (Array.isArray(patch.craftCandies)) catalog.craftCandies = patch.craftCandies.slice();
+      if (Array.isArray(patch.craftShavedIces)) catalog.craftShavedIces = patch.craftShavedIces.slice();
+      if (Array.isArray(patch.craftPastries)) catalog.craftPastries = patch.craftPastries.slice();
       if (typeof patch.useFallbackSkewers === "boolean") catalog.useFallbackSkewers = patch.useFallbackSkewers;
       if (Array.isArray(patch.skewers) && patch.skewers.length > 0) catalog.skewers = patch.skewers.slice();
     }
@@ -356,8 +374,10 @@
       var listedTanghulus = (catalog.craftTanghulus || []).filter(function (t) { return t && t.listed && Number(t.stock) > 0; });
       var listedCakes = (catalog.craftCakes || []).filter(function (k) { return k && k.listed && Number(k.stock) > 0; });
       var listedCandies = (catalog.craftCandies || []).filter(function (c) { return c && c.listed && Number(c.stock) > 0; });
+      var listedShavedIces = (catalog.craftShavedIces || []).filter(function (s) { return s && s.listed && Number(s.stock) > 0; });
+      var listedPastries = (catalog.craftPastries || []).filter(function (p) { return p && p.listed && Number(p.stock) > 0; });
 
-      var hasAnyCraft = listedDrinks.length + listedSkewers.length + listedTanghulus.length + listedCakes.length + listedCandies.length > 0;
+      var hasAnyCraft = listedDrinks.length + listedSkewers.length + listedTanghulus.length + listedCakes.length + listedCandies.length + listedShavedIces.length + listedPastries.length > 0;
       var pools = [];
       if (listedSkewers.length > 0) {
         pools.push({
@@ -406,6 +426,22 @@
           })
         });
       }
+      if (listedShavedIces.length > 0) {
+        pools.push({
+          cat: "shavedice",
+          list: listedShavedIces.map(function (s) {
+            return { type: s.typeKey || ("cice_" + s.shavedIceId), shavedIceId: s.shavedIceId, name: s.name, desc: s.desc || "", price: Number(s.price) || 38, craftObj: s, category: "shavedice" };
+          })
+        });
+      }
+      if (listedPastries.length > 0) {
+        pools.push({
+          cat: "pastry",
+          list: listedPastries.map(function (p) {
+            return { type: p.typeKey || ("cpst_" + p.pastryId), pastryId: p.pastryId, name: p.name, desc: p.desc || "", price: Number(p.price) || 36, craftObj: p, category: "pastry" };
+          })
+        });
+      }
 
       var r = rng();
       var itemCount = state.guestSeq < 2 ? (r < 0.55 ? 1 : 2) : (r < 0.45 ? 1 : (r < 0.85 ? 2 : 3));
@@ -422,6 +458,8 @@
           tanghuluId: chosen.tanghuluId || "",
           cakeId: chosen.cakeId || "",
           candyId: chosen.candyId || "",
+          shavedIceId: chosen.shavedIceId || "",
+          pastryId: chosen.pastryId || "",
           category: chosen.category,
           name: chosen.name,
           desc: chosen.desc || "",
@@ -791,6 +829,12 @@
       var craftCandyIds = guest.order.items
         .filter(function (x) { return x.category === "candy" && x.candyId; })
         .map(function (x) { return x.candyId; });
+      var craftShavedIceIds = guest.order.items
+        .filter(function (x) { return x.category === "shavedice" && x.shavedIceId; })
+        .map(function (x) { return x.shavedIceId; });
+      var craftPastryIds = guest.order.items
+        .filter(function (x) { return x.category === "pastry" && x.pastryId; })
+        .map(function (x) { return x.pastryId; });
 
       state.stats.servedGuests++;
       if (stars === 3) state.stats.perfectOrders++;
@@ -820,6 +864,8 @@
         craftTanghuluIds: craftTanghuluIds,
         craftCakeIds: craftCakeIds,
         craftCandyIds: craftCandyIds,
+        craftShavedIceIds: craftShavedIceIds,
+        craftPastryIds: craftPastryIds,
         comment: pickSystemDialogue(commentKey, { items: itemsSummary }),
         moodTag: moodTag,
         guest: guest

@@ -3552,14 +3552,23 @@
     document.getElementById('posterModal').classList.add('show');
     sfx.playChime();
 
+    const projId = `slush_proj_${Date.now()}`;
+    state._lastSavedProjectId = projId;
+    const spriteUrl = (typeof window.__getTransparentShavedIceSprite === 'function')
+      ? window.__getTransparentShavedIceSprite()
+      : '';
     await dbPut('projects', {
-      id: `slush_proj_${Date.now()}`,
+      id: projId,
       title: state.card.title,
       desc: state.card.msg,
       dataUrl,
+      spriteDataUrl: spriteUrl,
       snapshot: history.serialize(),
       createdAt: Date.now()
     });
+    if (typeof window.__syncShavedIceToHostHistory === 'function') {
+      window.__syncShavedIceToHostHistory(projId, dataUrl, spriteUrl);
+    }
   }
 
   async function renderHistoryModal() {
@@ -3956,16 +3965,57 @@
       }
     };
 
+    // 严格遵循 han-stall-onboarding：离屏透明纯冰沙直出 + alpha>18 紧致裁切（<=160x180 PNG）
     const getTransparentSprite = () => {
       try {
-        const tmp = document.createElement('canvas');
-        tmp.width = 480;
-        tmp.height = Math.round(480 * (STAGE_H / STAGE_W));
-        renderSlushStage(tmp.getContext('2d'), performance.now(), true, 'transparent');
-        return tmp.toDataURL('image/png');
+        const off = document.createElement('canvas');
+        off.width = STAGE_W;
+        off.height = STAGE_H;
+        const g = off.getContext('2d');
+        g.clearRect(0, 0, STAGE_W, STAGE_H);
+        renderSlushStage(g, performance.now(), true, 'transparent');
+        const data = g.getImageData(0, 0, STAGE_W, STAGE_H).data;
+        let minX = STAGE_W, minY = STAGE_H, maxX = -1, maxY = -1;
+        for (let y = 0; y < STAGE_H; y++) {
+          for (let x = 0; x < STAGE_W; x++) {
+            if (data[(y * STAGE_W + x) * 4 + 3] > 18) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX <= minX || maxY <= minY) return '';
+        const pad = 8;
+        const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+        const sw = Math.min(STAGE_W - sx, maxX - minX + pad * 2);
+        const sh = Math.min(STAGE_H - sy, maxY - minY + pad * 2);
+        const sc = Math.min(1, 160 / sw, 180 / sh);
+        const out = document.createElement('canvas');
+        out.width = Math.max(20, Math.round(sw * sc));
+        out.height = Math.max(20, Math.round(sh * sc));
+        out.getContext('2d').drawImage(off, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        return out.toDataURL('image/png');
       } catch (_) {
         return '';
       }
+    };
+    window.__getTransparentShavedIceSprite = getTransparentSprite;
+    window.__syncShavedIceToHostHistory = (projId, thumbUrl, spriteUrl) => {
+      try {
+        requestHost('WORKSHOP_CAKE_SAVE_HISTORY', {
+          id: projId || state._lastSavedProjectId || (`slush_proj_${Date.now()}`),
+          title: state.card.title || '夏日冰菓',
+          desc: state.card.msg || generateAutoSlushDescription(),
+          charName: getCharName(),
+          mode: coop.mode,
+          thumbDataUrl: thumbUrl || getCanvasThumb(),
+          spriteDataUrl: spriteUrl || getTransparentSprite(),
+          slushRecipe: buildRecipeSnapshot(),
+          stepNotes: coop.stepNotes
+        }).catch(() => {});
+      } catch (_) {}
     };
 
     // sigCanvas 手绘 SVG 落款渲染（先绘 Canvas2D 占位底稿，再覆盖清洗后的 SVG，保证 100% 不留白）
@@ -4347,7 +4397,9 @@
           from: '东汉工坊 · 冰沙工坊'
         });
         await requestHost('WORKSHOP_CAKE_SAVE_HISTORY', {
+          id: state._lastSavedProjectId || (`slush_proj_${Date.now()}`),
           title: state.card.title || '夏日冰菓',
+          desc: state.card.msg || generateAutoSlushDescription(),
           charName: getCharName(),
           mode: coop.mode,
           thumbDataUrl: thumb,

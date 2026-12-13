@@ -205,6 +205,29 @@
     const postAuthorName = String(post?.authorName || post?.author?.name || "匿名网友").trim();
     const postBody = String(post?.content || "无").trim().slice(0, 420);
 
+    // 识别是否为「用户自己发的帖子」（结合设置-身份配置库，双视角分流：路人当普通楼主，名士认出是用户本人）
+    let activePersona = null;
+    try {
+      const rawPersonas = localStorage.getItem("user_personas");
+      if (rawPersonas) {
+        const list = JSON.parse(rawPersonas);
+        const aid = localStorage.getItem("active_persona_id") || localStorage.getItem("active_user_persona_id");
+        if (Array.isArray(list) && list.length > 0) {
+          activePersona = (aid && list.find((p) => String(p.id) === String(aid))) || list[0];
+        }
+      }
+    } catch (e) {}
+
+    const isAnonymousPost = Boolean(post?.isAnonymous) || postAuthorName === "匿名网友" || postAuthorName === "匿名";
+    const isUserOwnPost = Boolean(
+      post?.isUserPost === true ||
+      post?.authorBadge === "我" ||
+      (!isAnonymousPost && activePersona?.name && normName(postAuthorName) === normName(activePersona.name))
+    );
+    const userPersonaLine = activePersona
+      ? `${activePersona.name || postAuthorName}${activePersona.desc || activePersona.background ? `（身份背景：${String(activePersona.desc || activePersona.background).slice(0, 80)}）` : ""}${activePersona.personality ? `，性格：${String(activePersona.personality).slice(0, 50)}` : ""}`
+      : postAuthorName;
+
     let worldHint = "";
     try {
       if (typeof global.getWorldBookContext === "function") {
@@ -229,11 +252,15 @@
             .join("\n")
         : "（本帖无指定密探，roleReplies 返回空数组 [] 即可）";
 
+    const perspectiveRule = isUserOwnPost && !isAnonymousPost
+      ? `2. roleReplies：为名单中每一位密探各生成 1 条回复（每条 15~50 字，role 字段必须与名单中的姓名完全一致，严禁 OOC）。【重要双视角规则】：路人网友（npcReplies）只把发帖人当作普通论坛楼主；但名单中的各位密探都认识发帖人——本帖楼主正是你们熟识的用户本人【${userPersonaLine}】！密探刷到这条帖子时一眼就能认出这是 TA 发的，请严格以各自人设与你们之间的熟悉关系自然回复（可调侃、关切、拆台、护短或接梗，切勿当成陌生路人）。`
+      : `2. roleReplies：为名单中每一位密探各生成 1 条回复（每条 15~45 字，role 字段必须与名单中的姓名完全一致，严禁 OOC）。所有评论与密探回复均须紧扣这篇帖子所讨论的事件本身展开；除非帖子标题或正文明确提及，否则无需刻意强行提及用户/楼主/殿下。`;
+
     const prompt = `你正在为论坛板块【${sectionName || "光晕球"}】的一篇帖子一次性生成「路人网友评论」与「指定密探回复」。
 
 【帖子信息】
 - 标题：《${post?.title || "无题"}》
-- 发帖人：${postAuthorName}
+- 发帖人：${postAuthorName}${isUserOwnPost && !isAnonymousPost ? "（名士视角可见：此人即用户本人）" : ""}
 - 正文：${postBody}${worldHint}
 
 【待回复密探名单（每位严格按自身人设与语言风格写 1 条，严禁互相串味或 OOC）】
@@ -241,7 +268,7 @@ ${rolesBlock}
 
 【输出要求】
 1. npcReplies：生成 4~5 条风格鲜活、接地气的路人网友评论（网名真实多样，禁止出现“路人甲/网友A”等模板名；每条 12~45 字）。
-2. roleReplies：为名单中每一位密探各生成 1 条回复（每条 15~45 字，role 字段必须与名单中的姓名完全一致，严禁 OOC）。所有评论与密探回复均须紧扣这篇帖子所讨论的事件本身展开；除非帖子标题或正文明确提及，否则无需刻意强行提及用户/楼主/殿下。
+${perspectiveRule}
 3. 请严格返回纯 JSON 对象（不要 \`\`\`json 代码块包裹）：
 {
   "npcReplies": [

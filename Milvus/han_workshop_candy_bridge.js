@@ -13,7 +13,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000450";
+  var PAGE_VERSION = "1795720000451";
   var PAGE_SRC = encodeURI("./糖果工坊.html") + "?v=" + PAGE_VERSION;
   var HISTORY_DB_NAME = "milvus_han_workshop_candy_idb";
   var HISTORY_DB_VER = 1;

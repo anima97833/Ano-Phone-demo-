@@ -16,34 +16,40 @@
       key: "done",
       label: "顺利完成",
       shortLabel: "完成",
-      color: "#5E9E76",
-      highlight: "#A7DFB9",
-      stroke: "#3F7655",
+      color: "#F9A698",
+      highlight: "#FFF2EE",
+      stroke: "#E27E6F",
+      palette: ["#FABDB6", "#FFAB99", "#F8BBD0", "#FFE5E0", "#FFCBA4", "#F9A698"],
+      glyphColor: "rgba(122, 48, 40, 0.78)",
       symbol: "✓",
-      softBg: "rgba(94, 158, 118, 0.13)",
-      textColor: "#3D6E50"
+      softBg: "rgba(249, 166, 152, 0.22)",
+      textColor: "#B35548"
     },
     slacked: {
       key: "slacked",
       label: "偷懒摸鱼",
       shortLabel: "摸鱼",
-      color: "#8B9BB4",
-      highlight: "#D4DFEE",
-      stroke: "#64748B",
+      color: "#BBE4EA",
+      highlight: "#F0FAFC",
+      stroke: "#7FB6C2",
+      palette: ["#B2EBF2", "#D6EAF8", "#D1C4E9", "#C8E6C9", "#D0ECE7", "#D2B4DE"],
+      glyphColor: "rgba(63, 94, 108, 0.78)",
       symbol: "z",
-      softBg: "rgba(139, 155, 180, 0.16)",
-      textColor: "#475569"
+      softBg: "rgba(187, 228, 234, 0.26)",
+      textColor: "#4F7D89"
     },
     chaos: {
       key: "chaos",
       label: "意外翻车",
       shortLabel: "翻车",
-      color: "#E05A5A",
-      highlight: "#FCA5A5",
-      stroke: "#B91C1C",
+      color: "#FF8E71",
+      highlight: "#FFF6D9",
+      stroke: "#DB6247",
+      palette: ["#FF8E71", "#FCB397", "#FFBBAD", "#FFF176", "#FFF9C4"],
+      glyphColor: "rgba(124, 46, 28, 0.80)",
       symbol: "!",
-      softBg: "rgba(224, 90, 90, 0.13)",
-      textColor: "#B91C1C"
+      softBg: "rgba(255, 142, 113, 0.20)",
+      textColor: "#C44D34"
     }
   };
 
@@ -311,14 +317,17 @@
   function drawGlassBead(ctx, b) {
     var meta = STATUS_META[b.status] || STATUS_META.done;
     var r = b.r;
+    var palette = Array.isArray(meta.palette) && meta.palette.length ? meta.palette : [meta.color];
+    var shadeIdx = Math.abs(Math.floor(b.shadeIndex || 0)) % palette.length;
+    var bodyColor = palette[shadeIdx] || meta.color;
 
     ctx.save();
     ctx.translate(b.x, b.y);
 
-    // 1. Soft radial gradient sphere (top-left light source)
-    var grad = ctx.createRadialGradient(-r * 0.32, -r * 0.34, r * 0.1, 0, 0, r);
-    grad.addColorStop(0, meta.highlight);
-    grad.addColorStop(0.55, meta.color);
+    // 1. Soft pastel coral marble radial gradient (top-left light source)
+    var grad = ctx.createRadialGradient(-r * 0.32, -r * 0.34, r * 0.08, 0, 0, r);
+    grad.addColorStop(0, meta.highlight || "#FFFFFF");
+    grad.addColorStop(0.58, bodyColor);
     grad.addColorStop(1, meta.stroke);
 
     ctx.beginPath();
@@ -326,21 +335,21 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Subtle rim for clear bead separation
-    ctx.lineWidth = 0.85;
-    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    // Subtle pearlescent rim for clear pastel bead separation
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = "rgba(255,255,255,0.72)";
     ctx.stroke();
 
     // 2. Specular glass highlight dot
     ctx.beginPath();
-    ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.24, r * 0.15, -0.55, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,0.58)";
+    ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.25, r * 0.16, -0.55, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.76)";
     ctx.fill();
 
-    // 3. Subtle rotated status glyph inside bead
+    // 3. Subtle rotated status glyph inside bead (high contrast on pastel shades)
     if (r >= 9.5) {
       ctx.rotate(b.angle);
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillStyle = meta.glyphColor || "rgba(122, 48, 40, 0.78)";
       ctx.font = "700 " + Math.round(r * 0.92) + "px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -406,7 +415,8 @@
             vAngle: (Math.random() - 0.5) * 0.08,
             spawnFrame: idx * spawnGap,
             active: false,
-            status: st
+            status: st,
+            shadeIndex: idx
           };
         });
 

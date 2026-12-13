@@ -23,6 +23,8 @@
     enableQuote: true,
     enableCalendarWrite: true,
     enableSecretWish: true,
+    enableHabitTrack: true,
+    enableWorldChronicle: true,
     enableRecallCombo: true,
     enableProfileEdit: true,
     enableSilentTrace: true,
@@ -135,6 +137,16 @@
       const _todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
       lines.push(
         `8b. 悄悄记下重要日子筹备秘密惊喜：当对方在聊天中提到一个即将到来的重要日子（如生日、纪念日、节日、考试或重要约定日），你可在句末悄悄附带 [记入秘密惊喜:日子名称|YYYY-MM-DD]（今天是 ${_todayStr}，请换算成公历 YYYY-MM-DD，如：[记入秘密惊喜:你的生日|2026-12-08]），系统会替你在情侣空间暗中筹备并封存到那天揭晓，绝不剧透。普通闲聊切勿滥用。`
+      );
+    }
+    if (prefs.enableHabitTrack) {
+      lines.push(
+        "8c. 沧海一刻习惯打卡联动：当对方或你在聊天中明确提到今天坚持/偷懒/翻车了某个日常习惯（如早睡、练字、喝水、少熬夜、晨跑、看书、戒甜食、练剑、煮茶等），且带有真实打卡意愿或明确结果时，可在句末附带 [记入习惯:归属|习惯名|状态|简短小记]（归属仅填「用户」或「名士」；状态仅填「完成」「摸鱼」「翻车」；例：[记入习惯:用户|早睡|翻车|又熬到子时还没睡] 或 [记入习惯:名士|晨起练剑|完成|卯时冒雨练完三套剑]）。每轮最多 1 条，普通寒暄或未明确提及具体习惯时严禁滥用。"
+      );
+    }
+    if (prefs.enableWorldChronicle) {
+      lines.push(
+        "8d. 东汉十三州时局感应：仅当你们在聊天中明确提及具体东汉州郡或城池（如洛阳、广陵、江东、许昌、颍川、徐州、兖州、荆州、幽州、凉州等）发生了真实的灾荒（旱灾/水患/蝗灾/雪灾）、战事、商贸兴盛或平定赈济时，可在句末附带 [州郡异动:州名或城池|灾异或战事或祥瑞或平息|12~36字简述]（例：[州郡异动:豫州|灾异|连日大旱无雨，颍川米价微涨]）。系统会自动同步改写「州郡统计年表」。每轮最多 1 条，日常闲聊或未提及具体地名时严禁滥用。"
       );
     }
     if (prefs.enableRecallCombo) {
@@ -744,6 +756,179 @@
   }
 
   // ==========================================
+  // 4b. 沧海一刻 · 聊天自动记入习惯（优先匹配已有习惯，避免重复建项）
+  // ==========================================
+  const HABIT_CHAT_PALETTE = ["#F9A698", "#FFAB99", "#F8BBD0", "#FFCBA4", "#BBE4EA", "#D1C4E9"];
+
+  function parseHabitTagPayload(rawPayload) {
+    const raw = String(rawPayload || "").trim();
+    if (!raw) return null;
+    const parts = raw.split(/[|｜]/).map((s) => s.trim());
+    if (parts.length < 2) return null;
+
+    let ownerRaw = parts[0] || "";
+    let habitName = "";
+    let statusRaw = "";
+    let note = "";
+
+    const isOwnerToken = (t) => /^(用户|对方|你|我方|主公|殿下|user|me|名士|自己|我|char|ta)$/i.test(t);
+    if (isOwnerToken(ownerRaw)) {
+      habitName = parts[1] || "";
+      statusRaw = parts[2] || "完成";
+      note = parts.slice(3).join(" ").trim();
+    } else {
+      ownerRaw = "用户";
+      habitName = parts[0] || "";
+      statusRaw = parts[1] || "完成";
+      note = parts.slice(2).join(" ").trim();
+    }
+
+    habitName = habitName.replace(/^["'「『《【]+|["'」』》】]+$/g, "").trim().slice(0, 16);
+    if (!habitName || habitName.length < 2) return null;
+
+    const owner = /^(名士|自己|char|ta)$/i.test(ownerRaw) ? "char" : "user";
+    let status = "done";
+    if (/摸鱼|偷懒|没做|跳过|slacked/i.test(statusRaw)) {
+      status = "slacked";
+    } else if (/翻车|失败|破戒|熬夜|毁约|chaos|fail/i.test(statusRaw)) {
+      status = "chaos";
+    }
+
+    return {
+      owner,
+      habitName,
+      status,
+      note: note.slice(0, 60)
+    };
+  }
+
+  function formatHabitDateKey(dt) {
+    const d = dt && typeof dt.getFullYear === "function" ? dt : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  async function writeHabitFromChat({ charId, charName, owner, habitName, status, note, nowDate }) {
+    const cid = String(charId || "").trim();
+    const cleanName = String(habitName || "").trim().slice(0, 16);
+    if (!cid || !cleanName) return { ok: false, reason: "invalid_args" };
+
+    const store = global.momentCalendarStore;
+    if (
+      !store ||
+      typeof store.getHabitDefsByScope !== "function" ||
+      typeof store.saveHabitDef !== "function" ||
+      typeof store.saveHabitLog !== "function"
+    ) {
+      return { ok: false, reason: "store_unavailable" };
+    }
+
+    const side = owner === "char" ? "char" : "user";
+    const scope = side === "char" ? `char_${cid}` : "user";
+    const statusNorm = status === "slacked" || status === "chaos" ? status : "done";
+    const dateKey = formatHabitDateKey(nowDate);
+
+    try {
+      const rawDefs = await store.getHabitDefsByScope(scope);
+      const defs = Array.isArray(rawDefs) ? rawDefs.slice() : [];
+      const normTarget = normalizeForMatch(cleanName);
+
+      // 优先匹配已有非生理期习惯（完全相等 / 包含关系 / 2-gram >= 0.55）
+      let matched = null;
+      let bestScore = 0;
+      for (let i = 0; i < defs.length; i++) {
+        const d = defs[i];
+        if (!d || d.type === "period" || d.id === "habit_user_period" || !d.name) continue;
+        const nd = normalizeForMatch(d.name);
+        if (!nd) continue;
+        if (nd === normTarget) {
+          matched = d;
+          bestScore = 1;
+          break;
+        }
+        if ((normTarget.length >= 2 && nd.includes(normTarget)) || (nd.length >= 2 && normTarget.includes(nd))) {
+          if (0.85 > bestScore) {
+            matched = d;
+            bestScore = 0.85;
+          }
+        } else {
+          const score = bigramSimilarity(normTarget, nd);
+          if (score >= 0.55 && score > bestScore) {
+            matched = d;
+            bestScore = score;
+          }
+        }
+      }
+
+      let createdNew = false;
+      if (!matched) {
+        createdNew = true;
+        const color = HABIT_CHAT_PALETTE[defs.length % HABIT_CHAT_PALETTE.length];
+        matched = {
+          id: `habit_${side}_chat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          scope,
+          owner: side,
+          charId: side === "char" ? cid : undefined,
+          name: cleanName,
+          color,
+          type: "normal",
+          status: "active",
+          personaReason: note || "传讯中聊起的日常习惯",
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          source: "chat_autonomy"
+        };
+        await store.saveHabitDef(matched);
+      }
+
+      const logRec = {
+        id: `${matched.id}_${dateKey}`,
+        habitId: matched.id,
+        date: dateKey,
+        status: statusNorm,
+        note: String(note || "").trim().slice(0, 60),
+        updatedAt: Date.now(),
+        source: "chat_autonomy",
+        charId: cid,
+        charName: charName || ""
+      };
+      await store.saveHabitLog(logRec);
+
+      try {
+        if (typeof global.dispatchEvent === "function" && typeof CustomEvent === "function") {
+          global.dispatchEvent(
+            new CustomEvent("moment_habit_updated", {
+              detail: {
+                charId: cid,
+                owner: side,
+                habitId: matched.id,
+                habitName: matched.name,
+                status: statusNorm,
+                dateKey,
+                createdNew
+              }
+            })
+          );
+        }
+      } catch (_) {}
+
+      return {
+        ok: true,
+        owner: side,
+        habitId: matched.id,
+        habitName: matched.name,
+        status: statusNorm,
+        dateKey,
+        createdNew
+      };
+    } catch (e) {
+      return { ok: false, reason: String((e && e.message) || e || "write_error") };
+    }
+  }
+
+  // ==========================================
   // 5. 私聊回复统一后处理入口（含单轮限流 + 0 源码泄露清洗）
   // ==========================================
   const RE_QUOTE = /[\[【]\s*(?:引用|回复)\s*[:：]\s*([^\]】]{1,80})[\]】]/g;
@@ -755,6 +940,20 @@
   const RE_CAL_UPDATE = /[\[【]\s*(?:更新日程|日历更新)\s*[:：]\s*([^\]】]{2,120})[\]】]/g;
   const RE_WISH = /[\[【]\s*(?:记入愿望|悄悄记入愿望|许愿|加入愿望清单)\s*[:：]\s*([^\]】]{2,100})[\]】]/g;
   const RE_SECRET_SURPRISE = /[\[【]\s*(?:记入秘密惊喜|秘密惊喜|筹备惊喜)\s*[:：]\s*([^\]】|｜,，]{1,24})\s*[|｜,，]\s*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})\s*[\]】]/g;
+  const RE_HABIT = /[\[【]\s*(?:记入习惯|习惯打卡)\s*[:：]\s*([^\]】]{2,120})[\]】]/g;
+  const RE_WORLD_CHRONICLE = /[\[【]\s*(?:州郡异动|天下异动)\s*[:：]\s*([^\]】]{4,140})[\]】]/g;
+
+  function parseWorldChroniclePayload(rawPayload) {
+    const raw = String(rawPayload || "").trim();
+    if (!raw) return null;
+    const parts = raw.split(/[|｜]/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length < 2) return null;
+    const regionRaw = parts[0] || "";
+    const eventType = parts.length >= 3 ? parts[1] : "异动";
+    const summary = (parts.length >= 3 ? parts.slice(2).join(" ") : parts[1]).trim().slice(0, 80);
+    if (!regionRaw || summary.length < 3) return null;
+    return { regionRaw, eventType, summary };
+  }
 
   function processSoloReplyMessages(aiMsgs, ctx) {
     if (!Array.isArray(aiMsgs) || aiMsgs.length === 0) return aiMsgs;
@@ -772,6 +971,8 @@
     let calTransitionCount = 0;
     let wishCount = 0;
     let surpriseCount = 0;
+    let habitCount = 0;
+    let worldChronicleCount = 0;
     let prevWasRecall = false;
 
     const output = [];
@@ -1104,6 +1305,68 @@
         return "";
       });
 
+      // 3c) [记入习惯:归属|习惯名|状态|简短小记]（单轮上限 1 条，写入沧海一刻并在底部展示克制灰条）
+      txt = txt.replace(RE_HABIT, (_, rawPayload) => {
+        if (prefs.enableHabitTrack && habitCount < 1) {
+          const parsed = parseHabitTagPayload(rawPayload);
+          if (parsed) {
+            habitCount += 1;
+            const statusLabel = parsed.status === "slacked" ? "偷懒摸鱼" : parsed.status === "chaos" ? "意外翻车" : "顺利完成";
+            const ownerLabel = parsed.owner === "char" ? charName : "我的";
+            writeHabitFromChat({
+              charId,
+              charName,
+              owner: parsed.owner,
+              habitName: parsed.habitName,
+              status: parsed.status,
+              note: parsed.note,
+              nowDate
+            }).catch(() => {});
+            systemNotes.push({
+              id: allocNumericId(),
+              type: "narration",
+              tap: true,
+              text: `「${parsed.habitName}」已计入情侣空间 · 沧海一刻（${ownerLabel} · ${statusLabel}）`,
+              isMe: false,
+              time: nowTime
+            });
+          }
+        }
+        return "";
+      });
+
+      // 3d) [州郡异动:州名或城池|类型|简述]（单轮上限 1 条，同步改写东汉十三州统计年表）
+      txt = txt.replace(RE_WORLD_CHRONICLE, (_, rawPayload) => {
+        if (
+          prefs.enableWorldChronicle &&
+          worldChronicleCount < 1 &&
+          global.WorldChronicleEngine &&
+          typeof global.WorldChronicleEngine.applyChatWorldEvent === "function"
+        ) {
+          const parsed = parseWorldChroniclePayload(rawPayload);
+          if (parsed) {
+            const res = global.WorldChronicleEngine.applyChatWorldEvent({
+              regionRaw: parsed.regionRaw,
+              eventType: parsed.eventType,
+              summary: parsed.summary,
+              charName
+            });
+            if (res && res.ok) {
+              worldChronicleCount += 1;
+              systemNotes.push({
+                id: allocNumericId(),
+                type: "narration",
+                tap: true,
+                text: `「${res.region} · ${res.level}」已感应写入州郡统计年表`,
+                isMe: false,
+                time: nowTime
+              });
+            }
+          }
+        }
+        return "";
+      });
+
       txt = txt.trim();
       const isRecallMsg = typeof m.id === "string" && m.id.startsWith("ai-recall-");
 
@@ -1156,6 +1419,9 @@
     writeCalendarTaskFromChat,
     updateCalendarTaskStatusFromChat,
     writeSecretWishFromChat,
+    parseHabitTagPayload,
+    writeHabitFromChat,
+    parseWorldChroniclePayload,
     processSoloReplyMessages
   };
 

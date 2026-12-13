@@ -276,6 +276,17 @@
           h("circle", { cx: "12", cy: "10.5", r: "2.2" }),
           h("path", { d: "M5 18.5h14" })
         );
+      case "kitchen":
+        return h("svg", common,
+          h("path", { d: "M4.5 12.5h15c0 4.2-3.2 7-7.5 7s-7.5-2.8-7.5-7z" }),
+          h("path", { d: "M2.5 12.5h2M19.5 12.5h2" }),
+          h("path", { d: "M9 8.5c0-1.2 1-2 1-3M12 8c0-1.2 1-2 1-3M15 8.5c0-1.2 1-2 1-3" })
+        );
+      case "sauce":
+        return h("svg", common,
+          h("path", { d: "M8.5 5.5h7v2.5c2.2 1.2 3.5 3.4 3.5 6.2 0 3.2-2.2 5.3-7 5.3s-7-2.1-7-5.3c0-2.8 1.3-5 3.5-6.2V5.5z" }),
+          h("path", { d: "M7.5 5.5h9M9 12.5h6M9.5 15.2h5" })
+        );
       case "plus":
         return h("svg", common,
           h("path", { d: "M12 6v12M6 12h12" })

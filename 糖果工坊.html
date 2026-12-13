@@ -5609,16 +5609,22 @@ ctx.restore();
     project.title = document.getElementById('projectTitleInput').value.trim() || '春日微甜糖果盒';
     project.note = document.getElementById('projectNoteInput').value.trim() || '';
     project.updatedAt = Date.now();
+    const finalThumb = thumbUrl || renderExportCardDataUrl();
+    const spriteUrl = (typeof window.__getTransparentCandySprite === 'function') ? window.__getTransparentCandySprite() : '';
     const rec = {
       id: project.id,
       title: project.title,
       candies: project.candies.map(c => c.name),
-      thumbUrl: thumbUrl || renderExportCardDataUrl(),
+      thumbUrl: finalThumb,
+      spriteDataUrl: spriteUrl,
       data: deepClone(project),
       updatedAt: project.updatedAt
     };
     await AtelierDB.put('projects', rec);
-    showToast('已保存到「我的作品」(IndexedDB)');
+    if (typeof window.__syncCandyToHostHistory === 'function') {
+      window.__syncCandyToHostHistory(finalThumb, spriteUrl);
+    }
+    showToast('已保存到「我的作品」并同步至夜市糖果货架');
   }
 
   document.getElementById('genCardPngBtn').onclick = async () => {
@@ -5900,6 +5906,21 @@ ctx.restore();
         out.getContext('2d').drawImage(off, sx, sy, sw, sh, 0, 0, out.width, out.height);
         return out.toDataURL('image/png');
       } catch (_) { return ''; }
+    };
+    window.__getTransparentCandySprite = getTransparentCandySprite;
+    window.__syncCandyToHostHistory = (thumbUrl, spriteUrl) => {
+      try {
+        requestHost('WORKSHOP_CAKE_SAVE_HISTORY', {
+          id: project.id,
+          title: project.title || '梦幻手作糖果',
+          charName: getCharName(),
+          mode: coop.mode,
+          thumbDataUrl: thumbUrl || getCanvasThumb(),
+          spriteDataUrl: spriteUrl || getTransparentCandySprite(),
+          candyRecipe: buildRecipeSnapshot(),
+          stepNotes: coop.stepNotes
+        }).catch(() => {});
+      } catch (_) {}
     };
 
     const buildRecipeSnapshot = () => {
@@ -6226,6 +6247,7 @@ ctx.restore();
         });
         const spriteUrl = getTransparentCandySprite();
         await requestHost('WORKSHOP_CAKE_SAVE_HISTORY', {
+          id: project.id,
           title: project.title || '梦幻手作糖果',
           charName: getCharName(),
           mode: coop.mode,
