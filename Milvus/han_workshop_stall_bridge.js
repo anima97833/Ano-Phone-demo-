@@ -12,7 +12,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000453";
+  var PAGE_VERSION = "1795720000476";
   var PAGE_SRC = encodeURI("./复刻烧烤摊.html") + "?v=" + PAGE_VERSION;
   var AI_REPLY_PREF_KEY = "milvus_stall_ai_reply_enabled";
   var AI_EVENT_THROTTLE_MS = 12000;
@@ -47,6 +47,17 @@
   var PASTRY_STORE = "records";
   var PASTRY_LOCAL_DB_NAME = "HanPastryAtelierDB";
   var PASTRY_LOCAL_STORE = "projects";
+  var KITCHEN_DB_NAME = "milvus_han_workshop_kitchen_idb";
+  var KITCHEN_DB_VER = 1;
+  var KITCHEN_STORE = "records";
+  var KITCHEN_LOCAL_DB_NAME = "LittleKitchenDB";
+  var KITCHEN_LOCAL_ART_STORE = "artworks";
+  var KITCHEN_LOCAL_PROJ_STORE = "projects";
+  var SAUCE_DB_NAME = "milvus_han_workshop_sauce_idb";
+  var SAUCE_DB_VER = 1;
+  var SAUCE_STORE = "records";
+  var SAUCE_LOCAL_DB_NAME = "HanSauceAtelierDB";
+  var SAUCE_LOCAL_STORE = "projects";
 
   var STALL_DB_NAME = "milvus_han_workshop_stall_idb";
   var STALL_DB_VER = 1;
@@ -761,6 +772,207 @@
     });
   }
 
+  async function readCraftedKitchensFromDB(customReader) {
+    var list = [];
+    if (typeof customReader === "function") {
+      list = (await customReader()) || [];
+    } else {
+      var triple = await Promise.all([
+        readAllFromReadonlyIDB(KITCHEN_DB_NAME, KITCHEN_DB_VER, KITCHEN_STORE),
+        readExistingIDBStore(KITCHEN_LOCAL_DB_NAME, KITCHEN_LOCAL_ART_STORE),
+        readExistingIDBStore(KITCHEN_LOCAL_DB_NAME, KITCHEN_LOCAL_PROJ_STORE)
+      ]);
+      var byId = {};
+      var merged = [];
+      var pushRec = function (it) {
+        if (!it || !it.id) return;
+        var titleStr = String(it.dishName || it.title || it.name || (it.snapshot && it.snapshot.dishName) || "").trim();
+        if (!titleStr) return;
+        var k = String(it.id);
+        var prev = byId[k];
+        if (!prev) {
+          byId[k] = it;
+          merged.push(it);
+        } else {
+          var prevHasSprite = Boolean(prev.spriteDataUrl);
+          var curHasSprite = Boolean(it.spriteDataUrl);
+          var prevTs = Number(prev.createdAt || prev.updatedAt || 0);
+          var curTs = Number(it.createdAt || it.updatedAt || 0);
+          if ((!prevHasSprite && curHasSprite) || (prevHasSprite === curHasSprite && curTs > prevTs)) {
+            byId[k] = Object.assign({}, prev, it, {
+              spriteDataUrl: it.spriteDataUrl || prev.spriteDataUrl || "",
+              posterDataUrl: it.posterDataUrl || it.image || it.thumbDataUrl || prev.posterDataUrl || prev.image || prev.thumbDataUrl || ""
+            });
+            var idx = merged.indexOf(prev);
+            if (idx >= 0) merged[idx] = byId[k];
+          }
+        }
+      };
+      (triple[0] || []).forEach(pushRec);
+      (triple[1] || []).forEach(pushRec);
+      (triple[2] || []).forEach(pushRec);
+      list = merged;
+    }
+    return list
+      .filter(function (it) { return it && it.id && (it.dishName || it.title || it.name || (it.snapshot && it.snapshot.dishName)); })
+      .sort(function (a, b) {
+        return (Number(b.createdAt || b.updatedAt || 0)) - (Number(a.createdAt || a.updatedAt || 0));
+      })
+      .slice(0, 24)
+      .map(function (it) {
+        var snap = (it.snapshot && typeof it.snapshot === "object") ? it.snapshot : {};
+        var recipe = it.kitchenRecipe || (snap.tablewareId ? {
+          dishName: snap.dishName || it.dishName || it.title || "",
+          cookwareId: snap.cookwareId || "wok",
+          tablewareId: snap.tablewareId || "coral_plate",
+          brothId: snap.brothId || "water",
+          ingredients: Array.isArray(snap.ingredients) ? snap.ingredients : [],
+          seasonings: Array.isArray(snap.seasonings) ? snap.seasonings : [],
+          garnishes: Array.isArray(snap.garnishes) ? snap.garnishes : []
+        } : null);
+        var ingDesc = (recipe && Array.isArray(recipe.ingredients) && recipe.ingredients.length)
+          ? ("食材：" + recipe.ingredients.slice(0, 5).join("、"))
+          : "";
+        var noteText = it.comment || it.desc || ingDesc || "东汉工坊中华小厨房现炒佳肴";
+        return {
+          kitchenId: String(it.id),
+          menuKey: "kitchen_" + String(it.id),
+          name: String(it.dishName || it.title || it.name || snap.dishName || "家常小炒").trim().slice(0, 24),
+          desc: String(noteText).trim().slice(0, 220),
+          spriteDataUrl: String(it.spriteDataUrl || ""),
+          posterDataUrl: String(it.posterDataUrl || it.image || it.thumbDataUrl || it.thumbnail || ""),
+          kitchenRecipe: recipe,
+          makerName: String(it.charName || it.chef || "自制"),
+          createdAt: Number(it.createdAt || it.updatedAt || Date.now())
+        };
+      });
+  }
+
+  async function getMergedCraftKitchens(customReader) {
+    var items = await readCraftedKitchensFromDB(customReader);
+    var configs = await getAllMenuConfigs();
+    var cfgMap = {};
+    for (var i = 0; i < configs.length; i++) cfgMap[configs[i].drinkId] = configs[i];
+    return items.map(function (k, idx) {
+      var key = k.menuKey || ("kitchen_" + k.kitchenId);
+      var c = cfgMap[key];
+      return {
+        kitchenId: k.kitchenId,
+        menuKey: key,
+        drinkId: key,
+        name: k.name,
+        desc: k.desc,
+        spriteDataUrl: k.spriteDataUrl,
+        posterDataUrl: k.posterDataUrl,
+        kitchenRecipe: k.kitchenRecipe,
+        makerName: k.makerName,
+        createdAt: k.createdAt,
+        listed: c ? Boolean(c.listed) : (idx < 4),
+        price: c ? c.price : 42,
+        stock: c ? c.stock : 8,
+        soldCount: c ? c.soldCount : 0
+      };
+    });
+  }
+
+  async function readCraftedSaucesFromDB(customReader) {
+    var list = [];
+    if (typeof customReader === "function") {
+      list = (await customReader()) || [];
+    } else {
+      var pair = await Promise.all([
+        readAllFromReadonlyIDB(SAUCE_DB_NAME, SAUCE_DB_VER, SAUCE_STORE),
+        readExistingIDBStore(SAUCE_LOCAL_DB_NAME, SAUCE_LOCAL_STORE)
+      ]);
+      var byId = {};
+      var merged = [];
+      var pushRec = function (it) {
+        if (!it || !it.id) return;
+        var titleStr = String(it.sauceName || it.title || it.name || (it.snapshot && it.snapshot.sauceName) || "").trim();
+        if (!titleStr) return;
+        var k = String(it.id);
+        var prev = byId[k];
+        if (!prev) {
+          byId[k] = it;
+          merged.push(it);
+        } else {
+          var prevHasSprite = Boolean(prev.spriteDataUrl);
+          var curHasSprite = Boolean(it.spriteDataUrl);
+          var prevTs = Number(prev.createdAt || prev.updatedAt || 0);
+          var curTs = Number(it.createdAt || it.updatedAt || 0);
+          if ((!prevHasSprite && curHasSprite) || (prevHasSprite === curHasSprite && curTs > prevTs)) {
+            byId[k] = Object.assign({}, prev, it, {
+              spriteDataUrl: it.spriteDataUrl || prev.spriteDataUrl || "",
+              posterDataUrl: it.posterDataUrl || it.image || it.thumbUrl || it.thumbDataUrl || prev.posterDataUrl || prev.image || prev.thumbUrl || ""
+            });
+            var idx = merged.indexOf(prev);
+            if (idx >= 0) merged[idx] = byId[k];
+          }
+        }
+      };
+      (pair[0] || []).forEach(pushRec);
+      (pair[1] || []).forEach(pushRec);
+      list = merged;
+    }
+    return list
+      .filter(function (it) { return it && it.id && (it.sauceName || it.title || it.name || (it.snapshot && it.snapshot.sauceName)); })
+      .sort(function (a, b) {
+        return (Number(b.createdAt || b.updatedAt || 0)) - (Number(a.createdAt || a.updatedAt || 0));
+      })
+      .slice(0, 24)
+      .map(function (it) {
+        var snap = (it.snapshot && typeof it.snapshot === "object") ? it.snapshot : {};
+        var recipe = it.sauceRecipe || (snap.vesselId ? {
+          sauceName: snap.sauceName || it.sauceName || it.title || "",
+          vesselId: snap.vesselId || "clay_urn",
+          baseColor: snap.sauceColor || "",
+          ingredients: Array.isArray(snap.ingredients) ? snap.ingredients : []
+        } : null);
+        var ingDesc = (recipe && Array.isArray(recipe.ingredients) && recipe.ingredients.length)
+          ? ("配料：" + recipe.ingredients.slice(0, 5).join("、"))
+          : "";
+        var noteText = it.comment || it.desc || ingDesc || "东汉工坊百味酱坊古法秘制酱料";
+        return {
+          sauceId: String(it.id),
+          menuKey: "sauce_" + String(it.id),
+          name: String(it.sauceName || it.title || it.name || snap.sauceName || "东汉秘酱").trim().slice(0, 24),
+          desc: String(noteText).trim().slice(0, 220),
+          spriteDataUrl: String(it.spriteDataUrl || ""),
+          posterDataUrl: String(it.posterDataUrl || it.image || it.thumbUrl || it.thumbDataUrl || it.thumbnail || ""),
+          sauceRecipe: recipe,
+          makerName: String(it.charName || it.workshopName || "自制"),
+          createdAt: Number(it.createdAt || it.updatedAt || Date.now())
+        };
+      });
+  }
+
+  async function getMergedCraftSauces(customReader) {
+    var items = await readCraftedSaucesFromDB(customReader);
+    var configs = await getAllMenuConfigs();
+    var cfgMap = {};
+    for (var i = 0; i < configs.length; i++) cfgMap[configs[i].drinkId] = configs[i];
+    return items.map(function (s, idx) {
+      var key = s.menuKey || ("sauce_" + s.sauceId);
+      var c = cfgMap[key];
+      return {
+        sauceId: s.sauceId,
+        menuKey: key,
+        drinkId: key,
+        name: s.name,
+        desc: s.desc,
+        spriteDataUrl: s.spriteDataUrl,
+        posterDataUrl: s.posterDataUrl,
+        sauceRecipe: s.sauceRecipe,
+        makerName: s.makerName,
+        createdAt: s.createdAt,
+        listed: c ? Boolean(c.listed) : (idx < 4),
+        price: c ? c.price : 34,
+        stock: c ? c.stock : 8,
+        soldCount: c ? c.soldCount : 0
+      };
+    });
+  }
+
   async function putLedgerRecord(rec) {
     try {
       var db = await openStallDB();
@@ -1207,6 +1419,18 @@
       for (var pi = 0; pi < p.craftPastryIds.length; pi++) {
         var pid = String(p.craftPastryIds[pi] || "");
         if (pid) craftIds.push(pid.indexOf("pastry_") === 0 ? pid : ("pastry_" + pid));
+      }
+    }
+    if (Array.isArray(p.craftKitchenIds) && p.craftKitchenIds.length > 0) {
+      for (var ki = 0; ki < p.craftKitchenIds.length; ki++) {
+        var kid = String(p.craftKitchenIds[ki] || "");
+        if (kid) craftIds.push(kid.indexOf("kitchen_") === 0 ? kid : ("kitchen_" + kid));
+      }
+    }
+    if (Array.isArray(p.craftSauceIds) && p.craftSauceIds.length > 0) {
+      for (var si = 0; si < p.craftSauceIds.length; si++) {
+        var sid = String(p.craftSauceIds[si] || "");
+        if (sid) craftIds.push(sid.indexOf("sauce_") === 0 ? sid : ("sauce_" + sid));
       }
     }
     if (craftIds.length > 0) {
@@ -1674,6 +1898,8 @@
             getMergedCraftCandies(),
             getMergedCraftShavedIces(),
             getMergedCraftPastries(),
+            getMergedCraftKitchens(),
+            getMergedCraftSauces(),
             listSalesLedger(120)
           ]).then(function (arr) {
             replyToFrame(data.type + "_RES", reqId, {
@@ -1688,7 +1914,9 @@
                 craftCandies: arr[5],
                 craftShavedIces: arr[6],
                 craftPastries: arr[7],
-                ledgerSummary: computeLedgerSummary(arr[8]),
+                craftKitchens: arr[8],
+                craftSauces: arr[9],
+                ledgerSummary: computeLedgerSummary(arr[10]),
                 aiReplyEnabled: getAiReplyEnabled()
               }
             });
@@ -1849,6 +2077,10 @@
     getMergedCraftShavedIces: getMergedCraftShavedIces,
     readCraftedPastriesFromDB: readCraftedPastriesFromDB,
     getMergedCraftPastries: getMergedCraftPastries,
+    readCraftedKitchensFromDB: readCraftedKitchensFromDB,
+    getMergedCraftKitchens: getMergedCraftKitchens,
+    readCraftedSaucesFromDB: readCraftedSaucesFromDB,
+    getMergedCraftSauces: getMergedCraftSauces,
     saveMenuConfig: saveMenuConfig,
     recordSaleAndReact: recordSaleAndReact,
     handleGuestEvent: handleGuestEvent,

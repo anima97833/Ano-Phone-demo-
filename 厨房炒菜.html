@@ -3656,11 +3656,14 @@
         document.getElementById('saveArtworkDbBtn').onclick = async () => {
           const url = generateShowcasePoster();
           const title = document.getElementById('dishTitleInput').value.trim() || '多幸感私房菜';
+          const api = window.__KITCHEN_CO_API__;
           await dbPut('artworks', {
             id: uid('art'),
             title,
             chef: document.getElementById('dishChefInput').value.trim() || '主厨：小当家',
             posterDataUrl: url,
+            spriteDataUrl: api && typeof api.getTransparentKitchenSprite === 'function' ? api.getTransparentKitchenSprite() : '',
+            kitchenRecipe: api && typeof api.buildKitchenRecipe === 'function' ? api.buildKitchenRecipe() : null,
             snapshot: historyStack.snapshot(),
             createdAt: Date.now()
           });
@@ -3998,6 +4001,118 @@
           } catch (_) {
             return '';
           }
+        },
+        buildKitchenRecipe: function () {
+          const snap = this.getSnapshot();
+          const plate = TABLEWARE_LIST.find(x => x.id === state.tablewareId) || TABLEWARE_LIST[0];
+          return {
+            dishName: snap.dishName,
+            cookwareId: state.cookwareId || 'wok',
+            tablewareId: state.tablewareId || 'coral_plate',
+            tablewareShape: plate ? plate.shape : 'round',
+            tablewareOuter: plate ? plate.outer : '#FABDB6',
+            tablewareInner: plate ? plate.inner : '#FFFDF9',
+            brothId: state.liquid ? state.liquid.baseId : 'water',
+            brothColor: state.liquid ? state.liquid.color : '#E9D9B8',
+            ingredientIds: [...new Set((state.ingredients || []).map(it => it.defId).filter(Boolean))],
+            ingredients: snap.ingredients || [],
+            seasonings: snap.seasonings || [],
+            garnishIds: [...new Set((state.decorations || []).map(d => d.defId || d.decorId).filter(Boolean))],
+            garnishes: snap.garnishes || []
+          };
+        },
+        getTransparentKitchenSprite: function () {
+          try {
+            const W = 760, H = 580;
+            const off = document.createElement('canvas');
+            off.width = W; off.height = H;
+            const c = off.getContext('2d');
+            c.clearRect(0, 0, W, H);
+            const plate = TABLEWARE_LIST.find(x => x.id === state.tablewareId) || TABLEWARE_LIST[0];
+            const R = 188;
+            c.save();
+            c.fillStyle = 'rgba(92, 60, 40, 0.16)';
+            if (plate.shape === 'bento') {
+              c.beginPath(); c.roundRect(POT_CX - 180 + 6, POT_CY - 140 + 10, 360, 280, 22); c.fill();
+            } else {
+              c.beginPath(); c.arc(POT_CX + 5, POT_CY + 10, R + 3, 0, Math.PI * 2); c.fill();
+            }
+            c.strokeStyle = '#655344'; c.lineWidth = 3;
+            if (plate.shape === 'bento') {
+              c.fillStyle = plate.outer;
+              c.beginPath(); c.roundRect(POT_CX - 180, POT_CY - 140, 360, 280, 20); c.fill(); c.stroke();
+              c.fillStyle = plate.inner;
+              c.beginPath(); c.roundRect(POT_CX - 164, POT_CY - 124, 328, 248, 14); c.fill(); c.stroke();
+              c.strokeStyle = plate.outer; c.lineWidth = 6;
+              c.beginPath(); c.moveTo(POT_CX, POT_CY - 124); c.lineTo(POT_CX, POT_CY + 124); c.stroke();
+            } else {
+              c.fillStyle = plate.outer;
+              c.beginPath(); c.arc(POT_CX, POT_CY, R, 0, Math.PI * 2); c.fill(); c.stroke();
+              c.strokeStyle = plate.rim; c.lineWidth = 3;
+              c.beginPath(); c.arc(POT_CX, POT_CY, R - 14, 0, Math.PI * 2); c.stroke();
+              c.fillStyle = plate.inner; c.strokeStyle = '#E0CFC2'; c.lineWidth = 2;
+              c.beginPath(); c.arc(POT_CX, POT_CY, R - 26, 0, Math.PI * 2); c.fill(); c.stroke();
+            }
+            if (plate.shape === 'bowl' && state.liquid && state.liquid.amount > 0.2) {
+              c.save();
+              const soupR = R - 32;
+              const sg = c.createRadialGradient(POT_CX - 28, POT_CY - 28, 12, POT_CX, POT_CY, soupR);
+              sg.addColorStop(0, mixHex(state.liquid.color, '#FFFFFF', 0.24));
+              sg.addColorStop(1, mixHex(state.liquid.color, '#7A5438', 0.14));
+              c.globalAlpha = clamp(state.liquid.opacity || 0.78, 0.45, 0.88);
+              c.fillStyle = sg;
+              c.beginPath(); c.arc(POT_CX, POT_CY, soupR, 0, Math.PI * 2); c.fill();
+              c.restore();
+            }
+            c.restore();
+            (state.ingredients || []).forEach(item => {
+              c.save();
+              c.translate(item.x, item.y);
+              c.rotate((item.rotation || 0) * Math.PI / 180);
+              const sc = item.scale || 1;
+              c.scale(sc, sc);
+              drawIngredientVector(c, item, false);
+              c.restore();
+            });
+            (state.decorations || []).forEach(dec => {
+              c.save();
+              c.translate(dec.x, dec.y);
+              c.rotate((dec.rotation || 0) * Math.PI / 180);
+              drawDecorVector(c, dec.defId || dec.decorId, dec.scale || 1);
+              c.restore();
+            });
+            const imgData = c.getImageData(0, 0, W, H).data;
+            let minX = W, minY = H, maxX = -1, maxY = -1;
+            for (let y = 0; y < H; y++) {
+              const rowOff = y * W * 4;
+              for (let x = 0; x < W; x++) {
+                if (imgData[rowOff + x * 4 + 3] > 18) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX <= minX || maxY <= minY) return '';
+            const pad = 8;
+            const sx = Math.max(0, minX - pad);
+            const sy = Math.max(0, minY - pad);
+            const sw = Math.min(W - sx, maxX - minX + 1 + pad * 2);
+            const sh = Math.min(H - sy, maxY - minY + 1 + pad * 2);
+            const maxDim = 180;
+            const sc = Math.min(1, maxDim / Math.max(sw, sh));
+            const out = document.createElement('canvas');
+            out.width = Math.max(1, Math.round(sw * sc));
+            out.height = Math.max(1, Math.round(sh * sc));
+            const octx = out.getContext('2d');
+            octx.imageSmoothingEnabled = true;
+            octx.imageSmoothingQuality = 'high';
+            octx.drawImage(off, sx, sy, sw, sh, 0, 0, out.width, out.height);
+            return out.toDataURL('image/png');
+          } catch (_) {
+            return '';
+          }
         }
       };
 
@@ -4210,6 +4325,8 @@
           rpcCall("WORKSHOP_KITCHEN_SAVE_HISTORY", {
             dishName: card.dishName,
             image: thumb,
+            spriteDataUrl: api && typeof api.getTransparentKitchenSprite === "function" ? api.getTransparentKitchenSprite() : "",
+            kitchenRecipe: api && typeof api.buildKitchenRecipe === "function" ? api.buildKitchenRecipe() : null,
             charName: card.charName,
             comment: card.commentText,
             snapshot: snap
@@ -4302,6 +4419,8 @@
           rpcCall("WORKSHOP_KITCHEN_SAVE_HISTORY", {
             dishName: card.dishName,
             image: thumb,
+            spriteDataUrl: api && typeof api.getTransparentKitchenSprite === "function" ? api.getTransparentKitchenSprite() : "",
+            kitchenRecipe: api && typeof api.buildKitchenRecipe === "function" ? api.buildKitchenRecipe() : null,
             charName: card.charName,
             comment: card.commentText,
             stepLines: card.stepLines,

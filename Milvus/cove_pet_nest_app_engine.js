@@ -31,6 +31,9 @@
   var _houseState = null;
   var _activeSheet = null; // null | "visit" | "care" | "roster" | "toy" | "note" | "pet" | "adopt" | "album" | "habitat" | "credits"
   var _rosterTab = "pets"; // "pets" | "toys" | "notes" | "logs"
+  var _notesFavOnly = false;
+  var _albumTab = "stages"; // "stages" | "photos"
+  var _habSelectedIdx = 0;
   var _selectedPetId = null;
   var _petAnimFrames = {}; // { [petId]: { frame: "idle", until: 0 } }
   var _aiBusy = false;
@@ -481,9 +484,24 @@
     var style = global.document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = [
-      "#" + ROOT_ID + "{position:fixed;inset:0;z-index:99940;overflow:hidden;font-family:'Noto Serif SC','Songti SC',serif;color:#3D3026;user-select:none;-webkit-user-select:none;background:#2C241E;}",
-      ".cpn-stage{position:absolute;inset:0;background-size:cover;background-position:center bottom;background-repeat:no-repeat;overflow:hidden;}",
-      ".cpn-stage::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,transparent 52%,rgba(44,31,20,0.22) 100%);pointer-events:none;}",
+      "#" + ROOT_ID + "{position:fixed;inset:0;z-index:99940;overflow:hidden;font-family:'Noto Serif SC','Songti SC',serif;color:#3D3026;user-select:none;-webkit-user-select:none;background:#EFE6D5;}",
+      ".cpn-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#EFE6D5;}",
+      ".cpn-stage-bg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(18px) brightness(0.95);opacity:0.42;pointer-events:none;}",
+      ".cpn-scene-box{position:relative;aspect-ratio:2/3;height:100%;max-width:100%;width:auto;overflow:hidden;box-shadow:0 12px 40px rgba(60,42,24,0.18);}",
+      "@media(max-aspect-ratio:2/3){.cpn-scene-box{width:100%;height:auto;min-height:100%;}}",
+      ".cpn-room-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}",
+      ".cpn-basket-btn{position:absolute;left:83%;top:77%;width:18%;max-width:88px;transform:translate(-50%,-50%);background:none;border:none;padding:0;cursor:pointer;z-index:11;isolation:isolate;transition:transform .16s ease;}",
+      ".cpn-basket-btn:active{transform:translate(-50%,-50%) scale(0.94);}",
+      ".cpn-basket-btn>img:first-child{position:relative;display:block;width:100%;z-index:2;filter:drop-shadow(0 5px 8px rgba(45,30,16,0.22));}",
+      ".cpn-basket-preview{position:absolute;width:38%;top:-10%;z-index:1;pointer-events:none;}",
+      ".cpn-basket-label{position:relative;z-index:3;display:inline-block;margin-top:-4px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;color:#4C3828;background:rgba(255,246,228,0.86);box-shadow:0 2px 6px rgba(45,30,16,0.14);}",
+      ".cpn-notes-hotspot{position:absolute;left:91.5%;top:17.5%;width:14%;max-width:62px;aspect-ratio:4/5;transform:translate(-50%,-50%);background:rgba(255,248,236,0.16);border:1px dashed rgba(186,120,104,0.42);border-radius:10px;cursor:pointer;z-index:11;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;transition:transform .16s ease,background .16s ease;}",
+      ".cpn-notes-hotspot:active{transform:translate(-50%,-50%) scale(0.94);background:rgba(255,248,236,0.36);}",
+      ".cpn-placed-toy{position:absolute;transform:translate(-50%,-50%);background:none;border:none;padding:2px;cursor:grab;z-index:11;touch-action:none;transition:transform .14s ease;}",
+      ".cpn-placed-toy.dragging{cursor:grabbing;z-index:18;transform:translate(-50%,-50%) scale(1.16);}",
+      ".cpn-hab-board{position:relative;width:100%;aspect-ratio:3/2;border-radius:14px;overflow:hidden;border:1px solid #D8C7B0;background-size:cover;background-position:center;background-repeat:no-repeat;margin-bottom:10px;touch-action:none;}",
+      ".cpn-hab-decor{position:absolute;transform:translate(-50%,-50%);background:none;border:none;padding:0;cursor:grab;touch-action:none;}",
+      ".cpn-hab-decor.selected{filter:drop-shadow(0 0 6px #FFE09E) drop-shadow(0 3px 6px rgba(50,34,18,0.35));}",
       ".cpn-topbar{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;}",
       ".cpn-glass{background:rgba(252,247,239,0.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,250,242,0.78);box-shadow:0 8px 24px rgba(45,30,18,0.14);color:#3D3026;pointer-events:auto;}",
       ".cpn-pill-btn{height:38px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .15s ease,background .15s ease;}",
@@ -495,6 +513,14 @@
       ".cpn-dock-btn.active{background:rgba(76,57,43,0.86);color:#FBF6EE;border-color:rgba(235,216,191,0.55);}",
       ".cpn-pet-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:10;background:none;border:none;padding:0;}",
       ".cpn-pet-sprite{width:92px;height:92px;background-size:300% 200%;background-repeat:no-repeat;filter:drop-shadow(0 8px 10px rgba(48,32,18,0.22));animation:cpnFloat 3.4s ease-in-out infinite;}",
+      ".cpn-pet-img{width:90px;height:90px;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(48,32,18,0.22));animation:cpnFloat 3.4s ease-in-out infinite;}",
+      ".cpn-pet-img.cpn-anim-play{animation:cpnHop .55s ease-in-out infinite;}",
+      ".cpn-pet-img.cpn-anim-eat{animation:cpnNib .48s ease-in-out infinite;}",
+      ".cpn-pet-img.cpn-anim-comfort{animation:cpnSwy 1.1s ease-in-out infinite;}",
+      ".cpn-pet-img.cpn-anim-hungry{filter:drop-shadow(0 8px 10px rgba(48,32,18,0.2)) saturate(0.84) brightness(0.95);}",
+      "@keyframes cpnHop{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-10px) scale(1.06);}}",
+      "@keyframes cpnNib{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(3px) rotate(-5deg) scale(1.03);}}",
+      "@keyframes cpnSwy{0%,100%{transform:rotate(-3deg);}50%{transform:rotate(3deg) scale(1.04);}}",
       ".cpn-pet-svg{filter:drop-shadow(0 8px 10px rgba(48,32,18,0.22));animation:cpnFloat 3.4s ease-in-out infinite;}",
       ".cpn-pet-tag{margin-top:-2px;padding:2px 9px;border-radius:999px;background:rgba(252,247,239,0.82);backdrop-filter:blur(8px);border:1px solid rgba(215,196,170,0.75);font-size:11px;font-weight:700;color:#473629;white-space:nowrap;box-shadow:0 3px 10px rgba(40,26,14,0.12);}",
       ".cpn-prop{position:absolute;background:none;border:none;padding:0;cursor:pointer;z-index:9;transition:transform .18s ease;}",
@@ -526,33 +552,88 @@
 
   function getPetStagePos(pet, index) {
     if (pet.kind === "egg" && pet.stage === 0) {
-      return { left: (78 - (index % 3) * 8) + "%", top: (42 + Math.floor(index / 3) * 6) + "%" };
+      return { left: (82 - (index % 3) * 5) + "%", top: (34 + Math.floor(index / 3) * 3) + "%" };
     }
     var slots = [
-      { left: "26%", top: "63%" },
-      { left: "52%", top: "67%" },
-      { left: "74%", top: "61%" },
-      { left: "38%", top: "76%" },
-      { left: "64%", top: "77%" },
-      { left: "20%", top: "73%" },
-      { left: "80%", top: "72%" },
+      { left: "26%", top: "53%" },
+      { left: "50%", top: "57%" },
+      { left: "72%", top: "53%" },
+      { left: "36%", top: "65%" },
+      { left: "60%", top: "66%" },
+      { left: "22%", top: "63%" },
+      { left: "76%", top: "63%" },
     ];
     return slots[index % slots.length];
   }
 
-  function renderPetVisual(pet, DATA) {
-    if (pet.customImageUrl) {
-      return '<img src="' + esc(pet.customImageUrl) + '" class="cpn-pet-svg" style="width:86px;height:86px;object-fit:contain;border-radius:14px;" />';
+  function resolveStorybookSingleAsset(pet, DATA) {
+    if (!pet || !DATA) return "";
+    if (pet.kind === "egg" && pet.stage >= 1) {
+      var fMap = (DATA.ASSETS && DATA.ASSETS.fantasy) || {};
+      if (pet.identity && fMap[pet.identity]) return fMap[pet.identity];
+      return fMap["月光绒兽"] || "";
     }
+    var sp = DATA.SPECIES_MAP && DATA.SPECIES_MAP[pet.kind];
+    if (sp && !sp.hasStarterSprite && sp.spriteAsset) return sp.spriteAsset;
+    return "";
+  }
+
+  function extractPetFrameDataUrl(pet, DATA, frameKey) {
+    return new Promise(function (resolve) {
+      if (!pet) { resolve(""); return; }
+      if (pet.customImageUrl) { resolve(pet.customImageUrl); return; }
+      var sp = DATA.SPECIES_MAP[pet.kind];
+      var useStarter = sp && sp.hasStarterSprite && !(pet.kind === "egg" && pet.stage >= 1);
+      if (useStarter && typeof document !== "undefined") {
+        var img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function () {
+          try {
+            var f = DATA.SPRITE_FRAMES[frameKey || "idle"] || DATA.SPRITE_FRAMES.idle;
+            var cw = Math.floor(img.naturalWidth / 3);
+            var ch = Math.floor(img.naturalHeight / 2);
+            var cvs = document.createElement("canvas");
+            cvs.width = 240; cvs.height = 240;
+            var ctx = cvs.getContext("2d");
+            ctx.drawImage(img, f.col * cw, f.row * ch, cw, ch, 0, 0, 240, 240);
+            resolve(cvs.toDataURL("image/png"));
+          } catch (_) {
+            resolve(sp.spriteAsset);
+          }
+        };
+        img.onerror = function () { resolve(sp.spriteAsset || DATA.ASSETS.room); };
+        img.src = sp.spriteAsset;
+        return;
+      }
+      var singleAsset = resolveStorybookSingleAsset(pet, DATA);
+      if (singleAsset) { resolve(singleAsset); return; }
+      try {
+        var svgStr = renderCustomPetSvg(pet, DATA);
+        resolve("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
+      } catch (_) {
+        resolve(DATA.ASSETS.room);
+      }
+    });
+  }
+
+  function renderPetVisual(pet, DATA, forceFrame) {
+    if (pet.customImageUrl) {
+      return '<img src="' + esc(pet.customImageUrl) + '" class="cpn-pet-img" style="border-radius:14px;" />';
+    }
+    var anim = _petAnimFrames[pet.id];
+    var frameKey = forceFrame || ((anim && Date.now() < anim.until) ? anim.frame : (pet.liveSatiety < 25 ? "hungry" : "idle"));
     var sp = DATA.SPECIES_MAP[pet.kind];
-    var useStarter = sp && sp.hasStarterSprite && !pet.appearance && !(pet.kind === "egg" && pet.stage >= 1);
+    var useStarter = sp && sp.hasStarterSprite && !(pet.kind === "egg" && pet.stage >= 1);
     if (useStarter) {
-      var anim = _petAnimFrames[pet.id];
-      var frameKey = (anim && Date.now() < anim.until) ? anim.frame : (pet.liveSatiety < 25 ? "sleep" : "idle");
       var f = DATA.SPRITE_FRAMES[frameKey] || DATA.SPRITE_FRAMES.idle;
       var posX = (f.col * 50) + "%";
       var posY = (f.row * 100) + "%";
       return '<span class="cpn-pet-sprite" style="background-image:url(\'' + esc(sp.spriteAsset) + '\');background-position:' + posX + " " + posY + ';"></span>';
+    }
+    var singleAsset = resolveStorybookSingleAsset(pet, DATA);
+    if (singleAsset) {
+      var animCls = (frameKey === "play" || frameKey === "eat" || frameKey === "comfort" || frameKey === "hungry") ? (" cpn-anim-" + frameKey) : "";
+      return '<img src="' + esc(singleAsset) + '" class="cpn-pet-img' + animCls + '" alt="' + esc(pet.name || "灵宠") + '" />';
     }
     return '<div class="cpn-pet-svg">' + renderCustomPetSvg(pet, DATA) + "</div>";
   }
@@ -562,13 +643,20 @@
     var toys = (_houseState && _houseState.toys) || [];
     var unread = (_houseState && _houseState.unreadNotes) || 0;
 
-    // 摆放的玩具
+    // 摆放的玩具（支持拖拽移动与拖到宠物身上直接陪玩）
     var placedToysHtml = toys.filter(function (t) { return t.placed; }).map(function (t) {
       return (
-        '<button type="button" class="cpn-prop" data-placed-toy="' + esc(t.id) + '" style="left:' + Math.round(t.x * 100) + '%;top:' + Math.round(t.y * 100) + '%;transform:translate(-50%,-50%);" title="' + esc(t.name) + '">' +
+        '<button type="button" class="cpn-placed-toy" data-placed-toy="' + esc(t.id) + '" style="left:' + Math.round(t.x * 100) + '%;top:' + Math.round(t.y * 100) + '%;" title="' + esc(t.name) + '（可拖动至宝宝身边陪玩）">' +
           renderToySvg(t.iconKey, t.color) +
         "</button>"
       );
+    }).join("");
+
+    // 藤篮口最多探出 3 件未摆出玩具的缩略预览
+    var basketPreviewHtml = toys.filter(function (t) { return !t.placed; }).slice(0, 3).map(function (t, i) {
+      var leftPct = 10 + i * 24;
+      var rot = -10 + i * 9;
+      return '<span class="cpn-basket-preview" style="left:' + leftPct + '%;transform:rotate(' + rot + 'deg);">' + renderToySvg(t.iconKey, t.color) + "</span>";
     }).join("");
 
     // 房间内宠物
@@ -610,18 +698,24 @@
       : "";
 
     return (
-      '<div class="cpn-stage" style="background-image:url(\'' + esc(DATA.ASSETS.room) + '\');">' +
-        // 房间固有交互物：藤篮玩具箱（左下）与纸心小纸条（右上）
-        '<button type="button" class="cpn-prop" id="cpn-open-basket" style="left:11%;bottom:13%;width:68px;" title="藤篮玩具箱">' +
-          '<img src="' + esc(DATA.ASSETS.toyBasket) + '" style="width:100%;display:block;filter:drop-shadow(0 6px 10px rgba(45,30,16,0.22));" />' +
-        "</button>" +
-        '<button type="button" class="cpn-prop" id="cpn-open-notes" style="right:11%;top:22%;width:44px;" title="纸心小纸条">' +
-          '<img src="' + esc(DATA.ASSETS.doodleHeart) + '" style="width:100%;display:block;filter:drop-shadow(0 4px 8px rgba(45,30,16,0.2));" />' +
-          (unread > 0 ? '<span class="cpn-badge">' + unread + "</span>" : "") +
-        "</button>" +
-        placedToysHtml +
-        petsHtml +
-        emptyHtml +
+      '<div class="cpn-stage">' +
+        '<div class="cpn-stage-bg" style="background-image:url(\'' + esc(DATA.ASSETS.room) + '\');"></div>' +
+        '<div class="cpn-scene-box" id="cpn-scene-box">' +
+          '<img class="cpn-room-img" src="' + esc(DATA.ASSETS.room) + '" alt="阳光下的绘本小屋" />' +
+          // 原版右下角藤篮玩具箱（带篮口玩具探头预览，避开左下角原画食盆与宠粮罐）
+          '<button type="button" class="cpn-basket-btn" id="cpn-open-basket" title="藤篮玩具箱">' +
+            '<img src="' + esc(DATA.ASSETS.toyBasket) + '" alt="玩具箱" />' +
+            basketPreviewHtml +
+            '<span class="cpn-basket-label">玩具箱</span>' +
+          "</button>" +
+          // 右上角对准原画「木板红心纸条」的透明交互热区（不再覆盖白底图片）
+          '<button type="button" class="cpn-notes-hotspot" id="cpn-open-notes" title="查看宠物纸条" aria-label="查看宠物纸条">' +
+            (unread > 0 ? '<span class="cpn-badge">' + unread + "</span>" : "") +
+          "</button>" +
+          placedToysHtml +
+          petsHtml +
+          emptyHtml +
+        "</div>" +
         speechHtml +
       "</div>"
     );
@@ -722,7 +816,7 @@
 
     if (_activeSheet === "adopt") {
       var speciesOpts = DATA.SPECIES_LIST.map(function (s) {
-        return '<option value="' + esc(s.kind) + '">' + esc(s.label) + (s.hasStarterSprite ? "（原版精绘动态图）" : "（手绘矢量定制）") + "</option>";
+        return '<option value="' + esc(s.kind) + '">' + esc(s.label) + (s.hasStarterSprite ? "（原版精绘动态图）" : "（同款绘本精绘立绘）") + "</option>";
       }).join("");
       var coatOpts = Object.keys(DATA.APPEARANCE_CATALOG.coats).map(function (k) {
         return '<option value="' + esc(k) + '">' + esc(DATA.APPEARANCE_CATALOG.coats[k].label) + "</option>";
@@ -790,6 +884,10 @@
           (sp.hasHabitat ? '<button type="button" class="cpn-btn-soft" id="cpn-pet-habitat">' + SVG.leaf + "<span>专属栖息地</span></button>" : "") +
           '<button type="button" class="cpn-btn-soft" id="cpn-pet-forward">' + SVG.send + "<span>转发留念卡</span></button>" +
           '<button type="button" class="cpn-btn-soft" id="cpn-pet-backpack">' + SVG.bag + "<span>留念入背包</span></button>" +
+          '<button type="button" class="cpn-btn-soft" id="cpn-pet-upload-btn">' + SVG.camera + "<span>上传换图</span></button>" +
+          '<button type="button" class="cpn-btn-soft" id="cpn-pet-ai-redraw" ' + (_aiBusy ? "disabled" : "") + ">" + SVG.spark + "<span>AI 重绘模样</span></button>" +
+          (pet.customImageUrl ? '<button type="button" class="cpn-btn-soft" id="cpn-pet-reset-img" style="color:#8A5A44;">恢复绘本原图</button>' : "") +
+          '<input type="file" id="cpn-pet-upload-input" accept="image/*" style="display:none;" />' +
         "</div>" +
         '<div class="cpn-card"><div style="font-size:11.5px;font-weight:700;color:#6E5A49;margin-bottom:6px;">个体性格</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;">' + traitHtml + "</div></div>";
 
@@ -797,46 +895,118 @@
     }
 
     if (_activeSheet === "album") {
-      var aPet = (_houseState.pets || []).find(function (p) { return p.id === _selectedPetId; });
+      var aPet = (_houseState.pets || []).find(function (p) { return p.id === _selectedPetId; }) || (_houseState.pets && _houseState.pets[0]);
       if (!aPet) return "";
-      var albumHtml = (aPet.album || []).slice().reverse().map(function (entry) {
-        return (
-          '<div class="cpn-card" style="margin-bottom:8px;">' +
-            '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;"><span>第 ' + entry.stage + " 阶段 · " + esc(entry.label) + '</span><span style="font-size:11px;color:#8B7664;font-weight:500;">' + fmtTime(entry.recordedAt) + "</span></div>" +
-            '<div style="font-size:12px;color:#5A4839;margin-top:4px;line-height:1.55;">' + esc(entry.note) + "</div>" +
-          "</div>"
-        );
-      }).join("");
-      return wrapSheet(aPet.name + " · 成长相册", albumHtml || '<div style="text-align:center;color:#8A7765;padding:24px 0;">暂无阶段记录</div>');
+      var albumTabBar =
+        '<div class="cpn-tabs">' +
+          '<button type="button" class="cpn-tab ' + (_albumTab === "stages" ? "active" : "") + '" data-atab="stages">成长相册</button>' +
+          '<button type="button" class="cpn-tab ' + (_albumTab === "photos" ? "active" : "") + '" data-atab="photos">生活照片</button>' +
+        "</div>";
+      var albumContent = "";
+      if (_albumTab === "stages") {
+        var progText = aPet.growthTarget
+          ? ("下一阶段需成长 " + aPet.growthTarget.requiredGrowth + " · 已相处 " + aPet.growthTarget.elapsedDays + "/" + aPet.growthTarget.requiredDays + " 天")
+          : "已达最高成长阶段";
+        var portraitCard =
+          '<div class="cpn-card" style="display:flex;align-items:center;gap:14px;margin-bottom:10px;background:linear-gradient(135deg,#FFFBF3,#F7EFE0);">' +
+            '<div style="width:88px;height:88px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">' + renderPetVisual(aPet, DATA, "happy") + "</div>" +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-size:14px;font-weight:700;">' + esc(aPet.name) + ' · 第 ' + aPet.stage + ' 阶</div>' +
+              '<div style="font-size:11.5px;color:#6E5A49;margin-top:4px;line-height:1.5;">' + esc(aPet.identity || aPet.kind) + (aPet.marking ? (" · " + esc(aPet.marking)) : "") + "</div>" +
+              '<div style="font-size:11px;color:#8E755F;margin-top:4px;">' + esc(progText) + "</div>" +
+            "</div>" +
+          "</div>";
+        var albumHtml = (aPet.album || []).slice().reverse().map(function (entry) {
+          return (
+            '<div class="cpn-card" style="margin-bottom:8px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;"><span>第 ' + entry.stage + " 阶段 · " + esc(entry.label) + '</span><span style="font-size:11px;color:#8B7664;font-weight:500;">' + fmtTime(entry.recordedAt) + "</span></div>" +
+              '<div style="font-size:12px;color:#5A4839;margin-top:4px;line-height:1.55;">' + esc(entry.note) + "</div>" +
+            "</div>"
+          );
+        }).join("");
+        albumContent = portraitCard + (albumHtml || '<div style="text-align:center;color:#8A7765;padding:18px 0;">暂无阶段记录</div>');
+      } else {
+        var photos = _houseState.photos || [];
+        var photoCards = photos.map(function (ph) {
+          var names = (ph.petSnapshots || []).map(function (ps) { return ps.name; }).join("、") || aPet.name;
+          return (
+            '<div class="cpn-card" style="margin-bottom:8px;">' +
+              '<div style="position:relative;width:100%;aspect-ratio:3/2;border-radius:10px;overflow:hidden;margin-bottom:6px;background:url(\'' + esc(DATA.ASSETS.room) + '\') center 55%/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;">' +
+                '<div style="transform:scale(0.85);">' + renderPetVisual(aPet, DATA, "happy") + "</div>" +
+              "</div>" +
+              '<div style="font-size:12.5px;font-weight:700;color:#463528;">' + esc(ph.caption) + "</div>" +
+              '<div style="font-size:11px;color:#8A7562;margin-top:3px;display:flex;justify-content:space-between;"><span>出镜：' + esc(names) + "</span><span>" + fmtTime(ph.createdAt) + "</span></div>" +
+            "</div>"
+          );
+        }).join("");
+        albumContent =
+          '<button type="button" class="cpn-btn-primary" id="cpn-album-snap-photo" style="width:100%;margin-bottom:10px;">' + SVG.camera + "<span>拍下此刻生活照</span></button>" +
+          (photoCards || '<div style="text-align:center;color:#8A7765;padding:20px 0;font-size:12px;">还没有生活照，点上方按钮留住温暖片刻吧。</div>');
+      }
+      return wrapSheet(aPet.name + " · 一起长大的日子", albumContent, albumTabBar);
     }
 
     if (_activeSheet === "habitat") {
       var hPet = (_houseState.pets || []).find(function (p) { return p.id === _selectedPetId; });
       if (!hPet) return "";
-      var hab = (_houseState.habitats && _houseState.habitats[hPet.id]) || { theme: "interior", decor: ["hide", "stone", "fern"] };
+      var hab = (_houseState.habitats && _houseState.habitats[hPet.id]) || { theme: "interior", decor: [] };
+      var decorList = Array.isArray(hab.decor) ? hab.decor : [];
+      if (_habSelectedIdx >= decorList.length) _habSelectedIdx = decorList.length - 1;
       var themeObj = DATA.HABITAT_THEMES.find(function (t) { return t.id === hab.theme; }) || DATA.HABITAT_THEMES[0];
-      var decorImgs = DATA.HABITAT_DECORS.filter(function (d) { return hab.decor.indexOf(d.id) !== -1; }).map(function (d) {
-        return '<img src="' + esc(d.asset) + '" style="position:absolute;left:' + Math.round(d.defaultX * 100) + '%;top:' + Math.round(d.defaultY * 100) + '%;transform:translate(-50%,-50%);width:86px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,0.28));" />';
+      var toys = _houseState.toys || [];
+      var decorDefMap = {};
+      DATA.HABITAT_DECORS.forEach(function (d) { decorDefMap[d.id] = d; });
+
+      var decorHtml = decorList.map(function (item, idx) {
+        var isSel = idx === _habSelectedIdx;
+        var inner = "";
+        var label = "装饰";
+        if (item.kind === "toy") {
+          var tObj = toys.find(function (t) { return t.id === item.toyId; });
+          label = tObj ? tObj.name : "玩具";
+          inner = tObj ? renderToySvg(tObj.iconKey, tObj.color) : renderToySvg("yarn", "#C99A74");
+        } else {
+          var dObj = decorDefMap[item.kind];
+          label = dObj ? dObj.label : item.kind;
+          inner = dObj ? ('<img src="' + esc(dObj.asset) + '" style="width:100%;display:block;pointer-events:none;" />') : "";
+        }
+        var wPct = Math.round((item.scale || 1) * 23);
+        return (
+          '<button type="button" class="cpn-hab-decor' + (isSel ? " selected" : "") + '" data-hab-item="' + idx + '" style="left:' + Math.round((item.x || 0.5) * 100) + '%;top:' + Math.round((item.y || 0.65) * 100) + '%;width:' + wPct + '%;" title="' + esc(label) + '（拖动调整位置）">' +
+            inner +
+          "</button>"
+        );
       }).join("");
 
+      var selItem = _habSelectedIdx >= 0 ? decorList[_habSelectedIdx] : null;
+      var addOptions = DATA.HABITAT_DECORS.map(function (d) {
+        return '<option value="' + esc(d.id) + '">' + esc(d.label) + "</option>";
+      }).concat(toys.map(function (t) {
+        return '<option value="toy:' + esc(t.id) + '">玩具 · ' + esc(t.name) + "</option>";
+      })).join("");
+
       var habBody =
-        '<div style="position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;border:1px solid #D8C7B0;background:url(\'' + esc(themeObj.asset) + '\') center/cover no-repeat;margin-bottom:12px;">' +
-          decorImgs +
-          '<div style="position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);">' + renderPetVisual(hPet, DATA) + "</div>" +
+        '<div class="cpn-hab-board" id="cpn-hab-board" style="background-image:url(\'' + esc(themeObj.asset) + '\');background-position:' + (hab.theme === "jungle" ? "center 64%" : "center") + ';">' +
+          '<div style="position:absolute;left:22%;top:46%;transform:translate(-50%,-50%);pointer-events:none;">' + renderPetVisual(hPet, DATA, "idle") + "</div>" +
+          decorHtml +
         "</div>" +
-        '<div style="font-size:12px;font-weight:700;margin-bottom:6px;">缸景主题</div>' +
-        '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+        '<div style="font-size:11px;color:#7C6856;margin-bottom:8px;">提示：在缸内直接拖动摆件可调整位置，最多可放 20 件（当前 ' + decorList.length + '/20）。</div>' +
+        '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
           DATA.HABITAT_THEMES.map(function (t) {
-            return '<button type="button" class="' + (hab.theme === t.id ? "cpn-btn-primary" : "cpn-btn-soft") + '" data-hab-theme="' + esc(t.id) + '" style="flex:1;">' + esc(t.label) + "</button>";
+            return '<button type="button" class="' + (hab.theme === t.id ? "cpn-btn-primary" : "cpn-btn-soft") + '" data-hab-theme="' + esc(t.id) + '" style="flex:1;padding:7px 10px;font-size:12px;">' + esc(t.label) + "</button>";
           }).join("") +
         "</div>" +
-        '<div style="font-size:12px;font-weight:700;margin-bottom:6px;">造景摆件（点击开关）</div>' +
-        '<div style="display:flex;gap:8px;">' +
-          DATA.HABITAT_DECORS.map(function (d) {
-            var on = hab.decor.indexOf(d.id) !== -1;
-            return '<button type="button" class="' + (on ? "cpn-btn-primary" : "cpn-btn-soft") + '" data-hab-decor="' + esc(d.id) + '" style="flex:1;font-size:12px;">' + esc(d.label) + "</button>";
-          }).join("") +
-        "</div>";
+        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">' +
+          '<select id="cpn-hab-add-sel" class="cpn-input" style="flex:1;padding:7px 10px;font-size:12px;">' + addOptions + "</select>" +
+          '<button type="button" class="cpn-btn-primary" id="cpn-hab-add-btn" style="padding:8px 14px;font-size:12px;" ' + (decorList.length >= 20 ? "disabled" : "") + ">加入缸内</button>" +
+        "</div>" +
+        (selItem
+          ? '<div class="cpn-card" style="display:flex;align-items:center;gap:10px;padding:9px 12px;">' +
+              '<span style="font-size:12px;font-weight:700;white-space:nowrap;">大小</span>' +
+              '<input type="range" id="cpn-hab-scale" min="0.5" max="1.5" step="0.05" value="' + (selItem.scale || 1) + '" style="flex:1;" />' +
+              '<button type="button" class="cpn-btn-soft" id="cpn-hab-remove-btn" style="padding:5px 10px;font-size:11.5px;color:#A8463E;">移除此件</button>' +
+            "</div>"
+          : "");
       return wrapSheet(hPet.name + " · 专属栖息地", habBody);
     }
 
@@ -863,8 +1033,14 @@
 
     var contentHtml = "";
     if (_rosterTab === "pets") {
+      var feedAllRow = (_houseState.pets || []).length
+        ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+            '<span style="font-size:11.5px;color:#7A6554;">共 ' + _houseState.pets.length + ' 位宝宝 · 粮仓 ' + (_houseState.grains || 0) + ' 粒</span>' +
+            '<button type="button" class="cpn-btn-primary" id="cpn-roster-feed-all" style="padding:6px 12px;font-size:12px;">给大家开饭</button>' +
+          "</div>"
+        : "";
       contentHtml = (_houseState.pets || []).length
-        ? _houseState.pets.map(function (p) {
+        ? feedAllRow + _houseState.pets.map(function (p) {
             return (
               '<div class="cpn-card" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
                 '<div style="flex:1;min-width:0;">' +
@@ -896,20 +1072,34 @@
         );
       }).join("");
     } else if (_rosterTab === "notes") {
-      contentHtml = (_houseState.notes || []).length
-        ? _houseState.notes.map(function (n) {
+      var allNotes = _houseState.notes || [];
+      var shownNotes = _notesFavOnly ? allNotes.filter(function (n) { return n.favorite; }) : allNotes;
+      var filterRow =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<span style="font-size:11.5px;color:#7D6856;">共 ' + shownNotes.length + ' 条纸条</span>' +
+          '<button type="button" class="cpn-btn-soft" id="cpn-notes-filter-fav" style="padding:5px 11px;font-size:11.5px;">' + (_notesFavOnly ? "查看全部纸条" : "只看收藏") + "</button>" +
+        "</div>";
+      contentHtml = filterRow + (shownNotes.length
+        ? shownNotes.map(function (n) {
+            var doodleImg = n.kind === "doodle"
+              ? '<img src="' + esc(DATA.ASSETS.doodleHeart) + '" alt="手绘爱心" style="width:48px;height:48px;object-fit:contain;mix-blend-mode:multiply;margin-top:6px;display:block;" />'
+              : "";
             return (
               '<div class="cpn-card" style="margin-bottom:8px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#86715E;">' +
                   "<span>" + esc(n.petName) + " · " + esc(DATA.NOTE_KINDS[n.kind] || "小纸条") + (n.isRead ? "" : " · 未读") + "</span>" +
-                  '<button type="button" data-note-fav="' + esc(n.id) + '" style="background:none;border:none;color:' + (n.favorite ? "#C45B55" : "#9E8B7A") + ';font-size:11.5px;cursor:pointer;font-family:inherit;">' + (n.favorite ? "已收藏" : "收藏") + "</button>" +
+                  '<div style="display:flex;gap:8px;align-items:center;">' +
+                    '<button type="button" data-note-read="' + esc(n.id) + '" style="background:none;border:none;color:#8B7562;font-size:11px;cursor:pointer;font-family:inherit;">' + (n.isRead ? "标为未读" : "标为已读") + "</button>" +
+                    '<button type="button" data-note-fav="' + esc(n.id) + '" style="background:none;border:none;color:' + (n.favorite ? "#C45B55" : "#9E8B7A") + ';font-size:11.5px;cursor:pointer;font-family:inherit;">' + (n.favorite ? "已收藏" : "收藏") + "</button>" +
+                  "</div>" +
                 "</div>" +
                 '<div style="font-size:12.5px;color:#413328;margin-top:5px;line-height:1.6;">「' + esc(n.text) + "」</div>" +
+                doodleImg +
                 '<div style="font-size:10.5px;color:#9A8775;margin-top:4px;text-align:right;">' + fmtTime(n.createdAt) + "</div>" +
               "</div>"
             );
           }).join("")
-        : '<div style="text-align:center;color:#8A7765;padding:24px 0;font-size:12.5px;">还没有收到纸心小纸条，多照料宝宝或请名士来屋里坐坐吧。</div>';
+        : '<div style="text-align:center;color:#8A7765;padding:24px 0;font-size:12.5px;">' + (_notesFavOnly ? "还没有收藏的纸条。" : "还没有收到纸心小纸条，多照料宝宝或请名士来屋里坐坐吧。") + "</div>");
     } else {
       var evHtml = (_houseState.events || []).slice(0, 12).map(function (e) {
         return '<div style="font-size:12px;color:#4E3E31;padding:5px 0;border-bottom:1px dashed #E5D8C5;display:flex;justify-content:space-between;gap:8px;"><span>' + esc(e.text) + '</span><span style="color:#968371;font-size:11px;white-space:nowrap;">' + fmtTime(e.createdAt) + "</span></div>";
@@ -1010,25 +1200,82 @@
       });
     });
 
-    // 点击地面摆放的玩具
+    // 房间内摆放的玩具：支持自由拖拽移动 & 拖到宠物身上直接陪玩（对照原版 keepsakes.js）
+    var sceneBox = rootEl.querySelector("#cpn-scene-box");
     rootEl.querySelectorAll("[data-placed-toy]").forEach(function (btn) {
-      btn.addEventListener("click", async function () {
-        var tid = this.getAttribute("data-placed-toy");
-        var firstPet = _houseState.pets && _houseState.pets[0];
-        if (firstPet) {
-          var r = await SIM.playWithToy(_currentOwnerId, tid, firstPet.id);
-          await refreshHouse();
-          if (r && r.toy) {
-            triggerPetFrame(firstPet.id, "play", 2400);
-            showToast("「" + firstPet.name + "」开心地拨弄了「" + r.toy.name + "」");
-          }
-        } else {
-          var t = (_houseState.toys || []).find(function (x) { return x.id === tid; });
-          if (t) {
-            await SIM.updateToy(_currentOwnerId, tid, { form: t.form + 1 });
+      btn.addEventListener("pointerdown", function (ev) {
+        if (!sceneBox) return;
+        ev.preventDefault();
+        var el = this;
+        var tid = el.getAttribute("data-placed-toy");
+        var startX = ev.clientX, startY = ev.clientY;
+        var moved = false;
+        var boxRect = sceneBox.getBoundingClientRect();
+        var curX = parseFloat(el.style.left) / 100 || 0.5;
+        var curY = parseFloat(el.style.top) / 100 || 0.72;
+        el.classList.add("dragging");
+        try { el.setPointerCapture(ev.pointerId); } catch (_) {}
+
+        var onMove = function (me) {
+          if (Math.hypot(me.clientX - startX, me.clientY - startY) > 6) moved = true;
+          if (!moved) return;
+          curX = Math.max(0.12, Math.min(0.88, (me.clientX - boxRect.left) / Math.max(1, boxRect.width)));
+          curY = Math.max(0.45, Math.min(0.86, (me.clientY - boxRect.top) / Math.max(1, boxRect.height)));
+          el.style.left = Math.round(curX * 100) + "%";
+          el.style.top = Math.round(curY * 100) + "%";
+        };
+
+        var onUp = async function (ue) {
+          el.classList.remove("dragging");
+          el.removeEventListener("pointermove", onMove);
+          el.removeEventListener("pointerup", onUp);
+          el.removeEventListener("pointercancel", onUp);
+          try { el.releasePointerCapture(ue.pointerId); } catch (_) {}
+
+          // 检测是否落到某只宠物身上
+          var hitPetId = null;
+          rootEl.querySelectorAll("[data-pet-id]").forEach(function (pNode) {
+            var pr = pNode.getBoundingClientRect();
+            if (ue.clientX >= pr.left && ue.clientX <= pr.right && ue.clientY >= pr.top && ue.clientY <= pr.bottom) {
+              hitPetId = pNode.getAttribute("data-pet-id");
+            }
+          });
+
+          if (hitPetId) {
+            var prRes = await SIM.playWithToy(_currentOwnerId, tid, hitPetId);
             await refreshHouse();
+            if (prRes && prRes.toy && prRes.pet) {
+              triggerPetFrame(hitPetId, "play", 2600);
+              showToast("「" + prRes.pet.name + "」开心地玩了会儿「" + prRes.toy.name + "」");
+            }
+            return;
           }
-        }
+          if (moved) {
+            await SIM.updateToy(_currentOwnerId, tid, { placed: true, x: curX, y: curY });
+            await refreshHouse();
+            return;
+          }
+          // 轻点未拖动：陪第一只宠物玩或切换姿态
+          var firstPet = _houseState.pets && _houseState.pets[0];
+          if (firstPet) {
+            var r = await SIM.playWithToy(_currentOwnerId, tid, firstPet.id);
+            await refreshHouse();
+            if (r && r.toy) {
+              triggerPetFrame(firstPet.id, "play", 2400);
+              showToast("「" + firstPet.name + "」开心地拨弄了「" + r.toy.name + "」");
+            }
+          } else {
+            var t = (_houseState.toys || []).find(function (x) { return x.id === tid; });
+            if (t) {
+              await SIM.updateToy(_currentOwnerId, tid, { form: t.form + 1 });
+              await refreshHouse();
+            }
+          }
+        };
+
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("pointerup", onUp);
+        el.addEventListener("pointercancel", onUp);
       });
     });
 
@@ -1157,37 +1404,224 @@
       var pet = (_houseState.pets || []).find(function (p) { return p.id === _selectedPetId; });
       if (FWD && typeof FWD.openForwardPicker === "function") FWD.openForwardPicker(_houseState, pet);
     });
-    on("#cpn-pet-backpack", function () {
+    on("#cpn-pet-backpack", async function () {
       var pet = (_houseState.pets || []).find(function (p) { return p.id === _selectedPetId; });
       if (!pet) return;
+      var petImg = await extractPetFrameDataUrl(pet, global.CovePetNestData, "happy");
       saveItemToBackpack({
         name: "灵宠留念 · " + pet.name,
         price: 0,
         merchant: _currentOwnerName,
         type: "纪念收藏",
-        image: pet.customImageUrl || global.CovePetNestData.ASSETS.room,
+        image: petImg || global.CovePetNestData.ASSETS.room,
         icon: "paw",
         description: pet.name + "（" + (pet.identity || pet.kind) + "，第" + pet.stage + "阶段" + (pet.marking ? "，" + pet.marking : "") + "）在" + _currentOwnerName + "的成长留念。",
       });
     });
 
-    // 爬宠栖息地切换
+    // 上传自定义专属模样（自动等比压缩 <=360px 持久化）
+    var petUploadInput = rootEl.querySelector("#cpn-pet-upload-input");
+    on("#cpn-pet-upload-btn", function () {
+      if (petUploadInput) petUploadInput.click();
+    });
+    if (petUploadInput) {
+      petUploadInput.addEventListener("change", function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var rawUrl = String(reader.result || "");
+          var img = new Image();
+          img.onload = async function () {
+            try {
+              var maxD = 360;
+              var sc = Math.min(1, maxD / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+              var cvs = document.createElement("canvas");
+              cvs.width = Math.max(1, Math.round((img.naturalWidth || 240) * sc));
+              cvs.height = Math.max(1, Math.round((img.naturalHeight || 240) * sc));
+              cvs.getContext("2d").drawImage(img, 0, 0, cvs.width, cvs.height);
+              var dataUrl = cvs.toDataURL("image/png");
+              await SIM.updatePetCustomImage(_currentOwnerId, _selectedPetId, dataUrl);
+              await refreshHouse();
+              showToast("已更换宝宝的专属模样");
+            } catch (_) {
+              await SIM.updatePetCustomImage(_currentOwnerId, _selectedPetId, rawUrl);
+              await refreshHouse();
+              showToast("已更换宝宝的专属模样");
+            }
+          };
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+    on("#cpn-pet-reset-img", async function () {
+      await SIM.updatePetCustomImage(_currentOwnerId, _selectedPetId, "");
+      await refreshHouse();
+      showToast("已恢复同款绘本原图");
+    });
+    on("#cpn-pet-ai-redraw", async function () {
+      var pet = (_houseState.pets || []).find(function (p) { return p.id === _selectedPetId; });
+      if (!pet || _aiBusy) return;
+      var hub = global.ImageGenHub;
+      var hasCfg = hub && typeof hub.hasConfiguredAIImageAPI === "function" && hub.hasConfiguredAIImageAPI();
+      if (!hub || typeof hub.generateImage !== "function") {
+        showToast("未检测到生图模块，可使用「上传换图」");
+        return;
+      }
+      if (!hasCfg) {
+        showToast("请先在「设置 - 生图设置」配置 AI 生图，或直接使用「上传换图」");
+        return;
+      }
+      _aiBusy = true;
+      render();
+      showToast("正在按绘本画风为「" + pet.name + "」重绘专属模样…");
+      try {
+        var DATA = global.CovePetNestData;
+        var sp = DATA.SPECIES_MAP[pet.kind] || { label: pet.kind };
+        var app = pet.appearance || {};
+        var coatLbl = app.coat && DATA.APPEARANCE_CATALOG.coats[app.coat] ? DATA.APPEARANCE_CATALOG.coats[app.coat].label : "";
+        var accLbl = app.accessory && app.accessory !== "none"
+          ? ((DATA.APPEARANCE_CATALOG.accessories.find(function (a) { return a.value === app.accessory; }) || {}).label || "")
+          : "";
+        var prompt =
+          "A single adorable chubby baby " + (pet.identity || sp.label) +
+          (coatLbl ? (" with " + coatLbl + " fur/color") : "") +
+          (accLbl ? (", wearing a cute " + accLbl) : "") +
+          (pet.marking ? (", featuring subtle " + pet.marking) : "") +
+          ", warm cozy picture-book watercolor plush illustration style, soft golden sunlight highlights, big glossy dark eyes, full-body centered on pure solid white background, no text, no frame";
+        var url = await hub.generateImage(prompt, { width: 512, height: 512 });
+        if (url) {
+          await SIM.updatePetCustomImage(_currentOwnerId, _selectedPetId, url);
+          await refreshHouse();
+          showToast("AI 专属绘本模样已生成并换上");
+        } else {
+          showToast("生图未返回有效图片，请稍后再试");
+        }
+      } catch (e) {
+        showToast("AI 重绘失败：" + String((e && e.message) || e).slice(0, 32));
+      } finally {
+        _aiBusy = false;
+        render();
+      }
+    });
+
+    // 成长相册双 Tab 切换与拍生活照
+    rootEl.querySelectorAll("[data-atab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        _albumTab = this.getAttribute("data-atab");
+        render();
+      });
+    });
+    on("#cpn-album-snap-photo", async function () {
+      if (!_houseState.pets.length) return;
+      await SIM.saveLifePhoto(_currentOwnerId, _currentOwnerName + "里暖洋洋的片刻");
+      await refreshHouse();
+      showToast("已拍下生活照并存入相册");
+    });
+
+    // 爬宠栖息地自由布置（主题切换、添加最多20件、拖动坐标、滑块缩放、移除）
     rootEl.querySelectorAll("[data-hab-theme]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
         await SIM.updateHabitat(_currentOwnerId, _selectedPetId, { theme: this.getAttribute("data-hab-theme") });
         await refreshHouse();
       });
     });
-    rootEl.querySelectorAll("[data-hab-decor]").forEach(function (btn) {
-      btn.addEventListener("click", async function () {
-        var did = this.getAttribute("data-hab-decor");
-        var cur = (_houseState.habitats && _houseState.habitats[_selectedPetId]) || { decor: ["hide", "stone", "fern"] };
-        var next = cur.decor.indexOf(did) !== -1
-          ? cur.decor.filter(function (x) { return x !== did; })
-          : cur.decor.concat([did]);
-        await SIM.updateHabitat(_currentOwnerId, _selectedPetId, { decor: next });
-        await refreshHouse();
+    on("#cpn-hab-add-btn", async function () {
+      var sel = rootEl.querySelector("#cpn-hab-add-sel");
+      if (!sel) return;
+      var val = sel.value;
+      var cur = (_houseState.habitats && _houseState.habitats[_selectedPetId]) || { theme: "interior", decor: [] };
+      var list = (cur.decor || []).slice();
+      if (list.length >= 20) { showToast("每个栖息地最多放置 20 件装饰"); return; }
+      list.push(val.indexOf("toy:") === 0
+        ? { kind: "toy", toyId: val.slice(4), x: 0.5, y: 0.65, scale: 1 }
+        : { kind: val, toyId: "", x: 0.5, y: 0.65, scale: 1 });
+      _habSelectedIdx = list.length - 1;
+      await SIM.updateHabitat(_currentOwnerId, _selectedPetId, { decor: list });
+      await refreshHouse();
+    });
+    var habScale = rootEl.querySelector("#cpn-hab-scale");
+    if (habScale) {
+      habScale.addEventListener("change", async function () {
+        var cur = (_houseState.habitats && _houseState.habitats[_selectedPetId]) || { theme: "interior", decor: [] };
+        var list = (cur.decor || []).slice();
+        if (_habSelectedIdx >= 0 && list[_habSelectedIdx]) {
+          list[_habSelectedIdx] = Object.assign({}, list[_habSelectedIdx], { scale: Number(this.value) || 1 });
+          await SIM.updateHabitat(_currentOwnerId, _selectedPetId, { decor: list });
+          await refreshHouse();
+        }
       });
+    }
+    on("#cpn-hab-remove-btn", async function () {
+      var cur = (_houseState.habitats && _houseState.habitats[_selectedPetId]) || { theme: "interior", decor: [] };
+      var list = (cur.decor || []).slice();
+      if (_habSelectedIdx >= 0 && _habSelectedIdx < list.length) {
+        list.splice(_habSelectedIdx, 1);
+        _habSelectedIdx = Math.min(_habSelectedIdx, list.length - 1);
+        await SIM.updateHabitat(_currentOwnerId, _selectedPetId, { decor: list });
+        await refreshHouse();
+      }
+    });
+    var habBoard = rootEl.querySelector("#cpn-hab-board");
+    rootEl.querySelectorAll("[data-hab-item]").forEach(function (btn) {
+      btn.addEventListener("pointerdown", function (ev) {
+        if (!habBoard) return;
+        ev.preventDefault();
+        var el = this;
+        var idx = Number(el.getAttribute("data-hab-item"));
+        var startX = ev.clientX, startY = ev.clientY;
+        var moved = false;
+        var br = habBoard.getBoundingClientRect();
+        var nx = parseFloat(el.style.left) / 100 || 0.5;
+        var ny = parseFloat(el.style.top) / 100 || 0.65;
+        try { el.setPointerCapture(ev.pointerId); } catch (_) {}
+
+        var onMove = function (me) {
+          if (Math.hypot(me.clientX - startX, me.clientY - startY) > 4) moved = true;
+          if (!moved) return;
+          nx = Math.max(0.08, Math.min(0.92, (me.clientX - br.left) / Math.max(1, br.width)));
+          ny = Math.max(0.14, Math.min(0.90, (me.clientY - br.top) / Math.max(1, br.height)));
+          el.style.left = Math.round(nx * 100) + "%";
+          el.style.top = Math.round(ny * 100) + "%";
+        };
+        var onUp = async function (ue) {
+          el.removeEventListener("pointermove", onMove);
+          el.removeEventListener("pointerup", onUp);
+          el.removeEventListener("pointercancel", onUp);
+          try { el.releasePointerCapture(ue.pointerId); } catch (_) {}
+          _habSelectedIdx = idx;
+          if (moved) {
+            var cur = (_houseState.habitats && _houseState.habitats[_selectedPetId]) || { theme: "interior", decor: [] };
+            var list = (cur.decor || []).slice();
+            if (list[idx]) {
+              list[idx] = Object.assign({}, list[idx], { x: nx, y: ny });
+              await SIM.updateHabitat(_currentOwnerId, _selectedPetId, { decor: list });
+              await refreshHouse();
+              return;
+            }
+          }
+          render();
+        };
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("pointerup", onUp);
+        el.addEventListener("pointercancel", onUp);
+      });
+    });
+
+    // 名册内一键「给大家开饭」
+    on("#cpn-roster-feed-all", async function () {
+      var res = await SIM.feedAll(_currentOwnerId, { ownerName: _currentOwnerName });
+      await refreshHouse();
+      var fedCnt = res.results.filter(function (r) { return r.status === "fed"; }).length;
+      if (fedCnt > 0) {
+        _houseState.pets.forEach(function (p) { triggerPetFrame(p.id, "eat", 2500); });
+        showToast("已喂食 " + fedCnt + " 只宝宝，剩余 " + res.grains + " 粒粮");
+      } else if (res.results.some(function (r) { return r.status === "no_food"; })) {
+        showToast("粮仓暂无粮食，去传讯聊聊天就能换粮");
+      } else {
+        showToast("大家现在都是饱饱的");
+      }
     });
 
     // 名册标签切换
@@ -1241,7 +1675,20 @@
       });
     });
 
-    // 纸条收藏
+    // 纸条收藏、筛选与已读切换
+    on("#cpn-notes-filter-fav", function () {
+      _notesFavOnly = !_notesFavOnly;
+      render();
+    });
+    rootEl.querySelectorAll("[data-note-read]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var nid = this.getAttribute("data-note-read");
+        var n = (_houseState.notes || []).find(function (x) { return x.id === nid; });
+        if (!n) return;
+        await SIM.flagNote(_currentOwnerId, nid, { isRead: !n.isRead });
+        await refreshHouse();
+      });
+    });
     rootEl.querySelectorAll("[data-note-fav]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
         var nid = this.getAttribute("data-note-fav");

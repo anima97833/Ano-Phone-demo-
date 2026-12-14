@@ -744,6 +744,8 @@
     #counter-area[data-station="candy"] .station-candy { display: flex !important; }
     #counter-area[data-station="shavedice"] .station-shavedice { display: flex !important; }
     #counter-area[data-station="pastry"] .station-pastry { display: flex !important; }
+    #counter-area[data-station="kitchen"] .station-kitchen { display: flex !important; }
+    #counter-area[data-station="sauce"] .station-sauce { display: flex !important; }
 
     /* 六门类悬浮快选条（点击“更换”展开，单手直达六台面，窄屏自动横向滑动防折行） */
     #station-picker-bar {
@@ -799,7 +801,7 @@
     .sp-btn.has-ready .sp-dot { display: block; }
 
     /* 糖葫芦台、蛋糕台、糖果篮、大横向冰台与点心双台容器样式 */
-    #tanghulus-row, #cakes-row, #candies-row, #shavedices-row, #pastries-row {
+    #tanghulus-row, #cakes-row, #candies-row, #shavedices-row, #pastries-row, #kitchens-row, #sauces-row {
       position: relative;
       flex: 1 1 0;
       min-height: 0;
@@ -1043,7 +1045,83 @@
     }
     .pastry-slot .cook-progress-wrap { bottom: -4px; width: 34px; }
 
-    #tanghulu-tray, #cake-tray, #candy-tray, #shavedice-tray, #pastry-tray {
+    /* 中华小厨房双台（青砖铁镬猛火灶 + 楠木暖盅保鲜柜）槽位层 */
+    .kitchen-slots-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      padding: 20px 18px 26px;
+    }
+    .kitchen-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: visible;
+      transition: background-color 0.2s;
+    }
+    .kitchen-slot.highlight { background-color: rgba(244, 186, 134, 0.45); box-shadow: inset 0 0 10px rgba(212, 108, 56, 0.78); }
+    .kitchen-slot .cooking-item { height: 100%; width: 100%; align-items: center; justify-content: center; }
+    .kitchen-slot .cooking-item svg,
+    .kitchen-slot .cooking-item .craft-kitchen-sprite {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      max-width: none;
+      object-fit: contain;
+      transform: translate(-50%, -50%) scale(1.08);
+      filter: drop-shadow(0 4px 4px rgba(72, 48, 34, 0.36));
+    }
+    .kitchen-slot .cook-progress-wrap { bottom: -4px; width: 34px; }
+
+    /* 百味酱坊双台（朱砂红泥封坛台 + 青釉酱瓮试味架）槽位层 */
+    .sauce-slots-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      padding: 20px 18px 26px;
+    }
+    .sauce-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: visible;
+      transition: background-color 0.2s;
+    }
+    .sauce-slot.highlight { background-color: rgba(232, 168, 148, 0.45); box-shadow: inset 0 0 10px rgba(176, 84, 62, 0.78); }
+    .sauce-slot .cooking-item { height: 100%; width: 100%; align-items: center; justify-content: center; }
+    .sauce-slot .cooking-item svg,
+    .sauce-slot .cooking-item .craft-sauce-sprite {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      max-width: none;
+      object-fit: contain;
+      transform: translate(-50%, -50%) scale(1.08);
+      filter: drop-shadow(0 4px 4px rgba(72, 48, 34, 0.36));
+    }
+    .sauce-slot .cook-progress-wrap { bottom: -4px; width: 34px; }
+
+    #tanghulu-tray, #cake-tray, #candy-tray, #shavedice-tray, #pastry-tray, #kitchen-tray, #sauce-tray {
       position: relative;
       flex: 1;
       margin-left: 8px;
@@ -1083,8 +1161,18 @@
       border: 2px solid #9E7B4F;
       box-shadow: 0 5px 12px rgba(112, 82, 48, 0.28), inset 0 3px 6px rgba(255, 252, 244, 0.8);
     }
-    #tanghulu-tray::-webkit-scrollbar, #cake-tray::-webkit-scrollbar, #candy-tray::-webkit-scrollbar, #shavedice-tray::-webkit-scrollbar, #pastry-tray::-webkit-scrollbar { display: none; }
-    .craft-cake-sprite, .craft-candy-sprite, .craft-shavedice-sprite, .craft-pastry-sprite {
+    #kitchen-tray {
+      background: linear-gradient(180deg, #FAF0E6 0%, #ECD6C2 50%, #DBBEA4 100%);
+      border: 2px solid #9A6648;
+      box-shadow: 0 5px 12px rgba(116, 70, 44, 0.28), inset 0 3px 6px rgba(255, 250, 244, 0.8);
+    }
+    #sauce-tray {
+      background: linear-gradient(180deg, #F8EEE8 0%, #E8D2C6 50%, #D6B6A6 100%);
+      border: 2px solid #965A4A;
+      box-shadow: 0 5px 12px rgba(112, 58, 46, 0.28), inset 0 3px 6px rgba(255, 250, 246, 0.8);
+    }
+    #tanghulu-tray::-webkit-scrollbar, #cake-tray::-webkit-scrollbar, #candy-tray::-webkit-scrollbar, #shavedice-tray::-webkit-scrollbar, #pastry-tray::-webkit-scrollbar, #kitchen-tray::-webkit-scrollbar, #sauce-tray::-webkit-scrollbar { display: none; }
+    .craft-cake-sprite, .craft-candy-sprite, .craft-shavedice-sprite, .craft-pastry-sprite, .craft-kitchen-sprite, .craft-sauce-sprite {
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -2139,6 +2227,8 @@
         <button type="button" class="sp-btn" data-smode="candy" onclick="switchStationMode('candy')">糖果<span class="sp-dot"></span></button>
         <button type="button" class="sp-btn" data-smode="shavedice" onclick="switchStationMode('shavedice')">冰沙<span class="sp-dot"></span></button>
         <button type="button" class="sp-btn" data-smode="pastry" onclick="switchStationMode('pastry')">点心<span class="sp-dot"></span></button>
+        <button type="button" class="sp-btn" data-smode="kitchen" onclick="switchStationMode('kitchen')">小炒<span class="sp-dot"></span></button>
+        <button type="button" class="sp-btn" data-smode="sauce" onclick="switchStationMode('sauce')">秘酱<span class="sp-dot"></span></button>
       </div>
 
       <!-- 右侧“后厨”圆桌与宝箱 -->
@@ -2406,6 +2496,12 @@
       <!-- 第二排G：古法点心坊双台（由 han_workshop_stall_stations.js 注入竹编热蒸笼 + 紫檀点心橱共 8 槽） -->
       <div id="pastries-row" class="station-panel station-pastry"></div>
 
+      <!-- 第二排H：中华小厨房双台（由 han_workshop_stall_stations.js 注入青砖铁镬猛火灶 + 楠木暖盅保鲜柜共 8 槽） -->
+      <div id="kitchens-row" class="station-panel station-kitchen"></div>
+
+      <!-- 第二排I：百味酱坊双台（由 han_workshop_stall_stations.js 注入朱砂红泥封坛台 + 青釉酱瓮试味架共 8 槽） -->
+      <div id="sauces-row" class="station-panel station-sauce"></div>
+
       <!-- 第三排：左下丢弃碗 + 右下5种食材托盘 -->
       <div id="bottom-row">
         <!-- 丢弃碗 -->
@@ -2448,6 +2544,12 @@
 
         <!-- 点心托盘（仅展示用户在糕点工坊亲手制作并上架的古法点心） -->
         <div id="pastry-tray" class="station-panel station-pastry"></div>
+
+        <!-- 小炒托盘（仅展示用户在中华小厨房亲手烹制并上架的小炒佳肴） -->
+        <div id="kitchen-tray" class="station-panel station-kitchen"></div>
+
+        <!-- 秘酱托盘（仅展示用户在百味酱坊亲手研制并上架的古法秘酱） -->
+        <div id="sauce-tray" class="station-panel station-sauce"></div>
       </div>
 
       <div class="table-runner-bottom"></div>
@@ -2466,8 +2568,8 @@
     <div id="dragging-ghost"></div>
   </div>
 
-  <script src="./Milvus/han_workshop_stall_stations.js?v=1795720000453"></script>
-  <script src="./Milvus/han_workshop_stall_sim.js?v=1795720000453"></script>
+  <script src="./Milvus/han_workshop_stall_stations.js?v=1795720000476"></script>
+  <script src="./Milvus/han_workshop_stall_sim.js?v=1795720000476"></script>
   <script>
 /* =========================================================================
    1. 五种烤串高精度手绘风格 SVG 生成器（还原原图细节与竹签木柄）
@@ -2579,6 +2681,8 @@ const CRAFT_CAKES_MAP = {};
 const CRAFT_CANDIES_MAP = {};
 const CRAFT_SHAVEDICES_MAP = {};
 const CRAFT_PASTRIES_MAP = {};
+const CRAFT_KITCHENS_MAP = {};
+const CRAFT_SAUCES_MAP = {};
 let USE_FALLBACK_SKEWERS = false;
 
 function getCraftTanghuluHTML(item) {
@@ -2612,6 +2716,20 @@ function getCraftPastryHTML(item) {
   return getDrinkSVG('osmanthus_oolong');
 }
 
+function getCraftKitchenHTML(item) {
+  if (window.HanStallStations && typeof window.HanStallStations.getCraftKitchenHTML === 'function') {
+    return window.HanStallStations.getCraftKitchenHTML(item);
+  }
+  return getSkewerSVG('pork');
+}
+
+function getCraftSauceHTML(item) {
+  if (window.HanStallStations && typeof window.HanStallStations.getCraftSauceHTML === 'function') {
+    return window.HanStallStations.getCraftSauceHTML(item);
+  }
+  return getDrinkSVG('plum_tea');
+}
+
 function getItemCategory(type) {
   if (CRAFT_DRINKS_MAP[type] || DRINK_NAMES[type]) return 'drink';
   if (CRAFT_TANGHULUS_MAP[type]) return 'tanghulu';
@@ -2619,6 +2737,8 @@ function getItemCategory(type) {
   if (CRAFT_CANDIES_MAP[type]) return 'candy';
   if (CRAFT_SHAVEDICES_MAP[type]) return 'shavedice';
   if (CRAFT_PASTRIES_MAP[type]) return 'pastry';
+  if (CRAFT_KITCHENS_MAP[type]) return 'kitchen';
+  if (CRAFT_SAUCES_MAP[type]) return 'sauce';
   return 'grill';
 }
 
@@ -2649,6 +2769,8 @@ function getItemName(type) {
   if (CRAFT_CANDIES_MAP[type]) return CRAFT_CANDIES_MAP[type].name;
   if (CRAFT_SHAVEDICES_MAP[type]) return CRAFT_SHAVEDICES_MAP[type].name;
   if (CRAFT_PASTRIES_MAP[type]) return CRAFT_PASTRIES_MAP[type].name;
+  if (CRAFT_KITCHENS_MAP[type]) return CRAFT_KITCHENS_MAP[type].name;
+  if (CRAFT_SAUCES_MAP[type]) return CRAFT_SAUCES_MAP[type].name;
   return SKEWER_NAMES[type] || DRINK_NAMES[type] || '美味餐品';
 }
 
@@ -2660,6 +2782,8 @@ function getItemPrice(type) {
   if (CRAFT_CANDIES_MAP[type]) return Number(CRAFT_CANDIES_MAP[type].price || 32);
   if (CRAFT_SHAVEDICES_MAP[type]) return Number(CRAFT_SHAVEDICES_MAP[type].price || 38);
   if (CRAFT_PASTRIES_MAP[type]) return Number(CRAFT_PASTRIES_MAP[type].price || 36);
+  if (CRAFT_KITCHENS_MAP[type]) return Number(CRAFT_KITCHENS_MAP[type].price || 42);
+  if (CRAFT_SAUCES_MAP[type]) return Number(CRAFT_SAUCES_MAP[type].price || 34);
   if (DRINK_NAMES[type]) return 22;
   return 18;
 }
@@ -3040,6 +3164,8 @@ function getItemSVG(type, category = 'grill') {
   if (CRAFT_CANDIES_MAP[type]) return getCraftCandyHTML(CRAFT_CANDIES_MAP[type]);
   if (CRAFT_SHAVEDICES_MAP[type]) return getCraftShavedIceHTML(CRAFT_SHAVEDICES_MAP[type]);
   if (CRAFT_PASTRIES_MAP[type]) return getCraftPastryHTML(CRAFT_PASTRIES_MAP[type]);
+  if (CRAFT_KITCHENS_MAP[type]) return getCraftKitchenHTML(CRAFT_KITCHENS_MAP[type]);
+  if (CRAFT_SAUCES_MAP[type]) return getCraftSauceHTML(CRAFT_SAUCES_MAP[type]);
   return (category === 'drink' || DRINK_NAMES[type]) ? getDrinkSVG(type) : getSkewerSVG(type);
 }
 
@@ -3080,6 +3206,10 @@ function renderOrderFoodVisual(itemType, cat, name, isDone) {
     innerHtml = getItemSVG(itemType, 'shavedice');
   } else if (c === 'pastry') {
     innerHtml = getItemSVG(itemType, 'pastry');
+  } else if (c === 'kitchen') {
+    innerHtml = getItemSVG(itemType, 'kitchen');
+  } else if (c === 'sauce') {
+    innerHtml = getItemSVG(itemType, 'sauce');
   } else if (c === 'tanghulu') {
     innerHtml = getItemSVG(itemType, 'tanghulu');
   } else {
@@ -3205,6 +3335,12 @@ function renderPlateVisuals(plateIdx) {
     if (cat === 'pastry') {
       return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y - 4}px) scale(${pos.s});width:42px;height:42px;filter:drop-shadow(0 3px 3px rgba(82,56,38,0.44));">${getItemSVG(it.type, 'pastry')}</div>`;
     }
+    if (cat === 'kitchen') {
+      return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y - 4}px) scale(${pos.s});width:44px;height:44px;filter:drop-shadow(0 3px 3px rgba(82,52,34,0.44));">${getItemSVG(it.type, 'kitchen')}</div>`;
+    }
+    if (cat === 'sauce') {
+      return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y - 4}px) scale(${pos.s});width:42px;height:42px;filter:drop-shadow(0 3px 3px rgba(78,44,34,0.44));">${getItemSVG(it.type, 'sauce')}</div>`;
+    }
     if (cat === 'tanghulu') {
       return `<div class="plate-piece" style="transform:translate(${pos.x}px,${pos.y}px) rotate(-68deg) scale(${pos.s});width:38px;height:94px;filter:drop-shadow(0 2px 3px rgba(70,35,40,0.45));">${getItemSVG(it.type, 'tanghulu')}</div>`;
     }
@@ -3295,6 +3431,8 @@ const cakeSlots = [null, null, null, null, null, null, null, null];
 const candySlots = [null, null, null, null, null, null, null, null];
 const shavediceSlots = [null, null, null, null, null, null, null, null];
 const pastrySlots = [null, null, null, null, null, null, null, null];
+const kitchenSlots = [null, null, null, null, null, null, null, null];
+const sauceSlots = [null, null, null, null, null, null, null, null];
 
 function placeTanghuluOnStation(slotIndex, type, stage) {
   if (tanghuluSlots[slotIndex]) return false;
@@ -3469,6 +3607,74 @@ function removePastryFromStation(slotIndex) {
   pastrySlots[slotIndex] = null;
 }
 
+function placeKitchenOnStation(slotIndex, type) {
+  if (kitchenSlots[slotIndex]) return false;
+  const slotEl = document.querySelector(`.kitchen-slot[data-wslot="${slotIndex}"]`);
+  if (!slotEl) return false;
+  const itemEl = document.createElement('div');
+  itemEl.className = 'cooking-item';
+  itemEl.innerHTML = `
+    ${getItemSVG(type, 'kitchen')}
+    <div class="cook-progress-wrap"><div class="cook-progress-bar"></div></div>
+    <div class="cook-status-tag">${slotIndex < 4 ? '香热出锅' : '鲜嫩入味'}</div>
+  `;
+  slotEl.appendChild(itemEl);
+  const slotObj = {
+    type, cookTime: 0, status: 'raw', el: itemEl,
+    barEl: itemEl.querySelector('.cook-progress-bar'),
+    tagEl: itemEl.querySelector('.cook-status-tag')
+  };
+  kitchenSlots[slotIndex] = slotObj;
+  if (window.HanStallStations && window.HanStallStations.playKitchenSound) {
+    window.HanStallStations.playKitchenSound(slotIndex < 4 ? 'sizzle' : 'simmer');
+  }
+  itemEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    startDragging(e, { source: 'kitchen_station', category: 'kitchen', slotIndex, type: slotObj.type, status: slotObj.status });
+  });
+  return true;
+}
+
+function removeKitchenFromStation(slotIndex) {
+  const s = kitchenSlots[slotIndex];
+  if (s && s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
+  kitchenSlots[slotIndex] = null;
+}
+
+function placeSauceOnStation(slotIndex, type) {
+  if (sauceSlots[slotIndex]) return false;
+  const slotEl = document.querySelector(`.sauce-slot[data-sslot="${slotIndex}"]`);
+  if (!slotEl) return false;
+  const itemEl = document.createElement('div');
+  itemEl.className = 'cooking-item';
+  itemEl.innerHTML = `
+    ${getItemSVG(type, 'sauce')}
+    <div class="cook-progress-wrap"><div class="cook-progress-bar"></div></div>
+    <div class="cook-status-tag">${slotIndex < 4 ? '红泥封妥' : '醇香满碟'}</div>
+  `;
+  slotEl.appendChild(itemEl);
+  const slotObj = {
+    type, cookTime: 0, status: 'raw', el: itemEl,
+    barEl: itemEl.querySelector('.cook-progress-bar'),
+    tagEl: itemEl.querySelector('.cook-status-tag')
+  };
+  sauceSlots[slotIndex] = slotObj;
+  if (window.HanStallStations && window.HanStallStations.playSauceSound) {
+    window.HanStallStations.playSauceSound(slotIndex < 4 ? 'seal' : 'scoop');
+  }
+  itemEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    startDragging(e, { source: 'sauce_station', category: 'sauce', slotIndex, type: slotObj.type, status: slotObj.status });
+  });
+  return true;
+}
+
+function removeSauceFromStation(slotIndex) {
+  const s = sauceSlots[slotIndex];
+  if (s && s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
+  sauceSlots[slotIndex] = null;
+}
+
 function placeSkewerOnGrill(slotIndex, type) {
   if (grillSlots[slotIndex]) return false;
 
@@ -3581,7 +3787,9 @@ function getSlotPrepTiming(type, catOrIsDrink) {
       : (cat === 'cake' ? CRAFT_CAKES_MAP[type]
         : (cat === 'candy' ? CRAFT_CANDIES_MAP[type]
           : (cat === 'shavedice' ? CRAFT_SHAVEDICES_MAP[type]
-            : (cat === 'pastry' ? CRAFT_PASTRIES_MAP[type] : CRAFT_SKEWERS_MAP[type])))));
+            : (cat === 'pastry' ? CRAFT_PASTRIES_MAP[type]
+              : (cat === 'kitchen' ? CRAFT_KITCHENS_MAP[type]
+                : (cat === 'sauce' ? CRAFT_SAUCES_MAP[type] : CRAFT_SKEWERS_MAP[type])))))));
   if (window.HanStallSimEngine && typeof window.HanStallSimEngine.getPrepProfile === 'function') {
     return window.HanStallSimEngine.getPrepProfile(type, craftObj);
   }
@@ -3862,6 +4070,78 @@ function updateCookingLoop(now) {
     }
   });
 
+  // 8. 中华小厨房双台槽位（左：青砖铁镬猛火灶 / 右：楠木暖盅保鲜柜）
+  kitchenSlots.forEach((slot, idx) => {
+    if (!slot) return;
+    const isBg = stationMode !== 'kitchen';
+    if (isBg && slot.status === 'cooked') return;
+    const timing = getSlotPrepTiming(slot.type, 'kitchen');
+    const effBurn = idx < 4 ? timing.burnSec : timing.burnSec * 1.4;
+    slot.cookTime += dt;
+    if (slot.cookTime < timing.readySec) {
+      slot.barEl.style.width = Math.min(100, (slot.cookTime / timing.readySec) * 100) + '%';
+      slot.barEl.style.background = idx < 4
+        ? 'linear-gradient(90deg, #E27A48, #F4B468)'
+        : 'linear-gradient(90deg, #B88B5E, #E2C39A)';
+    } else if (slot.cookTime < effBurn) {
+      if (slot.status !== 'cooked') {
+        slot.status = 'cooked';
+        slot.barEl.style.width = '100%';
+        slot.barEl.style.background = 'linear-gradient(90deg, #82B57A, #E8B86A)';
+        slot.el.style.filter = 'brightness(1.06) saturate(1.16) drop-shadow(0 0 4px rgba(242,178,108,0.75))';
+        slot.tagEl.textContent = idx < 4 ? '香热出锅' : '鲜嫩入味';
+        slot.tagEl.style.background = idx < 4 ? '#B85432' : '#7D6042';
+        slot.tagEl.classList.add('show');
+        if (!isBg && window.HanStallStations && window.HanStallStations.playKitchenSound) {
+          window.HanStallStations.playKitchenSound('ready');
+        }
+        if (isBg) notifySwitchDot('kitchen');
+      }
+    } else if (slot.status !== 'burnt') {
+      slot.status = 'burnt';
+      slot.barEl.style.background = '#8B8E94';
+      slot.el.style.filter = 'grayscale(0.62) brightness(0.82)';
+      slot.tagEl.textContent = idx < 4 ? '炒焦粘锅' : '熬干变凉';
+      slot.tagEl.style.background = '#6D6460';
+    }
+  });
+
+  // 9. 百味酱坊双台槽位（左：朱砂红泥封坛台 / 右：青釉酱瓮试味架）
+  sauceSlots.forEach((slot, idx) => {
+    if (!slot) return;
+    const isBg = stationMode !== 'sauce';
+    if (isBg && slot.status === 'cooked') return;
+    const timing = getSlotPrepTiming(slot.type, 'sauce');
+    const effBurn = idx < 4 ? timing.burnSec : timing.burnSec * 1.35;
+    slot.cookTime += dt;
+    if (slot.cookTime < timing.readySec) {
+      slot.barEl.style.width = Math.min(100, (slot.cookTime / timing.readySec) * 100) + '%';
+      slot.barEl.style.background = idx < 4
+        ? 'linear-gradient(90deg, #C45E48, #E89A7E)'
+        : 'linear-gradient(90deg, #749A8C, #A8C8BC)';
+    } else if (slot.cookTime < effBurn) {
+      if (slot.status !== 'cooked') {
+        slot.status = 'cooked';
+        slot.barEl.style.width = '100%';
+        slot.barEl.style.background = 'linear-gradient(90deg, #78A88A, #DFB472)';
+        slot.el.style.filter = 'brightness(1.06) saturate(1.16) drop-shadow(0 0 4px rgba(226,162,126,0.75))';
+        slot.tagEl.textContent = idx < 4 ? '红泥封妥' : '醇香满碟';
+        slot.tagEl.style.background = idx < 4 ? '#9E4634' : '#4E7568';
+        slot.tagEl.classList.add('show');
+        if (!isBg && window.HanStallStations && window.HanStallStations.playSauceSound) {
+          window.HanStallStations.playSauceSound('ready');
+        }
+        if (isBg) notifySwitchDot('sauce');
+      }
+    } else if (slot.status !== 'burnt') {
+      slot.status = 'burnt';
+      slot.barEl.style.background = '#8B8E94';
+      slot.el.style.filter = 'grayscale(0.62) brightness(0.82)';
+      slot.tagEl.textContent = idx < 4 ? '封口受潮' : '表层风干';
+      slot.tagEl.style.background = '#6D6460';
+    }
+  });
+
   requestAnimationFrame(updateCookingLoop);
 }
 requestAnimationFrame(updateCookingLoop);
@@ -3932,6 +4212,12 @@ function startDragging(e, info) {
   } else if (info.source === 'pastry_station') {
     const slotObj = pastrySlots[info.slotIndex];
     if (slotObj) slotObj.el.style.opacity = '0.3';
+  } else if (info.source === 'kitchen_station') {
+    const slotObj = kitchenSlots[info.slotIndex];
+    if (slotObj) slotObj.el.style.opacity = '0.3';
+  } else if (info.source === 'sauce_station') {
+    const slotObj = sauceSlots[info.slotIndex];
+    if (slotObj) slotObj.el.style.opacity = '0.3';
   }
 
   moveGhost(e.clientX, e.clientY);
@@ -3947,7 +4233,7 @@ function moveGhost(x, y) {
 }
 
 function clearHighlights() {
-  document.querySelectorAll('.grill-slot.highlight, .drink-slot.highlight, .tanghulu-slot.highlight, .cake-slot.highlight, .candy-slot.highlight, .shavedice-slot.highlight, .pastry-slot.highlight, .ceramic-plate.highlight, #discard-bowl.highlight')
+  document.querySelectorAll('.grill-slot.highlight, .drink-slot.highlight, .tanghulu-slot.highlight, .cake-slot.highlight, .candy-slot.highlight, .shavedice-slot.highlight, .pastry-slot.highlight, .kitchen-slot.highlight, .sauce-slot.highlight, .ceramic-plate.highlight, #discard-bowl.highlight')
     .forEach(el => el.classList.remove('highlight'));
 }
 
@@ -4021,6 +4307,22 @@ function getDropTarget(x, y) {
       const r = s.getBoundingClientRect();
       if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
         return { type: 'pastry_station', index: Number(s.dataset.pslot), el: s };
+      }
+    }
+  } else if (stationMode === 'kitchen' && dragCat === 'kitchen') {
+    const slots = document.querySelectorAll('.kitchen-slot');
+    for (let s of slots) {
+      const r = s.getBoundingClientRect();
+      if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        return { type: 'kitchen_station', index: Number(s.dataset.wslot), el: s };
+      }
+    }
+  } else if (stationMode === 'sauce' && dragCat === 'sauce') {
+    const slots = document.querySelectorAll('.sauce-slot');
+    for (let s of slots) {
+      const r = s.getBoundingClientRect();
+      if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        return { type: 'sauce_station', index: Number(s.dataset.sslot), el: s };
       }
     }
   }
@@ -4153,9 +4455,33 @@ window.addEventListener('pointerup', (e) => {
           pastrySlots[target.index].cookTime = oldSlot.cookTime;
         }
       }
+    } else if (target.type === 'kitchen_station') {
+      if (dragData.source === 'kitchen_tray') {
+        const ok = placeKitchenOnStation(target.index, dragData.type);
+        if (!ok) showFloatText(target.el, '该灶位已有菜肴');
+      } else if (dragData.source === 'kitchen_station') {
+        if (target.index !== dragData.slotIndex && !kitchenSlots[target.index]) {
+          const oldSlot = kitchenSlots[dragData.slotIndex];
+          removeKitchenFromStation(dragData.slotIndex);
+          placeKitchenOnStation(target.index, dragData.type);
+          kitchenSlots[target.index].cookTime = oldSlot.cookTime;
+        }
+      }
+    } else if (target.type === 'sauce_station') {
+      if (dragData.source === 'sauce_tray') {
+        const ok = placeSauceOnStation(target.index, dragData.type);
+        if (!ok) showFloatText(target.el, '该酱位已有酱瓮');
+      } else if (dragData.source === 'sauce_station') {
+        if (target.index !== dragData.slotIndex && !sauceSlots[target.index]) {
+          const oldSlot = sauceSlots[dragData.slotIndex];
+          removeSauceFromStation(dragData.slotIndex);
+          placeSauceOnStation(target.index, dragData.type);
+          sauceSlots[target.index].cookTime = oldSlot.cookTime;
+        }
+      }
     } else if (target.type === 'plate') {
       const cat = dragData.category || getItemCategory(dragData.type);
-      if (dragData.source === 'tray' || dragData.source === 'drink_tray' || dragData.source === 'tanghulu_tray' || dragData.source === 'cake_tray' || dragData.source === 'candy_tray' || dragData.source === 'shavedice_tray' || dragData.source === 'pastry_tray') {
+      if (dragData.source === 'tray' || dragData.source === 'drink_tray' || dragData.source === 'tanghulu_tray' || dragData.source === 'cake_tray' || dragData.source === 'candy_tray' || dragData.source === 'shavedice_tray' || dragData.source === 'pastry_tray' || dragData.source === 'kitchen_tray' || dragData.source === 'sauce_tray') {
         const hints = {
           grill: '生串请先放炭火烤炉上烤熟',
           drink: '请先放到温茶暖饮台备杯',
@@ -4163,7 +4489,9 @@ window.addEventListener('pointerup', (e) => {
           cake: '请先放到奶油裱花台复温冰镇',
           candy: '请先放入敞口糖篮封袋整理',
           shavedice: '请先放上大冰台现刨凝霜',
-          pastry: '请先入竹编蒸笼或紫檀点心橱整理'
+          pastry: '请先入竹编蒸笼或紫檀点心橱整理',
+          kitchen: '请先入青砖铁镬猛火灶或楠木暖盅台现炒温热',
+          sauce: '请先入红泥封坛台封口或青釉试味架分勺'
         };
         showFloatText(target.el, hints[cat] || '请先放上料理台制作');
       } else if (dragData.source === 'tanghulu_station' && (dragData.slotIndex < 4 || dragData.status === 'glazed' || dragData.status === 'raw')) {
@@ -4198,6 +4526,18 @@ window.addEventListener('pointerup', (e) => {
               window.HanStallStations.playPastrySound('serve');
             }
           }
+          else if (dragData.source === 'kitchen_station') {
+            removeKitchenFromStation(dragData.slotIndex);
+            if (dragData.status === 'cooked' && window.HanStallStations && window.HanStallStations.playKitchenSound) {
+              window.HanStallStations.playKitchenSound('serve');
+            }
+          }
+          else if (dragData.source === 'sauce_station') {
+            removeSauceFromStation(dragData.slotIndex);
+            if (dragData.status === 'cooked' && window.HanStallStations && window.HanStallStations.playSauceSound) {
+              window.HanStallStations.playSauceSound('serve');
+            }
+          }
         }
       }
     } else if (target.type === 'discard') {
@@ -4208,6 +4548,8 @@ window.addEventListener('pointerup', (e) => {
       else if (dragData.source === 'candy_station') removeCandyFromStation(dragData.slotIndex);
       else if (dragData.source === 'shavedice_station') removeShavedIceFromStation(dragData.slotIndex);
       else if (dragData.source === 'pastry_station') removePastryFromStation(dragData.slotIndex);
+      else if (dragData.source === 'kitchen_station') removeKitchenFromStation(dragData.slotIndex);
+      else if (dragData.source === 'sauce_station') removeSauceFromStation(dragData.slotIndex);
       showFloatText(target.el, '已丢弃');
     }
   }
@@ -4233,6 +4575,12 @@ window.addEventListener('pointerup', (e) => {
   if (dragData.source === 'pastry_station' && pastrySlots[dragData.slotIndex]) {
     pastrySlots[dragData.slotIndex].el.style.opacity = '1';
   }
+  if (dragData.source === 'kitchen_station' && kitchenSlots[dragData.slotIndex]) {
+    kitchenSlots[dragData.slotIndex].el.style.opacity = '1';
+  }
+  if (dragData.source === 'sauce_station' && sauceSlots[dragData.slotIndex]) {
+    sauceSlots[dragData.slotIndex].el.style.opacity = '1';
+  }
 
   dragData = null;
 });
@@ -4254,7 +4602,9 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
   const craftCandyObj = CRAFT_CANDIES_MAP[type] || null;
   const craftShavedIceObj = CRAFT_SHAVEDICES_MAP[type] || null;
   const craftPastryObj = CRAFT_PASTRIES_MAP[type] || null;
-  const activeCraftObj = craftDrinkObj || craftSkewerObj || craftThlObj || craftCakeObj || craftCandyObj || craftShavedIceObj || craftPastryObj;
+  const craftKitchenObj = CRAFT_KITCHENS_MAP[type] || null;
+  const craftSauceObj = CRAFT_SAUCES_MAP[type] || null;
+  const activeCraftObj = craftDrinkObj || craftSkewerObj || craftThlObj || craftCakeObj || craftCandyObj || craftShavedIceObj || craftPastryObj || craftKitchenObj || craftSauceObj;
   const sim = window.__STALL_SIM;
   const guest = guestStates[plateIdx];
 
@@ -4357,6 +4707,16 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
       craftPastryObj.soldCount = (craftPastryObj.soldCount || 0) + 1;
       if (typeof renderCraftPastryTrayItems === 'function') renderCraftPastryTrayItems();
     }
+    if (craftKitchenObj && craftKitchenObj.stock > 0) {
+      craftKitchenObj.stock = Math.max(0, craftKitchenObj.stock - 1);
+      craftKitchenObj.soldCount = (craftKitchenObj.soldCount || 0) + 1;
+      if (typeof renderCraftKitchenTrayItems === 'function') renderCraftKitchenTrayItems();
+    }
+    if (craftSauceObj && craftSauceObj.stock > 0) {
+      craftSauceObj.stock = Math.max(0, craftSauceObj.stock - 1);
+      craftSauceObj.soldCount = (craftSauceObj.soldCount || 0) + 1;
+      if (typeof renderCraftSauceTrayItems === 'function') renderCraftSauceTrayItems();
+    }
     servedSkewersCount = Math.min(40, servedSkewersCount + 1);
     const skEl = document.getElementById('score-skewers');
     if (skEl) skEl.textContent = servedSkewersCount;
@@ -4403,6 +4763,8 @@ function serveSkewerToPlate(plateIdx, type, plateEl, cookStatus) {
         craftCandyIds: res.craftCandyIds || [],
         craftShavedIceIds: res.craftShavedIceIds || [],
         craftPastryIds: res.craftPastryIds || [],
+        craftKitchenIds: res.craftKitchenIds || [],
+        craftSauceIds: res.craftSauceIds || [],
         itemName: res.itemsSummary,
         itemDesc: firstCraft ? (firstCraft.desc || '') : '',
         wantedItemName: res.itemsSummary,
@@ -4576,7 +4938,7 @@ function initGrillFireCanvas(canvasId, slotIndices) {
   renderFire();
 }
 
-// 七台面状态切换：'grill'（炙烤）| 'drink'（曲水饮）| 'tanghulu'（糖葫芦）| 'cake'（蛋糕）| 'candy'（糖果）| 'shavedice'（冰沙）| 'pastry'（点心）
+// 九台面状态切换：'grill'（炙烤）| 'drink'（曲水饮）| 'tanghulu'（糖葫芦）| 'cake'（蛋糕）| 'candy'（糖果）| 'shavedice'（冰沙）| 'pastry'（点心）| 'kitchen'（小炒）| 'sauce'（秘酱）
 let stationMode = 'grill';
 
 function switchStationMode(targetMode) {
@@ -4585,7 +4947,7 @@ function switchStationMode(targetMode) {
     if (picker) picker.classList.toggle('show');
     return;
   }
-  if (!['grill', 'drink', 'tanghulu', 'cake', 'candy', 'shavedice', 'pastry'].includes(targetMode)) return;
+  if (!['grill', 'drink', 'tanghulu', 'cake', 'candy', 'shavedice', 'pastry', 'kitchen', 'sauce'].includes(targetMode)) return;
 
   if (typeof dragData !== 'undefined' && dragData) {
     clearHighlights();
@@ -4597,6 +4959,8 @@ function switchStationMode(targetMode) {
     if (dragData.source === 'candy_station' && candySlots[dragData.slotIndex]) candySlots[dragData.slotIndex].el.style.opacity = '1';
     if (dragData.source === 'shavedice_station' && shavediceSlots[dragData.slotIndex]) shavediceSlots[dragData.slotIndex].el.style.opacity = '1';
     if (dragData.source === 'pastry_station' && pastrySlots[dragData.slotIndex]) pastrySlots[dragData.slotIndex].el.style.opacity = '1';
+    if (dragData.source === 'kitchen_station' && kitchenSlots[dragData.slotIndex]) kitchenSlots[dragData.slotIndex].el.style.opacity = '1';
+    if (dragData.source === 'sauce_station' && sauceSlots[dragData.slotIndex]) sauceSlots[dragData.slotIndex].el.style.opacity = '1';
     dragData = null;
   }
 
@@ -4618,7 +4982,9 @@ function switchStationMode(targetMode) {
     cake: { shortLabel: '蛋糕', label: '奶油裱花台' },
     candy: { shortLabel: '糖果', label: '梦幻双糖篮' },
     shavedice: { shortLabel: '冰沙', label: '凌阴寒玉大冰台' },
-    pastry: { shortLabel: '点心', label: '竹编蒸笼与紫檀点心橱' }
+    pastry: { shortLabel: '点心', label: '竹编蒸笼与紫檀点心橱' },
+    kitchen: { shortLabel: '小炒', label: '青砖铁镬灶与楠木暖盅台' },
+    sauce: { shortLabel: '秘酱', label: '朱砂红泥封坛台与青釉试味架' }
   }[stationMode];
 
   const lblEl = document.getElementById('handbookLabel');
@@ -4805,8 +5171,10 @@ function updateListedShelfBadge() {
   const candyListed = Object.keys(CRAFT_CANDIES_MAP).filter(k => CRAFT_CANDIES_MAP[k].listed && CRAFT_CANDIES_MAP[k].stock > 0).length;
   const iceListed = Object.keys(CRAFT_SHAVEDICES_MAP).filter(k => CRAFT_SHAVEDICES_MAP[k].listed && CRAFT_SHAVEDICES_MAP[k].stock > 0).length;
   const pastryListed = Object.keys(CRAFT_PASTRIES_MAP).filter(k => CRAFT_PASTRIES_MAP[k].listed && CRAFT_PASTRIES_MAP[k].stock > 0).length;
+  const kitchenListed = Object.keys(CRAFT_KITCHENS_MAP).filter(k => CRAFT_KITCHENS_MAP[k].listed && CRAFT_KITCHENS_MAP[k].stock > 0).length;
+  const sauceListed = Object.keys(CRAFT_SAUCES_MAP).filter(k => CRAFT_SAUCES_MAP[k].listed && CRAFT_SAUCES_MAP[k].stock > 0).length;
   const countEl = document.getElementById('listed-craft-count');
-  if (countEl) countEl.textContent = drinkListed + skewerListed + thlListed + cakeListed + candyListed + iceListed + pastryListed;
+  if (countEl) countEl.textContent = drinkListed + skewerListed + thlListed + cakeListed + candyListed + iceListed + pastryListed + kitchenListed + sauceListed;
 }
 
 function syncCraftDrinksIntoMap(list) {
@@ -4931,6 +5299,40 @@ function syncCraftPastriesIntoMap(list) {
   if (typeof syncSimCatalog === 'function') syncSimCatalog();
   hydrateLegacySpritesFromPosters(CRAFT_PASTRIES_MAP, 'pastry', () => {
     renderCraftPastryTrayItems();
+    const mask = document.getElementById('craft-shelf-mask');
+    if (mask && mask.classList.contains('show') && typeof window.__rerenderCraftShelf === 'function') {
+      window.__rerenderCraftShelf();
+    }
+  });
+}
+
+function syncCraftKitchensIntoMap(list) {
+  Object.keys(CRAFT_KITCHENS_MAP).forEach(k => delete CRAFT_KITCHENS_MAP[k]);
+  (Array.isArray(list) ? list : []).forEach(k => {
+    const key = 'ckit_' + k.kitchenId;
+    CRAFT_KITCHENS_MAP[key] = { ...k, typeKey: key };
+  });
+  renderCraftKitchenTrayItems();
+  if (typeof syncSimCatalog === 'function') syncSimCatalog();
+  hydrateLegacySpritesFromPosters(CRAFT_KITCHENS_MAP, 'kitchen', () => {
+    renderCraftKitchenTrayItems();
+    const mask = document.getElementById('craft-shelf-mask');
+    if (mask && mask.classList.contains('show') && typeof window.__rerenderCraftShelf === 'function') {
+      window.__rerenderCraftShelf();
+    }
+  });
+}
+
+function syncCraftSaucesIntoMap(list) {
+  Object.keys(CRAFT_SAUCES_MAP).forEach(k => delete CRAFT_SAUCES_MAP[k]);
+  (Array.isArray(list) ? list : []).forEach(s => {
+    const key = 'csau_' + s.sauceId;
+    CRAFT_SAUCES_MAP[key] = { ...s, typeKey: key };
+  });
+  renderCraftSauceTrayItems();
+  if (typeof syncSimCatalog === 'function') syncSimCatalog();
+  hydrateLegacySpritesFromPosters(CRAFT_SAUCES_MAP, 'sauce', () => {
+    renderCraftSauceTrayItems();
     const mask = document.getElementById('craft-shelf-mask');
     if (mask && mask.classList.contains('show') && typeof window.__rerenderCraftShelf === 'function') {
       window.__rerenderCraftShelf();
@@ -5133,6 +5535,84 @@ function renderCraftPastryTrayItems() {
   });
 }
 
+function renderCraftKitchenTrayItems() {
+  const tray = document.getElementById('kitchen-tray');
+  if (!tray) return;
+  tray.innerHTML = '';
+
+  const listed = Object.keys(CRAFT_KITCHENS_MAP)
+    .map(k => CRAFT_KITCHENS_MAP[k])
+    .filter(k => k.listed && k.stock > 0);
+
+  updateListedShelfBadge();
+
+  if (listed.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'drink-tray-empty';
+    empty.innerHTML = '小炒台暂空 · 请前往「中华小厨房」封存入库，或点击<b>货架</b>上架';
+    empty.onclick = () => openCraftShelfModal('kitchens');
+    tray.appendChild(empty);
+    return;
+  }
+
+  listed.forEach(k => {
+    const el = document.createElement('div');
+    el.className = 'tray-drink-item is-craft-drink';
+    el.dataset.type = k.typeKey;
+    el.title = `${k.name}（${k.price}钱 · 剩${k.stock}份）`;
+    el.innerHTML = `${getCraftKitchenHTML(k)}<span class="craft-price-dot">${k.price}钱</span><span class="craft-drink-badge">${escHtml(k.name)}</span>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startDragging(e, {
+        source: 'kitchen_tray',
+        category: 'kitchen',
+        type: k.typeKey,
+        status: 'raw'
+      });
+    });
+    tray.appendChild(el);
+  });
+}
+
+function renderCraftSauceTrayItems() {
+  const tray = document.getElementById('sauce-tray');
+  if (!tray) return;
+  tray.innerHTML = '';
+
+  const listed = Object.keys(CRAFT_SAUCES_MAP)
+    .map(k => CRAFT_SAUCES_MAP[k])
+    .filter(s => s.listed && s.stock > 0);
+
+  updateListedShelfBadge();
+
+  if (listed.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'drink-tray-empty';
+    empty.innerHTML = '秘酱架暂空 · 请前往「百味酱坊」封瓮入库，或点击<b>货架</b>上架';
+    empty.onclick = () => openCraftShelfModal('sauces');
+    tray.appendChild(empty);
+    return;
+  }
+
+  listed.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'tray-drink-item is-craft-drink';
+    el.dataset.type = s.typeKey;
+    el.title = `${s.name}（${s.price}钱 · 剩${s.stock}份）`;
+    el.innerHTML = `${getCraftSauceHTML(s)}<span class="craft-price-dot">${s.price}钱</span><span class="craft-drink-badge">${escHtml(s.name)}</span>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startDragging(e, {
+        source: 'sauce_tray',
+        category: 'sauce',
+        type: s.typeKey,
+        status: 'raw'
+      });
+    });
+    tray.appendChild(el);
+  });
+}
+
 function renderCraftSkewerTrayItems() {
   const tray = document.getElementById('skewer-tray');
   if (!tray) return;
@@ -5290,7 +5770,7 @@ function openCraftShelfModal(defaultTab) {
     mask.className = 'stall-modal-mask';
     document.getElementById('game-viewport').appendChild(mask);
   }
-  const stationToTab = { grill: 'skewers', drink: 'drinks', tanghulu: 'tanghulus', cake: 'cakes', candy: 'candies', shavedice: 'shavedices', pastry: 'pastries' };
+  const stationToTab = { grill: 'skewers', drink: 'drinks', tanghulu: 'tanghulus', cake: 'cakes', candy: 'candies', shavedice: 'shavedices', pastry: 'pastries', kitchen: 'kitchens', sauce: 'sauces' };
   let activeTab = defaultTab || stationToTab[stationMode] || 'skewers';
 
   const TAB_CONF = {
@@ -5370,6 +5850,28 @@ function openCraftShelfModal(defaultTab) {
       renderTray: () => renderCraftPastryTrayItems(),
       getMenuKey: (d) => d.menuKey || ('pastry_' + d.pastryId),
       emptyText: '尚未检测到糕点工坊的手作成品。<br/>请先前往「东汉工坊 · 糕点工坊」亲手捏模印纹并封存点心，即可在此定价上架！'
+    },
+    kitchens: {
+      kind: 'kitchen',
+      map: CRAFT_KITCHENS_MAP,
+      prefix: 'ckit_',
+      idField: 'kitchenId',
+      defaultPrice: 42,
+      renderPreview: (d) => getCraftKitchenHTML(d),
+      renderTray: () => renderCraftKitchenTrayItems(),
+      getMenuKey: (d) => d.menuKey || ('kitchen_' + d.kitchenId),
+      emptyText: '尚未检测到中华小厨房的手作成品。<br/>请先前往「东汉工坊 · 中华小厨房」亲手掌勺炒制并保存菜品，即可在此定价上架！'
+    },
+    sauces: {
+      kind: 'sauce',
+      map: CRAFT_SAUCES_MAP,
+      prefix: 'csau_',
+      idField: 'sauceId',
+      defaultPrice: 34,
+      renderPreview: (d) => getCraftSauceHTML(d),
+      renderTray: () => renderCraftSauceTrayItems(),
+      getMenuKey: (d) => d.menuKey || ('sauce_' + d.sauceId),
+      emptyText: '尚未检测到百味酱坊的手作成品。<br/>请先前往「东汉工坊 · 百味酱坊」亲手研酱封瓮并保存成品，即可在此定价上架！'
     }
   };
 
@@ -5408,7 +5910,7 @@ function openCraftShelfModal(defaultTab) {
       <div class="stall-modal-card">
         <div class="stall-modal-head">
           <div>
-            <div style="font-size:14px;font-weight:700;">东汉工坊货架 · 七门类定价与上架</div>
+            <div style="font-size:14px;font-weight:700;">东汉工坊货架 · 九门类定价与上架</div>
             <div style="font-size:10.5px;color:#856C74;">上架后自动摆上对应托盘，名士仅点选已上架有货之品</div>
           </div>
           <button type="button" class="stall-pill-btn" id="btn-close-shelf">关闭</button>
@@ -5421,10 +5923,12 @@ function openCraftShelfModal(defaultTab) {
           <button type="button" class="ledger-tab-btn ${activeTab === 'candies' ? 'active' : ''}" data-stab="candies">糖果(${Object.keys(CRAFT_CANDIES_MAP).length})</button>
           <button type="button" class="ledger-tab-btn ${activeTab === 'shavedices' ? 'active' : ''}" data-stab="shavedices">冰沙(${Object.keys(CRAFT_SHAVEDICES_MAP).length})</button>
           <button type="button" class="ledger-tab-btn ${activeTab === 'pastries' ? 'active' : ''}" data-stab="pastries">点心(${Object.keys(CRAFT_PASTRIES_MAP).length})</button>
+          <button type="button" class="ledger-tab-btn ${activeTab === 'kitchens' ? 'active' : ''}" data-stab="kitchens">小炒(${Object.keys(CRAFT_KITCHENS_MAP).length})</button>
+          <button type="button" class="ledger-tab-btn ${activeTab === 'sauces' ? 'active' : ''}" data-stab="sauces">秘酱(${Object.keys(CRAFT_SAUCES_MAP).length})</button>
         </div>
         <div class="stall-modal-body">${bodyHtml}</div>
         <div class="stall-modal-foot">
-          <button type="button" class="stall-pill-btn is-gold" id="btn-refresh-drinks" style="flex:1;justify-content:center;padding:7px;">刷新七工坊库存</button>
+          <button type="button" class="stall-pill-btn is-gold" id="btn-refresh-drinks" style="flex:1;justify-content:center;padding:7px;">刷新九工坊库存</button>
         </div>
       </div>
     `;
@@ -5502,6 +6006,14 @@ function openCraftShelfModal(defaultTab) {
           if (Array.isArray(res.craftPastries)) {
             window.__STALL_HOST.craftPastries = res.craftPastries;
             syncCraftPastriesIntoMap(res.craftPastries);
+          }
+          if (Array.isArray(res.craftKitchens)) {
+            window.__STALL_HOST.craftKitchens = res.craftKitchens;
+            syncCraftKitchensIntoMap(res.craftKitchens);
+          }
+          if (Array.isArray(res.craftSauces)) {
+            window.__STALL_HOST.craftSauces = res.craftSauces;
+            syncCraftSaucesIntoMap(res.craftSauces);
           }
           renderShelf();
         }
@@ -5656,6 +6168,8 @@ function syncSimCatalog() {
   const candies = Object.keys(CRAFT_CANDIES_MAP).map(k => CRAFT_CANDIES_MAP[k]);
   const shavedIces = Object.keys(CRAFT_SHAVEDICES_MAP).map(k => CRAFT_SHAVEDICES_MAP[k]);
   const pastries = Object.keys(CRAFT_PASTRIES_MAP).map(k => CRAFT_PASTRIES_MAP[k]);
+  const kitchens = Object.keys(CRAFT_KITCHENS_MAP).map(k => CRAFT_KITCHENS_MAP[k]);
+  const sauces = Object.keys(CRAFT_SAUCES_MAP).map(k => CRAFT_SAUCES_MAP[k]);
   window.__STALL_SIM.setCatalog({
     customers: window.__STALL_HOST.customers || [],
     customerMode: window.__STALL_HOST.customerMode || 'mixed',
@@ -5666,6 +6180,8 @@ function syncSimCatalog() {
     craftCandies: candies,
     craftShavedIces: shavedIces,
     craftPastries: pastries,
+    craftKitchens: kitchens,
+    craftSauces: sauces,
     useFallbackSkewers: USE_FALLBACK_SKEWERS
   });
 }
@@ -5906,6 +6422,8 @@ function startNightStallSimulation() {
     const candyRow = document.getElementById('candies-row');
     const iceRow = document.getElementById('shavedices-row');
     const pastryRow = document.getElementById('pastries-row');
+    const kitchenRow = document.getElementById('kitchens-row');
+    const sauceRow = document.getElementById('sauces-row');
     if (thlRow && typeof window.HanStallStations.buildTanghuluStationsHTML === 'function') {
       thlRow.innerHTML = window.HanStallStations.buildTanghuluStationsHTML();
     }
@@ -5920,6 +6438,12 @@ function startNightStallSimulation() {
     }
     if (pastryRow && typeof window.HanStallStations.buildPastryStationsHTML === 'function') {
       pastryRow.innerHTML = window.HanStallStations.buildPastryStationsHTML();
+    }
+    if (kitchenRow && typeof window.HanStallStations.buildKitchenStationsHTML === 'function') {
+      kitchenRow.innerHTML = window.HanStallStations.buildKitchenStationsHTML();
+    }
+    if (sauceRow && typeof window.HanStallStations.buildSauceStationsHTML === 'function') {
+      sauceRow.innerHTML = window.HanStallStations.buildSauceStationsHTML();
     }
     if (typeof window.HanStallStations.startStationFxLoop === 'function') {
       window.HanStallStations.startStationFxLoop(() => stationMode);
@@ -5938,6 +6462,8 @@ function startNightStallSimulation() {
   renderCraftCandyTrayItems();
   renderCraftShavedIceTrayItems();
   renderCraftPastryTrayItems();
+  renderCraftKitchenTrayItems();
+  renderCraftSauceTrayItems();
 
   if (!window.__STALL_HOST.isHosted) {
     startNightStallSimulation();
@@ -5955,6 +6481,8 @@ function startNightStallSimulation() {
       window.__STALL_HOST.craftCandies = Array.isArray(data.craftCandies) ? data.craftCandies : [];
       window.__STALL_HOST.craftShavedIces = Array.isArray(data.craftShavedIces) ? data.craftShavedIces : [];
       window.__STALL_HOST.craftPastries = Array.isArray(data.craftPastries) ? data.craftPastries : [];
+      window.__STALL_HOST.craftKitchens = Array.isArray(data.craftKitchens) ? data.craftKitchens : [];
+      window.__STALL_HOST.craftSauces = Array.isArray(data.craftSauces) ? data.craftSauces : [];
       if (typeof data.aiReplyEnabled === 'boolean') {
         window.__STALL_HOST.aiReplyEnabled = data.aiReplyEnabled;
         updateAiToggleUi();
@@ -5971,6 +6499,8 @@ function startNightStallSimulation() {
       syncCraftCandiesIntoMap(window.__STALL_HOST.craftCandies);
       syncCraftShavedIcesIntoMap(window.__STALL_HOST.craftShavedIces);
       syncCraftPastriesIntoMap(window.__STALL_HOST.craftPastries);
+      syncCraftKitchensIntoMap(window.__STALL_HOST.craftKitchens);
+      syncCraftSaucesIntoMap(window.__STALL_HOST.craftSauces);
     }
     startNightStallSimulation();
   }).catch(() => {

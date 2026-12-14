@@ -350,14 +350,11 @@
     var onProgress = opts.onProgress;
 
     if (onProgress) onProgress("正在采集 " + creatorChar.name + " 的人设与记忆...");
-    var worldContext = "";
-    if (typeof global.getWorldBookContext === "function") {
-      try { worldContext = await global.getWorldBookContext(); } catch (e) {}
-    }
-    var memoryContext = collectMemoryCapsules(creatorChar);
+    var worldContext = await collectEnabledWorldBookContext();
+    var memoryContext = await collectMemoryCapsules(creatorChar);
     var pMsgs = await safeGetChatMessages(creatorChar.id);
     var uName = (creatorChar.profile && creatorChar.profile.userNickname) || (myPersona && myPersona.name) || "用户";
-    var privateContext = formatRecentMessages(pMsgs, creatorChar.name, uName, 35);
+    var privateContext = formatRecentMessages(pMsgs, creatorChar.name, uName, 30);
 
     if (onProgress) onProgress(creatorChar.name + " 正在拟定思辨辩题...");
     var built = buildCharCreateTopicPrompt({
@@ -450,48 +447,202 @@
     }).join("\n");
   }
 
+  async function collectEnabledWorldBookContext() {
+    var worldContext = "";
+    if (typeof global.getWorldBookContext === "function") {
+      try { worldContext = await global.getWorldBookContext(); } catch (e) {}
+    }
+    if (worldContext && String(worldContext).trim()) return String(worldContext).trim();
+    try {
+      if (global.worldBookStore && typeof global.worldBookStore.getData === "function") {
+        var wbData = await global.worldBookStore.getData();
+        var entries = Array.isArray(wbData) ? wbData : (wbData && Array.isArray(wbData.entries) ? wbData.entries : []);
+        var enabled = entries.filter(function (it) {
+          return it && it.enabled !== false && it.isEnabled !== false && (it.content || it.text);
+        });
+        if (enabled.length > 0) {
+          return enabled.slice(0, 12).map(function (it) {
+            var title = it.title || it.name || it.key || "条目";
+            return "「" + title + "」" + String(it.content || it.text || "").trim().slice(0, 220);
+          }).join("\n");
+        }
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function memberMatchesChar(m, charIdStr, charName) {
+    if (m == null) return false;
+    if (typeof m === "string" || typeof m === "number") {
+      var s = String(m).trim();
+      return (charIdStr && s === charIdStr) || (charName && s === charName);
+    }
+    if (typeof m === "object") {
+      var mid = m.id != null ? String(m.id).trim() : "";
+      var mname = String(m.name || m.nickname || (m.profile && m.profile.name) || "").trim();
+      return (charIdStr && mid === charIdStr) || (charName && mname === charName);
+    }
+    return false;
+  }
+
   async function collectMultiCharGroupContext(speakerChar, otherChars, allRawChats, limit) {
     var maxLines = limit || 30;
     var groups = (allRawChats || []).filter(isGroupRecord);
-    var spId = String(speakerChar && speakerChar.id || "");
+    var spId = String(speakerChar && speakerChar.id != null ? speakerChar.id : "").trim();
     var spName = String(speakerChar && speakerChar.name || "").trim();
     var others = Array.isArray(otherChars) ? otherChars.filter(Boolean) : [];
-    var collected = [];
+    var tier1 = [];
+    var tier2 = [];
 
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i];
       var mems = (g.profile && Array.isArray(g.profile.members)) ? g.profile.members : (Array.isArray(g.members) ? g.members : []);
-      var hasSpeaker = mems.some(function (m) { return m && (String(m.id) === spId || m.name === spName); });
+      var hasSpeaker = mems.some(function (m) { return memberMatchesChar(m, spId, spName); });
+      var gMsgs = await safeGetChatMessages(g.id);
+      if (!gMsgs || gMsgs.length === 0) continue;
+      if (!hasSpeaker && spName) {
+        hasSpeaker = gMsgs.some(function (msg) {
+          return msg && (String(msg.sender || "").trim() === spName || String(msg.senderId || "") === spId);
+        });
+      }
       if (!hasSpeaker) continue;
       var hasOther = others.some(function (oc) {
-        var oId = String(oc.id || "");
+        var oId = String(oc.id != null ? oc.id : "").trim();
         var oName = String(oc.name || "").trim();
-        return mems.some(function (m) { return m && (String(m.id) === oId || m.name === oName); });
+        return mems.some(function (m) { return memberMatchesChar(m, oId, oName); });
       });
-      if (!hasOther) continue;
-      var gMsgs = await safeGetChatMessages(g.id);
-      var formatted = formatRecentMessages(gMsgs, g.name, "用户", maxLines);
+      var entry = { name: g.name || "传讯群聊", msgs: gMsgs };
+      if (hasOther) tier1.push(entry);
+      else tier2.push(entry);
+    }
+
+    var ordered = tier1.concat(tier2);
+    var collected = [];
+    var remaining = maxLines;
+    for (var j = 0; j < ordered.length && remaining > 0; j++) {
+      var take = ordered.length === 1 ? remaining : Math.min(remaining, Math.max(8, Math.ceil(maxLines / ordered.length)));
+      var formatted = formatRecentMessages(ordered[j].msgs, ordered[j].name, "用户", take);
       if (formatted) {
-        collected.push("【群聊：" + (g.name || "雅集") + "】\n" + formatted);
+        collected.push("【群聊：" + ordered[j].name + "】\n" + formatted);
+        remaining -= formatted.split("\n").length;
       }
     }
     return collected.join("\n\n").slice(-3200);
   }
 
-  function collectMemoryCapsules(charData) {
+  async function collectMemoryCapsules(charData) {
+    if (!charData) return "";
+    var cid = String(charData.id != null ? charData.id : "").trim();
+    var parts = [];
     try {
-      var savedMem = JSON.parse(global.localStorage.getItem("t8_memory_config") || "{}");
-      var mems = Array.isArray(savedMem.memories) ? savedMem.memories : [];
-      if (mems.length === 0) return "";
-      var charName = String(charData && charData.name || "");
-      var sorted = mems.slice().sort(function (a, b) {
-        var aHit = charName && JSON.stringify(a).indexOf(charName) !== -1 ? 1 : 0;
-        var bHit = charName && JSON.stringify(b).indexOf(charName) !== -1 ? 1 : 0;
-        return bHit - aHit;
+      if (global.CompanionMemoryEngine && typeof global.CompanionMemoryEngine.getCapsules === "function" && cid) {
+        var caps = await global.CompanionMemoryEngine.getCapsules(cid);
+        if (Array.isArray(caps) && caps.length > 0) {
+          var pinned = caps.filter(function (c) { return c && c.pinned === true; });
+          var normal = caps.filter(function (c) { return c && !c.pinned; }).slice(0, 6);
+          var picked = pinned.concat(normal);
+          var capText = picked.map(function (c) {
+            return (c.title ? ("「" + c.title + "」") : "") + String(c.summary || c.content || c.text || "").trim();
+          }).filter(Boolean).join("\n");
+          if (capText) parts.push(capText);
+        }
+        if (typeof global.CompanionMemoryEngine.dbGetAllByChar === "function" && global.CompanionMemoryEngine.STORE_SUMMARIES) {
+          var sums = await global.CompanionMemoryEngine.dbGetAllByChar(global.CompanionMemoryEngine.STORE_SUMMARIES, cid);
+          if (Array.isArray(sums) && sums.length > 0) {
+            var sumText = sums.filter(function (s) { return s && !s.archived; }).slice(-3).map(function (s) {
+              return (s.dateKey ? (s.dateKey + "：") : "") + String(s.summary || s.content || "").trim();
+            }).filter(Boolean).join("\n");
+            if (sumText) parts.push(sumText);
+          }
+        }
+      }
+    } catch (e) {}
+    return parts.join("\n").slice(0, 1800);
+  }
+
+  function collectForumPostContext(topic, speakerChar, maxPosts) {
+    var limit = maxPosts || 4;
+    if (!global.localStorage) return "";
+    try {
+      var seen = {};
+      var allPosts = [];
+      for (var i = 0; i < global.localStorage.length; i++) {
+        var key = global.localStorage.key(i);
+        if (!key || key.indexOf("area_content_") !== 0) continue;
+        var raw = global.localStorage.getItem(key);
+        if (!raw) continue;
+        var parsed = null;
+        try { parsed = JSON.parse(raw); } catch (_) { parsed = null; }
+        var items = parsed && Array.isArray(parsed.items) ? parsed.items : [];
+        for (var j = 0; j < items.length; j++) {
+          var it = items[j];
+          if (!it || !it.title) continue;
+          var pid = String(it.id != null ? it.id : it.title);
+          if (seen[pid]) continue;
+          seen[pid] = true;
+          var author = String(it.author || it.userName || it.nickname || it.poster || it.creator || "论坛匿名楼主").trim();
+          var content = String(it.content || it.body || it.summary || "").trim();
+          var commentList = [];
+          try {
+            var cRaw = global.localStorage.getItem("post_comments_" + pid);
+            if (cRaw) {
+              var cArr = JSON.parse(cRaw);
+              if (Array.isArray(cArr)) commentList = cArr;
+            }
+          } catch (_) {}
+          if (commentList.length === 0 && Array.isArray(it.commentList)) {
+            commentList = it.commentList;
+          }
+          allPosts.push({
+            id: pid,
+            areaName: (parsed && (parsed.areaName || parsed.title || parsed.name)) || "",
+            author: author,
+            title: String(it.title || "").trim(),
+            content: content,
+            likes: Number(it.likes || 0),
+            commentsCount: Number(it.comments || commentList.length || 0),
+            commentList: commentList
+          });
+        }
+      }
+      if (allPosts.length === 0) return "";
+
+      var topicWords = String((topic && topic.title) || "").replace(/[《》？?！!，,。.\s]/g, "");
+      var spName = String((speakerChar && speakerChar.name) || "").trim();
+
+      allPosts.sort(function (a, b) {
+        var scoreOf = function (p) {
+          var blob = p.title + " " + p.content + " " + p.author;
+          var s = (p.likes || 0) + (p.commentsCount || 0) * 2 + (p.commentList.length > 0 ? 15 : 0);
+          if (spName && blob.indexOf(spName) !== -1) s += 80;
+          for (var k = 0; k < topicWords.length - 1; k += 2) {
+            var bi = topicWords.slice(k, k + 2);
+            if (bi.length === 2 && blob.indexOf(bi) !== -1) s += 35;
+          }
+          return s;
+        };
+        return scoreOf(b) - scoreOf(a);
       });
-      return sorted.slice(0, 8).map(function (m) {
-        return (m.title ? "「" + m.title + "」" : "") + (m.content || m.text || "");
-      }).filter(Boolean).join("\n").slice(0, 1800);
+
+      var picked = allPosts.slice(0, limit);
+      return picked.map(function (p, idx) {
+        var lines = [
+          (idx + 1) + ". 《" + p.title.slice(0, 48) + "》（发帖人：" + p.author + (p.areaName ? (" · 板块：" + p.areaName) : "") + "）"
+        ];
+        if (p.content) lines.push("   内容详情：" + p.content.replace(/\s+/g, " ").slice(0, 180));
+        var topComments = (p.commentList || []).filter(function (c) {
+          return c && (c.text || c.content);
+        }).slice(0, 5);
+        if (topComments.length > 0) {
+          lines.push("   精选评论：");
+          topComments.forEach(function (c) {
+            var cname = String(c.author || c.userName || c.name || c.nickname || "网友").trim();
+            var ctxt = String(c.text || c.content || "").replace(/\s+/g, " ").trim().slice(0, 90);
+            if (ctxt) lines.push("   - " + cname + "：" + ctxt);
+          });
+        }
+        return lines.join("\n");
+      }).join("\n\n").slice(0, 1800);
     } catch (e) {
       return "";
     }
@@ -500,15 +651,20 @@
   function formatCharacterProfile(c, label) {
     if (!c) return "";
     var p = c.profile || {};
+    var mbti = p.mbti || c.mbti || "";
+    var zodiac = p.constellation || p.zodiac || p.starSign || c.constellation || c.zodiac || "";
+    var style = p.style || p.languageStyle || p.speakingStyle || p.tone || c.style || c.languageStyle || "";
+    var personality = p.personality || p.traits || p.persona || c.personality || c.traits || "";
+    var background = p.background || p.bio || p.setting || p.story || c.background || c.bio || "";
     var lines = [
       "【" + (label || "角色配置") + "】",
-      "- 角色姓名与ID：" + (c.name || "未命名") + "（ID: " + (c.id !== undefined ? c.id : "未知") + "）"
+      "- 角色姓名和ID：" + (c.name || p.name || "未命名") + "（ID: " + (c.id !== undefined ? c.id : "未知") + "）",
+      "- MBTI 性格类型：" + (mbti || "未特别指定（请结合性格与背景保持一致）"),
+      "- 星座：" + (zodiac || "未特别指定"),
+      "- 语言风格：" + (style || "自然贴合角色口吻"),
+      "- 性格特点：" + (personality || "请保持角色鲜明个性"),
+      "- 个人背景：" + (background || "请结合角色身份与过往经历")
     ];
-    if (p.mbti) lines.push("- MBTI 性格类型：" + p.mbti);
-    if (p.constellation || p.zodiac) lines.push("- 星座：" + (p.constellation || p.zodiac));
-    if (p.style) lines.push("- 语言风格：" + p.style);
-    if (p.personality) lines.push("- 性格特点：" + p.personality);
-    if (p.background) lines.push("- 个人背景：" + p.background);
     return lines.join("\n");
   }
 
@@ -550,6 +706,7 @@
     var otherChars = ctx.otherChars || [];
     var myPersona = ctx.myPersona;
     var worldContext = ctx.worldContext || "";
+    var forumContext = ctx.forumContext || "";
     var groupContext = ctx.groupContext || "";
     var privateContext = ctx.privateContext || "";
     var memoryContext = ctx.memoryContext || "";
@@ -561,7 +718,7 @@
     var oppStance = side === "pro" ? topic.conStance : topic.proStance;
     var userName = (speakerChar && speakerChar.profile && speakerChar.profile.userNickname) || (myPersona && myPersona.name) || "用户";
 
-    var sysPrompt = "你现在完全化身角色【" + speakerName + "】，正站在一场高水准思辨辩论赛的舞台上（风格接近詹青云、庞颖所在的华语顶级辩论赛：既有锋利的逻辑拆解、类比与价值升华，又必须 100% 保留你自己的语言风格、性格底色、MBTI 思维习惯与个人经历）。你代表【" + mySideLabel + "】，持方为「" + myStance + "」。严禁使用枯燥的AI八股文或“第一第二第三”的论文腔，要像真正在台上交锋一样有节奏、有锋芒、有回击感。必须严格输出纯 JSON 对象。";
+    var sysPrompt = "你现在完全化身角色【" + speakerName + "】，正站在一场高水准思辨辩论赛的舞台上（风格接近詹青云、庞颖所在的华语顶级辩论赛：既有锋利的逻辑拆解、类比与价值升华，又必须 100% 紧扣你自身的六维角色配置——角色姓名和ID、MBTI思维习惯、星座特质、语言风格、性格特点与个人背景）。你代表【" + mySideLabel + "】，持方为「" + myStance + "」。当你举例子或借事说理时，必须优先从【已开启的世界书设定】、【论坛近期帖子（发帖人/内容详情/评论）】、【传讯中你与用户的近30条私聊】、【你在群聊里与他人的聊天条目】及【自身个人背景】中自然取材，严禁编造脱离世界观的泛泛假例子或使用AI论文八股腔。必须严格输出纯 JSON 对象。";
 
     var blocks = [];
     blocks.push([
@@ -572,17 +729,17 @@
       "- 当前赛程环节：" + stage
     ].join("\n"));
 
-    blocks.push(formatCharacterProfile(speakerChar, "你自身完整角色配置"));
+    blocks.push(formatCharacterProfile(speakerChar, "你自身完整六维角色配置（立论与措辞必须严格遵循）"));
 
-    if (mode === "user_duel") {
-      var uLines = ["【你的对手：用户身份配置】", "- 称呼：" + userName];
-      if (myPersona) {
-        if (myPersona.name) uLines.push("- 身份名：" + myPersona.name);
-        if (myPersona.personality) uLines.push("- 性格设定：" + myPersona.personality);
-        if (myPersona.background) uLines.push("- 身份背景：" + myPersona.background);
-      }
-      blocks.push(uLines.join("\n"));
-    } else if (otherChars.length > 0) {
+    var uLines = [mode === "user_duel" ? "【你的对手：用户身份配置】" : "【场下评委/观战用户身份配置】", "- 称呼：" + userName];
+    if (myPersona) {
+      if (myPersona.name) uLines.push("- 身份名：" + myPersona.name);
+      if (myPersona.personality) uLines.push("- 性格设定：" + myPersona.personality);
+      if (myPersona.background) uLines.push("- 身份背景：" + myPersona.background);
+    }
+    blocks.push(uLines.join("\n"));
+
+    if (otherChars.length > 0) {
       var oppProfiles = otherChars.map(function (oc) {
         return formatCharacterProfile(oc, "同场其他辩手：" + oc.name);
       }).join("\n\n");
@@ -590,23 +747,34 @@
     }
 
     if (worldContext && String(worldContext).trim()) {
-      blocks.push("【已开启的世界书设定】\n" + String(worldContext).trim().slice(0, 2000));
+      blocks.push("【已开启的世界书设定（举例与世界观依据）】\n" + String(worldContext).trim().slice(0, 2000));
     }
 
-    if (mode === "user_duel") {
-      if (memoryContext) blocks.push("【你与对手的记忆胶囊】\n" + memoryContext);
-      if (privateContext) blocks.push("【你与用户在传讯中的近期私聊上下文（30~50条）】\n" + privateContext);
-    } else {
-      if (groupContext) blocks.push("【辩手们在传讯群聊中的近期上下文（最多30条）】\n" + groupContext);
+    if (forumContext && String(forumContext).trim()) {
+      blocks.push("【论坛近期热帖与评论（含发帖人、内容详情与评论，可作为鲜活辩论例证）】\n" + String(forumContext).trim());
+    }
+
+    if (memoryContext) {
+      blocks.push("【你的记忆胶囊】\n" + memoryContext);
+    }
+
+    if (privateContext) {
+      blocks.push("【传讯中你与用户的近期私聊上下文（最多30条，可自然引用共同经历）】\n" + privateContext);
+    }
+
+    if (groupContext) {
+      blocks.push("【你在传讯群聊里与他人的近期聊天条目（最多30条，可自然引用群内趣事与对话）】\n" + groupContext);
     }
 
     blocks.push("【本场已发生的辩论实录】\n" + formatDebateHistoryWindow(turns));
 
     blocks.push([
       "【本轮发言要求】",
-      "1. 若上方已有对方发言或评委追问，请务必先精准回应或拆解对方最核心的论点/漏洞，再推进我方立论或价值升华；",
-      "2. 发言字数控制在 120~240 字，流畅口语化且富有思辨金句，完全贴合【" + speakerName + "】的性格与说话习惯；",
-      "3. 必须严格输出纯 JSON 对象，不要包裹 ```json，直接以 { 开头、} 结尾：",
+      "1. 严格围绕你的六维角色配置（姓名/ID、MBTI 思维路径、星座特质、语言风格、性格特点、个人背景）展开立论与反驳，口吻必须一眼能认出是【" + speakerName + "】本人；",
+      "2. 若上方已有对方发言或评委追问，务必先精准拆解对方的核心论点或漏洞，再推进我方立论；",
+      "3. 辩论中若举例子、打比方或借事说理，请优先自然取材自【已开启的世界书】、【论坛帖子与评论（可提及发帖人、帖子内容或评论观点）】、【你与用户的近期传讯私聊】、【群聊里你与他人的聊天条目】或【自身个人背景】，只挑选最贴合本轮论点的 1~2 处自然化用，切忌生硬罗列，也不要编造毫无来由的“小明/小红”式假例子；",
+      "4. 发言字数控制在 120~240 字，流畅口语化且富有思辨金句；",
+      "5. 必须严格输出纯 JSON 对象，不要包裹 ```json，直接以 { 开头、} 结尾：",
       '{ "quote": "提炼本轮最具杀伤力的一句金句（12~28字）", "speech": "你的正式辩词正文" }'
     ].join("\n"));
 
@@ -737,23 +905,13 @@
     var allRawChats = opts.allRawChats || [];
     var turns = opts.turns || [];
 
-    var worldContext = "";
-    if (typeof global.getWorldBookContext === "function") {
-      try { worldContext = await global.getWorldBookContext(); } catch (e) {}
-    }
-
-    var groupContext = "";
-    var privateContext = "";
-    var memoryContext = "";
-
-    if (mode === "user_duel") {
-      memoryContext = collectMemoryCapsules(speakerChar);
-      var pMsgs = await safeGetChatMessages(speakerChar.id);
-      var uName = (speakerChar.profile && speakerChar.profile.userNickname) || (myPersona && myPersona.name) || "用户";
-      privateContext = formatRecentMessages(pMsgs, speakerChar.name, uName, 45);
-    } else {
-      groupContext = await collectMultiCharGroupContext(speakerChar, otherChars, allRawChats, 30);
-    }
+    var worldContext = await collectEnabledWorldBookContext();
+    var forumContext = collectForumPostContext(topic, speakerChar, 4);
+    var memoryContext = await collectMemoryCapsules(speakerChar);
+    var pMsgs = await safeGetChatMessages(speakerChar.id);
+    var uName = (speakerChar.profile && speakerChar.profile.userNickname) || (myPersona && myPersona.name) || "用户";
+    var privateContext = formatRecentMessages(pMsgs, speakerChar.name, uName, 30);
+    var groupContext = await collectMultiCharGroupContext(speakerChar, otherChars, allRawChats, 30);
 
     var built = buildDebateSpeechPrompt({
       speakerChar: speakerChar,
@@ -764,6 +922,7 @@
       otherChars: otherChars,
       myPersona: myPersona,
       worldContext: worldContext,
+      forumContext: forumContext,
       groupContext: groupContext,
       privateContext: privateContext,
       memoryContext: memoryContext,

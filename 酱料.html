@@ -3153,9 +3153,12 @@
         s.name = document.getElementById('expTitleInput').value.trim() || s.name;
         s.label.note = document.getElementById('expNoteInput').value.trim() || '';
         project.updatedAt = Date.now();
+        const api = window.__SAUCE_CO_API__;
         await SauceDB.put('projects', {
           id: project.id, title: `${project.seriesName} · ${s.name}`, workshopName: project.workshopName,
           count: project.sauces.length, thumbUrl: thumbUrl || buildPosterDataUrl(),
+          spriteDataUrl: api && typeof api.getTransparentSauceSprite === 'function' ? api.getTransparentSauceSprite() : '',
+          sauceRecipe: api && typeof api.buildSauceRecipe === 'function' ? api.buildSauceRecipe() : null,
           data: clone(project), updatedAt: project.updatedAt
         });
         SauceCache.clear(s.id); toast('已封瓮摆入酱坊藏瓮阁 (IndexedDB)'); refreshAll();
@@ -3379,6 +3382,64 @@
           } catch (_) {
             return '';
           }
+        },
+        buildSauceRecipe: function () {
+          const s = getSauce();
+          const vDef = VESSELS.find(v => v.id === (s.vessel && s.vessel.id)) || VESSELS[0];
+          const snap = this.getSnapshot();
+          return {
+            sauceName: s.name || snap.sauceName || '东汉秘酱',
+            vesselId: vDef ? vDef.id : 'clay_urn',
+            vesselKind: vDef ? vDef.kind : 'urn',
+            vesselColor: (s.vessel && s.vessel.color) || (vDef && vDef.color) || '#A67C64',
+            rimColor: (s.vessel && s.vessel.rimColor) || (vDef && vDef.rimColor) || '#8C5E46',
+            baseColor: (s.material && s.material.baseColor) || '#A83824',
+            materialType: (s.material && s.material.type) || 'coarsePaste',
+            ingredients: snap.ingredients || [],
+            flavor: snap.flavor || null
+          };
+        },
+        getTransparentSauceSprite: function () {
+          try {
+            const s = getSauce();
+            const W = 720, H = 680;
+            const off = document.createElement('canvas');
+            off.width = W; off.height = H;
+            const c = off.getContext('2d');
+            c.clearRect(0, 0, W, H);
+            renderVesselAndSauce(c, s, 360, 310, { showLabel: false });
+            const imgData = c.getImageData(0, 0, W, H).data;
+            let minX = W, minY = H, maxX = -1, maxY = -1;
+            for (let y = 0; y < H; y++) {
+              const rowOff = y * W * 4;
+              for (let x = 0; x < W; x++) {
+                if (imgData[rowOff + x * 4 + 3] > 18) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX <= minX || maxY <= minY) return '';
+            const pad = 8;
+            const sx = Math.max(0, minX - pad);
+            const sy = Math.max(0, minY - pad);
+            const sw = Math.min(W - sx, maxX - minX + 1 + pad * 2);
+            const sh = Math.min(H - sy, maxY - minY + 1 + pad * 2);
+            const maxDim = 180;
+            const sc = Math.min(1, maxDim / Math.max(sw, sh));
+            const out = document.createElement('canvas');
+            out.width = Math.max(1, Math.round(sw * sc));
+            out.height = Math.max(1, Math.round(sh * sc));
+            const octx = out.getContext('2d');
+            octx.imageSmoothingEnabled = true;
+            octx.imageSmoothingQuality = 'high';
+            octx.drawImage(off, sx, sy, sw, sh, 0, 0, out.width, out.height);
+            return out.toDataURL('image/png');
+          } catch (_) {
+            return '';
+          }
         }
       };
 
@@ -3557,7 +3618,15 @@
             snapshot: snap,
             stepLines: []
           };
-          rpcCall("WORKSHOP_SAUCE_SAVE_HISTORY", { sauceName: card.sauceName, image: thumb, charName: card.charName, comment: card.commentText, snapshot: snap }).catch(() => {});
+          rpcCall("WORKSHOP_SAUCE_SAVE_HISTORY", {
+            sauceName: card.sauceName,
+            image: thumb,
+            spriteDataUrl: api && typeof api.getTransparentSauceSprite === "function" ? api.getTransparentSauceSprite() : "",
+            sauceRecipe: api && typeof api.buildSauceRecipe === "function" ? api.buildSauceRecipe() : null,
+            charName: card.charName,
+            comment: card.commentText,
+            snapshot: snap
+          }).catch(() => {});
           renderBubble(card.charName + "：" + res.comment);
           openMemorialCard(card);
         } catch (e) { renderBubble(e.message); }
@@ -3620,7 +3689,16 @@
             snapshot: snap,
             allowFeedback: true
           };
-          rpcCall("WORKSHOP_SAUCE_SAVE_HISTORY", { sauceName: card.sauceName, image: thumb, charName: card.charName, comment: card.commentText, stepLines: card.stepLines, snapshot: snap }).catch(() => {});
+          rpcCall("WORKSHOP_SAUCE_SAVE_HISTORY", {
+            sauceName: card.sauceName,
+            image: thumb,
+            spriteDataUrl: api && typeof api.getTransparentSauceSprite === "function" ? api.getTransparentSauceSprite() : "",
+            sauceRecipe: api && typeof api.buildSauceRecipe === "function" ? api.buildSauceRecipe() : null,
+            charName: card.charName,
+            comment: card.commentText,
+            stepLines: card.stepLines,
+            snapshot: snap
+          }).catch(() => {});
           openMemorialCard(card);
         }
       }

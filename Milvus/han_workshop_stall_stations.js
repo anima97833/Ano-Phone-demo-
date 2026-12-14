@@ -102,6 +102,32 @@
       burntTagLeft: "蒸塌了",
       burntTagRight: "回软了",
       prefix: "cpst_"
+    },
+    kitchen: {
+      id: "kitchen",
+      shortLabel: "小炒",
+      label: "青砖铁镬灶与楠木暖盅台",
+      fullName: "中华小厨房",
+      rowId: "kitchens-row",
+      trayId: "kitchen-tray",
+      slotAttr: "wslot",
+      readyTag: "香热出锅",
+      burntTagLeft: "炒焦粘锅",
+      burntTagRight: "熬干变凉",
+      prefix: "ckit_"
+    },
+    sauce: {
+      id: "sauce",
+      shortLabel: "秘酱",
+      label: "朱砂红泥封坛台与青釉试味架",
+      fullName: "百味酱坊",
+      rowId: "sauces-row",
+      trayId: "sauce-tray",
+      slotAttr: "sslot",
+      readyTag: "红泥封妥",
+      burntTagLeft: "封口受潮",
+      burntTagRight: "表层风干",
+      prefix: "csau_"
     }
   };
 
@@ -669,6 +695,240 @@
       '</div>';
   }
 
+  function playKitchenSound(kind) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    try {
+      if (kind === "sizzle") {
+        var bufSize = Math.floor(ctx.sampleRate * 0.16);
+        var buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.42));
+        }
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        var bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(2600, now);
+        bp.Q.value = 1.4;
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+        src.start(now);
+      } else if (kind === "simmer") {
+        [0, 0.09].forEach(function (off, idx) {
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(idx === 0 ? 220 : 285, now + off);
+          osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 340 : 410, now + off + 0.08);
+          g.gain.setValueAtTime(0.08, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.09);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + off);
+          osc.stop(now + off + 0.10);
+        });
+      } else if (kind === "ready") {
+        [0, 0.07].forEach(function (off, idx) {
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(idx === 0 ? 880 : 1175, now + off);
+          g.gain.setValueAtTime(0.09, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.16);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + off);
+          osc.stop(now + off + 0.17);
+        });
+      } else {
+        var osc2 = ctx.createOscillator();
+        var g2 = ctx.createGain();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(660, now);
+        osc2.frequency.exponentialRampToValueAtTime(990, now + 0.09);
+        g2.gain.setValueAtTime(0.08, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc2.connect(g2); g2.connect(ctx.destination);
+        osc2.start(now);
+        osc2.stop(now + 0.13);
+      }
+    } catch (_) { }
+  }
+
+  function buildKitchenStationsHTML() {
+    return '' +
+      '<div class="drink-station-box kitchen-station-box">' +
+      '<canvas class="drink-effect-canvas" id="kitchen-canvas-0"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 左台：青砖铁镬猛火灶 -->' +
+      '<rect x="18" y="146" width="16" height="9" rx="2" fill="#525A62" stroke="#2D3338" stroke-width="1.8" />' +
+      '<rect x="176" y="146" width="16" height="9" rx="2" fill="#525A62" stroke="#2D3338" stroke-width="1.8" />' +
+      '<polygon points="8,124 202,124 196,148 14,148" fill="#7D868E" stroke="#363D44" stroke-width="2" />' +
+      '<line x1="12" y1="136" x2="198" y2="136" stroke="#5A636B" stroke-width="1.5" />' +
+      '<!-- 灶面青石台 -->' +
+      '<polygon points="16,12 194,12 204,124 6,124" fill="#A5AEB6" stroke="#363D44" stroke-width="2.2" />' +
+      '<polygon points="24,18 186,18 194,116 16,116" fill="#CBD2D8" stroke="#6E7882" stroke-width="1.4" />' +
+      '<!-- 旺火灶眼与橘红火光 -->' +
+      '<ellipse cx="105" cy="70" rx="76" ry="44" fill="#E87A48" opacity="0.26" />' +
+      '<ellipse cx="105" cy="68" rx="72" ry="41" fill="#3B3836" stroke="#1E1C1A" stroke-width="2.6" />' +
+      '<ellipse cx="105" cy="67" rx="63" ry="34" fill="#4C4845" stroke="#6E6762" stroke-width="1.5" />' +
+      '<ellipse cx="105" cy="67" rx="44" ry="22" fill="#5D5650" opacity="0.72" />' +
+      '<!-- 铁镬双木耳 -->' +
+      '<path d="M31,64 Q16,62 17,72 Q18,80 33,76" fill="none" stroke="#7A4F30" stroke-width="5.2" stroke-linecap="round" />' +
+      '<path d="M179,64 Q194,62 193,72 Q192,80 177,76" fill="none" stroke="#7A4F30" stroke-width="5.2" stroke-linecap="round" />' +
+      '<!-- 锅边暖火高光弧 -->' +
+      '<path d="M52,92 Q105,108 158,92" fill="none" stroke="#F49B54" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />' +
+      '<text x="105" y="143" font-size="11" fill="#FFF7EE" font-weight="bold" text-anchor="middle">青砖铁镬猛火灶</text>' +
+      '</svg>' +
+      '<div class="kitchen-slots-layer">' +
+      '<div class="kitchen-slot" data-wslot="0"></div>' +
+      '<div class="kitchen-slot" data-wslot="1"></div>' +
+      '<div class="kitchen-slot" data-wslot="2"></div>' +
+      '<div class="kitchen-slot" data-wslot="3"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="drink-station-box kitchen-station-box">' +
+      '<canvas class="drink-effect-canvas" id="kitchen-canvas-1"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 右台：楠木暖盅保鲜柜 -->' +
+      '<rect x="20" y="146" width="16" height="9" rx="2" fill="#78523A" stroke="#422B1D" stroke-width="1.8" />' +
+      '<rect x="174" y="146" width="16" height="9" rx="2" fill="#78523A" stroke="#422B1D" stroke-width="1.8" />' +
+      '<polygon points="8,124 202,124 196,148 14,148" fill="#9E7152" stroke="#422B1D" stroke-width="2" />' +
+      '<line x1="12" y1="136" x2="198" y2="136" stroke="#7A5339" stroke-width="1.5" />' +
+      '<!-- 楠木传菜暖台框与青石温板 -->' +
+      '<polygon points="16,12 194,12 204,124 6,124" fill="#B88966" stroke="#422B1D" stroke-width="2.2" />' +
+      '<polygon points="24,18 186,18 194,116 16,116" fill="#F8EFE2" stroke="#8C6245" stroke-width="1.6" />' +
+      '<!-- 四格青瓷暖盅托位 -->' +
+      '<path d="M26,67 L184,67 M105,22 L105,112" stroke="#DFC9AE" stroke-width="1.2" stroke-dasharray="4 3" />' +
+      '<circle cx="64" cy="44" r="18" fill="#E9F0EA" stroke="#9EB6A4" stroke-width="1.5" />' +
+      '<circle cx="146" cy="44" r="18" fill="#E9F0EA" stroke="#9EB6A4" stroke-width="1.5" />' +
+      '<circle cx="64" cy="91" r="18" fill="#E9F0EA" stroke="#9EB6A4" stroke-width="1.5" />' +
+      '<circle cx="146" cy="91" r="18" fill="#E9F0EA" stroke="#9EB6A4" stroke-width="1.5" />' +
+      '<g fill="none" stroke="#CFA664" stroke-width="1.4" opacity="0.82">' +
+      '<path d="M28,28 L38,28 L38,22 M182,28 L172,28 L172,22" />' +
+      '<path d="M24,106 L34,106 L34,112 M186,106 L176,106 L176,112" />' +
+      '</g>' +
+      '<text x="105" y="143" font-size="11" fill="#FFF7EE" font-weight="bold" text-anchor="middle">楠木暖盅保鲜柜</text>' +
+      '</svg>' +
+      '<div class="kitchen-slots-layer">' +
+      '<div class="kitchen-slot" data-wslot="4"></div>' +
+      '<div class="kitchen-slot" data-wslot="5"></div>' +
+      '<div class="kitchen-slot" data-wslot="6"></div>' +
+      '<div class="kitchen-slot" data-wslot="7"></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function playSauceSound(kind) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    try {
+      if (kind === "seal") {
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.exponentialRampToValueAtTime(112, now + 0.11);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (kind === "scoop") {
+        var oscS = ctx.createOscillator();
+        var gS = ctx.createGain();
+        oscS.type = "sine";
+        oscS.frequency.setValueAtTime(240, now);
+        oscS.frequency.exponentialRampToValueAtTime(420, now + 0.10);
+        gS.gain.setValueAtTime(0.09, now);
+        gS.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        oscS.connect(gS); gS.connect(ctx.destination);
+        oscS.start(now); oscS.stop(now + 0.13);
+      } else if (kind === "ready") {
+        [0, 0.08].forEach(function (off, idx) {
+          var o = ctx.createOscillator();
+          var gR = ctx.createGain();
+          o.type = "sine";
+          o.frequency.setValueAtTime(idx === 0 ? 784 : 1046, now + off);
+          gR.gain.setValueAtTime(0.09, now + off);
+          gR.gain.exponentialRampToValueAtTime(0.001, now + off + 0.18);
+          o.connect(gR); gR.connect(ctx.destination);
+          o.start(now + off); o.stop(now + off + 0.19);
+        });
+      } else {
+        var o2 = ctx.createOscillator();
+        var g2 = ctx.createGain();
+        o2.type = "sine";
+        o2.frequency.setValueAtTime(720, now);
+        o2.frequency.exponentialRampToValueAtTime(1080, now + 0.08);
+        g2.gain.setValueAtTime(0.08, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        o2.connect(g2); g2.connect(ctx.destination);
+        o2.start(now); o2.stop(now + 0.12);
+      }
+    } catch (_) { }
+  }
+
+  function buildSauceStationsHTML() {
+    return '' +
+      '<div class="drink-station-box sauce-station-box">' +
+      '<canvas class="drink-effect-canvas" id="sauce-canvas-0"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 左台：朱砂红泥封坛台 -->' +
+      '<rect x="18" y="146" width="16" height="9" rx="2" fill="#5D3A34" stroke="#361E1A" stroke-width="1.8" />' +
+      '<rect x="176" y="146" width="16" height="9" rx="2" fill="#5D3A34" stroke="#361E1A" stroke-width="1.8" />' +
+      '<polygon points="8,124 202,124 196,148 14,148" fill="#8C5448" stroke="#361E1A" stroke-width="2" />' +
+      '<line x1="12" y1="136" x2="198" y2="136" stroke="#6E3F35" stroke-width="1.5" />' +
+      '<polygon points="16,12 194,12 204,124 6,124" fill="#B57464" stroke="#361E1A" stroke-width="2.2" />' +
+      '<polygon points="24,18 186,18 194,116 16,116" fill="#F8EEE6" stroke="#8C5448" stroke-width="1.6" />' +
+      '<!-- 四格红泥封坛印盘 -->' +
+      '<path d="M26,67 L184,67 M105,22 L105,112" stroke="#E2C6BA" stroke-width="1.2" stroke-dasharray="4 3" />' +
+      '<circle cx="64" cy="44" r="18" fill="#F3DDD4" stroke="#B85642" stroke-width="1.6" />' +
+      '<circle cx="146" cy="44" r="18" fill="#F3DDD4" stroke="#B85642" stroke-width="1.6" />' +
+      '<circle cx="64" cy="91" r="18" fill="#F3DDD4" stroke="#B85642" stroke-width="1.6" />' +
+      '<circle cx="146" cy="91" r="18" fill="#F3DDD4" stroke="#B85642" stroke-width="1.6" />' +
+      '<circle cx="64" cy="44" r="11" fill="none" stroke="#CFA664" stroke-width="1.1" stroke-dasharray="3 2.5" />' +
+      '<circle cx="146" cy="44" r="11" fill="none" stroke="#CFA664" stroke-width="1.1" stroke-dasharray="3 2.5" />' +
+      '<circle cx="64" cy="91" r="11" fill="none" stroke="#CFA664" stroke-width="1.1" stroke-dasharray="3 2.5" />' +
+      '<circle cx="146" cy="91" r="11" fill="none" stroke="#CFA664" stroke-width="1.1" stroke-dasharray="3 2.5" />' +
+      '<text x="105" y="143" font-size="11" fill="#FFF7EE" font-weight="bold" text-anchor="middle">朱砂红泥封坛台</text>' +
+      '</svg>' +
+      '<div class="sauce-slots-layer">' +
+      '<div class="sauce-slot" data-sslot="0"></div>' +
+      '<div class="sauce-slot" data-sslot="1"></div>' +
+      '<div class="sauce-slot" data-sslot="2"></div>' +
+      '<div class="sauce-slot" data-sslot="3"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="drink-station-box sauce-station-box">' +
+      '<canvas class="drink-effect-canvas" id="sauce-canvas-1"></canvas>' +
+      '<svg class="grill-svg" viewBox="0 0 210 160" preserveAspectRatio="none">' +
+      '<!-- 右台：青釉酱瓮试味架 -->' +
+      '<rect x="20" y="146" width="16" height="9" rx="2" fill="#465852" stroke="#23302C" stroke-width="1.8" />' +
+      '<rect x="174" y="146" width="16" height="9" rx="2" fill="#465852" stroke="#23302C" stroke-width="1.8" />' +
+      '<polygon points="8,124 202,124 196,148 14,148" fill="#688078" stroke="#23302C" stroke-width="2" />' +
+      '<line x1="12" y1="136" x2="198" y2="136" stroke="#4D635C" stroke-width="1.5" />' +
+      '<polygon points="16,12 194,12 204,124 6,124" fill="#8EA89E" stroke="#23302C" stroke-width="2.2" />' +
+      '<polygon points="24,18 186,18 194,116 16,116" fill="#F2F6F3" stroke="#627B72" stroke-width="1.6" />' +
+      '<path d="M26,67 L184,67 M105,22 L105,112" stroke="#CDDCD5" stroke-width="1.2" stroke-dasharray="4 3" />' +
+      '<circle cx="64" cy="44" r="18" fill="#E3EFEA" stroke="#7A9E90" stroke-width="1.5" />' +
+      '<circle cx="146" cy="44" r="18" fill="#E3EFEA" stroke="#7A9E90" stroke-width="1.5" />' +
+      '<circle cx="64" cy="91" r="18" fill="#E3EFEA" stroke="#7A9E90" stroke-width="1.5" />' +
+      '<circle cx="146" cy="91" r="18" fill="#E3EFEA" stroke="#7A9E90" stroke-width="1.5" />' +
+      '<text x="105" y="143" font-size="11" fill="#FFF7EE" font-weight="bold" text-anchor="middle">青釉酱瓮试味架</text>' +
+      '</svg>' +
+      '<div class="sauce-slots-layer">' +
+      '<div class="sauce-slot" data-sslot="4"></div>' +
+      '<div class="sauce-slot" data-sslot="5"></div>' +
+      '<div class="sauce-slot" data-sslot="6"></div>' +
+      '<div class="sauce-slot" data-sslot="7"></div>' +
+      '</div>' +
+      '</div>';
+  }
+
   /* =========================================================================
      4. 糖葫芦透明本体渲染（严禁回退海报卡片！优先 spriteDataUrl，否则按配方/描述动态矢量重绘）
      ========================================================================= */
@@ -930,6 +1190,87 @@
       '</svg>';
   }
 
+  function parseKitchenPalette(item) {
+    var r = (item && item.kitchenRecipe && typeof item.kitchenRecipe === "object") ? item.kitchenRecipe : {};
+    var text = ((item && item.name) || "") + " " + ((item && item.desc) || "") + " " + (Array.isArray(r.ingredients) ? r.ingredients.join(" ") : "");
+    var outer = r.tablewareOuter || "#FABDB6";
+    var inner = r.tablewareInner || "#FFFDF9";
+    var shape = r.tablewareShape || "round";
+    if (!r.tablewareOuter) {
+      if (/青花/.test(text)) { outer = "#9DBAE0"; inner = "#F8FBFF"; }
+      else if (/原木|木盘/.test(text)) { outer = "#C99A6B"; inner = "#F5E6D3"; }
+      else if (/青瓷|汤|煲|羹|面/.test(text)) { outer = "#9CC2B0"; inner = "#EEF7F2"; shape = "bowl"; }
+      else if (/便当/.test(text)) { outer = "#C28B59"; inner = "#FAF0E1"; shape = "bento"; }
+    }
+    var mainColor = "#D96A42";
+    var subColor = "#E8B968";
+    var vegColor = "#6BA865";
+    if (/辣|麻辣|水煮|豆瓣|番茄|茄汁/.test(text)) { mainColor = "#D84D38"; subColor = "#F09B4B"; }
+    else if (/青菜|时蔬|清炒|豆腐|菌菇|莲藕/.test(text)) { mainColor = "#7AB56B"; subColor = "#EFE5C8"; }
+    else if (/牛肉|红烧|五花肉|鸡翅/.test(text)) { mainColor = "#A85434"; subColor = "#D99252"; }
+    else if (/虾|蛤|鱼丸|海鲜/.test(text)) { mainColor = "#EB8366"; subColor = "#F6D9A8"; }
+    return { outer: outer, inner: inner, shape: shape, main: mainColor, sub: subColor, veg: vegColor };
+  }
+
+  function getCraftKitchenHTML(item) {
+    if (item && item.spriteDataUrl) {
+      return '<img class="craft-kitchen-sprite" src="' + escHtml(item.spriteDataUrl) + '" alt="' + escHtml(item.name || "小炒") + '" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(74,48,32,0.22));" />';
+    }
+    var p = parseKitchenPalette(item);
+    var plateSvg = p.shape === "bento"
+      ? '<rect x="12" y="18" width="64" height="52" rx="9" fill="' + p.outer + '" stroke="#5C4434" stroke-width="2.4"/>' +
+        '<rect x="17" y="23" width="54" height="42" rx="6" fill="' + p.inner + '" stroke="#C8B29A" stroke-width="1.3"/>' +
+        '<line x1="44" y1="23" x2="44" y2="65" stroke="' + p.outer + '" stroke-width="3"/>'
+      : '<circle cx="44" cy="44" r="35" fill="' + p.outer + '" stroke="#5C4434" stroke-width="2.4"/>' +
+        '<circle cx="44" cy="44" r="28" fill="' + p.inner + '" stroke="#D8C8B8" stroke-width="1.4"/>';
+    return '<svg viewBox="0 0 88 88" width="100%" height="100%" style="display:block;pointer-events:none;">' +
+      '<ellipse cx="44" cy="78" rx="28" ry="5" fill="#4A3222" opacity="0.18"/>' +
+      plateSvg +
+      '<circle cx="35" cy="42" r="9.5" fill="' + p.main + '" stroke="#6B3A26" stroke-width="1.4"/>' +
+      '<circle cx="52" cy="40" r="8.5" fill="' + p.sub + '" stroke="#7C562C" stroke-width="1.4"/>' +
+      '<circle cx="44" cy="52" r="9" fill="' + p.main + '" stroke="#6B3A26" stroke-width="1.4"/>' +
+      '<ellipse cx="32" cy="53" rx="6.5" ry="4.5" fill="' + p.veg + '" stroke="#3E6E3A" stroke-width="1.2"/>' +
+      '<ellipse cx="56" cy="51" rx="6.5" ry="4.5" fill="' + p.veg + '" stroke="#3E6E3A" stroke-width="1.2"/>' +
+      '<circle cx="43" cy="36" r="2.2" fill="#FFF2D6"/>' +
+      '<circle cx="48" cy="47" r="2" fill="#D84030"/>' +
+      '<circle cx="38" cy="48" r="1.8" fill="#5CA352"/>' +
+      '</svg>';
+  }
+
+  function parseSaucePalette(item) {
+    var r = (item && item.sauceRecipe && typeof item.sauceRecipe === "object") ? item.sauceRecipe : {};
+    var text = ((item && item.name) || "") + " " + ((item && item.desc) || "");
+    var vessel = r.vesselColor || "#A67C64";
+    var rim = r.rimColor || "#855A44";
+    var sauce = r.baseColor || "#A83B26";
+    if (!r.baseColor) {
+      if (/梅|莓|桑葚|山楂|果|蜜/.test(text)) { sauce = "#B83B52"; vessel = "#D6C4B4"; }
+      else if (/青椒|葱|韭|青梅|薄荷|芥/.test(text)) { sauce = "#5C8A4B"; vessel = "#94ABA0"; }
+      else if (/芝麻|花生|麻酱|蒜|腐乳|菌/.test(text)) { sauce = "#C29258"; vessel = "#B58E6D"; }
+      else if (/黑豆|豆豉|老抽|甜面/.test(text)) { sauce = "#4E3024"; vessel = "#8C6954"; }
+    }
+    return { vessel: vessel, rim: rim, sauce: sauce };
+  }
+
+  function getCraftSauceHTML(item) {
+    if (item && item.spriteDataUrl) {
+      return '<img class="craft-sauce-sprite" src="' + escHtml(item.spriteDataUrl) + '" alt="' + escHtml(item.name || "秘酱") + '" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(74,48,32,0.24));" />';
+    }
+    var p = parseSaucePalette(item);
+    return '<svg viewBox="0 0 88 88" width="100%" height="100%" style="display:block;pointer-events:none;">' +
+      '<ellipse cx="44" cy="77" rx="26" ry="5.5" fill="#4A3222" opacity="0.2"/>' +
+      '<ellipse cx="44" cy="52" rx="30" ry="26" fill="' + p.vessel + '" stroke="#4E3426" stroke-width="2.4"/>' +
+      '<path d="M18,56 Q44,68 70,56" fill="none" stroke="rgba(255,244,225,0.34)" stroke-width="2"/>' +
+      '<ellipse cx="44" cy="34" rx="25" ry="12" fill="' + p.rim + '" stroke="#4E3426" stroke-width="2"/>' +
+      '<ellipse cx="44" cy="34" rx="20" ry="8.5" fill="' + p.sauce + '"/>' +
+      '<ellipse cx="38" cy="32" rx="6" ry="2.4" fill="rgba(255,255,255,0.36)"/>' +
+      '<circle cx="48" cy="35" r="2" fill="#FFF2D6"/>' +
+      '<circle cx="41" cy="37" r="1.7" fill="#D84030"/>' +
+      '<rect x="33" y="54" width="22" height="14" rx="3" fill="#FAF0DC" stroke="#A67C52" stroke-width="1.2"/>' +
+      '<line x1="37" y1="61" x2="51" y2="61" stroke="#8C4834" stroke-width="1.6"/>' +
+      '</svg>';
+  }
+
   /* =========================================================================
      5.5 历史旧作品海报自动抠图引擎（从已保存海报精确裁切玩家真实作品本体并去背景）
      ========================================================================= */
@@ -977,6 +1318,18 @@
             sy = Math.round(ih * 0.14);
             sw = Math.round(iw * 0.72);
             sh = Math.round(ih * 0.72);
+          } else if (kind === "kitchen") {
+            // 中华小厨房：餐盘主体位于画布正中，裁去外围珊瑚粉蕾丝餐垫与边缘留白
+            sx = Math.round(iw * 0.19);
+            sy = Math.round(ih * 0.12);
+            sw = Math.round(iw * 0.62);
+            sh = Math.round(ih * 0.76);
+          } else if (kind === "sauce") {
+            // 百味酱坊：酱瓮/酱碗位于画布中上主体区，裁去周边宣纸边框与底部落款
+            sx = Math.round(iw * 0.16);
+            sy = Math.round(ih * 0.12);
+            sw = Math.round(iw * 0.68);
+            sh = Math.round(ih * 0.62);
           } else {
             // tanghulu：画面框在 x:68..PW-68, y:68..1128（约 y: 5.5% ~ 69%）
             sx = Math.round(iw * 0.18);
@@ -1158,7 +1511,11 @@
       { id: "candy-canvas-1", mode: "candy", kind: "frost" },
       { id: "shavedice-canvas-0", mode: "shavedice", kind: "frost" },
       { id: "pastry-canvas-0", mode: "pastry", kind: "warm" },
-      { id: "pastry-canvas-1", mode: "pastry", kind: "sparkle" }
+      { id: "pastry-canvas-1", mode: "pastry", kind: "sparkle" },
+      { id: "kitchen-canvas-0", mode: "kitchen", kind: "wokfire" },
+      { id: "kitchen-canvas-1", mode: "kitchen", kind: "warm" },
+      { id: "sauce-canvas-0", mode: "sauce", kind: "warm" },
+      { id: "sauce-canvas-1", mode: "sauce", kind: "sparkle" }
     ];
     var instances = configs.map(function (cfg) {
       var cvs = document.getElementById(cfg.id);
@@ -1208,6 +1565,10 @@
             inst.ctx.fillStyle = "rgba(218, 246, 242, 0.58)";
             inst.ctx.arc(px, py, p.r * 0.9, 0, Math.PI * 2);
             inst.ctx.fill();
+          } else if (inst.cfg.kind === "wokfire") {
+            inst.ctx.fillStyle = "rgba(255, 168, 92, 0.52)";
+            inst.ctx.arc(px, py, p.r * 0.95, 0, Math.PI * 2);
+            inst.ctx.fill();
           } else if (inst.cfg.kind === "warm") {
             inst.ctx.fillStyle = "rgba(248, 212, 166, 0.40)";
             inst.ctx.arc(px, py, p.r * 1.1, 0, Math.PI * 2);
@@ -1231,16 +1592,22 @@
     buildCandyStationsHTML: buildCandyStationsHTML,
     buildShavedIceStationsHTML: buildShavedIceStationsHTML,
     buildPastryStationsHTML: buildPastryStationsHTML,
+    buildKitchenStationsHTML: buildKitchenStationsHTML,
+    buildSauceStationsHTML: buildSauceStationsHTML,
     getCraftTanghuluHTML: getCraftTanghuluHTML,
     getCraftCakeHTML: getCraftCakeHTML,
     getCraftCandyHTML: getCraftCandyHTML,
     getCraftShavedIceHTML: getCraftShavedIceHTML,
     getCraftPastryHTML: getCraftPastryHTML,
+    getCraftKitchenHTML: getCraftKitchenHTML,
+    getCraftSauceHTML: getCraftSauceHTML,
     extractTransparentSpriteFromPoster: extractTransparentSpriteFromPoster,
     playTanghuluSound: playTanghuluSound,
     playCandySound: playCandySound,
     playShavedIceSound: playShavedIceSound,
     playPastrySound: playPastrySound,
+    playKitchenSound: playKitchenSound,
+    playSauceSound: playSauceSound,
     startStationFxLoop: startStationFxLoop
   };
 })(typeof window !== "undefined" ? window : globalThis);

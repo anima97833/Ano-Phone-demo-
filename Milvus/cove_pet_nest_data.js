@@ -22,6 +22,16 @@
     catSprites: ASSET_BASE + "/cat-sprites-light.webp",
     dogSprites: ASSET_BASE + "/dog-sprites-light.webp",
     eggSprites: ASSET_BASE + "/egg-sprites-light.webp",
+    parrot: ASSET_BASE + "/parrot-light.webp",
+    snowLeopard: ASSET_BASE + "/snow-leopard-light.webp",
+    snake: ASSET_BASE + "/snake-light.webp",
+    lizard: ASSET_BASE + "/lizard-light.webp",
+    fantasy: {
+      "月光绒兽": ASSET_BASE + "/fantasy-moon-light.webp",
+      "森林长耳兽": ASSET_BASE + "/fantasy-forest-light.webp",
+      "星尘角兽": ASSET_BASE + "/fantasy-star-light.webp",
+      "潮汐软鳞兽": ASSET_BASE + "/fantasy-tide-light.webp",
+    },
     toyBasket: ASSET_BASE + "/toy-basket-light.webp",
     doodleHeart: ASSET_BASE + "/doodle-heart-light.webp",
     habitats: {
@@ -33,14 +43,15 @@
     },
   };
 
-  // 3列 x 2行 透明精灵图帧位映射
+  // 3列 x 2行 透明精灵图帧位映射（严格对照原版 cat/dog/egg-sprites-light.webp 实拍格位）
   var SPRITE_FRAMES = {
     idle: { col: 0, row: 0, label: "小憩待机" },
-    happy: { col: 1, row: 0, label: "雀跃开心" },
-    eat: { col: 2, row: 0, label: "大口进食" },
-    play: { col: 0, row: 1, label: "兴致陪玩" },
-    comfort: { col: 1, row: 1, label: "依偎撒娇" },
-    sleep: { col: 2, row: 1, label: "安稳打盹" },
+    happy: { col: 1, row: 0, label: "眯眼开心" },
+    comfort: { col: 1, row: 0, label: "依偎撒娇" },
+    sleep: { col: 2, row: 0, label: "安稳打盹" },
+    eat: { col: 0, row: 1, label: "大口进食" },
+    hungry: { col: 1, row: 1, label: "委屈饿肚" },
+    play: { col: 2, row: 1, label: "举爪欢呼" },
   };
 
   var SPECIES_LIST = [
@@ -74,36 +85,36 @@
     {
       kind: "parrot",
       label: "鹦鹉",
-      shortDesc: "羽色明艳、爱学人语，支持自定义羽色、双瞳与配饰",
+      shortDesc: "自带同款绘本立绘，羽色明艳、爱学人语，支持换图与AI重绘",
       hasStarterSprite: false,
-      spriteAsset: "",
+      spriteAsset: ASSETS.parrot,
       hasHabitat: false,
       defaultColor: "#4D9E8A",
     },
     {
       kind: "snow_leopard",
       label: "雪豹",
-      shortDesc: "毛绒大尾、清冷温柔，支持银灰或雪白定制毛色",
+      shortDesc: "自带同款绘本立绘，毛绒大尾、清冷温柔，支持换图与AI重绘",
       hasStarterSprite: false,
-      spriteAsset: "",
+      spriteAsset: ASSETS.snowLeopard,
       hasHabitat: false,
       defaultColor: "#C9CFD6",
     },
     {
       kind: "snake",
       label: "蛇",
-      shortDesc: "温顺灵动、盘踞暖石，拥有专属爬宠微景栖息地",
+      shortDesc: "自带同款绘本立绘，温顺灵动、盘踞暖石，拥有专属爬宠栖息地",
       hasStarterSprite: false,
-      spriteAsset: "",
+      spriteAsset: ASSETS.snake,
       hasHabitat: true,
       defaultColor: "#4A8F73",
     },
     {
       kind: "lizard",
       label: "蜥蜴",
-      shortDesc: "爱晒暖灯、好奇灵巧，拥有专属爬宠微景栖息地",
+      shortDesc: "自带同款绘本立绘，爱晒暖灯、好奇灵巧，拥有专属爬宠栖息地",
       hasStarterSprite: false,
-      spriteAsset: "",
+      spriteAsset: ASSETS.lizard,
       hasHabitat: true,
       defaultColor: "#7FA66B",
     },
@@ -330,8 +341,8 @@
   };
 
   var HABITAT_THEMES = [
-    { id: "interior", label: "暖木室内缸", asset: ASSETS.habitats.interior },
-    { id: "jungle", label: "雨林苔藓缸", asset: ASSETS.habitats.jungle },
+    { id: "interior", label: "暖石室内缸", asset: ASSETS.habitats.interior },
+    { id: "jungle", label: "苔林微景缸", asset: ASSETS.habitats.jungle },
   ];
 
   var HABITAT_DECORS = [

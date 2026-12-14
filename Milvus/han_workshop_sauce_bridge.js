@@ -13,7 +13,7 @@
 (function (global) {
   "use strict";
 
-  var PAGE_VERSION = "1795720000473";
+  var PAGE_VERSION = "1795720000476";
   var PAGE_SRC = encodeURI("./酱料.html") + "?v=" + PAGE_VERSION;
   var HISTORY_DB_NAME = "milvus_han_workshop_sauce_idb";
   var HISTORY_DB_VER = 1;
@@ -459,6 +459,8 @@
       var db = await openHistoryDB();
       var rec = Object.assign({}, p, {
         id: (p && p.id) || ("sauce_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+        spriteDataUrl: String((p && p.spriteDataUrl) || ""),
+        sauceRecipe: (p && p.sauceRecipe) || null,
         createdAt: Number((p && p.createdAt) || Date.now())
       });
       await new Promise(function (res, rej) {

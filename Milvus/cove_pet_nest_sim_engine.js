@@ -895,19 +895,60 @@
     return null;
   }
 
+  function normalizeHabitatLayout(raw) {
+    var defMap = {};
+    (DATA.HABITAT_DECORS || []).forEach(function (d) { defMap[d.id] = d; });
+    var src = raw && typeof raw === "object" ? raw : {};
+    var theme = (src.theme === "jungle" || src.theme === "moss_forest") ? "jungle" : "interior";
+    var rawDecor = Array.isArray(src.decor) ? src.decor : ["hide", "stone", "fern"];
+    var decor = [];
+    for (var i = 0; i < rawDecor.length && decor.length < 20; i++) {
+      var it = rawDecor[i];
+      if (typeof it === "string") {
+        var d0 = defMap[it];
+        if (d0) decor.push({ kind: it, toyId: "", x: d0.defaultX, y: d0.defaultY, scale: 1 });
+      } else if (it && typeof it === "object") {
+        var k = it.kind;
+        if (k === "hide" || k === "stone" || k === "fern" || (k === "toy" && it.toyId)) {
+          var d1 = defMap[k];
+          decor.push({
+            kind: k,
+            toyId: k === "toy" ? String(it.toyId) : "",
+            x: Math.max(0.08, Math.min(0.92, typeof it.x === "number" ? it.x : (d1 ? d1.defaultX : 0.5))),
+            y: Math.max(0.14, Math.min(0.90, typeof it.y === "number" ? it.y : (d1 ? d1.defaultY : 0.68))),
+            scale: Math.max(0.5, Math.min(1.5, typeof it.scale === "number" ? it.scale : 1))
+          });
+        }
+      }
+    }
+    return { theme: theme, decor: decor, revision: Number(src.revision || 1) };
+  }
+
   async function updateHabitat(ownerId, petId, changes) {
     var house = await loadHouse(ownerId);
-    var cur = house.habitats[petId] || { theme: "interior", decor: ["hide", "stone", "fern"], revision: 1 };
-    if (changes.theme && (changes.theme === "interior" || changes.theme === "jungle")) {
-      cur.theme = changes.theme;
+    var cur = normalizeHabitatLayout(house.habitats[petId]);
+    if (changes.theme && (changes.theme === "interior" || changes.theme === "jungle" || changes.theme === "warm_stone" || changes.theme === "moss_forest")) {
+      cur.theme = (changes.theme === "jungle" || changes.theme === "moss_forest") ? "jungle" : "interior";
     }
     if (Array.isArray(changes.decor)) {
-      cur.decor = changes.decor.filter(function (d) { return d === "hide" || d === "stone" || d === "fern"; });
+      cur.decor = normalizeHabitatLayout({ theme: cur.theme, decor: changes.decor }).decor;
     }
     cur.revision = (cur.revision || 1) + 1;
     house.habitats[petId] = cur;
     await saveHouse(house);
     return clone(cur);
+  }
+
+  async function updatePetCustomImage(ownerId, petId, imageUrl) {
+    var house = await loadHouse(ownerId);
+    for (var i = 0; i < house.pets.length; i++) {
+      if (house.pets[i].id === petId) {
+        house.pets[i].customImageUrl = String(imageUrl || "");
+        await saveHouse(house);
+        return decoratePetView(house.pets[i], Date.now());
+      }
+    }
+    return null;
   }
 
   async function saveLifePhoto(ownerId, caption, petIds) {
@@ -947,7 +988,12 @@
       toys: clone(house.toys),
       notes: clone(house.notes),
       unreadNotes: unreadNotes,
-      habitats: clone(house.habitats),
+      habitats: (function () {
+        var outH = {};
+        var rawH = house.habitats || {};
+        Object.keys(rawH).forEach(function (pid) { outH[pid] = normalizeHabitatLayout(rawH[pid]); });
+        return outH;
+      })(),
       photos: clone(house.photos),
     };
   }
@@ -1003,6 +1049,7 @@
     addNote: addNote,
     flagNote: flagNote,
     updateHabitat: updateHabitat,
+    updatePetCustomImage: updatePetCustomImage,
     saveLifePhoto: saveLifePhoto,
     _resetMemoryStoreForTest: _resetMemoryStoreForTest,
   };
