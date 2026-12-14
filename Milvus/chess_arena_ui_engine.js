@@ -1622,6 +1622,10 @@
     var showRulesModal = _showRulesModal[0];
     var setShowRulesModal = _showRulesModal[1];
 
+    var _showFeilong = useState(false);
+    var showFeilong = _showFeilong[0];
+    var setShowFeilong = _showFeilong[1];
+
     var canvasRef = useRef(null);
     var matchEpochRef = useRef(1);
     var awardedMatchEpochRef = useRef(0);
@@ -3142,7 +3146,7 @@
               React.createElement(
                 "div",
                 { style: { fontSize: "1rem", fontWeight: 700, color: "#4A3628" } },
-                "东汉弈林 · 九大棋道"
+                "东汉弈林 · 十大棋道"
               ),
               React.createElement(
                 "button",
@@ -3241,9 +3245,94 @@
                     )
                 )
               );
-            })
+            }),
+            root.FeilongChessEngine &&
+              typeof root.FeilongChessEngine.FeilongChessPage === "function" &&
+              React.createElement(
+                "div",
+                {
+                  onClick: function () {
+                    setShowGameModal(false);
+                    setShowFeilong(true);
+                  },
+                  style: {
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "11px 12px",
+                    borderRadius: 14,
+                    background: "linear-gradient(135deg, #FDF4E3 0%, #F4E4C8 100%)",
+                    border: "1.5px solid #CFA15C",
+                    cursor: "pointer"
+                  }
+                },
+                React.createElement(
+                  "div",
+                  { style: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 } },
+                  React.createElement(
+                    "div",
+                    {
+                      style: {
+                        width: 40,
+                        height: 40,
+                        borderRadius: 11,
+                        background: "#A85426",
+                        color: "#FFF",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0
+                      }
+                    },
+                    React.createElement(SvgIcon, { name: "dice", size: 20, color: "#FFF" })
+                  ),
+                  React.createElement(
+                    "div",
+                    { style: { minWidth: 0 } },
+                    React.createElement(
+                      "div",
+                      { style: { display: "flex", alignItems: "center", gap: 6 } },
+                      React.createElement("span", { style: { fontWeight: 700, fontSize: "0.92rem", color: "#433124" } }, "飞龙棋"),
+                      React.createElement(
+                        "span",
+                        {
+                          style: {
+                            fontSize: "0.66rem",
+                            padding: "1px 6px",
+                            borderRadius: 999,
+                            background: "rgba(168, 84, 38, 0.14)",
+                            color: "#9A471E"
+                          }
+                        },
+                        "3人秘境"
+                      )
+                    ),
+                    React.createElement(
+                      "div",
+                      { style: { fontSize: "0.73rem", color: "#806D5D", marginTop: 2 } },
+                      "30格螺旋秘境 · 陷阱生死与萨满秘宝"
+                    )
+                  )
+                ),
+                React.createElement(
+                  "div",
+                  { style: { fontSize: "0.7rem", color: "#9A471E", fontWeight: 700, flexShrink: 0 } },
+                  "进入秘境"
+                )
+              )
           )
         ),
+
+      // ==================== 5B. 《飞龙棋》独立全屏挂载 ====================
+      showFeilong &&
+        root.FeilongChessEngine &&
+        typeof root.FeilongChessEngine.FeilongChessPage === "function" &&
+        React.createElement(root.FeilongChessEngine.FeilongChessPage, {
+          onBack: function () {
+            setShowFeilong(false);
+          }
+        }),
 
       // ==================== 6. 名士切换弹窗 ====================
       showCharModal &&
