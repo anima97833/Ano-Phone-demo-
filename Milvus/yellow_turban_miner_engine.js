@@ -548,6 +548,41 @@
     var gameState = gameStatePair[0];
     var setGameState = gameStatePair[1];
 
+    var settledMoneyRef = React.useRef(0);
+    var lastSettledPair = React.useState(0);
+    var lastSettledGain = lastSettledPair[0];
+    var setLastSettledGain = lastSettledPair[1];
+
+    var settleMinerTreasury = React.useCallback(function (reasonTag) {
+      var cur = stateSyncRef.current;
+      var curMoney = Math.max(0, Number(cur && cur.money) || 0);
+      var delta = curMoney - (settledMoneyRef.current || 0);
+      if (delta <= 0) {
+        setLastSettledGain(0);
+        return 0;
+      }
+      settledMoneyRef.current = curMoney;
+      setLastSettledGain(delta);
+      try {
+        var rawCoins = localStorage.getItem("farm_coins");
+        var curCoins = rawCoins !== null && rawCoins !== "" && !isNaN(parseInt(rawCoins, 10)) ? parseInt(rawCoins, 10) : 500;
+        localStorage.setItem("farm_coins", String(curCoins + delta));
+        var sourceLabel = "黄巾矿工 · 第" + (cur.level || 1) + "关" + (reasonTag || "采金入库");
+        if (typeof global.addTransactionRecord === "function") {
+          global.addTransactionRecord("income", delta, sourceLabel);
+        } else {
+          var recs = JSON.parse(localStorage.getItem("wallet_transactions") || "[]");
+          if (!Array.isArray(recs)) recs = [];
+          recs.unshift({ id: Date.now(), type: "income", amount: delta, source: sourceLabel, timestamp: new Date().toLocaleString() });
+          localStorage.setItem("wallet_transactions", JSON.stringify(recs));
+          global.dispatchEvent && global.dispatchEvent(new Event("walletTransactionsUpdated"));
+        }
+        global.dispatchEvent && global.dispatchEvent(new Event("farmCoinsUpdated"));
+        global.dispatchEvent && global.dispatchEvent(new Event("storage"));
+      } catch (_) {}
+      return delta;
+    }, []);
+
     // 传讯名士联动（对照木桩训练 JumpGamePage）
     var playModeState = React.useState("manual"); // "manual" | "auto"
     var playMode = playModeState[0];
@@ -777,6 +812,14 @@
     React.useEffect(function () {
       startLevel(1, false);
     }, [startLevel]);
+
+    React.useEffect(function () {
+      if (gameState === "SHOP") {
+        settleMinerTreasury("过关采金入库");
+      } else if (gameState === "GAMEOVER") {
+        settleMinerTreasury("采金结算入库");
+      }
+    }, [gameState, settleMinerTreasury]);
 
     // 倒计时与过关判定
     React.useEffect(function () {
@@ -1488,7 +1531,7 @@
             { style: { display: "flex", alignItems: "center", gap: "5px" } },
             React.createElement("button", {
               type: "button",
-              onClick: function (e) { e.stopPropagation(); if (onBack) onBack(); },
+              onClick: function (e) { e.stopPropagation(); settleMinerTreasury("中途离矿结算"); if (onBack) onBack(); },
               style: darkPillStyle
             }, iconBack(React, 13, "#FAF6EE"), "退出"),
             React.createElement(
@@ -1784,7 +1827,8 @@
           { style: { width: "100%", maxWidth: "370px", background: "#FAF6EE", borderRadius: "20px", border: "1.5px solid #D4B88A", padding: "20px", display: "flex", flexDirection: "column", gap: "12px", color: "#3A2E24" } },
           React.createElement("div", { style: { textAlign: "center" } },
             React.createElement("div", { style: { fontSize: "17px", fontWeight: "bold" } }, "第 " + level + " 关满载而归"),
-            React.createElement("div", { style: { fontSize: "12px", color: "#7E6C57", marginTop: "4px" } }, "当前现银：" + money + " 铢 · 可购补给备战下关")
+            React.createElement("div", { style: { fontSize: "12px", color: "#7E6C57", marginTop: "4px" } }, "当前现银：" + money + " 铢 · 可购补给备战下关"),
+            lastSettledGain > 0 && React.createElement("div", { style: { fontSize: "11px", color: "#3D6B55", fontWeight: "bold", marginTop: "4px" } }, "本关采金 +" + lastSettledGain + " 铢已同步至我的金库与收支明细")
           ),
           React.createElement(
             "div",
@@ -1800,6 +1844,7 @@
                   onClick: function () {
                     if (!canBuy) return;
                     setMoney(function (m) { return m - it.price; });
+                    settledMoneyRef.current = Math.max(0, (settledMoneyRef.current || 0) - it.price);
                     it.onBuy();
                     playMinerSound("gold", 1.2);
                   },
@@ -1842,6 +1887,7 @@
           React.createElement("div", { style: { display: "flex", justifyContent: "center" } }, iconPickaxe(React, 34, "#6E4B32")),
           React.createElement("div", { style: { fontSize: "17px", fontWeight: "bold" } }, "时辰已到 · 差之毫厘"),
           React.createElement("div", { style: { fontSize: "12.5px", color: "#7B6B58" } }, "止步第 " + level + " 关，共获现银 " + money + " / " + targetMoney + " 铢"),
+          lastSettledGain > 0 && React.createElement("div", { style: { fontSize: "11px", color: "#3D6B55", fontWeight: "bold" } }, "本局采金 +" + lastSettledGain + " 铢已同步至我的金库与收支明细"),
           React.createElement(
             "div",
             { style: { display: "flex", gap: "8px", marginTop: "4px" } },
@@ -1853,6 +1899,8 @@
             React.createElement("button", {
               type: "button",
               onClick: function () {
+                settledMoneyRef.current = 0;
+                setLastSettledGain(0);
                 setMoney(0);
                 setBombs(2);
                 startLevel(1, false);

@@ -362,15 +362,17 @@
       var rawCoins = localStorage.getItem("farm_coins");
       var curCoins = rawCoins !== null && rawCoins !== "" && !isNaN(parseInt(rawCoins, 10)) ? parseInt(rawCoins, 10) : 500;
       localStorage.setItem("farm_coins", String(curCoins + coins));
+      var sourceLabel = "太学策训 · " + modeName + "（最高" + peakLabel + " / 正确率" + accPct + "%）";
       if (typeof root.addTransactionRecord === "function") {
-        root.addTransactionRecord(
-          "income",
-          coins,
-          "太学策训 · " + modeName + "（最高" + peakLabel + " / 正确率" + accPct + "%）"
-        );
+        root.addTransactionRecord("income", coins, sourceLabel);
       } else {
+        var recs = JSON.parse(localStorage.getItem("wallet_transactions") || "[]");
+        if (!Array.isArray(recs)) recs = [];
+        recs.unshift({ id: Date.now(), type: "income", amount: coins, source: sourceLabel, timestamp: new Date().toLocaleString() });
+        localStorage.setItem("wallet_transactions", JSON.stringify(recs));
         root.dispatchEvent && root.dispatchEvent(new Event("walletTransactionsUpdated"));
       }
+      root.dispatchEvent && root.dispatchEvent(new Event("farmCoinsUpdated"));
       root.dispatchEvent && root.dispatchEvent(new Event("storage"));
     } catch (_) {}
   }

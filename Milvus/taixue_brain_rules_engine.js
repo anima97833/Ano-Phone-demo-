@@ -461,7 +461,7 @@
   }
 
   function calculateRewardCoins(peakLevel, accuracyPct, durationSec, totalAnswered) {
-    if ((Number(totalAnswered) || 0) < 4) return 0;
+    if ((Number(totalAnswered) || 0) < 1) return 0;
     var lv = Math.max(1, Number(peakLevel) || 1);
     var acc = Math.max(0, Math.min(100, Number(accuracyPct) || 0));
     var durBonus = durationSec >= 300 ? 8 : durationSec >= 180 ? 4 : 0;
@@ -536,7 +536,7 @@
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(base));
       }
-    } catch (_) {}
+    } catch (_) { }
 
     return base;
   }
