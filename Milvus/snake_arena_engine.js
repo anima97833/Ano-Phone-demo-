@@ -1184,18 +1184,19 @@
       if (finalLen < 45 && kills === 0) return 0;
       var coins = Math.min(80, Math.max(1, Math.floor((finalLen - 30) / 18) + kills * 4 + (bestRank === 1 ? 8 : bestRank <= 3 ? 4 : 0)));
       try {
-        var cur = parseInt(global.localStorage.getItem("farm_coins") || "0", 10) || 0;
+        var rawCoins = global.localStorage.getItem("farm_coins");
+        var cur = rawCoins !== null && rawCoins !== "" && !isNaN(parseInt(rawCoins, 10)) ? parseInt(rawCoins, 10) : 500;
         global.localStorage.setItem("farm_coins", String(cur + coins));
-        global.dispatchEvent(new Event("storage"));
         if (typeof global.addTransactionRecord === "function") {
-          global.addTransactionRecord({
-            type: "income",
-            amount: coins,
-            title: "东汉尼拔 · 饕餮赏金",
-            description: "身长 " + finalLen + "，截杀 " + kills + " 名，最高第 " + bestRank + " 名",
-            time: new Date().toLocaleString()
-          });
+          global.addTransactionRecord(
+            "income",
+            coins,
+            "东汉尼拔 · 饕餮赏金（身长" + finalLen + " / 截杀" + kills + "名 / 第" + bestRank + "名）"
+          );
+        } else {
+          global.dispatchEvent && global.dispatchEvent(new Event("walletTransactionsUpdated"));
         }
+        global.dispatchEvent && global.dispatchEvent(new Event("storage"));
       } catch (_) { }
       return coins;
     }, []);

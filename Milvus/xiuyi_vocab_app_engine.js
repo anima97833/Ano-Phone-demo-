@@ -85,13 +85,17 @@
     return preferred || matches[0];
   }
 
-  function speakWord(wordOrText, lang, rate) {
+  function speakWord(wordOrText, lang, rate, onError) {
     var text = typeof wordOrText === "object" ? getSpeakableText(wordOrText) : String(wordOrText || "").trim();
     var targetLang = (typeof wordOrText === "object" && wordOrText.lang) || lang || "en";
     if (!text) return;
+    if (root.XiuyiVocabAudioEngine && typeof root.XiuyiVocabAudioEngine.speak === "function") {
+      root.XiuyiVocabAudioEngine.speak(text, targetLang, rate || 1.0, { onError: onError });
+      return;
+    }
     try {
       if (!root.speechSynthesis) return;
-      root.speechSynthesis.cancel();
+      if (root.speechSynthesis.speaking || root.speechSynthesis.pending) root.speechSynthesis.cancel();
       var utter = new root.SpeechSynthesisUtterance(text);
       utter.lang = targetLang === "ja" ? "ja-JP" : targetLang === "ko" ? "ko-KR" : "en-US";
       var voice = pickNativeVoice(targetLang);
@@ -101,11 +105,15 @@
     } catch (_) { }
   }
 
-  function speakLoopWash(wordOrText, lang, times) {
+  function speakLoopWash(wordOrText, lang, times, onError) {
     var text = typeof wordOrText === "object" ? getSpeakableText(wordOrText) : String(wordOrText || "").trim();
     var targetLang = (typeof wordOrText === "object" && wordOrText.lang) || lang || "en";
     if (!text) return;
     var count = times || 3;
+    if (root.XiuyiVocabAudioEngine && typeof root.XiuyiVocabAudioEngine.speakLoop === "function") {
+      root.XiuyiVocabAudioEngine.speakLoop(text, targetLang, count, 0.92, onError);
+      return;
+    }
     var i = 0;
     function next() {
       if (i >= count) return;
@@ -124,7 +132,7 @@
       } catch (_) { }
     }
     try {
-      root.speechSynthesis && root.speechSynthesis.cancel();
+      if (root.speechSynthesis && (root.speechSynthesis.speaking || root.speechSynthesis.pending)) root.speechSynthesis.cancel();
     } catch (_) { }
     next();
   }
@@ -648,6 +656,31 @@
     var isRecording = _isRecording[0];
     var setIsRecording = _isRecording[1];
 
+    var _micLevel = useState(0);
+    var micLevel = _micLevel[0];
+    var setMicLevel = _micLevel[1];
+
+    var _shadowResult = useState(null); // { audioUrl, durationSec, evaluation, targetText }
+    var shadowResult = _shadowResult[0];
+    var setShadowResult = _shadowResult[1];
+
+    var _isPlayingSelf = useState(false);
+    var isPlayingSelf = _isPlayingSelf[0];
+    var setIsPlayingSelf = _isPlayingSelf[1];
+
+    // 右上角书写按钮：遮词默写自测模式
+    var _dictationMode = useState(false);
+    var dictationMode = _dictationMode[0];
+    var setDictationMode = _dictationMode[1];
+
+    var _dictationInput = useState("");
+    var dictationInput = _dictationInput[0];
+    var setDictationInput = _dictationInput[1];
+
+    var _dictationStatus = useState(null); // null | "ok" | "wrong" | "revealed"
+    var dictationStatus = _dictationStatus[0];
+    var setDictationStatus = _dictationStatus[1];
+
     // 陪背名士 & VoiceStudioEngine 语音播放状态
     var _availableChars = useState([]);
     var availableChars = _availableChars[0];
@@ -800,6 +833,19 @@
       function () {
         if (!currentStudyWord || !Store) return;
         setAiMnemonic(null);
+        setShadowResult(function (prev) {
+          if (prev && prev.audioUrl && typeof URL !== "undefined" && URL.revokeObjectURL) {
+            try { URL.revokeObjectURL(prev.audioUrl); } catch (_) { }
+          }
+          return null;
+        });
+        if (root.XiuyiVocabAudioEngine && typeof root.XiuyiVocabAudioEngine.stopShadowingSession === "function") {
+          root.XiuyiVocabAudioEngine.stopShadowingSession();
+        }
+        setIsRecording(false);
+        setMicLevel(0);
+        setDictationInput("");
+        setDictationStatus(null);
         Store.getWordNotes(currentStudyWord.id).then(function (items) {
           setWordNotes(items || []);
         });
@@ -996,13 +1042,13 @@
           ctxBundle.wordBlock +
           "\n【输出格式要求（务必严格遵守这三行标签，不要加多余旁白）】：\n" +
           "【助记】用【" + cName + "】的六维人设口吻（结合你们的近期传讯或世界书），写 35~75 字生动助记点拨。\n" +
-          "【例句】用自然地道的" + langLabel + "造 1 句包含原词「" + targetW.word + "」的实用例句（切勿夹杂中文解释）。\n" +
+          "【例句】用自然地道的" + langLabel + "造 1 句包含原词「" + targetW.word + "」的实用例句。必须从【已开启的世界书设定】中的地点/器物/事件，或你【" + cName + "】本人的六维配置（MBTI/星座/语言风格/性格特点/个人背景）与近期传讯的真实活人感经历中取材来造句（绝不要写干巴巴的教科书例句！），同时保持外语语法地道自然、不夹杂中文解释。\n" +
           "【译文】给出该例句准确自然的中文翻译。";
 
         root.sendToLLM(
           [
             { role: "system", content: sysPrompt },
-            { role: "user", content: "我正在背这个" + langLabel + "词【" + targetW.word + "】（" + targetW.meaning + "），请给我一句助记点拨，再造一句包含这个词的地道" + langLabel + "例句与译文。" }
+            { role: "user", content: "我正在背这个" + langLabel + "词【" + targetW.word + "】（" + targetW.meaning + "），请结合你自己的活人感经历或已开启的世界书设定，给我一句助记点拨，并造一句包含这个词的地道" + langLabel + "例句与译文。" }
           ],
           null,
           async function (reply) {
@@ -1029,35 +1075,53 @@
 
     var handleSpeechShadowing = function () {
       if (!currentStudyWord) return;
-      var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
-      if (!SR) {
-        showToast("当前浏览器不支持语音跟读识别，已为你慢速示范");
-        speakWord(currentStudyWord, currentStudyWord.lang, 0.65);
+      var Aud = root.XiuyiVocabAudioEngine;
+      if (isRecording) {
+        if (Aud && typeof Aud.stopShadowingSession === "function") {
+          Aud.stopShadowingSession();
+        }
+        setIsRecording(false);
+        setMicLevel(0);
         return;
       }
-      try {
-        var rec = new SR();
-        rec.lang = currentStudyWord.lang === "ja" ? "ja-JP" : currentStudyWord.lang === "ko" ? "ko-KR" : "en-US";
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
+
+      var targetForShadow =
+        currentStudyWord.examples && currentStudyWord.examples[0] && currentStudyWord.examples[0].text
+          ? currentStudyWord.examples[0].text
+          : getSpeakableText(currentStudyWord);
+
+      if (Aud && typeof Aud.startShadowingSession === "function") {
+        setShadowResult(function (prev) {
+          if (prev && prev.audioUrl && typeof URL !== "undefined" && URL.revokeObjectURL) {
+            try { URL.revokeObjectURL(prev.audioUrl); } catch (_) { }
+          }
+          return null;
+        });
         setIsRecording(true);
-        rec.onresult = function (e) {
-          var heard = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
-          setIsRecording(false);
-          showToast("跟读识别：" + heard);
-        };
-        rec.onerror = function () {
-          setIsRecording(false);
-          showToast("未听清语音，请靠近麦克风重试");
-        };
-        rec.onend = function () {
-          setIsRecording(false);
-        };
-        rec.start();
-      } catch (_) {
-        setIsRecording(false);
-        showToast("麦克风权限未开启");
+        setMicLevel(0.15);
+        Aud.startShadowingSession({
+          targetText: targetForShadow,
+          lang: currentStudyWord.lang || "en",
+          maxMs: 8000,
+          onLevel: function (lv) {
+            setMicLevel(lv);
+          },
+          onComplete: function (res) {
+            setIsRecording(false);
+            setMicLevel(0);
+            setShadowResult(Object.assign({}, res, { targetText: targetForShadow }));
+          },
+          onError: function (msg) {
+            setIsRecording(false);
+            setMicLevel(0);
+            showToast(msg || "麦克风启动失败");
+          }
+        });
+        return;
       }
+
+      showToast("录音引擎未就绪，已为你慢速示范发音");
+      speakWord(currentStudyWord, currentStudyWord.lang, 0.65);
     };
 
     // 5. 词库导入预览与防卡死分片入库（大文件/大粘贴彻底绕过 <textarea>）
@@ -1584,11 +1648,29 @@
               React.createElement(
                 "div",
                 { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } },
-                React.createElement(
-                  "span",
-                  { style: { fontSize: "1.9rem", fontWeight: 800, color: "#0B6656", letterSpacing: 0.5, lineHeight: 1.2 } },
-                  curW.word
-                ),
+                dictationMode && dictationStatus !== "ok" && dictationStatus !== "revealed"
+                  ? React.createElement(
+                    "span",
+                    {
+                      style: {
+                        fontSize: "1.35rem",
+                        fontWeight: 800,
+                        color: "#7C938C",
+                        background: "#EAF2EF",
+                        border: "1.5px dashed #A9C8BF",
+                        borderRadius: 10,
+                        padding: "4px 14px",
+                        letterSpacing: 3
+                      }
+                    },
+                    "默写中 · " + String(curW.word || "").length + "字"
+                  )
+                  : React.createElement(
+                    "span",
+                    { style: { fontSize: "1.9rem", fontWeight: 800, color: "#0B6656", letterSpacing: 0.5, lineHeight: 1.2 } },
+                    curW.word
+                  ),
+                (!dictationMode || dictationStatus === "ok" || dictationStatus === "revealed") &&
                 curW.accent &&
                 React.createElement(
                   "span",
@@ -1614,16 +1696,33 @@
               ),
               React.createElement(
                 "div",
-                { style: { display: "flex", alignItems: "center", gap: 12, paddingTop: 4 } },
+                { style: { display: "flex", alignItems: "center", gap: 10, paddingTop: 4 } },
                 React.createElement(
                   "button",
                   {
                     onClick: function () {
-                      setShowNoteModal(true);
+                      setDictationMode(function (prev) {
+                        var next = !prev;
+                        setDictationInput("");
+                        setDictationStatus(null);
+                        showToast(next ? "已开启遮词默写模式，请根据释义拼写" : "已退出默写模式");
+                        return next;
+                      });
                     },
-                    style: { background: "none", border: "none", cursor: "pointer", padding: 2 }
+                    title: dictationMode ? "退出遮词默写" : "遮住单词进行默写自测",
+                    style: {
+                      background: dictationMode ? "#E1F2EC" : "none",
+                      border: dictationMode ? "1px solid #9ECDC0" : "none",
+                      borderRadius: 8,
+                      cursor: "pointer",
+                      padding: dictationMode ? "3px 6px" : 2,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 3
+                    }
                   },
-                  React.createElement(VIcon, { name: "edit", size: 18, color: "#5E736D" })
+                  React.createElement(VIcon, { name: "edit", size: 18, color: dictationMode ? "#0F6D5C" : "#5E736D" }),
+                  dictationMode && React.createElement("span", { style: { fontSize: "0.7rem", fontWeight: 700, color: "#0F6D5C" } }, "默写")
                 ),
                 React.createElement(
                   "button",
@@ -1638,12 +1737,118 @@
               )
             ),
 
-            // 假名/音标 | 罗马音
+            // 假名/音标 | 罗马音（默写未揭晓时自动遮挡防泄题）
+            (!dictationMode || dictationStatus === "ok" || dictationStatus === "revealed") &&
             (curW.reading || curW.romaji) &&
             React.createElement(
               "div",
               { style: { fontSize: "0.94rem", color: "#7B8B87", marginTop: 4, marginBottom: 14 } },
               [curW.reading, curW.romaji].filter(Boolean).join(" | ")
+            ),
+
+            // 遮词默写输入面板
+            dictationMode &&
+            React.createElement(
+              "div",
+              {
+                style: {
+                  marginTop: 10,
+                  marginBottom: 14,
+                  padding: "10px 12px",
+                  borderRadius: 12,
+                  background: dictationStatus === "ok" ? "#E8F6EE" : dictationStatus === "wrong" ? "#FDF0ED" : "#F3F8F6",
+                  border: "1.5px solid " + (dictationStatus === "ok" ? "#4EA075" : dictationStatus === "wrong" ? "#D66556" : "#CBE2DA")
+                }
+              },
+              React.createElement(
+                "div",
+                { style: { display: "flex", gap: 6, alignItems: "center" } },
+                React.createElement("input", {
+                  value: dictationInput,
+                  onChange: function (e) {
+                    setDictationInput(e.target.value);
+                    if (dictationStatus === "wrong") setDictationStatus(null);
+                  },
+                  onKeyDown: function (e) {
+                    if (e.key === "Enter") {
+                      var ans = dictationInput.trim().toLowerCase();
+                      if (!ans) return;
+                      var ok =
+                        ans === String(curW.word || "").trim().toLowerCase() ||
+                        (curW.reading && ans === String(curW.reading).trim().toLowerCase());
+                      setDictationStatus(ok ? "ok" : "wrong");
+                      if (ok) speakWord(curW, curW.lang, 1.0);
+                    }
+                  },
+                  placeholder: "看下方释义默写单词，按回车核对...",
+                  style: {
+                    flex: 1,
+                    padding: "8px 10px",
+                    borderRadius: 9,
+                    border: "1px solid #C5DCD4",
+                    background: "#FFF",
+                    fontSize: "0.92rem",
+                    fontWeight: 600,
+                    color: "#1B2E29",
+                    outline: "none"
+                  }
+                }),
+                React.createElement(
+                  "button",
+                  {
+                    onClick: function () {
+                      var ans = dictationInput.trim().toLowerCase();
+                      if (!ans) {
+                        showToast("请先输入默写内容");
+                        return;
+                      }
+                      var ok =
+                        ans === String(curW.word || "").trim().toLowerCase() ||
+                        (curW.reading && ans === String(curW.reading).trim().toLowerCase());
+                      setDictationStatus(ok ? "ok" : "wrong");
+                      if (ok) speakWord(curW, curW.lang, 1.0);
+                    },
+                    style: {
+                      padding: "8px 12px",
+                      borderRadius: 9,
+                      border: "none",
+                      background: "#0F6D5C",
+                      color: "#FFF",
+                      fontSize: "0.8rem",
+                      fontWeight: 700,
+                      cursor: "pointer"
+                    }
+                  },
+                  "核对"
+                ),
+                dictationStatus !== "ok" &&
+                React.createElement(
+                  "button",
+                  {
+                    onClick: function () {
+                      setDictationStatus("revealed");
+                      speakWord(curW, curW.lang, 1.0);
+                    },
+                    style: {
+                      padding: "8px 10px",
+                      borderRadius: 9,
+                      border: "1px solid #D5C5A3",
+                      background: "#FFFBF0",
+                      color: "#8A5E18",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      cursor: "pointer"
+                    }
+                  },
+                  "揭晓"
+                )
+              ),
+              dictationStatus === "ok" &&
+              React.createElement("div", { style: { marginTop: 6, fontSize: "0.78rem", fontWeight: 700, color: "#1B6B46" } }, "默写完全正确！原词与读音已为你揭晓。"),
+              dictationStatus === "wrong" &&
+              React.createElement("div", { style: { marginTop: 6, fontSize: "0.78rem", fontWeight: 700, color: "#B83B2E" } }, "拼写有误，请再试一次，或点击「揭晓」查看答案。"),
+              dictationStatus === "revealed" &&
+              React.createElement("div", { style: { marginTop: 6, fontSize: "0.78rem", fontWeight: 700, color: "#8A5E18" } }, "已揭晓原词：" + curW.word + (curW.reading ? "（" + curW.reading + "）" : ""))
             ),
 
             // 三联发音胶囊：标准发音 / 名士读(VoiceStudioEngine) / 慢速 + 名士助记按钮
@@ -1725,7 +1930,7 @@
                 "div",
                 { style: { display: "flex", alignItems: "baseline", gap: 10 } },
                 React.createElement("span", { style: { fontSize: "0.76rem", padding: "2px 7px", borderRadius: 5, background: "#E1F2EC", color: "#156B5B", fontWeight: 700, flexShrink: 0 } }, curW.pos),
-                React.createElement("span", { style: { fontSize: "0.96rem", color: "#222E2B", fontWeight: 600 } }, curW.word)
+                React.createElement("span", { style: { fontSize: "0.96rem", color: "#222E2B", fontWeight: 600 } }, dictationMode && dictationStatus !== "ok" && dictationStatus !== "revealed" ? "（默写中已隐藏词头）" : curW.word)
               ),
               curW.nativeDef &&
               React.createElement(
@@ -1952,7 +2157,179 @@
                   React.createElement("span", { style: { fontSize: "0.9rem", color: "#4C5E59" } }, curW.examples[0].translation)
                 )
               )
-              : React.createElement("div", { style: { fontSize: "0.84rem", color: "#8FA09B" } }, "暂无例句，可点击上方「AI助记」即时生成地道例句。"),
+              : React.createElement(
+                "div",
+                { style: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 } },
+                React.createElement("div", { style: { fontSize: "0.82rem", color: "#8FA09B" } }, "该词条暂无自带例句。"),
+                React.createElement(
+                  "button",
+                  {
+                    disabled: aiBusy,
+                    onClick: function () {
+                      handleAskAiMnemonic();
+                    },
+                    style: {
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      padding: "6px 12px",
+                      borderRadius: 999,
+                      background: "#FFF8E3",
+                      border: "1px solid #EBD497",
+                      color: "#9C6B16",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      cursor: "pointer"
+                    }
+                  },
+                  React.createElement(VIcon, { name: "spark", size: 13, color: "#9C6B16" }),
+                  React.createElement(
+                    "span",
+                    null,
+                    aiBusy ? "名士正结合世界书构思..." : "请" + ((selectedChar && selectedChar.name) || "名士") + "结合世界书造一句活人感例句"
+                  )
+                )
+              ),
+
+            // 真·跟读评测条（实时声波录音 / 准确度打分 / 听自己 vs 听原声对比）
+            (isRecording || shadowResult) &&
+            React.createElement(
+              "div",
+              {
+                style: {
+                  marginTop: 14,
+                  padding: "10px 12px",
+                  borderRadius: 12,
+                  background: isRecording ? "#FFF4F1" : "#F3FAF7",
+                  border: "1px solid " + (isRecording ? "#F0C0B5" : "#C6E3D9"),
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8
+                }
+              },
+              isRecording
+                ? React.createElement(
+                  "div",
+                  { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 } },
+                  React.createElement(
+                    "div",
+                    { style: { display: "flex", alignItems: "center", gap: 8 } },
+                    React.createElement(
+                      "div",
+                      { style: { display: "flex", alignItems: "flex-end", gap: 3, height: 18 } },
+                      [0.5, 0.85, 1.0, 0.75, 0.45].map(function (mult, bi) {
+                        var h = Math.max(4, Math.min(18, Math.round(4 + micLevel * 16 * mult)));
+                        return React.createElement("span", {
+                          key: bi,
+                          style: { width: 3.5, height: h, borderRadius: 99, background: "#C95232", transition: "height 0.08s ease" }
+                        });
+                      })
+                    ),
+                    React.createElement("span", { style: { fontSize: "0.8rem", fontWeight: 700, color: "#A83B22" } }, "正在录音跟读，读完点右侧停止...")
+                  ),
+                  React.createElement(
+                    "button",
+                    {
+                      onClick: handleSpeechShadowing,
+                      style: { padding: "4px 10px", borderRadius: 999, background: "#C95232", color: "#FFF", border: "none", fontSize: "0.74rem", fontWeight: 700, cursor: "pointer" }
+                    },
+                    "停止并评测"
+                  )
+                )
+                : shadowResult &&
+                shadowResult.evaluation &&
+                React.createElement(
+                  React.Fragment,
+                  null,
+                  React.createElement(
+                    "div",
+                    { style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 } },
+                    React.createElement(
+                      "div",
+                      { style: { display: "flex", alignItems: "center", gap: 6 } },
+                      React.createElement(
+                        "span",
+                        {
+                          style: {
+                            padding: "2px 8px",
+                            borderRadius: 999,
+                            background: shadowResult.evaluation.score >= 80 ? "#0F6D5C" : shadowResult.evaluation.score >= 60 ? "#C88A26" : "#C95232",
+                            color: "#FFF",
+                            fontSize: "0.74rem",
+                            fontWeight: 800
+                          }
+                        },
+                        shadowResult.evaluation.score > 0 ? shadowResult.evaluation.score + " 分" : "未检出"
+                      ),
+                      React.createElement("span", { style: { fontSize: "0.8rem", fontWeight: 700, color: "#1E3A36" } }, shadowResult.evaluation.grade)
+                    ),
+                    React.createElement(
+                      "div",
+                      { style: { display: "flex", alignItems: "center", gap: 6 } },
+                      shadowResult.audioUrl &&
+                      React.createElement(
+                        "button",
+                        {
+                          onClick: function () {
+                            if (root.XiuyiVocabAudioEngine && typeof root.XiuyiVocabAudioEngine.playBlobUrl === "function") {
+                              setIsPlayingSelf(true);
+                              root.XiuyiVocabAudioEngine.playBlobUrl(shadowResult.audioUrl, function () {
+                                setIsPlayingSelf(false);
+                              });
+                            }
+                          },
+                          style: {
+                            display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 9px", borderRadius: 999,
+                            background: isPlayingSelf ? "#0F6D5C" : "#FFF", border: "1px solid #9ECDC0",
+                            color: isPlayingSelf ? "#FFF" : "#0F6D5C", fontSize: "0.72rem", fontWeight: 700, cursor: "pointer"
+                          }
+                        },
+                        React.createElement(VIcon, { name: "volume", size: 11, color: isPlayingSelf ? "#FFF" : "#0F6D5C" }),
+                        isPlayingSelf ? "回放中" : "听自己"
+                      ),
+                      React.createElement(
+                        "button",
+                        {
+                          onClick: function () {
+                            speakWord(shadowResult.targetText || currentStudyWord, currentStudyWord.lang, 0.92);
+                          },
+                          style: {
+                            display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 9px", borderRadius: 999,
+                            background: "#FFF", border: "1px solid #DFC484", color: "#8A5E18", fontSize: "0.72rem", fontWeight: 700, cursor: "pointer"
+                          }
+                        },
+                        React.createElement(VIcon, { name: "volume", size: 11, color: "#8A5E18" }),
+                        "听原声"
+                      )
+                    )
+                  ),
+                  // 逐词准确度高亮
+                  shadowResult.evaluation.tokens &&
+                  shadowResult.evaluation.tokens.length > 0 &&
+                  React.createElement(
+                    "div",
+                    { style: { display: "flex", flexWrap: "wrap", gap: 4, fontSize: "0.78rem", fontWeight: 700 } },
+                    shadowResult.evaluation.tokens.map(function (tk, ti) {
+                      return React.createElement(
+                        "span",
+                        {
+                          key: ti,
+                          style: {
+                            padding: "1px 6px",
+                            borderRadius: 6,
+                            background: tk.ok ? "#DCF2E7" : "#FCE4E0",
+                            color: tk.ok ? "#156343" : "#B42318"
+                          }
+                        },
+                        tk.text
+                      );
+                    })
+                  ),
+                  shadowResult.evaluation.recognizedText &&
+                  React.createElement("div", { style: { fontSize: "0.72rem", color: "#58706A" } }, "识别结果：" + shadowResult.evaluation.recognizedText),
+                  React.createElement("div", { style: { fontSize: "0.72rem", color: "#687D77" } }, shadowResult.evaluation.tip)
+                )
+            ),
 
             // 右侧悬浮跟读麦克风圆钮
             React.createElement(

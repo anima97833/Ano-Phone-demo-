@@ -1762,29 +1762,22 @@
 
       // 金库结算
       try {
-        var curCoins = parseInt(localStorage.getItem("farm_coins") || "0", 10) || 0;
+        var rawCoins = localStorage.getItem("farm_coins");
+        var curCoins = rawCoins !== null && rawCoins !== "" && !isNaN(parseInt(rawCoins, 10)) ? parseInt(rawCoins, 10) : 500;
         localStorage.setItem("farm_coins", String(curCoins + coins));
-        root.dispatchEvent && root.dispatchEvent(new Event("storage"));
         if (typeof root.addTransactionRecord === "function") {
           var outcomeText =
             gameState.status === "player_win" ? "大获全胜" : gameState.status === "draw" ? "握手言和" : "切磋暂歇";
-          root.addTransactionRecord({
-            type: "income",
-            amount: coins,
-            title: "棋逢对手 · " + adapter.name,
-            description:
-              "与【" +
-              ((selectedChar && selectedChar.name) || "密探") +
-              "】切磋" +
-              adapter.shortName +
-              "（" +
-              gameState.moveCount +
-              "手），战果【" +
-              outcomeText +
-              "】",
-            time: new Date().toLocaleString()
-          });
+          var charName = (selectedChar && selectedChar.name) || "密探";
+          root.addTransactionRecord(
+            "income",
+            coins,
+            "棋逢对手 · " + adapter.name + "（与" + charName + "对弈" + gameState.moveCount + "手 · " + outcomeText + "）"
+          );
+        } else {
+          root.dispatchEvent && root.dispatchEvent(new Event("walletTransactionsUpdated"));
         }
+        root.dispatchEvent && root.dispatchEvent(new Event("storage"));
       } catch (_) {}
     }, [gameState, adapter, difficulty, muted, selectedChar]);
 

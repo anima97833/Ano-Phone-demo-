@@ -250,11 +250,12 @@
   }
 
   // ==================== 4. 关卡配置、防重叠布阵与 TA 智能射线瞄准 AI ====================
-  function getLevelConfig(lvl) {
+  function getLevelConfig(lvl, baseMoney) {
     var n = Math.max(1, Number(lvl) || 1);
-    var target = 650 + (n - 1) * 680 + Math.floor(Math.pow(n - 1, 1.3) * 110);
-    var timeLimit = Math.max(38, 60 - Math.floor((n - 1) * 2));
-    return { level: n, targetMoney: target, timeLimit: timeLimit };
+    var levelQuota = 900 + (n - 1) * 320;
+    var base = Math.max(0, Number(baseMoney) || 0);
+    var timeLimit = Math.max(25, 36 - Math.floor((n - 1) * 1.5));
+    return { level: n, levelQuota: levelQuota, targetMoney: base + levelQuota, timeLimit: timeLimit };
   }
 
   function generateItemsForLevel(lvl, hasBook) {
@@ -293,17 +294,23 @@
       }
     };
 
-    var goldCount = Math.max(4, 6 - Math.floor(lvl / 4));
+    var goldCount = 5 + Math.min(3, Math.floor((lvl - 1) / 2));
+    var scaleBonus = Math.max(0, lvl - 1) * 25;
     for (var g = 0; g < goldCount; g++) {
-      var r = Math.random();
-      if (r < 0.36) tryPlace("gold_s", 14, 1.3, 120, "gold");
-      else if (r < 0.72) tryPlace("gold_m", 21, 2.8, 280, "gold");
-      else tryPlace("gold_l", 29, 5.4, 520, "gold");
+      if (g === 0) {
+        tryPlace("gold_l", 29, 5.2, 400 + scaleBonus * 2, "gold");
+      } else {
+        var r = Math.random();
+        if (r < 0.35) tryPlace("gold_s", 14, 1.3, 100 + Math.floor(scaleBonus * 0.5), "gold");
+        else if (r < 0.74) tryPlace("gold_m", 21, 2.8, 220 + scaleBonus, "gold");
+        else tryPlace("gold_l", 29, 5.2, 400 + scaleBonus * 2, "gold");
+      }
     }
 
-    var diamondCount = 1 + (Math.random() > 0.35 ? 1 : 0);
+    var diamondCount = 1 + (lvl >= 2 || Math.random() > 0.4 ? 1 : 0);
+    var diamondBase = 420 + Math.max(0, lvl - 1) * 40;
     for (var d = 0; d < diamondCount; d++) {
-      tryPlace("diamond", 13, 0.55, hasBook ? 1200 : 650, "diamond");
+      tryPlace("diamond", 13, 0.55, hasBook ? diamondBase * 2 : diamondBase, "diamond");
     }
 
     var rockCount = 2 + Math.min(5, Math.floor(lvl * 0.75));
@@ -322,7 +329,7 @@
     }
 
     if (lvl >= 2 && Math.random() > 0.35) {
-      tryPlace("critter", 15, 0.85, 680, "critter");
+      tryPlace("critter", 15, 0.85, 460 + scaleBonus, "critter");
     }
 
     return items;
@@ -513,11 +520,11 @@
     var money = moneyState[0];
     var setMoney = moneyState[1];
 
-    var targetState = React.useState(650);
+    var targetState = React.useState(900);
     var targetMoney = targetState[0];
     var setTargetMoney = targetState[1];
 
-    var timeState = React.useState(60);
+    var timeState = React.useState(36);
     var timeLeft = timeState[0];
     var setTimeLeft = timeState[1];
 
@@ -736,7 +743,8 @@
     };
 
     var startLevel = React.useCallback(function (lvlIdx, keepBuffs) {
-      var cfg = getLevelConfig(lvlIdx);
+      var baseMoney = keepBuffs ? (stateSyncRef.current.money || 0) : 0;
+      var cfg = getLevelConfig(lvlIdx, baseMoney);
       setLevel(cfg.level);
       setTargetMoney(cfg.targetMoney);
       setTimeLeft(cfg.timeLimit);
@@ -1025,11 +1033,15 @@
                 }
                 spawnFloatText(PIVOT_X, PIVOT_Y + 26, msg, got.type === "diamond" ? "#9BE2F8" : "#FFE58F");
                 lastCatchDescRef.current = "刚刚钓起了一个「" + msg + "」";
-              }
-              // 若全场清空提前过关
-              if (itemsRef.current.length === 0 && cur.money >= cur.targetMoney) {
-                playMinerSound("win");
-                setGameState("SHOP");
+                var nextMoney = (cur.money || 0) + (addVal || 0);
+                // 若场上已无高价值宝矿（仅剩石头或炸药）且已达标，立即提前凯旋
+                var hasValuableLeft = itemsRef.current.some(function (it) {
+                  return it.type !== "rock_s" && it.type !== "rock_l" && it.type !== "tnt";
+                });
+                if (!hasValuableLeft && nextMoney >= cur.targetMoney) {
+                  playMinerSound("win");
+                  setGameState("SHOP");
+                }
               }
             }
           }
@@ -1512,6 +1524,25 @@
               { style: Object.assign({}, darkPillStyle, { cursor: "default", color: timeLeft <= 10 ? "#FFB4A2" : "#FAF6EE" }) },
               iconHourglass(React, 12, timeLeft <= 10 ? "#FFB4A2" : "#FAF6EE"),
               timeLeft + "s"
+            ),
+            gameState === "PLAYING" && money >= targetMoney && React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: function (e) {
+                  e.stopPropagation();
+                  playMinerSound("win");
+                  setGameState("SHOP");
+                },
+                style: Object.assign({}, darkPillStyle, {
+                  background: "#2F7D4E",
+                  color: "#FFFDF7",
+                  border: "1px solid #9CD8B0",
+                  padding: "4px 9px",
+                  fontSize: "11px"
+                })
+              },
+              "提前收工"
             )
           )
         ),

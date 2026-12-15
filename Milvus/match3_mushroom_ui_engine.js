@@ -461,6 +461,10 @@
     var showChatModal = _showChatModal[0];
     var setShowChatModal = _showChatModal[1];
 
+    var _showRulesModal = useState(false);
+    var showRulesModal = _showRulesModal[0];
+    var setShowRulesModal = _showRulesModal[1];
+
     var epochRef = useRef(1);
     var awardedEpochRef = useRef(0);
     var swipeRef = useRef(null);
@@ -627,18 +631,19 @@
         setEarnedCoins(coins);
 
         try {
-          var cur = parseInt(localStorage.getItem("farm_coins") || "0", 10) || 0;
+          var rawCoins = localStorage.getItem("farm_coins");
+          var cur = rawCoins !== null && rawCoins !== "" && !isNaN(parseInt(rawCoins, 10)) ? parseInt(rawCoins, 10) : 500;
           localStorage.setItem("farm_coins", String(cur + coins));
-          root.dispatchEvent && root.dispatchEvent(new Event("storage"));
           if (typeof root.addTransactionRecord === "function") {
-            root.addTransactionRecord({
-              type: "income",
-              amount: coins,
-              title: "广陵消消 · 第" + levelCfg.level + "关" + (isFirstClear ? "首通" : "切磋"),
-              description: "通关「" + levelCfg.name + "」（" + (state.stars || 1) + "星，得分" + state.score + "）",
-              time: new Date().toLocaleString()
-            });
+            root.addTransactionRecord(
+              "income",
+              coins,
+              "广陵消消 · 第" + levelCfg.level + "关" + (isFirstClear ? "首通" : "切磋") + "「" + levelCfg.name + "」（" + (state.stars || 1) + "星）"
+            );
+          } else {
+            root.dispatchEvent && root.dispatchEvent(new Event("walletTransactionsUpdated"));
           }
+          root.dispatchEvent && root.dispatchEvent(new Event("storage"));
         } catch (_) {}
 
         triggerCheer("第" + levelCfg.level + "关「" + levelCfg.name + "」以" + (state.stars || 1) + "星大捷通关！", epochRef.current);
@@ -1049,6 +1054,16 @@
             React.createElement(
               "button",
               {
+                onClick: function () {
+                  setShowRulesModal(true);
+                },
+                style: Object.assign({}, pillStyle, { fontSize: "0.7rem", padding: "3px 8px", color: "#8A5328", borderColor: "#D8BC98" })
+              },
+              "规则"
+            ),
+            React.createElement(
+              "button",
+              {
                 onClick: togglePure,
                 style: Object.assign({}, pureMode ? darkPillStyle : pillStyle, { fontSize: "0.7rem", padding: "3px 8px" })
               },
@@ -1119,7 +1134,7 @@
                 }
               },
               mush
-                ? React.createElement("img", { src: mush.src, alt: mush.name, style: { width: 18, height: 18, objectFit: "contain" } })
+                ? React.createElement("img", { src: mush.src, alt: mush.name, style: { width: 24, height: 24, objectFit: "contain", transform: "scale(1.12)" } })
                 : React.createElement(M3Icon, {
                     name: g.type === "moss" ? "moss" : g.type === "crate" ? "crate" : g.type === "vine" ? "vine" : "star",
                     size: 14,
@@ -1186,17 +1201,17 @@
             onPointerMove: handleCellPointerMove,
             style: {
               position: "relative",
-              width: "min(95vw, 408px)",
+              width: "min(97vw, 436px)",
               maxHeight: "100%",
               aspectRatio: "1 / 1",
               background: "#EFE4D2",
               borderRadius: 14,
-              padding: 5,
+              padding: 3,
               boxShadow: "0 10px 26px rgba(84, 64, 44, 0.14), inset 0 0 0 1.5px rgba(176, 148, 118, 0.5)",
               display: "grid",
               gridTemplateColumns: "repeat(8, 1fr)",
               gridTemplateRows: "repeat(8, 1fr)",
-              gap: 3,
+              gap: 2,
               touchAction: "none"
             }
           },
@@ -1275,9 +1290,10 @@
                         alt: isRainbow ? "幼菌虹光王" : mush.name,
                         draggable: false,
                         style: {
-                          width: "88%",
-                          height: "88%",
+                          width: "100%",
+                          height: "100%",
                           objectFit: "contain",
+                          transform: "scale(1.18)",
                           pointerEvents: "none",
                           filter: isRainbow ? "drop-shadow(0 0 4px rgba(198,120,221,0.8))" : "none"
                         }
@@ -1827,6 +1843,111 @@
                 },
                 React.createElement(M3Icon, { name: "send", size: 13, color: "#FFF" }),
                 React.createElement("span", null, "发送")
+              )
+            )
+          )
+        ),
+
+      // ==================== 规则典籍弹窗 ====================
+      showRulesModal &&
+        React.createElement(
+          "div",
+          {
+            onClick: function () {
+              setShowRulesModal(false);
+            },
+            style: {
+              position: "absolute",
+              inset: 0,
+              zIndex: 60,
+              background: "rgba(38, 28, 20, 0.5)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 16
+            }
+          },
+          React.createElement(
+            "div",
+            {
+              onClick: function (e) {
+                e.stopPropagation();
+              },
+              style: {
+                width: "100%",
+                maxWidth: 370,
+                maxHeight: "82%",
+                background: "#FCF9F2",
+                borderRadius: 16,
+                border: "1.5px solid #DCCBB6",
+                boxShadow: "0 14px 36px rgba(42, 30, 18, 0.25)",
+                display: "flex",
+                flexDirection: "column",
+                overflow: "hidden"
+              }
+            },
+            React.createElement(
+              "div",
+              { style: { padding: "11px 14px", borderBottom: "1px solid #E5D9C8", display: "flex", justifyContent: "space-between", alignItems: "center" } },
+              React.createElement("strong", { style: { color: "#4A3628", fontSize: "0.94rem" } }, "广陵消消 · 菌林规则典籍"),
+              React.createElement(
+                "button",
+                {
+                  onClick: function () {
+                    setShowRulesModal(false);
+                  },
+                  style: Object.assign({}, pillStyle, { padding: "3px 6px" })
+                },
+                React.createElement(M3Icon, { name: "close", size: 14, color: "#5C4738" })
+              )
+            ),
+            React.createElement(
+              "div",
+              { style: { padding: "12px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, fontSize: "0.78rem", color: "#523E2E", lineHeight: 1.55 } },
+              React.createElement(
+                "div",
+                { style: { background: "#FFF", border: "1px solid #E8DBC8", borderRadius: 10, padding: "9px 11px" } },
+                React.createElement("div", { style: { fontWeight: 800, color: "#8A5328", marginBottom: 4 } }, "一、基础采收与通关"),
+                React.createElement("div", null, "1. 点击或滑动交换相邻两枚蘑菇，横/竖凑齐 3 枚及以上同色即可采收。"),
+                React.createElement("div", null, "2. 在剩余步数（或限时关卡倒计时）归零前，集齐顶部全部目标即可通关并解锁下一关。")
+              ),
+              React.createElement(
+                "div",
+                { style: { background: "#FFF", border: "1px solid #E8DBC8", borderRadius: 10, padding: "9px 11px" } },
+                React.createElement("div", { style: { fontWeight: 800, color: "#8A5328", marginBottom: 4 } }, "二、特效菌合成与双效连携"),
+                React.createElement("div", null, "• 4 连直线：合成「清行/清列菌」（带金纹），消除时扫清整行或整列。"),
+                React.createElement("div", null, "• L / T 型 5 连：合成「菌孢炸弹」（带红环），引爆周围 3×3 九宫格。"),
+                React.createElement("div", null, "• 直线 5 连：合成「幼菌虹光王」（带紫环），与任意蘑菇交换可全屏清空该色。"),
+                React.createElement("div", null, "• 任意两枚特效菌直接互换，可触发十字大清屏、巨型爆破或全屏双倍清场。")
+              ),
+              React.createElement(
+                "div",
+                { style: { background: "#FFF", border: "1px solid #E8DBC8", borderRadius: 10, padding: "9px 11px" } },
+                React.createElement("div", { style: { fontWeight: 800, color: "#8A5328", marginBottom: 4 } }, "三、三大林间障碍破除法"),
+                React.createElement("div", null, "• 青苔（浅绿/深绿底板）：在青苔格内完成消除即可刮除 1 层，深绿需消除 2 次。"),
+                React.createElement("div", null, "• 木箱 / 厚箱：在木箱上下左右紧邻格完成消除即可震碎（厚箱需震碎 2 次）。"),
+                React.createElement("div", null, "• 藤网（绿斜线束缚）：被困蘑菇不可移动，但将其与外侧同色凑成三消即可原地解缚。")
+              ),
+              React.createElement(
+                "div",
+                { style: { background: "#FFF", border: "1px solid #E8DBC8", borderRadius: 10, padding: "9px 11px" } },
+                React.createElement("div", { style: { fontWeight: 800, color: "#8A5328", marginBottom: 4 } }, "四、道具与金库赏金"),
+                React.createElement("div", null, "• 底部可使用「小药锄（单点破除任意格或障碍）」「洗牌（重排棋盘）」「加步」辅助破局。"),
+                React.createElement("div", null, "• 通关赏金将自动同步存入「隐私与安全 - 我的金库」并记入收支明细。")
+              )
+            ),
+            React.createElement(
+              "div",
+              { style: { padding: "8px 14px 12px", borderTop: "1px solid #EFE4D2", textAlign: "center" } },
+              React.createElement(
+                "button",
+                {
+                  onClick: function () {
+                    setShowRulesModal(false);
+                  },
+                  style: Object.assign({}, darkPillStyle, { background: "#8A5328", padding: "7px 26px", fontSize: "0.82rem" })
+                },
+                "明白，开始采菌"
               )
             )
           )

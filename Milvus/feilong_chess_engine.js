@@ -1106,9 +1106,9 @@
       playSfx(state.status === "won" && state.winnerIdx === 0 ? "win" : "trap", muted);
 
       try {
-        var cur = parseInt(localStorage.getItem("farm_coins") || "0", 10) || 0;
+        var rawCoins = localStorage.getItem("farm_coins");
+        var cur = rawCoins !== null && rawCoins !== "" && !isNaN(parseInt(rawCoins, 10)) ? parseInt(rawCoins, 10) : 500;
         localStorage.setItem("farm_coins", String(cur + coins));
-        root.dispatchEvent && root.dispatchEvent(new Event("storage"));
         if (typeof root.addTransactionRecord === "function") {
           var outcome =
             state.status === "all_dead"
@@ -1116,14 +1116,15 @@
               : state.winnerIdx === 0
                 ? "登顶飞龙巢穴"
                 : state.players[state.winnerIdx].name + "率先登顶";
-          root.addTransactionRecord({
-            type: "income",
-            amount: coins,
-            title: "棋逢对手 · 飞龙棋",
-            description: "3人萨满秘境飞龙棋，第" + state.round + "轮收官，战果【" + outcome + "】",
-            time: new Date().toLocaleString()
-          });
+          root.addTransactionRecord(
+            "income",
+            coins,
+            "棋逢对手 · 飞龙棋（第" + state.round + "轮收官 · " + outcome + "）"
+          );
+        } else {
+          root.dispatchEvent && root.dispatchEvent(new Event("walletTransactionsUpdated"));
         }
+        root.dispatchEvent && root.dispatchEvent(new Event("storage"));
         var st = JSON.parse(localStorage.getItem(FEILONG_STATS_KEY) || "{}");
         st.played = (st.played || 0) + 1;
         if (state.status === "won" && state.winnerIdx === 0) st.win = (st.win || 0) + 1;
