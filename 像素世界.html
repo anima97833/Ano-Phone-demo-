@@ -6,6 +6,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>青瓷像素大世界 · 江南古风街区</title>
+  <script src="Milvus/pixel_char_rig_engine.js?v=1795720000521"></script>
   <style>
     :root {
       --void: #120e10;
@@ -853,6 +854,16 @@
         exitX: 616,
         exitY: 180
       }
+    ];
+
+    const INTERACT_LANDMARKS = [
+      { id: 'tea_table', x: 134, y: 246, box: { x1: 118, y1: 232, x2: 150, y2: 256 } },
+      { id: 'pavilion',  x: 108, y: 212, box: { x1: 82,  y1: 182, x2: 134, y2: 216 } },
+      { id: 'gazebo',    x: 48,  y: 290, box: { x1: 30,  y1: 266, x2: 66,  y2: 294 } },
+      { id: 'stall',     x: 218, y: 144, box: { x1: 200, y1: 126, x2: 236, y2: 148 } },
+      { id: 'bamboo',    x: 285, y: 160, box: { x1: 256, y1: 140, x2: 314, y2: 170 } },
+      { id: 'rockery',   x: 502, y: 192, box: { x1: 482, y1: 166, x2: 522, y2: 198 } },
+      { id: 'desk',      x: 658, y: 210, box: { x1: 642, y1: 194, x2: 674, y2: 216 } }
     ];
 
     function parseAsciiSprite(rows, colorMap) {
@@ -1720,12 +1731,18 @@
     }
 
     /* ---------------- 精致古风像素小人绘制 ---------------- */
-    function drawPixelCharacter(p, cx, cy, outfit, customMap, walkPhase = 0, dir = 'down', jumpOffset = 0) {
-      const x = Math.round(cx);
-      const y = Math.round(cy) - Math.round(jumpOffset);
-      const bob = Math.abs(Math.sin(walkPhase)) > 0.5 ? -1 : 0;
-      const stepL = Math.sin(walkPhase) > 0.35 ? -1 : 0;
-      const stepR = Math.sin(walkPhase) < -0.35 ? -1 : 0;
+    function drawPixelCharacter(p, cx, cy, outfit, customMap, walkPhase = 0, dir = 'down', jumpOffset = 0, pose = '', tick = 0) {
+      if (window.PixelCharRigEngine && typeof window.PixelCharRigEngine.drawCharacter === 'function') {
+        window.PixelCharRigEngine.drawCharacter(p, cx, cy, outfit, customMap, { walkPhase, dir, jumpOffset, pose, tick });
+        return;
+      }
+      const danceShift = pose === 'dance' ? Math.round(Math.sin(walkPhase * 2.2) * 2) : 0;
+      const sitDrop = (pose === 'sit' || pose === 'sleep') ? 3 : (pose === 'bow' ? 1 : 0);
+      const x = Math.round(cx) + danceShift;
+      const y = Math.round(cy) - Math.round(jumpOffset) + sitDrop;
+      const bob = pose === 'dance' ? (Math.abs(Math.sin(walkPhase * 2.2)) > 0.5 ? -2 : 0) : (pose === 'sit' || pose === 'sleep' ? 0 : (Math.abs(Math.sin(walkPhase)) > 0.5 ? -1 : 0));
+      const stepL = (pose === 'sit' || pose === 'sleep') ? 0 : (Math.sin(walkPhase) > 0.35 ? -1 : 0);
+      const stepR = (pose === 'sit' || pose === 'sleep') ? 0 : (Math.sin(walkPhase) < -0.35 ? -1 : 0);
 
       // 投影
       p.ellipse(Math.round(cx), Math.round(cy), 5, 2, 'rgba(54, 72, 46, 0.32)');
@@ -2774,13 +2791,125 @@
             return;
           }
         }
+        // 2.7 插件建筑/摆件交互触发
+        if (Array.isArray(this.activePlugins) && this.activePlugins.length) {
+          const matchedInter = this.findPluginInteractionAt(wx, wy);
+          if (matchedInter) {
+            const distI = Math.hypot(this.player.x - matchedInter.tx, this.player.y - matchedInter.ty);
+            this.cam.manual = false;
+            this.pendingPortal = null;
+            if (distI <= 24) {
+              this.runPluginActionOnActor(this.player, matchedInter.action);
+            } else {
+              this.pendingInteraction = matchedInter;
+              this.player.tx = matchedInter.tx;
+              this.player.ty = matchedInter.ty;
+              this.fxParticles.push({ x: matchedInter.tx, y: matchedInter.ty, vy: 0, life: 20, ring: true });
+              this.sfx.click();
+            }
+            return;
+          }
+        }
         // 3. 步行前往点击处（支持无限延展草甸自由漫游）
         this.pendingPortal = null;
+        this.pendingInteraction = null;
+        this.player.pose = '';
+        this.player.poseUntil = 0;
         this.cam.manual = false;
         this.player.tx = wx;
         this.player.ty = wy;
         this.fxParticles.push({ x: wx, y: wy, vy: 0, life: 18, ring: true });
         this.sfx.click();
+      }
+
+      findPluginActionById(actionId) {
+        const list = this.activePlugins || [];
+        for (let i = 0; i < list.length; i++) {
+          const acts = list[i].actions || [];
+          for (let j = 0; j < acts.length; j++) {
+            if (acts[j].id === actionId) return acts[j];
+          }
+        }
+        return null;
+      }
+
+      findPluginInteractionAt(wx, wy) {
+        const list = this.activePlugins || [];
+        for (let i = 0; i < list.length; i++) {
+          const inters = list[i].interactions || [];
+          for (let j = 0; j < inters.length; j++) {
+            const it = inters[j];
+            if (it.trigger !== 'tap') continue;
+            const act = this.findPluginActionById(it.actionId);
+            if (!act) continue;
+            if (it.targetType === 'landmark') {
+              const lm = INTERACT_LANDMARKS.find((l) => l.id === it.targetId);
+              if (lm && wx >= lm.box.x1 && wx <= lm.box.x2 && wy >= lm.box.y1 && wy <= lm.box.y2) {
+                return { tx: lm.x + (it.offsetX || 0), ty: lm.y + (it.offsetY || 12), action: act };
+              }
+            } else if (it.targetType === 'placed') {
+              for (let k = this.state.placed.length - 1; k >= 0; k--) {
+                const pl = this.state.placed[k];
+                if (pl.itemId !== it.targetId) continue;
+                const sz = 16 * (pl.scale || 1);
+                if (wx >= pl.x - 4 && wx <= pl.x + sz + 4 && wy >= pl.y - 4 && wy <= pl.y + sz + 4) {
+                  return { tx: pl.x + sz * 0.5 + (it.offsetX || 0), ty: pl.y + sz + (it.offsetY || 8), action: act };
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      spawnPluginFx(x, y, kind, count) {
+        const n = Math.max(1, Math.min(14, count || 6));
+        const spec = {
+          hearts:  { txt: '♥', col: '#ef6c74' },
+          notes:   { txt: '♪', col: '#f2c554' },
+          petals:  { txt: '✿', col: '#f5a9b8' },
+          sparkle: { txt: '✦', col: '#fff1a8' },
+          steam:   { txt: '~', col: '#e8f5f2' },
+          zzz:     { txt: 'Z', col: '#c7dff0' }
+        }[kind] || { txt: '✦', col: '#fff1a8' };
+        for (let i = 0; i < n; i++) {
+          this.fxParticles.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y: y - 14 - Math.random() * 12,
+            vy: -0.28 - Math.random() * 0.25,
+            life: 32 + Math.floor(Math.random() * 20),
+            text: spec.txt,
+            col: spec.col
+          });
+        }
+      }
+
+      runPluginActionOnActor(actor, action) {
+        if (!actor || !action || !Array.isArray(action.steps)) return;
+        const now = Date.now();
+        action.steps.forEach((st) => {
+          if (!st || !st.cmd) return;
+          if (st.cmd === 'jump') {
+            actor.jumpV = st.power || 2.6;
+          } else if (st.cmd === 'spin') {
+            actor.spinTicks = (st.turns || 1) * 16;
+          } else if (st.cmd === 'sit' || st.cmd === 'sleep' || st.cmd === 'dance' || st.cmd === 'bow') {
+            actor.pose = st.cmd;
+            actor.poseUntil = Math.max(actor.poseUntil || 0, now + (st.durationMs || 2400));
+            if (actor !== this.player) actor.wait = Math.max(actor.wait || 0, Math.round((st.durationMs || 2400) / 16));
+          } else if (st.cmd === 'walkTo') {
+            actor.tx = actor.x + (st.dx || 0);
+            actor.ty = actor.y + (st.dy || 0);
+          } else if (st.cmd === 'bubble' && st.text) {
+            actor.bubbleThinking = false;
+            actor.bubbleText = String(st.text);
+            actor.bubbleUntil = now + (st.durationMs || 3400);
+          } else if (st.cmd === 'fx') {
+            this.spawnPluginFx(actor.x, actor.y, st.kind, st.count);
+          } else if (st.cmd === 'sfx' && this.sfx && typeof this.sfx[st.name] === 'function') {
+            try { this.sfx[st.name](); } catch (_) {}
+          }
+        });
       }
 
       enterHousePortal(house) {
@@ -3336,6 +3465,64 @@
         });
 
         // 3. 荷池锦鲤游动 & 花海蝴蝶翩跹 & 沃土作物自然生长（每 18 秒长一阶）
+        const nowPlugin = Date.now();
+        if (this.pendingInteraction) {
+          const distI = Math.hypot(this.player.x - this.pendingInteraction.tx, this.player.y - this.pendingInteraction.ty);
+          if (distI <= 14) {
+            const act = this.pendingInteraction.action;
+            this.pendingInteraction = null;
+            this.runPluginActionOnActor(this.player, act);
+          }
+        }
+        const stepActorPose = (actor) => {
+          if (!actor) return;
+          if (actor.pose && actor.poseUntil && nowPlugin > actor.poseUntil) {
+            actor.pose = '';
+            actor.poseUntil = 0;
+          }
+          if (actor.pose === 'dance') {
+            actor.walkPhase = (actor.walkPhase || 0) + 0.14;
+          } else if (actor.pose === 'sleep' && this.tick % 40 === 0) {
+            this.spawnPluginFx(actor.x, actor.y, 'zzz', 1);
+          }
+          if (actor.spinTicks && actor.spinTicks > 0) {
+            actor.spinTicks--;
+            const dirs = ['down', 'left', 'up', 'right'];
+            if (actor.spinTicks % 4 === 0) {
+              actor.dir = dirs[(dirs.indexOf(actor.dir || 'down') + 1) % 4];
+            }
+          }
+        };
+        stepActorPose(this.player);
+        let activeNpcAutoCount = 0;
+        this.npcs.forEach((n) => {
+          stepActorPose(n);
+          if (n.pose) activeNpcAutoCount++;
+        });
+        if (this.tick % 90 === 0 && activeNpcAutoCount < 2 && Array.isArray(this.activePlugins) && this.activePlugins.length) {
+          const autoInters = [];
+          this.activePlugins.forEach((p) => {
+            (p.interactions || []).forEach((it) => {
+              if (it.npcAuto && it.targetType === 'landmark') {
+                const lm = INTERACT_LANDMARKS.find((l) => l.id === it.targetId);
+                const act = this.findPluginActionById(it.actionId);
+                if (lm && act) autoInters.push({ lm, act });
+              }
+            });
+          });
+          if (autoInters.length) {
+            for (let i = 0; i < this.npcs.length; i++) {
+              const npc = this.npcs[i];
+              if (!npc || npc.pose || (npc.autoCdUntil && nowPlugin < npc.autoCdUntil)) continue;
+              const hit = autoInters.find((ai) => Math.hypot(npc.x - ai.lm.x, npc.y - ai.lm.y) <= 36);
+              if (hit) {
+                npc.autoCdUntil = nowPlugin + 18000;
+                this.runPluginActionOnActor(npc, hit.act);
+                break;
+              }
+            }
+          }
+        }
         if (this.pendingPortal) {
           const distPortal = Math.hypot(this.player.x - this.pendingPortal.doorX, this.player.y - this.pendingPortal.doorY);
           if (distPortal <= 14) {
@@ -3581,12 +3768,12 @@
           queue.push({
             y: npc.y,
             draw: () => {
-              drawPixelCharacter(p, npc.x, npc.y, npc.outfit, spriteMap, npc.walkPhase, npc.dir, 0);
+              drawPixelCharacter(p, npc.x, npc.y, npc.outfit, spriteMap, npc.walkPhase, npc.dir, 0, npc.pose || '', this.tick);
               if (npc.charId && npc.name) {
                 const label = String(npc.name).slice(0, 5);
                 const w = Math.max(18, label.length * 6 + 6);
                 const nx = Math.round(npc.x);
-                const ny = Math.round(npc.y) - 27;
+                const ny = Math.round(npc.y) - 34;
                 p.box(nx - Math.floor(w / 2), ny - 6, w, 8, 'rgba(26, 48, 45, 0.78)', npc.isBound ? '#f2c554' : '#96c4b8');
                 ctx.font = 'bold 5.5px monospace';
                 ctx.textAlign = 'center';
@@ -3600,10 +3787,10 @@
         queue.push({
           y: this.player.y,
           draw: () => {
-            drawPixelCharacter(p, this.player.x, this.player.y, this.state.outfit, spriteMap, this.player.walkPhase, this.player.dir, this.player.jump);
+            drawPixelCharacter(p, this.player.x, this.player.y, this.state.outfit, spriteMap, this.player.walkPhase, this.player.dir, this.player.jump, this.player.pose || '', this.tick);
             // 主角头顶小小金色指引菱形，大世界里一眼找到自己！
             const bob = Math.round(Math.sin(this.tick * 0.1));
-            const px = Math.round(this.player.x), py = Math.round(this.player.y) - 27 + bob - Math.round(this.player.jump);
+            const px = Math.round(this.player.x), py = Math.round(this.player.y) - 34 + bob - Math.round(this.player.jump);
             p.px(px, py, '#fff6c4');
             p.hline(px - 1, py + 1, 3, '#f2c554');
             p.px(px, py + 2, LINE);
@@ -3638,12 +3825,13 @@
           }
         });
 
-        // 6. 交互特效（地面落点圈 / 爱心 / 星光）与头顶像素对话小气泡
+        // 6. 交互特效（地面落点圈 / 爱心 / 星光）与头顶像素对话小气泡（支持主角与名士）
         const nowBubble = Date.now();
-        this.npcs.forEach((npc) => {
+        const bubbleActors = [this.player].concat(this.npcs || []);
+        bubbleActors.forEach((npc) => {
           if (!npc || !npc.bubbleUntil || nowBubble > npc.bubbleUntil) return;
           const bx = Math.round(npc.x);
-          const by = Math.round(npc.y) - 36;
+          const by = Math.round(npc.y) - 43;
           if (npc.bubbleThinking) {
             const dots = '.'.repeat((Math.floor(this.tick / 14) % 3) + 1);
             p.box(bx - 12, by - 10, 24, 11, '#fffaf0', '#3d251e');
@@ -3835,6 +4023,18 @@
           ? ev.source
           : (window.parent && window.parent !== window ? window.parent : null);
 
+        if (msg.type === 'milvus:syncPlugins') {
+          if (window.__pixelWorldApp) {
+            window.__pixelWorldApp.activePlugins = Array.isArray(msg.plugins) ? msg.plugins : [];
+          }
+          return;
+        }
+        if (msg.type === 'milvus:runPluginAction') {
+          if (window.__pixelWorldApp && msg.action) {
+            window.__pixelWorldApp.runPluginActionOnActor(window.__pixelWorldApp.player, msg.action);
+          }
+          return;
+        }
         if (msg.type === 'milvus:npcBubble') {
           if (window.__pixelWorldApp && Array.isArray(window.__pixelWorldApp.npcs)) {
             const target = window.__pixelWorldApp.npcs.find((n) => n && String(n.charId) === String(msg.charId || ''));

@@ -305,7 +305,7 @@
     var handleGenEssayTopic = async function () {
       if (busyText) return;
       var tWords = targetPack.words || [];
-      var wList = tWords.map(function (w) { return w.word + (w.meaningCn ? "（" + w.meaningCn + "）" : ""); }).join("、");
+      var wList = tWords.map(function (w) { var m = w.meaningCn || w.meaning; return w.word + (m && m !== "（暂未填写释义）" ? "（" + m + "）" : ""); }).join("、");
       setBusyText("正在构思写作题目...");
       try {
         var wb = await readWorldBookText(wList);
@@ -336,7 +336,7 @@
         return;
       }
       var tWords = targetPack.words || [];
-      var wList = tWords.map(function (w) { return w.word + (w.meaningCn ? "(" + w.meaningCn + ")" : ""); }).join(", ");
+      var wList = tWords.map(function (w) { var m = w.meaningCn || w.meaning; return w.word + (m && m !== "（暂未填写释义）" ? "(" + m + ")" : ""); }).join(", ");
       setBusyText("名士正在执笔精批...");
       try {
         var userPersona = readActiveUserPersonaText();
@@ -389,7 +389,7 @@
     var handleGenTransPrompt = async function () {
       if (busyText) return;
       var pack = pickTargetWords(words, progressMap, transType === "passage" ? 6 : 3);
-      var wList = pack.words.map(function (w) { return w.word + (w.meaningCn ? "(" + w.meaningCn + ")" : ""); }).join("、");
+      var wList = pack.words.map(function (w) { var m = w.meaningCn || w.meaning; return w.word + (m && m !== "（暂未填写释义）" ? "(" + m + ")" : ""); }).join("、");
       setBusyText("正在生成" + (transType === "passage" ? "短文" : "单句") + "翻译题...");
       try {
         var wb = await readWorldBookText(wList);
@@ -595,11 +595,12 @@
           { style: { display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 } },
           (targetPack.words || []).map(function (w) {
             var used = checkWordUsedInText(essayDraft, w);
+            var mTxt = w.meaningCn || (w.meaning && w.meaning !== "（暂未填写释义）" ? w.meaning : "");
             return React.createElement(
               "span",
               {
                 key: w.id,
-                title: w.meaningCn || "",
+                title: mTxt || "",
                 style: {
                   padding: "4px 9px",
                   borderRadius: 999,
@@ -610,7 +611,7 @@
                   border: "1px solid " + (used ? "#0F6D5C" : "#E8D7AC")
                 }
               },
-              w.word + (w.meaningCn ? " · " + String(w.meaningCn).slice(0, 8) : "")
+              w.word + (mTxt ? " · " + String(mTxt).slice(0, 8) : "")
             );
           })
         ),

@@ -4,7 +4,7 @@
   var STORAGE_CHAR_KEY = "milvus_pixel_world_char_id";
   var ROOT_ID = "milvus-pixel-world-root";
   var STYLE_ID = "milvus-pixel-world-style";
-  var IFRAME_VERSION = "1795720000509";
+  var IFRAME_VERSION = "1795720000520";
 
   // ===================== 1. 传讯名士过滤与头像解析 (han-avatar-delivery) =====================
   function isValidSingleCharacter(c) {
@@ -413,6 +413,9 @@
   function svgBind() {
     return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
   }
+  function svgPuzzle() {
+    return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 13.5h-1.6a1.8 1.8 0 0 1 0-3.6h1.6V6.8a1.4 1.4 0 0 0-1.4-1.4h-3.1V3.8a1.8 1.8 0 0 0-3.6 0v1.6H8.2a1.4 1.4 0 0 0-1.4 1.4v3.1h1.6a1.8 1.8 0 0 1 0 3.6H6.8v3.1a1.4 1.4 0 0 0 1.4 1.4h3.1v-1.6a1.8 1.8 0 0 1 3.6 0V18h3.1a1.4 1.4 0 0 0 1.4-1.4z"/></svg>';
+  }
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -588,6 +591,24 @@
       if (runtime.stardewCtrl) runtime.stardewCtrl.close();
     } else {
       syncOutdoorWorldRoster();
+    }
+  }
+
+  function syncActivePlugins() {
+    if (!global.PixelWorldPluginEngine || typeof global.PixelWorldPluginEngine.getEnabledPluginsPayload !== "function") return;
+    if (runtime.iframeEl && runtime.iframeEl.contentWindow) {
+      try {
+        runtime.iframeEl.contentWindow.postMessage({
+          type: "milvus:syncPlugins",
+          plugins: global.PixelWorldPluginEngine.getEnabledPluginsPayload("world")
+        }, "*");
+      } catch (_) {}
+    }
+    if (runtime.portalCtrl && runtime.portalCtrl.isIndoor()) {
+      runtime.portalCtrl.postToActive({
+        type: "milvus:syncPlugins",
+        plugins: global.PixelWorldPluginEngine.getEnabledPluginsPayload("workshop")
+      });
     }
   }
 
@@ -1048,6 +1069,7 @@
       '    <span class="mpw-title">青瓷像素世界</span>',
       "  </div>",
       '  <div class="mpw-top-right">',
+      '    <button type="button" class="mpw-btn" data-act="plugins">' + svgPuzzle() + "<span>模组</span></button>",
       '    <button type="button" class="mpw-btn mpw-btn-primary" data-act="bind-outfit" style="display:none;">' + svgBind() + "<span>绑定角色</span></button>",
       "  </div>",
       "</div>",
@@ -1105,6 +1127,20 @@
         }
       }
       else if (act === "bind-outfit") openOutfitBindModal();
+      else if (act === "plugins") {
+        if (global.PixelWorldPluginEngine && typeof global.PixelWorldPluginEngine.openPluginModal === "function") {
+          global.PixelWorldPluginEngine.openPluginModal(runtime.rootEl, {
+            isIndoor: Boolean(runtime.portalCtrl && runtime.portalCtrl.isIndoor()),
+            onRunAction: function (action) {
+              postToIframe({ type: "milvus:runPluginAction", action: action });
+            },
+            onPluginsChanged: function () {
+              syncActivePlugins();
+            },
+            showToast: showToast
+          });
+        }
+      }
     });
 
     runtime.messageHandler = function (ev) {
@@ -1128,6 +1164,7 @@
         if (data.type === "milvus:pixelWorldReady") {
           syncOutdoorWorldRoster();
         }
+        syncActivePlugins();
         if (runtime.selectedChar) {
           postToIframe({
             type: "milvus:setCompanion",

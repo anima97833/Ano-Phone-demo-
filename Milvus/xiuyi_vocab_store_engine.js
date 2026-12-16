@@ -1046,7 +1046,15 @@
       var idx = tx.objectStore("words").index("by_book");
       var req = idx.getAll(String(bookId));
       req.onsuccess = function () {
-        var arr = req.result || [];
+        var arr = (req.result || []).map(function (w) {
+          if (w && w.meaningCn && (!w.meaning || w.meaning === "（暂未填写释义）")) {
+            w.meaning = w.meaningCn;
+          }
+          if (w && w.phonetic && !w.romaji) {
+            w.romaji = w.phonetic;
+          }
+          return w;
+        });
         arr.sort(function (a, b) {
           return (a.order || 0) - (b.order || 0);
         });
@@ -1058,7 +1066,41 @@
     });
   }
 
-  async function deleteBook(bookId) {
+  var DELETED_BOOKS_KEY = "xiuyi_vocab_deleted_books_v1";
+
+  function getDeletedBooksMap() {
+    try {
+      if (typeof localStorage === "undefined") return {};
+      var raw = localStorage.getItem(DELETED_BOOKS_KEY);
+      if (!raw) return {};
+      var obj = JSON.parse(raw);
+      return obj && typeof obj === "object" ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function markBookDeletedTombstone(bookId, ts) {
+    try {
+      if (typeof localStorage === "undefined" || !bookId) return;
+      var map = getDeletedBooksMap();
+      map[String(bookId)] = Number(ts) || Date.now();
+      localStorage.setItem(DELETED_BOOKS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function clearBookDeletedTombstone(bookId) {
+    try {
+      if (typeof localStorage === "undefined" || !bookId) return;
+      var map = getDeletedBooksMap();
+      if (Object.prototype.hasOwnProperty.call(map, String(bookId))) {
+        delete map[String(bookId)];
+        localStorage.setItem(DELETED_BOOKS_KEY, JSON.stringify(map));
+      }
+    } catch (_) {}
+  }
+
+  async function deleteBook(bookId, opts) {
     var db = await getDB();
     var words = await getBookWords(bookId);
     return new Promise(function (resolve) {
@@ -1071,6 +1113,9 @@
         ps.delete(words[i].id);
       }
       tx.oncomplete = function () {
+        if (!opts || !opts.skipTombstone) {
+          markBookDeletedTombstone(bookId, (opts && opts.deletedAt) || Date.now());
+        }
         resolve(true);
       };
       tx.onerror = function () {
@@ -1257,10 +1302,14 @@
     normalized.bookId = bookId;
     normalized.word = String(normalized.word || "").trim();
     if (!normalized.word) return null;
+    var cnVal = String(normalized.meaning || normalized.meaningCn || "").trim();
+    var phVal = String(normalized.romaji || normalized.phonetic || "").trim();
     normalized.reading = String(normalized.reading || "").trim();
-    normalized.phonetic = String(normalized.phonetic || "").trim();
+    normalized.romaji = phVal;
+    normalized.phonetic = phVal;
     normalized.pos = String(normalized.pos || "").trim();
-    normalized.meaningCn = String(normalized.meaningCn || "").trim();
+    normalized.meaning = cnVal || "（暂未填写释义）";
+    normalized.meaningCn = cnVal;
     normalized.lang = String(normalized.lang || detectLang(normalized.word) || "en");
     if (!Array.isArray(normalized.examples)) {
       normalized.examples = [];
@@ -1318,8 +1367,61 @@
     });
   }
 
+  async function getAllProgressList() {
+    var db = await getDB();
+    return new Promise(function (resolve) {
+      var tx = db.transaction("progress", "readonly");
+      var req = tx.objectStore("progress").getAll();
+      req.onsuccess = function () { resolve(req.result || []); };
+      req.onerror = function () { resolve([]); };
+    });
+  }
+
+  async function batchSaveProgress(progList) {
+    if (!Array.isArray(progList) || !progList.length) return true;
+    var db = await getDB();
+    var CHUNK = 300;
+    for (var start = 0; start < progList.length; start += CHUNK) {
+      var end = Math.min(progList.length, start + CHUNK);
+      await new Promise(function (resolve) {
+        var tx = db.transaction("progress", "readwrite");
+        var ps = tx.objectStore("progress");
+        for (var i = start; i < end; i++) {
+          if (progList[i] && progList[i].wordId) ps.put(progList[i]);
+        }
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { resolve(false); };
+      });
+    }
+    return true;
+  }
+
+  async function getAllNotesList() {
+    var db = await getDB();
+    return new Promise(function (resolve) {
+      var tx = db.transaction("notes", "readonly");
+      var req = tx.objectStore("notes").getAll();
+      req.onsuccess = function () { resolve(req.result || []); };
+      req.onerror = function () { resolve([]); };
+    });
+  }
+
+  async function batchSaveNotes(noteList) {
+    if (!Array.isArray(noteList) || !noteList.length) return true;
+    var db = await getDB();
+    return new Promise(function (resolve) {
+      var tx = db.transaction("notes", "readwrite");
+      var ns = tx.objectStore("notes");
+      for (var i = 0; i < noteList.length; i++) {
+        if (noteList[i] && noteList[i].id) ns.put(noteList[i]);
+      }
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { resolve(false); };
+    });
+  }
+
   return {
-    VERSION: "1.2.0",
+    VERSION: "1.3.0",
     GITHUB_PRESETS: GITHUB_PRESETS,
     BUILTIN_BOOKS: BUILTIN_BOOKS,
     parseVocabInput: parseVocabInput,
@@ -1339,10 +1441,17 @@
     deleteSingleWord: deleteSingleWord,
     appendWordExample: appendWordExample,
     deleteBook: deleteBook,
+    getDeletedBooksMap: getDeletedBooksMap,
+    markBookDeletedTombstone: markBookDeletedTombstone,
+    clearBookDeletedTombstone: clearBookDeletedTombstone,
     getBookProgressMap: getBookProgressMap,
     saveWordProgress: saveWordProgress,
+    getAllProgressList: getAllProgressList,
+    batchSaveProgress: batchSaveProgress,
     getWordNotes: getWordNotes,
-    addWordNote: addWordNote
+    addWordNote: addWordNote,
+    getAllNotesList: getAllNotesList,
+    batchSaveNotes: batchSaveNotes
   };
 });
 

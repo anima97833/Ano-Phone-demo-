@@ -130,9 +130,9 @@
         if (!w) return false;
         return (
           String(w.word || "").toLowerCase().indexOf(q) >= 0 ||
-          String(w.meaningCn || "").toLowerCase().indexOf(q) >= 0 ||
+          String(w.meaning || w.meaningCn || "").toLowerCase().indexOf(q) >= 0 ||
           String(w.reading || "").toLowerCase().indexOf(q) >= 0 ||
-          String(w.phonetic || "").toLowerCase().indexOf(q) >= 0
+          String(w.romaji || w.phonetic || "").toLowerCase().indexOf(q) >= 0
         );
       });
     }, [words, query]);
@@ -166,15 +166,16 @@
 
     var openEditWord = function (w) {
       var firstEx = (w && Array.isArray(w.examples) && w.examples[0]) || null;
+      var rawMeaning = w ? (w.meaningCn || (w.meaning && w.meaning !== "（暂未填写释义）" ? w.meaning : "")) : "";
       setEditForm({
         _isNew: !w,
         raw: w || null,
         id: w ? w.id : "",
         word: w ? (w.word || "") : "",
         reading: w ? (w.reading || "") : "",
-        phonetic: w ? (w.phonetic || "") : "",
+        phonetic: w ? (w.romaji || w.phonetic || "") : "",
         pos: w ? (w.pos || "") : "",
-        meaningCn: w ? (w.meaningCn || "") : "",
+        meaningCn: rawMeaning,
         exampleText: firstEx ? (firstEx.text || "") : "",
         exampleCn: firstEx ? (firstEx.translation || "") : ""
       });
@@ -190,12 +191,16 @@
       setSavingWord(true);
       try {
         var base = editForm.raw ? Object.assign({}, editForm.raw) : { bookId: book.id, lang: book.lang || "en" };
+        var phClean = String(editForm.phonetic || "").trim();
+        var cnClean = String(editForm.meaningCn || "").trim();
         base.bookId = book.id;
         base.word = wText;
         base.reading = String(editForm.reading || "").trim();
-        base.phonetic = String(editForm.phonetic || "").trim();
+        base.romaji = phClean;
+        base.phonetic = phClean;
         base.pos = String(editForm.pos || "").trim();
-        base.meaningCn = String(editForm.meaningCn || "").trim();
+        base.meaning = cnClean || "（暂未填写释义）";
+        base.meaningCn = cnClean;
 
         var exText = String(editForm.exampleText || "").trim();
         var exCn = String(editForm.exampleCn || "").trim();
@@ -488,12 +493,12 @@
                           "div",
                           { style: { display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" } },
                           React.createElement("span", { style: { fontWeight: 700, fontSize: "0.84rem", color: "#2D2518" } }, w.word),
-                          (w.phonetic || w.reading) && React.createElement("span", { style: { fontSize: "0.72rem", color: "#8C7856" } }, w.phonetic || w.reading)
+                          (w.romaji || w.phonetic || w.reading) && React.createElement("span", { style: { fontSize: "0.72rem", color: "#8C7856" } }, w.romaji || w.phonetic || w.reading)
                         ),
                         React.createElement(
                           "div",
                           { style: { fontSize: "0.74rem", color: "#6E5A36", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
-                          (w.pos ? w.pos + " " : "") + (w.meaningCn || "暂无释义")
+                          (w.pos ? w.pos + " " : "") + ((w.meaningCn || (w.meaning && w.meaning !== "（暂未填写释义）" ? w.meaning : "")) || "暂无释义")
                         )
                       ),
                       React.createElement(

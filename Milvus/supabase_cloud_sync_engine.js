@@ -522,6 +522,19 @@
     return pExams.then(function (r2) {
       summary.pushed += r2.pushed;
       summary.pulled += r2.pulled;
+      if (global.XiuyiVocabCloudSyncEngine && typeof global.XiuyiVocabCloudSyncEngine.syncVocabAll === "function") {
+        return global.XiuyiVocabCloudSyncEngine.syncVocabAll(prog).then(function (vr) {
+          if (vr) {
+            summary.pushed += (vr.uploadedBooks || 0);
+            summary.pulled += (vr.downloadedBooks || 0);
+          }
+          try { if (typeof localStorage !== "undefined") localStorage.setItem(LAST_SYNC_KEY, String(Date.now())); } catch (e) {}
+          return summary;
+        }).catch(function () {
+          try { if (typeof localStorage !== "undefined") localStorage.setItem(LAST_SYNC_KEY, String(Date.now())); } catch (e) {}
+          return summary;
+        });
+      }
       try { if (typeof localStorage !== "undefined") localStorage.setItem(LAST_SYNC_KEY, String(Date.now())); } catch (e) {}
       return summary;
     });

@@ -2,7 +2,7 @@
   "use strict";
 
   var STYLE_ID = "milvus-pixel-portal-style";
-  var PORTAL_VERSION = "1795720000505";
+  var PORTAL_VERSION = "1795720000521";
 
   var HOUSE_REGISTRY = {
     pixel_workshop: {

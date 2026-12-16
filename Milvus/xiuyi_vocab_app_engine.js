@@ -600,6 +600,56 @@
     var editingBook = _editingBook[0];
     var setEditingBook = _editingBook[1];
 
+    var _cloudSyncBusy = useState("");
+    var cloudSyncBusy = _cloudSyncBusy[0];
+    var setCloudSyncBusy = _cloudSyncBusy[1];
+
+    var _cloudSyncInfo = useState(function () {
+      return root.XiuyiVocabCloudSyncEngine && root.XiuyiVocabCloudSyncEngine.getVocabSyncSummary
+        ? root.XiuyiVocabCloudSyncEngine.getVocabSyncSummary()
+        : { configured: false, lastSyncAt: 0 };
+    });
+    var cloudSyncInfo = _cloudSyncInfo[0];
+    var setCloudSyncInfo = _cloudSyncInfo[1];
+
+    var handleCloudSyncVocab = async function () {
+      if (cloudSyncBusy) return;
+      var Sync = root.XiuyiVocabCloudSyncEngine;
+      if (!Sync) {
+        showToast("云同步引擎尚未就绪");
+        return;
+      }
+      if (!Sync.isCloudConfigured()) {
+        if (root.SupabaseCloudSyncEngine && typeof root.SupabaseCloudSyncEngine.openSettingsModal === "function") {
+          root.SupabaseCloudSyncEngine.openSettingsModal();
+          showToast("请先填写 Supabase 配置与口令");
+        } else {
+          showToast("请先在「设置 → 隐私与安全」配置 Supabase");
+        }
+        return;
+      }
+      setCloudSyncBusy("正在同步词库与背词进度...");
+      try {
+        var res = await Sync.syncVocabAll(function (msg) {
+          setCloudSyncBusy(msg);
+        });
+        var nextBooks = await Store.listBooks();
+        setBooks(nextBooks);
+        var nextMeta = Store.loadMeta();
+        setMeta(nextMeta);
+        var targetBid = nextBooks.some(function (b) { return b.id === nextMeta.activeBookId; })
+          ? nextMeta.activeBookId
+          : (nextBooks[0] ? nextBooks[0].id : nextMeta.activeBookId);
+        if (targetBid) await loadActiveBookData(targetBid);
+        setCloudSyncInfo(Sync.getVocabSyncSummary());
+        showToast("云同步完成：上传 " + res.uploadedBooks + " 本，拉取 " + res.downloadedBooks + " 本，合并 " + res.syncedProgressCount + " 条进度");
+      } catch (err) {
+        showToast("云同步失败：" + (err && err.message ? err.message : "请检查网络与配置"));
+      } finally {
+        setCloudSyncBusy("");
+      }
+    };
+
     var _meta = useState(function () {
       return Store ? Store.loadMeta() : { activeBookId: "builtin_jlpt_n5", dailyGoal: 20, streakDays: 1, todayStudied: 0, autoSpeak: true };
     });
@@ -2900,6 +2950,57 @@
         React.createElement(
           React.Fragment,
           null,
+          // Supabase 跨端云同步卡片栏
+          React.createElement(
+            "div",
+            {
+              style: Object.assign({}, cardStyle, {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                padding: "10px 12px",
+                background: "#EEF8F5",
+                border: "1px solid #C8E2DA"
+              })
+            },
+            React.createElement(
+              "div",
+              { style: { minWidth: 0, flex: 1 } },
+              React.createElement("div", { style: { fontWeight: 700, fontSize: "0.84rem", color: "#0F6D5C" } }, "Supabase 跨端云同步"),
+              React.createElement(
+                "div",
+                { style: { fontSize: "0.7rem", color: "#4D6D65", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
+                cloudSyncBusy
+                  ? cloudSyncBusy
+                  : (cloudSyncInfo.lastSyncAt
+                    ? ("上次同步：" + new Date(cloudSyncInfo.lastSyncAt).toLocaleString())
+                    : (cloudSyncInfo.configured ? "已接入隐私与安全 Supabase 接口，可一键双端同步" : "复用隐私与安全中的 Supabase 配置，点击前往配置"))
+              )
+            ),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                disabled: Boolean(cloudSyncBusy),
+                onClick: handleCloudSyncVocab,
+                style: {
+                  padding: "6px 13px",
+                  borderRadius: 999,
+                  border: "none",
+                  background: "#0F6D5C",
+                  color: "#FFFFFF",
+                  fontSize: "0.76rem",
+                  fontWeight: 700,
+                  cursor: cloudSyncBusy ? "not-allowed" : "pointer",
+                  whiteSpace: "nowrap",
+                  opacity: cloudSyncBusy ? 0.6 : 1
+                }
+              },
+              cloudSyncBusy ? "同步中..." : (cloudSyncInfo.configured ? "一键同步" : "去配置")
+            )
+          ),
+
           React.createElement(
             "div",
             { style: cardStyle },

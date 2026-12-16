@@ -6,6 +6,7 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>青瓷像素工坊 · 古风换装与造物小店</title>
+  <script src="Milvus/pixel_char_rig_engine.js?v=1795720000521"></script>
   <style>
     :root {
       --void: #120e10;
@@ -1805,6 +1806,21 @@
        5. 绘制可自由换装的古风像素小人（支持穿戴用户自绘多帧五官/发型/衣裙/头饰/手持！）
        ===================================================================== */
     function drawCustomCharacter(p, cx, cy, outfit, customMap, walkPhase = 0, dir = 'down', jumpOffset = 0, tick = 0) {
+      if (window.PixelCharRigEngine && typeof window.PixelCharRigEngine.drawCharacter === 'function') {
+        const activeApp = window.__pixelWorkshopApp;
+        const activePose = (activeApp && activeApp.charPose && activeApp.charPoseUntil && Date.now() < activeApp.charPoseUntil)
+          ? activeApp.charPose
+          : '';
+        const extraPhase = activePose === 'dance' ? (tick * 0.14) : walkPhase;
+        window.PixelCharRigEngine.drawCharacter(p, cx, cy, outfit, customMap, {
+          walkPhase: extraPhase,
+          dir,
+          jumpOffset,
+          pose: activePose,
+          tick
+        });
+        return;
+      }
       const x = Math.round(cx);
       const y = Math.round(cy) - Math.round(jumpOffset);
       const bob = Math.abs(Math.sin(walkPhase)) > 0.5 ? -1 : 0;
@@ -4419,6 +4435,33 @@
               reqId: msg.reqId || '',
               state: readWorkshopState()
             }, '*');
+          }
+          return;
+        }
+        if (msg.type === 'milvus:syncPlugins') {
+          if (app) app.activePlugins = Array.isArray(msg.plugins) ? msg.plugins : [];
+          return;
+        }
+        if (msg.type === 'milvus:runPluginAction') {
+          const act = msg.action;
+          if (app && act && Array.isArray(act.steps)) {
+            let bubbleLine = '';
+            const nowTs = Date.now();
+            act.steps.forEach((st) => {
+              if (!st || !st.cmd) return;
+              if (st.cmd === 'sit' || st.cmd === 'sleep' || st.cmd === 'dance' || st.cmd === 'bow') {
+                app.charPose = st.cmd;
+                app.charPoseUntil = Math.max(app.charPoseUntil || 0, nowTs + (st.durationMs || 2800));
+              } else if (st.cmd === 'jump' && app.char) {
+                app.char.jumpV = st.power || 2.6;
+              } else if (st.cmd === 'bubble' && st.text) {
+                bubbleLine = String(st.text);
+              } else if (st.cmd === 'sfx' && app.sfx && typeof app.sfx[st.name] === 'function') {
+                try { app.sfx[st.name](); } catch (_) {}
+              }
+            });
+            setWorkshopDialog('青瓷模组', bubbleLine || ('已施展动作「' + (act.label || '自定义动作') + '」~'));
+            if (typeof app.drawScene === 'function') app.drawScene();
           }
           return;
         }
