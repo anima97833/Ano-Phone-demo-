@@ -596,6 +596,10 @@
     var books = _books[0];
     var setBooks = _books[1];
 
+    var _editingBook = useState(null);
+    var editingBook = _editingBook[0];
+    var setEditingBook = _editingBook[1];
+
     var _meta = useState(function () {
       return Store ? Store.loadMeta() : { activeBookId: "builtin_jlpt_n5", dailyGoal: 20, streakDays: 1, todayStudied: 0, autoSpeak: true };
     });
@@ -3121,6 +3125,22 @@
                     React.createElement(
                       "button",
                       {
+                        onClick: function (e) {
+                          e.stopPropagation();
+                          setEditingBook(b);
+                        },
+                        title: "编辑词书标题与词条",
+                        style: {
+                          padding: "3px 8px", borderRadius: 999, border: "1px solid #CFE3DC",
+                          background: "#EEF8F5", color: "#0F6D5C", fontSize: "0.7rem", fontWeight: 700, cursor: "pointer"
+                        }
+                      },
+                      "编辑"
+                    ),
+                    !b.isBuiltin &&
+                    React.createElement(
+                      "button",
+                      {
                         onClick: async function (e) {
                           e.stopPropagation();
                           await Store.deleteBook(b.id);
@@ -3339,12 +3359,13 @@
             // 顶部 4 档模式切换
             React.createElement(
               "div",
-              { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 } },
+              { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 5 } },
               [
                 { id: "quiz", label: "看词选义" },
                 { id: "listen", label: "听音选义" },
                 { id: "cloze", label: "语境拼写" },
-                { id: "match", label: "连连看" }
+                { id: "match", label: "连连看" },
+                { id: "writing", label: "作文翻译" }
               ].map(function (s) {
                 var on = practiceSub === s.id;
                 return React.createElement(
@@ -3354,14 +3375,15 @@
                     onClick: function () {
                       setPracticeSub(s.id);
                       if (s.id === "match") startMatchGame();
-                      else startQuiz(s.id);
+                      else if (s.id !== "writing") startQuiz(s.id);
                     },
                     style: {
-                      padding: "8px 4px",
+                      padding: "8px 2px",
                       borderRadius: 999,
-                      fontSize: "0.76rem",
+                      fontSize: "0.72rem",
                       fontWeight: 700,
                       cursor: "pointer",
+                      whiteSpace: "nowrap",
                       background: on ? "#0F6D5C" : "#FFF",
                       color: on ? "#FFF" : "#5D4B2B",
                       border: "1px solid " + (on ? "#0F6D5C" : "#E8D7AC")
@@ -3373,7 +3395,19 @@
             ),
 
             // 结算页
-            practiceSub !== "match" && quizState && quizState.finished && renderPracticeFinished(),
+            practiceSub !== "match" && practiceSub !== "writing" && quizState && quizState.finished && renderPracticeFinished(),
+
+            // 模式 E：已学词作文批改 & 句子/短文翻译
+            practiceSub === "writing" &&
+            root.XiuyiVocabWritingEngine &&
+            React.createElement(root.XiuyiVocabWritingEngine.WritingStudioPanel, {
+              words: words,
+              progressMap: progressMap,
+              activeBook: books.find(function (b) { return b.id === meta.activeBookId; }) || null,
+              activeChar: selectedChar,
+              onSpeak: function (txt, lang) { speakWord(txt, lang, 1.0); },
+              showToast: showToast
+            }),
 
             // 模式 A：看词选义（对齐图 3）
             practiceSub === "quiz" &&
@@ -3960,6 +3994,23 @@
           );
         })
       ),
+
+      editingBook &&
+      root.XiuyiVocabBookEditor &&
+      React.createElement(root.XiuyiVocabBookEditor.BookEditorModal, {
+        book: editingBook,
+        showToast: showToast,
+        onClose: function () { setEditingBook(null); },
+        onChanged: async function (changedId) {
+          var nextB = await Store.listBooks();
+          setBooks(nextB);
+          var refreshed = nextB.find(function (x) { return x.id === changedId; });
+          if (refreshed) setEditingBook(refreshed);
+          if (changedId === meta.activeBookId) {
+            await loadActiveBookData(changedId);
+          }
+        }
+      }),
 
       toast &&
       React.createElement(

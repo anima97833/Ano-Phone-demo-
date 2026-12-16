@@ -693,14 +693,15 @@
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: "center",
-          padding: "calc(env(safe-area-inset-top, 0px) + 22px) 12px calc(env(safe-area-inset-bottom, 0px) + 18px)",
+          justifyContent: "flex-start",
+          padding: "calc(env(safe-area-inset-top, 0px) + 28px) 12px calc(env(safe-area-inset-bottom, 0px) + 24px)",
           boxSizing: "border-box",
           overflowY: "auto",
-          overflowX: "hidden"
+          overflowX: "hidden",
+          WebkitOverflowScrolling: "touch"
         }
       },
-      // 简报轮播舞台容器（略缩小宽度，确保手机端四周留白不挡边角）
+      // 简报轮播舞台容器（flex-start + margin: auto 0：大屏垂直居中，小屏顶部绝不裁切且可顺滑下滚）
       h(
         "div",
         {
@@ -708,7 +709,8 @@
           style: {
             position: "relative",
             width: "min(84vw, 316px)",
-            flexShrink: 0
+            flexShrink: 0,
+            margin: "auto 0"
           }
         },
         // 左侧快速翻页小箭（有上一页时显示）

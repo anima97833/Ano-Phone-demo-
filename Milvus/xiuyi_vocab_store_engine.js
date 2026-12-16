@@ -1213,8 +1213,113 @@
     return p;
   }
 
+  async function updateBookMeta(bookId, patch) {
+    if (!bookId || !patch || typeof patch !== "object") return null;
+    var db = await getDB();
+    return new Promise(function (resolve) {
+      var tx = db.transaction("books", "readwrite");
+      var store = tx.objectStore("books");
+      var req = store.get(String(bookId));
+      req.onsuccess = function () {
+        var existing = req.result;
+        if (!existing) {
+          resolve(null);
+          return;
+        }
+        var updated = Object.assign({}, existing);
+        if (typeof patch.name === "string" && patch.name.trim()) {
+          updated.name = patch.name.trim().slice(0, 60);
+        }
+        if (typeof patch.desc === "string") {
+          updated.desc = patch.desc.trim().slice(0, 120);
+        }
+        if (typeof patch.lang === "string" && patch.lang.trim()) {
+          updated.lang = patch.lang.trim();
+        }
+        updated.updatedAt = Date.now();
+        store.put(updated);
+        tx.oncomplete = function () { resolve(updated); };
+        tx.onerror = function () { resolve(null); };
+      };
+      req.onerror = function () { resolve(null); };
+    });
+  }
+
+  async function saveSingleWord(wordObj) {
+    if (!wordObj || !wordObj.bookId) return null;
+    var db = await getDB();
+    var bookId = String(wordObj.bookId);
+    var isNew = !wordObj.id;
+    var normalized = Object.assign({}, wordObj);
+    if (!normalized.id) {
+      normalized.id = bookId + "_custom_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    }
+    normalized.bookId = bookId;
+    normalized.word = String(normalized.word || "").trim();
+    if (!normalized.word) return null;
+    normalized.reading = String(normalized.reading || "").trim();
+    normalized.phonetic = String(normalized.phonetic || "").trim();
+    normalized.pos = String(normalized.pos || "").trim();
+    normalized.meaningCn = String(normalized.meaningCn || "").trim();
+    normalized.lang = String(normalized.lang || detectLang(normalized.word) || "en");
+    if (!Array.isArray(normalized.examples)) {
+      normalized.examples = [];
+    }
+    return new Promise(function (resolve) {
+      var tx = db.transaction(["words", "books"], "readwrite");
+      var ws = tx.objectStore("words");
+      var bs = tx.objectStore("books");
+      var putAndCount = function () {
+        if (typeof normalized.order !== "number") {
+          normalized.order = Date.now();
+        }
+        ws.put(normalized);
+        if (isNew) {
+          var bReq = bs.get(bookId);
+          bReq.onsuccess = function () {
+            var bk = bReq.result;
+            if (bk) {
+              bk.wordCount = (Number(bk.wordCount) || 0) + 1;
+              bk.updatedAt = Date.now();
+              bs.put(bk);
+            }
+          };
+        }
+      };
+      putAndCount();
+      tx.oncomplete = function () { resolve(normalized); };
+      tx.onerror = function () { resolve(null); };
+    });
+  }
+
+  async function deleteSingleWord(bookId, wordId) {
+    if (!bookId || !wordId) return false;
+    var db = await getDB();
+    var bid = String(bookId);
+    var wid = String(wordId);
+    return new Promise(function (resolve) {
+      var tx = db.transaction(["words", "progress", "books"], "readwrite");
+      var ws = tx.objectStore("words");
+      var ps = tx.objectStore("progress");
+      var bs = tx.objectStore("books");
+      ws.delete(wid);
+      ps.delete(wid);
+      var bReq = bs.get(bid);
+      bReq.onsuccess = function () {
+        var bk = bReq.result;
+        if (bk) {
+          bk.wordCount = Math.max(0, (Number(bk.wordCount) || 1) - 1);
+          bk.updatedAt = Date.now();
+          bs.put(bk);
+        }
+      };
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { resolve(false); };
+    });
+  }
+
   return {
-    VERSION: "1.1.0",
+    VERSION: "1.2.0",
     GITHUB_PRESETS: GITHUB_PRESETS,
     BUILTIN_BOOKS: BUILTIN_BOOKS,
     parseVocabInput: parseVocabInput,
@@ -1229,6 +1334,9 @@
     listBooks: listBooks,
     saveBookWithWords: saveBookWithWords,
     getBookWords: getBookWords,
+    updateBookMeta: updateBookMeta,
+    saveSingleWord: saveSingleWord,
+    deleteSingleWord: deleteSingleWord,
     appendWordExample: appendWordExample,
     deleteBook: deleteBook,
     getBookProgressMap: getBookProgressMap,

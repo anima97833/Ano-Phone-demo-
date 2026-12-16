@@ -532,13 +532,22 @@
       ? ((fillerChar && fillerChar.profile && fillerChar.profile.userNickname) || (myPersona && myPersona.name) || "你")
       : ((targetChar && targetChar.name) || "对方");
 
-    var sysPrompt = "你现在完全化身角色【" + fillerName + "】，正在以第一人称真实口吻填写一份关于【" + targetName + "】的「" + templateTitle + "」。回答必须极度贴合你自身的性格、MBTI、星座、语言风格与真实互动经历，细腻、有梗、有真情实感，绝不要像AI客服那样敷衍。必须严格输出纯 JSON 格式。";
+    var sysPrompt = [
+      "你现在完全化身填写者【" + fillerName + "】，正在亲手填写一份关于对方【" + targetName + "】的「" + templateTitle + "」。",
+      "【最高铁律 · 严禁填错对象】整份问卷的每一道题问的都是被填写对象【" + targetName + "】，绝不是你【" + fillerName + "】自己！",
+      "例如题目问“最喜欢的颜色”“口头禅”“隐藏的一面”“软肋”，全部必须是在描述、评价或猜测【" + targetName + "】，严禁写成【" + fillerName + "】的自我介绍。",
+      "回答必须严格贴合你【" + fillerName + "】自身的性格、MBTI、星座、语言风格、个人背景、已开启的世界书设定及双方真实互动经历，自然使用“你”或对方称呼来指代【" + targetName + "】，绝不要像AI客服那样敷衍。必须严格输出纯 JSON 格式。"
+    ].join("\n");
 
     var blocks = [];
-    blocks.push(formatCharacterProfile(fillerChar, "填写者自身完整角色配置"));
+    blocks.push(formatCharacterProfile(fillerChar, "填写者视角与口吻设定（这是你自己：" + fillerName + "，仅用于决定你的语气与视角，切勿把题目答成你的自我介绍）"));
+
+    if (worldContext && String(worldContext).trim()) {
+      blocks.push("【已开启的世界书设定】\n" + String(worldContext).trim().slice(0, 2200));
+    }
 
     if (targetType === "user") {
-      var uLines = ["【被填写对象：用户身份配置】", "- 称呼：" + targetName];
+      var uLines = ["【本次问卷的唯一被填写对象：" + targetName + "（所有题目必须围绕 TA 来写）】", "- 称呼：" + targetName];
       if (myPersona) {
         if (myPersona.name) uLines.push("- 身份名：" + myPersona.name);
         if (myPersona.personality) uLines.push("- 性格设定：" + myPersona.personality);
@@ -546,11 +555,7 @@
       }
       blocks.push(uLines.join("\n"));
     } else if (targetChar) {
-      blocks.push(formatCharacterProfile(targetChar, "被填写对象角色资料"));
-    }
-
-    if (worldContext && String(worldContext).trim()) {
-      blocks.push("【已开启的世界书设定】\n" + String(worldContext).trim().slice(0, 2200));
+      blocks.push(formatCharacterProfile(targetChar, "本次问卷的唯一被填写对象：" + targetName + "（所有题目必须围绕 TA 来写）"));
     }
 
     if (targetType === "user") {
@@ -561,17 +566,18 @@
     }
 
     var qListText = questionsBatch.map(function (q, idx) {
-      return (idx + 1) + ". " + q;
+      return (idx + 1) + ". " + q + "（描写对象：【" + targetName + "】）";
     }).join("\n");
 
     blocks.push([
-      "【本次需要填写的题目（共 " + questionsBatch.length + " 题）】",
+      "【本次需要填写的题目（共 " + questionsBatch.length + " 题 · 全部描写对象均为：" + targetName + "）】",
       qListText,
       "",
       "【输出要求】",
-      "1. 请严格以【" + fillerName + "】的口吻、语气和性格回答每一题，每题字数 10~45 字为宜（精炼传神，像亲手填表一样自然）。",
-      "2. 必须严格输出纯 JSON 对象，不要包裹 ```json，直接以 { 开头、} 结尾：",
-      '{ "answers": [ { "q": "原题目", "a": "你的亲笔填写内容" } ] }'
+      "1. 铁律复核：每一题的答案都必须是在写【" + targetName + "】，绝对禁止写成【" + fillerName + "】自己的情况！",
+      "2. 请严格以【" + fillerName + "】的口吻、语气和性格回答每一题，每题字数 10~45 字为宜（精炼传神，像亲手填表一样自然）。",
+      "3. JSON 中的 q 字段请保留原题干文字（不要带上括号里的描写对象提示），必须严格输出纯 JSON 对象，不要包裹 ```json，直接以 { 开头、} 结尾：",
+      '{ "answers": [ { "q": "原题目", "a": "你写给' + targetName + '的亲笔内容" } ] }'
     ].join("\n"));
 
     return {
@@ -2047,7 +2053,20 @@
                 );
               })
             );
-          })()
+          })(),
+          global.ImpressionFormReviewEngine &&
+          typeof global.ImpressionFormReviewEngine.MutualReviewPanel === "function" &&
+          React.createElement(global.ImpressionFormReviewEngine.MutualReviewPanel, {
+            record: currentRecord,
+            findCharById: findCharById,
+            myPersona: myPersona,
+            onSaveReview: async function (nextReview) {
+              var nextRec = Object.assign({}, currentRecord, { mutualReview: nextReview });
+              setCurrentRecord(nextRec);
+              await saveFormRecord(nextRec);
+              setHistoryRecords(await loadAllFormRecords());
+            }
+          })
         )
       ),
 

@@ -460,7 +460,8 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 60px; 
+        max-width: 72px; 
+        letter-spacing: 0;
       }
       .ai-capsule {
         height: 44px;
@@ -514,7 +515,7 @@
 
       .dock-bar-container .icon-label {
         font-size: 10px;
-        max-width: 50px;
+        max-width: 64px;
       }
 
       .icon-item-placeholder {
@@ -996,8 +997,8 @@
         }
 
         .icon-label {
-          font-size: 10px;
-          max-width: 50px;
+          font-size: 10.5px;
+          max-width: 70px;
         }
       }
 
