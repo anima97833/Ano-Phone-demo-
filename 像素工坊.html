@@ -5,8 +5,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>青瓷像素工坊 · 古风换装与造物小店</title>
+  <title>青瓷像素小屋 · 古风换装与造物小居</title>
   <script src="Milvus/pixel_char_rig_engine.js?v=1795720000521"></script>
+  <script src="Milvus/pixel_world_editor_enhancer.js?v=1795720000533"></script>
+  <script src="Milvus/pixel_world_prop_engine.js?v=1795720000532"></script>
+  <script src="Milvus/pixel_house_guest_engine.js?v=1795720000532"></script>
   <style>
     :root {
       --void: #120e10;
@@ -175,6 +178,42 @@
       justify-content: space-between;
       padding: 8px 10px;
       gap: 10px;
+    }
+
+    .sel-placed-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      z-index: 24;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 7px;
+      background: rgba(34, 22, 18, 0.92);
+      border: 2px solid #eab954;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      color: #fffaf0;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      max-width: 96%;
+      overflow-x: auto;
+    }
+    .sel-placed-bar.show { display: flex; }
+    .sel-bar-btn {
+      padding: 2px 6px;
+      border: 1.5px solid #c9ae8b;
+      background: #f5ebd8;
+      color: #3b241b;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .sel-bar-btn.danger {
+      background: #c9564a;
+      border-color: #7c241b;
+      color: #fffaf0;
     }
 
     .editor-stage.show {
@@ -838,13 +877,15 @@
     <symbol id="px-import" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M4 16v4h16v-4"/></symbol>
     <symbol id="px-share" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M9.3 10.8l5.4-3.4M9.3 13.2l5.4 3.4"/></symbol>
     <symbol id="px-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M17 9.5h4M3 14.5h4M17 14.5h4M10.5 9.5l4 2.5-4 2.5v-5z"/></symbol>
+    <symbol id="px-guests" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M15 14.2c2.2.3 4.5 1.8 4.5 4.8"/></symbol>
   </svg>
 
   <div class="game-shell">
     <!-- 顶部状态条 -->
     <div class="top-hud">
-      <div class="hud-plaque"><svg class="px-ic"><use href="#px-lantern"/></svg>青瓷像素工坊</div>
+      <div class="hud-plaque"><svg class="px-ic"><use href="#px-lantern"/></svg>青瓷像素小屋</div>
       <div class="hud-actions">
+        <button class="px-btn" id="btn-guests" title="邀请名士串门 / 为名士打扮"><svg class="px-ic"><use href="#px-guests"/></svg></button>
         <button class="px-btn" id="btn-time" title="切换时辰：晨光 / 暖暮 / 灯宵"><svg class="px-ic"><use href="#px-sun"/></svg></button>
         <button class="px-btn active" id="btn-sfx" title="音效开关"><svg class="px-ic"><use href="#px-sound"/></svg></button>
         <button class="px-btn" id="btn-import-art" title="导入 Aseprite / 像素图"><svg class="px-ic"><use href="#px-import"/></svg></button>
@@ -859,6 +900,14 @@
         <canvas id="scene-canvas" width="360" height="252"></canvas>
         <div class="room-nav-bar" id="room-nav-bar"></div>
         <div class="stage-hint" id="stage-hint">点击地板行走 · 点小人互动</div>
+        <div class="sel-placed-bar" id="sel-placed-bar">
+          <span id="sel-placed-lbl">摆设 1×</span>
+          <button type="button" class="sel-bar-btn" id="btn-sel-smaller">缩小</button>
+          <button type="button" class="sel-bar-btn" id="btn-sel-bigger">放大</button>
+          <button type="button" class="sel-bar-btn" id="btn-sel-props">物性</button>
+          <button type="button" class="sel-bar-btn danger" id="btn-sel-remove">删除</button>
+          <button type="button" class="sel-bar-btn" id="btn-sel-done">完成</button>
+        </div>
 
         <!-- 16x16 像素绘制工坊 -->
         <div class="editor-stage" id="editor-stage">
@@ -881,6 +930,7 @@
               <button class="tool-btn" id="btn-clear">清空</button>
             </div>
             <button class="apply-btn" id="btn-save-art">保存并应用</button>
+            <button class="tool-btn" id="btn-to-bead" style="width:100%;margin-top:4px;">转拼豆图纸</button>
           </div>
         </div>
       </div>
@@ -889,8 +939,8 @@
     <!-- 底部 RPG 换装 / 画板 / 布景面板 -->
     <div class="bottom-panel">
       <div class="rpg-dialog">
-        <span class="dialog-speaker" id="dialog-speaker">工坊</span>
-        <div class="dialog-text" id="dialog-text">欢迎来到青瓷像素工坊！给小人换上古风衣裳，还能自己画头饰、建筑和摆设放进店里哦~</div>
+        <span class="dialog-speaker" id="dialog-speaker">小屋</span>
+        <div class="dialog-text" id="dialog-text">欢迎来到青瓷像素小屋！屋主始终是你本人，既可点顶栏邀名士来串门或为TA打扮，也能给画好的物件写物性哦~</div>
       </div>
 
       <div class="panel-tabs">
@@ -2175,8 +2225,11 @@
         this.importArtState = null;
         if (!Array.isArray(this.state.recentColors)) this.state.recentColors = [];
 
-        // 场景布景当前选中要摆放的物品 ID（或 'remove'）
+        // 场景布景当前选中要摆放的物品 ID（或 'remove'）与选中/拖拽/缩放状态
         this.selectedPlaceId = 'tpl_stove';
+        this.selectedPlacedUid = null;
+        this.dragPlaced = null;
+        this.buildScale = 1.0;
 
         // 场景中的小人状态
         this.char = {
@@ -2189,6 +2242,12 @@
          };
         this.particles = [];
         this.roomBgCache = new Map();
+
+        // 宾客串门管理器 & 试衣目标（屋主固定为自己，给名士打扮使用临时试衣快照隔离）
+        this.guestMgr = (window.PixelHouseGuestEngine && typeof window.PixelHouseGuestEngine.createGuestManager === 'function')
+          ? window.PixelHouseGuestEngine.createGuestManager()
+          : null;
+        this.dressTarget = { type: 'self', charId: '', name: '', snapshotSelfOutfit: null };
 
         this.rebuildBackground();
         this.bindGlobalEvents();
@@ -2274,6 +2333,7 @@
         this.state.placed = this.state.placed.filter((pl) => pl.x <= maxX - 8);
         this.char.x = Math.min(this.char.x, maxX - 4);
         this.char.tx = Math.min(this.char.tx, maxX - 4);
+        if (this.guestMgr) this.guestMgr.clampToBounds(this.getGuestBounds());
         this.targetCamX = Math.min(this.targetCamX, this.getMaxCamX());
         this.camX = Math.min(this.camX, this.getMaxCamX());
         this.saveState();
@@ -2464,11 +2524,89 @@
         document.getElementById('btn-close-modal').addEventListener('click', () => {
           document.getElementById('snap-modal').classList.remove('show');
         });
+        const guestBtn = document.getElementById('btn-guests');
+        if (guestBtn) {
+          guestBtn.addEventListener('click', () => {
+            this.sfx.click();
+            this.openGuestModal();
+          });
+        }
+        // 选中物体浮动操作条事件（缩小 / 放大 / 物性 / 确认删除 / 完成）
+        const resizeSelectedHousePlaced = (delta) => {
+          const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+          if (!pl) return;
+          const cur = Number(pl.scale) || 1.0;
+          const next = Math.max(0.5, Math.min(2.5, Math.round((cur + delta) * 4) / 4));
+          pl.scale = next;
+          this.saveState();
+          this.sfx.click();
+          this.updateSelectedPlacedBar();
+        };
+        const btnSm = document.getElementById('btn-sel-smaller');
+        const btnBg = document.getElementById('btn-sel-bigger');
+        const btnPr = document.getElementById('btn-sel-props');
+        const btnRm = document.getElementById('btn-sel-remove');
+        const btnDn = document.getElementById('btn-sel-done');
+        if (btnSm) btnSm.addEventListener('click', () => resizeSelectedHousePlaced(-0.25));
+        if (btnBg) btnBg.addEventListener('click', () => resizeSelectedHousePlaced(0.25));
+        if (btnPr) {
+          btnPr.addEventListener('click', () => {
+            const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+            if (!pl || !window.PixelWorldPropEngine) return;
+            const sp = this.getAllItemMap()[pl.itemId];
+            const curProps = window.PixelWorldPropEngine.resolveEffectiveProps(pl, sp);
+            window.PixelWorldPropEngine.openPropEditorModal({
+              modalTitle: '编辑小屋摆设物性',
+              defaultTitle: (curProps && curProps.title) || (sp && sp.name) || '小屋摆设',
+              initialProps: curProps,
+              pixels: sp && (sp.pixels || (sp.frames && sp.frames[0])),
+              onSave: (saved) => {
+                pl.props = saved || undefined;
+                this.saveState();
+                this.sfx.save();
+                this.updateSelectedPlacedBar();
+                this.say('物性', saved ? `已为「${saved.title}」写入物性！` : '已清空该摆设的自定义物性。');
+              }
+            });
+          });
+        }
+        if (btnRm) {
+          btnRm.addEventListener('click', () => {
+            const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+            if (!pl) return;
+            const sp = this.getAllItemMap()[pl.itemId];
+            const title = (pl.props && pl.props.title) || (sp && sp.name) || '该摆设';
+            const doRemove = () => {
+              this.state.placed = this.state.placed.filter((x) => x.uid !== pl.uid);
+              this.selectedPlacedUid = null;
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('布景', `已删除「${title}」！`);
+            };
+            if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+              window.PixelWorldEditorEnhancer.confirmDelete({
+                title: '确认删除摆设',
+                message: `确定要删除小屋里的「${title}」吗？`,
+                confirmLabel: '确认删除',
+                onConfirm: doRemove
+              });
+            } else {
+              doRemove();
+            }
+          });
+        }
+        if (btnDn) {
+          btnDn.addEventListener('click', () => {
+            this.selectedPlacedUid = null;
+            this.updateSelectedPlacedBar();
+          });
+        }
         document.getElementById('btn-download-img').addEventListener('click', () => {
           const url = document.getElementById('snap-img').src;
           const a = document.createElement('a');
           a.href = url;
-          a.download = `青瓷像素工坊_${Date.now()}.png`;
+          a.download = `青瓷像素小屋_${Date.now()}.png`;
           a.click();
         });
         const panoBtn = document.getElementById('btn-pano-img');
@@ -2487,12 +2625,42 @@
           });
         });
 
-        // 场景画布交互：支持左右拖拽平移浏览无限房间 + 轻点行走/摆放
+        // 场景画布交互：支持左右拖拽平移浏览无限房间 + 布景模式直接拖拽挪动物体 + 轻点行走/选中/摆放
         this.sceneCanvas.addEventListener('pointerdown', (e) => {
-          this.sfx.unlock();
-          this.sceneCanvas.setPointerCapture(e.pointerId);
+          try { this.sfx.unlock(); } catch (_) {}
+          this.dragPlaced = null;
+          const rect = this.sceneCanvas.getBoundingClientRect();
+          if (this.activeTab === 'room' && this.selectedPlaceId !== 'remove' && rect.width && rect.height) {
+            const lx = ((e.clientX - rect.left) / rect.width) * SW + Math.round(this.camX);
+            const ly = ((e.clientY - rect.top) / rect.height) * SH;
+            const hit = this.findPlacedAt(lx, ly);
+            if (hit) {
+              this.dragPlaced = {
+                id: e.pointerId,
+                pointerType: e.pointerType || 'mouse',
+                pl: hit,
+                sx: e.clientX,
+                sy: e.clientY,
+                ox: hit.x,
+                oy: hit.y,
+                moved: false
+              };
+              try {
+                if (e.pointerType !== 'touch' && typeof this.sceneCanvas.setPointerCapture === 'function') {
+                  this.sceneCanvas.setPointerCapture(e.pointerId);
+                }
+              } catch (_) {}
+              return;
+            }
+          }
+          try {
+            if (e.pointerType !== 'touch' && typeof this.sceneCanvas.setPointerCapture === 'function') {
+              this.sceneCanvas.setPointerCapture(e.pointerId);
+            }
+          } catch (_) {}
           this.scenePan = {
             id: e.pointerId,
+            pointerType: e.pointerType || 'mouse',
             startX: e.clientX,
             startY: e.clientY,
             startCamX: this.camX,
@@ -2501,9 +2669,33 @@
         });
 
         this.sceneCanvas.addEventListener('pointermove', (e) => {
+          if (this.dragPlaced && this.dragPlaced.id === e.pointerId) {
+            const dx = e.clientX - this.dragPlaced.sx;
+            const dy = e.clientY - this.dragPlaced.sy;
+            const threshold = this.dragPlaced.pointerType === 'touch' ? 10 : 4;
+            if (!this.dragPlaced.moved && Math.hypot(dx, dy) > threshold) {
+              this.dragPlaced.moved = true;
+              this.selectedPlacedUid = this.dragPlaced.pl.uid;
+              this.updateSelectedPlacedBar();
+            }
+            if (this.dragPlaced.moved) {
+              const rect = this.sceneCanvas.getBoundingClientRect();
+              if (rect.width && rect.height) {
+                const dwx = (dx / rect.width) * SW;
+                const dwy = (dy / rect.height) * SH;
+                const sz = 16 * (this.dragPlaced.pl.scale || 1);
+                const nx = Math.round((this.dragPlaced.ox + dwx) / 4) * 4;
+                const ny = Math.round((this.dragPlaced.oy + dwy) / 4) * 4;
+                this.dragPlaced.pl.x = Math.max(8, Math.min(this.getWorldWidth() - Math.max(12, sz) - 4, nx));
+                this.dragPlaced.pl.y = Math.max(12, Math.min(SH - Math.max(12, sz) - 8, ny));
+              }
+            }
+            return;
+          }
           if (!this.scenePan || this.scenePan.id !== e.pointerId) return;
           const dx = e.clientX - this.scenePan.startX;
-          if (!this.scenePan.moved && Math.abs(dx) > 6 && this.getMaxCamX() > 0) {
+          const panThreshold = this.scenePan.pointerType === 'touch' ? 14 : 6;
+          if (!this.scenePan.moved && Math.abs(dx) > panThreshold && this.getMaxCamX() > 0) {
             this.scenePan.moved = true;
             this.manualCam = true;
           }
@@ -2517,8 +2709,25 @@
         });
 
         const endScenePointer = (e) => {
+          if (this.dragPlaced && this.dragPlaced.id === e.pointerId) {
+            const dp = this.dragPlaced;
+            this.dragPlaced = null;
+            if (dp.moved) {
+              this.saveState();
+              this.sfx.click();
+              this.say('布景', '已挪动物体位置，松手自动落稳！');
+              return;
+            }
+            this.selectedPlacedUid = dp.pl.uid;
+            this.sfx.click();
+            this.updateSelectedPlacedBar();
+            this.say('布景', '已选中物体！可按住拖拽移动，或点底部浮条「缩小 / 放大 / 物性 / 删除」。');
+            return;
+          }
           if (!this.scenePan || this.scenePan.id !== e.pointerId) return;
           const wasMoved = this.scenePan.moved;
+          const sx = this.scenePan.startX;
+          const sy = this.scenePan.startY;
           this.scenePan = null;
           if (wasMoved) {
             this.renderRoomNavBar();
@@ -2526,8 +2735,11 @@
             return;
           }
           const rect = this.sceneCanvas.getBoundingClientRect();
-          const lx = Math.floor(((e.clientX - rect.left) / rect.width) * SW) + Math.round(this.camX);
-          const ly = Math.floor(((e.clientY - rect.top) / rect.height) * SH);
+          if (!rect.width || !rect.height) return;
+          const cx = Number.isFinite(e.clientX) ? e.clientX : sx;
+          const cy = Number.isFinite(e.clientY) ? e.clientY : sy;
+          const lx = Math.floor(((cx - rect.left) / rect.width) * SW) + Math.round(this.camX);
+          const ly = Math.floor(((cy - rect.top) / rect.height) * SH);
 
           if (this.activeTab === 'room') {
             this.handleRoomTap(lx, ly);
@@ -2536,7 +2748,7 @@
           }
         };
         this.sceneCanvas.addEventListener('pointerup', endScenePointer);
-        this.sceneCanvas.addEventListener('pointercancel', () => { this.scenePan = null; });
+        this.sceneCanvas.addEventListener('pointercancel', () => { this.scenePan = null; this.dragPlaced = null; });
 
         // 像素画板触摸绘制事件（自适应 16×16 / 26×26 / 32×32 分辨率）
         const getCell = (e) => {
@@ -2614,6 +2826,30 @@
         document.getElementById('btn-save-art').addEventListener('click', () => {
           this.saveAndApplyDrawing();
         });
+        const toBeadBtn = document.getElementById('btn-to-bead');
+        if (toBeadBtn) {
+          toBeadBtn.addEventListener('click', () => {
+            if (!this.draftPixels || !this.draftPixels.some(Boolean)) {
+              this.say('提示', '画布还是空的，先画几笔再转拼豆图纸吧！');
+              return;
+            }
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({
+                type: 'milvus:exportToBeadWorkshop',
+                payload: {
+                  title: '像素小屋手绘',
+                  author: '青瓷像素小屋',
+                  pixels: [...this.draftPixels],
+                  size: this.draftSize || 16
+                }
+              }, '*');
+              this.sfx.save();
+              this.say('转拼豆', '已量化为 MARD 221 拼豆图纸并存入「像素拼豆工坊」图纸库！');
+            } else {
+              this.say('提示', '请在小手机内打开像素小屋，即可一键同步至像素拼豆工坊。');
+            }
+          });
+        }
       }
 
       syncStageVisibility() {
@@ -2630,19 +2866,252 @@
             : '点击地板行走 · 左右滑动漫游延展屋室';
         }
         this.renderRoomNavBar();
+        this.updateSelectedPlacedBar();
+      }
+
+      findPlacedAt(wx, wy) {
+        for (let i = this.state.placed.length - 1; i >= 0; i--) {
+          const pl = this.state.placed[i];
+          if (!pl) continue;
+          const sz = 16 * (pl.scale || 1);
+          if (wx >= pl.x && wx <= pl.x + sz && wy >= pl.y && wy <= pl.y + sz) {
+            return pl;
+          }
+        }
+        return null;
+      }
+
+      updateSelectedPlacedBar() {
+        const bar = document.getElementById('sel-placed-bar');
+        const lbl = document.getElementById('sel-placed-lbl');
+        if (!bar) return;
+        const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+        if (!pl || this.activeTab !== 'room') {
+          bar.classList.remove('show');
+          return;
+        }
+        const item = this.getAllItemMap()[pl.itemId];
+        const sc = pl.scale || 1;
+        const name = (pl.props && pl.props.title) || (item && item.name) || '摆设';
+        if (lbl) lbl.textContent = `${name} ${sc.toFixed(2).replace(/\.00$/, '')}×`;
+        bar.classList.add('show');
+      }
+
+      getGuestBounds() {
+        return { minX: 18, maxX: Math.max(40, this.getWorldWidth() - 18), minY: 60, maxY: SH - 14 };
+      }
+
+      getPropAdapter() {
+        const self = this;
+        return {
+          state: this.state,
+          player: this.char,
+          npcs: this.guestMgr ? this.guestMgr.getGuests() : [],
+          getAllSpritesMap: () => self.getAllItemMap(),
+          isWalkable: (x, y) => x >= 14 && x <= self.getWorldWidth() - 14 && y >= 50 && y <= SH - 12,
+          spawnPluginFx: (x, y, kind, count) => {
+            const colMap = { sparkle: '#eab954', petals: '#f5a9b8', hearts: '#ef6c74', notes: '#7ea898' };
+            const n = Math.min(6, count || 4);
+            for (let i = 0; i < n; i++) {
+              self.particles.push({
+                x: x + (Math.random() - 0.5) * 14,
+                y: y - 10 - Math.random() * 8,
+                vy: -0.25 - Math.random() * 0.2,
+                life: 28 + Math.floor(Math.random() * 14),
+                shape: kind === 'hearts' ? 'heart' : 'star',
+                col: colMap[kind] || '#eab954'
+              });
+            }
+          },
+          sfx: this.sfx,
+          say: (sp, txt) => self.say(sp, txt),
+          saveState: () => self.saveState()
+        };
+      }
+
+      openGuestModal() {
+        if (!this.guestMgr || !window.PixelHouseGuestEngine) return;
+        window.PixelHouseGuestEngine.openGuestAndDressModal({
+          manager: this.guestMgr,
+          getBounds: () => this.getGuestBounds(),
+          onToast: (msg) => this.say('小屋', msg),
+          onGuestsChanged: (res, ch) => {
+            this.sfx.click();
+            this.say('串门', res && res.invited ? `已邀请「${ch.name}」来像素小屋串门！` : `已礼送「${ch.name}」暂别小屋。`);
+          },
+          onStartDressChar: (ch) => this.startDressChar(ch)
+        });
+      }
+
+      startDressChar(ch) {
+        if (!ch || !ch.charId) return;
+        if (this.dressTarget.type === 'self') {
+          this.dressTarget.snapshotSelfOutfit = JSON.parse(JSON.stringify(this.state.outfit));
+        }
+        this.dressTarget.type = 'char';
+        this.dressTarget.charId = String(ch.charId);
+        this.dressTarget.name = String(ch.name || '名士');
+        if (ch.outfit && typeof ch.outfit === 'object') {
+          this.state.outfit = Object.assign({}, this.state.outfit, JSON.parse(JSON.stringify(ch.outfit)));
+        }
+        this.activeTab = 'dress';
+        document.querySelectorAll('.p-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'dress'));
+        this.syncStageVisibility();
+        this.renderPanel();
+        this.syncDressBanner();
+        this.say('名士试衣', `正在为「${this.dressTarget.name}」试穿装扮，完成后点上方「保存装扮」，小屋主人将自动切回你自己。`);
+      }
+
+      finishDressChar(save) {
+        if (this.dressTarget.type !== 'char') return;
+        const cid = this.dressTarget.charId;
+        const cname = this.dressTarget.name;
+        const dressedOutfit = JSON.parse(JSON.stringify(this.state.outfit));
+        if (save) {
+          if (this.guestMgr) this.guestMgr.updateCharOutfit(cid, dressedOutfit);
+          const usedIds = new Set(Object.values(dressedOutfit).filter((v) => typeof v === 'string' && v));
+          const customSprites = (this.state.customItems || [])
+            .filter((it) => it && it.id && usedIds.has(it.id))
+            .map((it) => {
+              const cp = JSON.parse(JSON.stringify(it));
+              if (!Array.isArray(cp.pixels) && Array.isArray(cp.frames) && Array.isArray(cp.frames[0])) cp.pixels = cp.frames[0];
+              return cp;
+            });
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'milvus:saveCharOutfitFromHouse',
+              charId: cid,
+              charName: cname,
+              outfit: dressedOutfit,
+              customSprites
+            }, '*');
+          }
+          this.sfx.save();
+          this.say('装扮已保存', `「${cname}」的新装扮已同步至串门与大世界，屋主已切回你自己！`);
+        } else {
+          this.sfx.click();
+          this.say('试衣结束', '已取消试衣，屋主已切回你自己。');
+        }
+        if (this.dressTarget.snapshotSelfOutfit) {
+          this.state.outfit = JSON.parse(JSON.stringify(this.dressTarget.snapshotSelfOutfit));
+        }
+        this.dressTarget = { type: 'self', charId: '', name: '', snapshotSelfOutfit: null };
+        this.saveState();
+        this.syncDressBanner();
+        this.renderPanel();
+      }
+
+      syncDressBanner() {
+        const box = document.querySelector('.stage-box');
+        if (window.PixelHouseGuestEngine && box) {
+          window.PixelHouseGuestEngine.renderDressBanner(
+            box,
+            this.dressTarget,
+            () => this.finishDressChar(true),
+            () => this.finishDressChar(false)
+          );
+        }
+      }
+
+      openHousePlacedInteract(pl) {
+        if (!pl || !window.PixelWorldPropEngine) return;
+        const itemMap = this.getAllItemMap();
+        const sp = itemMap[pl.itemId];
+        const eff = () => window.PixelWorldPropEngine.resolveEffectiveProps(pl, sp) || {
+          title: (sp && sp.name) || '小屋摆设',
+          description: '',
+          behavior: 'none'
+        };
+        const openEdit = () => {
+          window.PixelWorldPropEngine.openPropEditorModal({
+            modalTitle: '编辑小屋摆设物性',
+            defaultTitle: eff().title,
+            initialProps: window.PixelWorldPropEngine.resolveEffectiveProps(pl, sp),
+            pixels: sp && (sp.pixels || (sp.frames && sp.frames[0])),
+            onSave: (saved) => {
+              pl.props = saved || undefined;
+              this.saveState();
+              this.sfx.save();
+              this.say('物性', saved ? `已为「${saved.title}」写入物性！靠近即可触发互动，也可查看每日接触档案。` : '已清空该摆设的自定义物性。');
+            }
+          });
+        };
+        const sceneLabel = `青瓷像素小屋 · 第${this.getCurrentRoomIdx() + 1}室`;
+        const allCharsForFallback = this.guestMgr ? this.guestMgr.getRoster() : [];
+        window.PixelWorldPropEngine.openObjectInteractPrompt({
+          props: eff(),
+          defaultTitle: (sp && sp.name) || '小屋摆设',
+          pixels: sp && (sp.pixels || (sp.frames && sp.frames[0])),
+          encounters: pl.encounters || [],
+          onEditProps: openEdit,
+          onTouchNow: () => {
+            window.PixelWorldPropEngine.triggerBehaviorOnActor(this.getPropAdapter(), pl, eff(), this.char, 'player', Date.now());
+          },
+          onViewEncounterPanel: () => {
+            window.PixelWorldPropEngine.openEncounterStatePanel({
+              placed: pl,
+              props: eff(),
+              defaultTitle: (sp && sp.name) || '小屋摆设',
+              pixels: sp && (sp.pixels || (sp.frames && sp.frames[0])),
+              npcs: allCharsForFallback,
+              sceneLabel,
+              onEditProps: openEdit
+            });
+          }
+        });
       }
 
       /* ==================== 场景行走与布景摆放逻辑 ==================== */
       handleWalkTap(x, y) {
-        // 点到小人本人 -> 开心蹦一下冒爱心！
+        // 1. 点到串门名士 -> 互动打招呼或请求实景闲谈
+        if (this.guestMgr) {
+          const hitGuest = this.guestMgr.findGuestAt(x, y);
+          if (hitGuest) {
+            hitGuest.jumpV = 2.4;
+            hitGuest.wait = Math.max(hitGuest.wait || 0, 200);
+            this.sfx.dress();
+            const isEmbed = /[?&]embed=phone(?:&|$)/.test(window.location.search || '');
+            if (hitGuest.charId && isEmbed && window.parent && window.parent !== window) {
+              hitGuest.bubbleThinking = true;
+              hitGuest.bubbleText = '';
+              hitGuest.bubbleUntil = Date.now() + 15000;
+              window.parent.postMessage({
+                type: 'milvus:npcTalkRequest',
+                charId: hitGuest.charId,
+                charName: hitGuest.name,
+                zone: `青瓷像素小屋 · 第${this.getCurrentRoomIdx() + 1}室`,
+                timeLabel: '室内',
+                weatherLabel: '串门做客',
+                nearbyLandmarks: '青瓷像素小屋室内雅筑',
+                nearbyChars: this.guestMgr.getGuests().filter((g) => g !== hitGuest).map((g) => g.name).slice(0, 4)
+              }, '*');
+            } else {
+              hitGuest.bubbleThinking = false;
+              hitGuest.bubbleText = '你这小屋真雅致，我再多坐一会儿。';
+              hitGuest.bubbleUntil = Date.now() + 5000;
+              this.say(hitGuest.name, '你这小屋真雅致，我再多坐一会儿。');
+            }
+            return;
+          }
+        }
+        // 2. 点到屋主本人 -> 开心蹦一下冒爱心！
         if (Math.hypot(x - this.char.x, y - (this.char.y - 11)) < 14) {
           this.char.jumpV = 2.6;
           this.sfx.dress();
           this.particles.push({ x: this.char.x, y: this.char.y - 24, vy: -0.35, life: 36, shape: 'heart', col: '#ef6c74' });
-          this.say('小人', '今日这身打扮可还合掌柜心意？点「像素画板」还能给我画五官、发型和衣裙哦~');
+          this.say('屋主', '今日这身打扮可还合心意？点顶栏人像图标还能邀名士串门或为TA打扮哦~');
           return;
         }
-        // 点地板走过去（支持无限延展后的完整世界宽度）
+        // 3. 点到室内已摆放家具/建筑 -> 弹出物性编辑与每日接触档案询问框（兼容缩放尺寸）
+        if (window.PixelWorldPropEngine) {
+          const hitPl = this.findPlacedAt(x, y);
+          if (hitPl) {
+            this.sfx.click();
+            this.openHousePlacedInteract(hitPl);
+            return;
+          }
+        }
+        // 4. 点地板走过去（支持无限延展后的完整世界宽度）
         this.manualCam = false;
         this.char.tx = Math.max(16, Math.min(this.getWorldWidth() - 16, x));
         this.char.ty = Math.max(54, Math.min(SH - 12, y));
@@ -2650,36 +3119,61 @@
       }
 
       handleRoomTap(x, y) {
+        const sc = this.buildScale || 1.0;
+        const sz = 16 * sc;
         // 限制在整座延展屋子的地面可摆放区域
-        const gx = Math.max(12, Math.min(this.getWorldWidth() - 24, Math.round((x - 8) / 8) * 8));
-        const gy = Math.max(46, Math.min(SH - 24, Math.round((y - 8) / 8) * 8));
+        const gx = Math.max(8, Math.min(this.getWorldWidth() - Math.max(16, sz) - 4, Math.round((x - sz * 0.5) / 4) * 4));
+        const gy = Math.max(16, Math.min(SH - Math.max(16, sz) - 8, Math.round((y - sz * 0.5) / 4) * 4));
 
-        // 检查是否点中了某个已摆放的物件
-        const hitIdx = this.state.placed.findIndex((p) => x >= p.x && x <= p.x + 16 && y >= p.y && y <= p.y + 16);
+        // 检查是否点中了某个已摆放的物件（按缩放后真实尺寸倒序命中）
+        const hitPl = this.findPlacedAt(x, y);
 
         if (this.selectedPlaceId === 'remove') {
-          if (hitIdx >= 0) {
-            this.state.placed.splice(hitIdx, 1);
-            this.saveState();
-            this.sfx.click();
-            this.say('布景', '已收起该处摆设，地面清爽了不少！');
+          if (hitPl) {
+            const sp = this.getAllItemMap()[hitPl.itemId];
+            const title = (hitPl.props && hitPl.props.title) || (sp && sp.name) || '该摆设';
+            const doDel = () => {
+              this.state.placed = this.state.placed.filter((p) => p.uid !== hitPl.uid);
+              if (this.selectedPlacedUid === hitPl.uid) this.selectedPlacedUid = null;
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('布景', `已收起「${title}」，地面清爽了不少！`);
+            };
+            if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+              window.PixelWorldEditorEnhancer.confirmDelete({
+                title: '确认拆除摆设',
+                message: `确定要收起小屋中的「${title}」吗？`,
+                confirmLabel: '确认收起',
+                onConfirm: doDel
+              });
+            } else {
+              doDel();
+            }
           }
           return;
         }
 
-        // 如果点在完全相同格子的物件上，就替换掉；否则新增摆放（容量随房间数自动增长）
-        const maxPlaced = 24 * (this.state.roomCount || 1);
-        if (hitIdx >= 0 && Math.abs(this.state.placed[hitIdx].x - gx) <= 6 && Math.abs(this.state.placed[hitIdx].y - gy) <= 6) {
-          this.state.placed[hitIdx].itemId = this.selectedPlaceId;
-        } else {
-          if (this.state.placed.length >= maxPlaced) this.state.placed.shift();
-          this.state.placed.push({ uid: 'u' + Date.now(), itemId: this.selectedPlaceId, x: gx, y: gy });
+        // 点中已有物体 -> 选中以便放大/缩小/物性/删除
+        if (hitPl) {
+          this.selectedPlacedUid = hitPl.uid;
+          this.sfx.click();
+          this.updateSelectedPlacedBar();
+          this.say('布景', '已选中物体！可按住拖拽移动，或点底部浮条调整大小与物性。');
+          return;
         }
+
+        const maxPlaced = 24 * (this.state.roomCount || 1);
+        if (this.state.placed.length >= maxPlaced) this.state.placed.shift();
+        const newUid = 'u' + Date.now();
+        this.state.placed.push({ uid: newUid, itemId: this.selectedPlaceId, x: gx, y: gy, scale: sc });
+        this.selectedPlacedUid = newUid;
         this.saveState();
         this.sfx.place();
+        this.updateSelectedPlacedBar();
         const item = this.getAllItemMap()[this.selectedPlaceId];
-        this.particles.push({ x: gx + 8, y: gy, vy: -0.3, life: 28, shape: 'star', col: '#eab954' });
-        this.say('布景', `已将「${item ? item.name : '摆设'}」稳稳摆进小店！继续点别处可多摆几个~`);
+        this.particles.push({ x: gx + sz * 0.5, y: gy, vy: -0.3, life: 28, shape: 'star', col: '#eab954' });
+        this.say('布景', `已将「${item ? item.name : '摆设'}」摆进小屋！可直接拖拽挪动或调大小~`);
       }
 
       /* ==================== 16×16 像素画板核心逻辑 ==================== */
@@ -2984,10 +3478,31 @@
           this.say('大功告成', `自绘墙纸已铺满第 ${rIdx + 1} 室！切换其他房间可单独配不同墙纸~`);
         } else {
           this.selectedPlaceId = itemId;
-          // 顺便贴心自动摆一个在场景空位里让用户立刻看到！
-          this.state.placed.push({ uid: 'u' + Date.now(), itemId, x: 76, y: 66 });
+          const newPlaced = { uid: 'u' + Date.now(), itemId, x: 76, y: 66 };
+          this.state.placed.push(newPlaced);
           this.activeTab = 'room';
-          this.say('大功告成', '你的专属像素建筑/摆设已入店！点击地面任意位置还能多摆几个~');
+          const savedItem = this.state.customItems.find((c) => c.id === itemId);
+          this.say('大功告成', '你的专属像素建筑/摆设已入小屋！可继续点地面多摆几个，或在行走态点它写物性~');
+          if (window.PixelWorldPropEngine && typeof window.PixelWorldPropEngine.openPropEditorModal === 'function' && savedItem) {
+            window.PixelWorldPropEngine.openPropEditorModal({
+              modalTitle: '保存造物 · 赋予物性（可选）',
+              defaultTitle: savedItem.name,
+              initialProps: savedItem.props || null,
+              pixels: savedItem.pixels,
+              allowSkip: true,
+              onSkip: () => {},
+              onSave: (savedProps) => {
+                if (savedProps) {
+                  savedItem.name = savedProps.title || savedItem.name;
+                  savedItem.props = savedProps;
+                  newPlaced.props = savedProps;
+                  this.saveState();
+                  this.renderPanel();
+                  this.say('物性已写入', `已为「${savedItem.name}」赋予物性！主人或串门名士靠近即可触发互动~`);
+                }
+              }
+            });
+          }
         }
 
         this.saveState();
@@ -3604,15 +4119,54 @@
         clearBtn.className = 'mini-action';
         clearBtn.innerHTML = `${pxIc('broom')}清空地面`;
         clearBtn.addEventListener('click', () => {
-          this.state.placed = [];
-          this.saveState();
-          this.sfx.click();
-          this.say('布景', '地面摆设已全部收起，可以重新规划你的小店啦~');
+          const doClearAll = () => {
+            this.state.placed = [];
+            this.selectedPlacedUid = null;
+            this.saveState();
+            this.sfx.click();
+            this.updateSelectedPlacedBar();
+            this.say('布景', '地面摆设已全部收起，可以重新规划你的小屋啦~');
+          };
+          if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+            window.PixelWorldEditorEnhancer.confirmDelete({
+              title: '确认清空全部摆设',
+              message: `确定要清空小屋里全部 ${this.state.placed.length} 件地面摆设吗？`,
+              confirmLabel: '全部清空',
+              onConfirm: doClearAll
+            });
+          } else {
+            doClearAll();
+          }
         });
         actWrap.appendChild(clearBtn);
-        h1.innerHTML = `<span class="sec-title">第 ${curRoom + 1} 室墙纸与地砖（可逐间独立换装）</span>`;
+        h1.innerHTML = `<span class="sec-title">第 ${curRoom + 1} 室墙纸与地砖（点已有物体可拖拽与缩放）</span>`;
         h1.appendChild(actWrap);
         body.appendChild(h1);
+
+        // 默认摆放尺寸滑块（0.5× ~ 2.5×）
+        const szRow = document.createElement('div');
+        szRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin:4px 0 8px;padding:4px 8px;background:#f3ead7;border:1.5px solid #c5b094;border-radius:6px;';
+        const szLbl = document.createElement('span');
+        szLbl.style.cssText = 'font-size:11px;font-weight:800;color:#5c4334;white-space:nowrap;';
+        szLbl.textContent = '摆设尺寸';
+        const szSlider = document.createElement('input');
+        szSlider.type = 'range';
+        szSlider.min = '0.5';
+        szSlider.max = '2.5';
+        szSlider.step = '0.25';
+        szSlider.value = String(this.buildScale || 1.0);
+        szSlider.style.cssText = 'flex:1;accent-color:#547c6e;cursor:pointer;';
+        const szVal = document.createElement('span');
+        szVal.style.cssText = 'font-size:11px;font-weight:900;color:#2f5c50;background:#e1f0ea;border:1px solid #9dc1b4;border-radius:999px;padding:1px 7px;';
+        szVal.textContent = Number(this.buildScale || 1.0).toFixed(2).replace(/\.00$/, '') + 'x';
+        szSlider.addEventListener('input', () => {
+          this.buildScale = Number(szSlider.value) || 1.0;
+          szVal.textContent = this.buildScale.toFixed(2).replace(/\.00$/, '') + 'x';
+        });
+        szRow.appendChild(szLbl);
+        szRow.appendChild(szSlider);
+        szRow.appendChild(szVal);
+        body.appendChild(szRow);
 
         const tRow = document.createElement('div');
         tRow.className = 'pill-row';
@@ -3905,6 +4459,14 @@
           }
         }
 
+        // 串门名士自主漫步 & 室内家具物性靠近触发
+        if (this.guestMgr) {
+          this.guestMgr.step(this.getGuestBounds(), Date.now());
+        }
+        if (this.tick % 12 === 0 && window.PixelWorldPropEngine && typeof window.PixelWorldPropEngine.stepProximityTriggers === 'function') {
+          window.PixelWorldPropEngine.stepProximityTriggers(this.getPropAdapter(), Date.now());
+        }
+
         // 粒子更新
         for (let i = this.particles.length - 1; i >= 0; i--) {
           const pt = this.particles[i];
@@ -3977,26 +4539,54 @@
           }
         }
 
-        // 按 Y 坐标深度排序绘制：视口内可见摆设/建筑 + 像素小人
-        const visiblePlaced = this.state.placed.filter((pl) => pl.x + 16 >= cx && pl.x <= cx + SW);
+        // 按 Y 坐标深度排序绘制：视口内可见摆设/建筑（支持缩放与选中虚线框）+ 屋主 + 串门名士
+        const visiblePlaced = this.state.placed.filter((pl) => {
+          const sz = 16 * (pl.scale || 1);
+          return pl.x + sz >= cx && pl.x <= cx + SW;
+        });
+        const visibleGuests = (this.guestMgr ? this.guestMgr.getGuests() : []).filter((g) => g.x + 20 >= cx && g.x - 20 <= cx + SW);
+        const nowDraw = Date.now();
         const renderList = [
           {
             y: this.char.y,
             draw: () => drawCustomCharacter(p, this.char.x - cx, this.char.y, this.state.outfit, itemMap, this.char.walkPhase, this.char.dir, this.char.jump, this.tick)
           },
-          ...visiblePlaced.map((pl) => ({
-            y: pl.y + 15,
+          ...visibleGuests.map((g) => ({
+            y: g.y,
             draw: () => {
-              const item = itemMap[pl.itemId];
-              if (!item) return;
-              const sx = pl.x - cx;
-              p.rect(sx + 2, pl.y + 14, 12, 2, 'rgba(62,42,40,0.2)');
-              p.drawSprite16(getItemFramePixels(item, this.tick), sx, pl.y, 1);
-              if (pl.itemId === 'tpl_stove' && this.tick % 36 === 0) {
-                this.particles.push({ x: pl.x + 8, y: pl.y - 1, vy: -0.18, life: 28, dot: '#fffdf8' });
+              const gx = g.x - cx;
+              drawCustomCharacter(p, gx, g.y, g.outfit || this.state.outfit, itemMap, g.walkPhase, g.dir, g.jump || 0, this.tick);
+              if (window.PixelHouseGuestEngine && typeof window.PixelHouseGuestEngine.drawGuestOverlay === 'function') {
+                window.PixelHouseGuestEngine.drawGuestOverlay(p, ctx, g, gx, g.y - (g.jump || 0), this.tick);
               }
             }
-          }))
+          })),
+          ...visiblePlaced.map((pl) => {
+            const sc = pl.scale || 1;
+            const sz = 16 * sc;
+            return {
+              y: pl.y + sz - 1,
+              draw: () => {
+                const item = itemMap[pl.itemId];
+                if (!item) return;
+                const shakeX = (pl._shakeUntil && nowDraw < pl._shakeUntil) ? Math.round(Math.sin(this.tick * 1.4) * 2) : 0;
+                const sx = pl.x - cx + shakeX;
+                p.rect(sx + Math.round(2 * sc), pl.y + Math.round(14 * sc), Math.max(4, Math.round(12 * sc)), Math.max(2, Math.round(2 * sc)), 'rgba(62,42,40,0.2)');
+                p.drawSprite16(getItemFramePixels(item, this.tick), sx, pl.y, sc);
+                if (this.activeTab === 'room' && this.selectedPlacedUid === pl.uid) {
+                  ctx.save();
+                  ctx.strokeStyle = '#ffdf70';
+                  ctx.lineWidth = 1.5;
+                  ctx.setLineDash([3, 2]);
+                  ctx.strokeRect(sx - 1, pl.y - 1, sz + 2, sz + 2);
+                  ctx.restore();
+                }
+                if (pl.itemId === 'tpl_stove' && this.tick % 36 === 0) {
+                  this.particles.push({ x: pl.x + sz * 0.5, y: pl.y - 1, vy: -0.18, life: 28, dot: '#fffdf8' });
+                }
+              }
+            };
+          })
         ];
         renderList.sort((a, b) => a.y - b.y);
         renderList.forEach((r) => r.draw());
@@ -4373,9 +4963,9 @@
           const raw = el && el.textContent ? el.textContent : '';
           return raw.replace(/[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF]+/g, '').trim() || fallback;
         };
-        const roomName = clean(activeRoomEl, '古风换装与造物小店');
+        const roomName = clean(activeRoomEl, '古风换装与造物小居');
         return {
-          zone: '青瓷像素工坊 · ' + roomName,
+          zone: '青瓷像素小屋 · ' + roomName,
           timeLabel: clean(timeEl, '昼'),
           weatherLabel: '室内雅筑',
           isIndoor: true
@@ -4415,10 +5005,53 @@
           ? ev.source
           : (window.parent && window.parent !== window ? window.parent : null);
 
+        if (msg.type === 'milvus:reloadCustomItems' && msg.target === 'house' && msg.item) {
+          if (app && app.state) {
+            if (!Array.isArray(app.state.customItems)) app.state.customItems = [];
+            if (!app.state.customItems.some((x) => x && x.id === msg.item.id)) {
+              app.state.customItems.unshift(msg.item);
+              app.renderPanel();
+            }
+          }
+          return;
+        }
+        if (msg.type === 'milvus:propEncounterAIResult') {
+          if (window.PixelWorldPropEngine && typeof window.PixelWorldPropEngine.handleHostAIResult === 'function') {
+            window.PixelWorldPropEngine.handleHostAIResult(msg);
+          }
+          return;
+        }
+        if (msg.type === 'milvus:syncHouseRoster') {
+          if (app && app.guestMgr && msg.payload) {
+            const p = msg.payload;
+            if (Array.isArray(p.customSprites) && p.customSprites.length && app.state) {
+              if (!Array.isArray(app.state.customItems)) app.state.customItems = [];
+              const exist = new Set(app.state.customItems.map((x) => x && x.id));
+              p.customSprites.forEach((sp) => {
+                if (sp && sp.id && !exist.has(sp.id)) {
+                  app.state.customItems.push(JSON.parse(JSON.stringify(sp)));
+                  exist.add(sp.id);
+                }
+              });
+            }
+            // 若用户已绑定自己装扮且当前未在给名士试衣，同步屋主本人装扮
+            if (p.userOutfit && app.dressTarget && app.dressTarget.type === 'self') {
+              app.state.outfit = Object.assign({}, app.state.outfit, JSON.parse(JSON.stringify(p.userOutfit)));
+            }
+            app.guestMgr.syncRoster(Array.isArray(p.npcs) ? p.npcs : [], app.getGuestBounds());
+          }
+          return;
+        }
+        if (msg.type === 'milvus:npcBubble') {
+          if (app && app.guestMgr) {
+            app.guestMgr.setGuestBubble(msg.charId, msg.text, !!msg.thinking, msg.durationMs || 7000);
+          }
+          return;
+        }
         if (msg.type === 'milvus:setCompanion') {
           const name = String(msg.name || '').trim();
           if (name) {
-            setWorkshopDialog(name, '已随你推门步入「青瓷像素工坊」，此处案头齐备，可尽情换装造物。');
+            setWorkshopDialog(name, '已随你推门步入「青瓷像素小屋」，此处案头齐备，可尽情换装造物或邀友串门。');
           }
           return;
         }

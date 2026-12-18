@@ -195,6 +195,7 @@
     var templateTitle = opts.templateTitle || "印象填表";
     var aboutMeQA = opts.aboutMeQA || "";     // 对方写给“我(reviewerChar)”的印象表
     var myFilledQA = opts.myFilledQA || "";   // “我(reviewerChar)”写给对方的印象表
+    var rowNotesText = opts.rowNotesText || ""; // 用户针对具体题目写的逐条批注
 
     var rName = (reviewerChar && reviewerChar.name) || "名士";
     var sysPrompt = [
@@ -222,6 +223,9 @@
     }
     if (myFilledQA) {
       blocks.push("【你此前写给 " + partnerName + " 的印象表（供你对比默契度）】\n" + myFilledQA);
+    }
+    if (rowNotesText) {
+      blocks.push("【" + partnerName + " 针对你的回答写下的逐条批注（务必留意并在总评中有所呼应）】\n" + rowNotesText);
     }
     blocks.push("请从对方写给你的题目中，挑选 3~5 条最让你有触动、最精准或最想反驳吐槽的题目写进 notes 数组，并给出你们的默契度 syncRate(60~100)、四字判词 verdict 以及你的真情实感总评 comment。");
 
@@ -292,7 +296,8 @@
       chatContext: chatCtx,
       templateTitle: opts.templateTitle,
       aboutMeQA: opts.aboutMeQA,
-      myFilledQA: opts.myFilledQA
+      myFilledQA: opts.myFilledQA,
+      rowNotesText: opts.rowNotesText || ""
     });
 
     var raw = await callHostLLM([
@@ -357,6 +362,92 @@
     return txt || "既被你看穿了，那我也没什么好辩驳的。";
   }
 
+  // ===================== 3.5 逐条批注名士精准回应（六维设定 + 世界书） =====================
+  async function runRowAnnotationReply(opts) {
+    var reviewerChar = opts.reviewerChar;
+    var userPersona = readActiveUserPersona(opts.myPersona);
+    var wb = await readEnabledWorldBook((opts.templateTitle || "") + " " + (opts.question || "") + " " + (opts.userNote || ""));
+    var chatCtx = reviewerChar
+      ? await readRecentPrivateChat(reviewerChar.id, reviewerChar.name, userPersona.name)
+      : "";
+    var rName = (reviewerChar && reviewerChar.name) || "名士";
+    var uName = (userPersona && userPersona.name) || "你";
+
+    var sysPrompt = [
+      "你现在完全化身传讯名士【" + rName + "】，在「" + (opts.templateTitle || "印象填表") + "」中看到了【" + uName + "】针对某一道具体题目写下的批注。",
+      "请严格结合你的完整六维角色配置（角色姓名和ID、MBTI性格类型、星座、语言风格、性格特点、个人背景）以及用户在设置中开启的世界书条目，用自然有活人感的第一人称口吻回应这条批注（20~75字，不要加引号、不要写动作括号、不要使用任何 Emoji）。"
+    ].join("\n");
+
+    var blocks = [
+      formatCharProfile6D(reviewerChar, "你自身完整角色配置（务必严格贴合）"),
+      formatUserPersonaBlock(userPersona),
+      wb ? ("【用户在设置-世界书设置中开启的世界书条目（务必参考）】\n" + wb) : "",
+      chatCtx ? ("【传讯近期互动记忆】\n" + chatCtx) : "",
+      "【该题题干】" + (opts.question || ""),
+      opts.charAnswer ? ("【你当时写给 " + uName + " 的答案】" + opts.charAnswer) : "",
+      opts.userAnswer ? ("【" + uName + " 当时写给你的答案】" + opts.userAnswer) : "",
+      "【" + uName + " 在这一题留下的批注】" + (opts.userNote || ""),
+      "请直接以【" + rName + "】的口吻回应这条逐条批注："
+    ].filter(Boolean);
+
+    var raw = await callHostLLM([
+      { role: "system", content: sysPrompt },
+      { role: "user", content: blocks.join("\n\n") }
+    ], { temperature: 0.85 });
+
+    var txt = extractReplyText(raw).replace(/^["“「『]+|["”」』]+$/g, "").trim();
+    return txt || "这一条批注我收下了，倒真是你的风格。";
+  }
+
+  // ===================== 3.6 兼容历史旧问卷的用户列识别工具 =====================
+  function isUserColumn(col, record) {
+    if (!col || typeof col !== "object") return false;
+    if (col.editable === true) return true;
+    if (col.fillerId === "user" || col.isUser === true) return true;
+    if (col.fillerId == null && record && (record.mode === "user_char_mutual" || record.mode === "char_user_mutual" || record.mode === "user_to_char")) {
+      return true;
+    }
+    return false;
+  }
+
+  function resolveParticipants(record, findCharById, findCharByName) {
+    var leftCol = (record && record.leftCol) || null;
+    var rightCol = (record && record.rightCol) || null;
+    var leftIsUser = isUserColumn(leftCol, record);
+    var rightIsUser = isUserColumn(rightCol, record);
+
+    var leftChar = leftCol && !leftIsUser ? (findCharById(leftCol.fillerId) || (findCharByName && findCharByName(leftCol.fillerName))) : null;
+    var rightChar = rightCol && !rightIsUser ? (findCharById(rightCol.fillerId) || (findCharByName && findCharByName(rightCol.fillerName))) : null;
+    var targetCharFromLeft = leftCol && leftCol.targetId && leftCol.targetId !== "user"
+      ? findCharById(leftCol.targetId)
+      : (leftCol && leftIsUser && leftCol.targetName && findCharByName ? findCharByName(leftCol.targetName) : null);
+
+    var isDualCharMode = Boolean(leftChar && rightChar && String(leftChar.id) !== String(rightChar.id));
+    var primaryChar = rightChar || leftChar || targetCharFromLeft;
+    return {
+      leftCol: leftCol,
+      rightCol: rightCol,
+      leftIsUser: leftIsUser,
+      rightIsUser: rightIsUser,
+      leftChar: leftChar,
+      rightChar: rightChar,
+      isDualCharMode: isDualCharMode,
+      primaryChar: primaryChar
+    };
+  }
+
+  function formatRowAnnotationsForPrompt(rowAnnotations) {
+    if (!rowAnnotations || typeof rowAnnotations !== "object") return "";
+    return Object.keys(rowAnnotations)
+      .map(function (k) {
+        var it = rowAnnotations[k];
+        if (!it || !String(it.userNote || "").trim()) return "";
+        return "· 题「" + (it.q || ("第" + (Number(k) + 1) + "题")) + "」批注：" + String(it.userNote).trim();
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+
   // ===================== 4. 纯矢量 SVG 图标 (0 Emoji) =====================
   function SvgIcon(React, name, size, color) {
     var s = size || 14;
@@ -393,6 +484,7 @@
 
     var record = props.record;
     var findCharById = props.findCharById || function () { return null; };
+    var findCharByName = props.findCharByName || function () { return null; };
     var myPersona = props.myPersona || null;
     var onSaveReview = props.onSaveReview || function () {};
 
@@ -406,18 +498,16 @@
     var userDraft = userDraftState[0];
     var setUserDraft = userDraftState[1];
 
-    // 识别参与互评的名士角色
-    var leftCol = record.leftCol || null;
-    var rightCol = record.rightCol || null;
-    var leftIsUser = leftCol && (leftCol.fillerId === "user" || leftCol.isUser);
-    var rightIsUser = rightCol && (rightCol.fillerId === "user" || rightCol.isUser);
-
-    var leftChar = leftCol && !leftIsUser ? findCharById(leftCol.fillerId) : null;
-    var rightChar = rightCol && !rightIsUser ? findCharById(rightCol.fillerId) : null;
-    var targetCharFromLeft = leftCol && leftCol.targetId && leftCol.targetId !== "user" ? findCharById(leftCol.targetId) : null;
-
-    var isDualCharMode = Boolean(leftChar && rightChar && String(leftChar.id) !== String(rightChar.id));
-    var primaryChar = rightChar || leftChar || targetCharFromLeft;
+    // 兼容历史旧问卷（editable: true / 无 fillerId）精准识别用户列与名士列
+    var parts = resolveParticipants(record, findCharById, findCharByName);
+    var leftCol = parts.leftCol;
+    var rightCol = parts.rightCol;
+    var leftIsUser = parts.leftIsUser;
+    var rightIsUser = parts.rightIsUser;
+    var leftChar = parts.leftChar;
+    var rightChar = parts.rightChar;
+    var isDualCharMode = parts.isDualCharMode;
+    var primaryChar = parts.primaryChar;
 
     var handleRunMutualReview = async function () {
       if (busyText) return;
@@ -469,9 +559,10 @@
         return;
       }
 
-      var aboutCharQA = leftIsUser ? formatColumnQA(leftCol) : "";
+      var aboutCharQA = leftIsUser ? formatColumnQA(leftCol) : (rightIsUser ? formatColumnQA(rightCol) : "");
       var charFilledUserQA = rightCol && !rightIsUser ? formatColumnQA(rightCol) : (leftCol && !leftIsUser ? formatColumnQA(leftCol) : "");
-      if (!aboutCharQA && !charFilledUserQA) {
+      var rowNotesText = formatRowAnnotationsForPrompt(record.rowAnnotations);
+      if (!aboutCharQA && !charFilledUserQA && !rowNotesText) {
         global.alert && global.alert("请先完成至少一侧的问卷填写，再开启互看互评");
         return;
       }
@@ -486,7 +577,8 @@
           myPersona: userP,
           templateTitle: record.templateTitle,
           aboutMeQA: aboutCharQA || "（对方尚未填写，请先就你写给对方的表格发表一段感言）",
-          myFilledQA: charFilledUserQA
+          myFilledQA: charFilledUserQA,
+          rowNotesText: rowNotesText
         });
         var nextRev = {
           mode: "user_char",
@@ -725,13 +817,233 @@
     );
   }
 
+  // ===================== 6. 仿 Word 行内逐条批注气泡组件 (0 Emoji) =====================
+  function RowAnnotationBar(props) {
+    var React = global.React;
+    if (!React || !props || !props.record) return null;
+
+    var record = props.record;
+    var rowIdx = props.rowIdx;
+    var question = props.question || "";
+    var leftAnswer = props.leftAnswer || "";
+    var rightAnswer = props.rightAnswer || "";
+    var findCharById = props.findCharById || function () { return null; };
+    var findCharByName = props.findCharByName || function () { return null; };
+    var myPersona = props.myPersona || null;
+    var onSaveRowAnnotation = props.onSaveRowAnnotation || function () {};
+
+    var annMap = record.rowAnnotations || {};
+    var existing = annMap[String(rowIdx)] || null;
+    var hasNote = Boolean(existing && String(existing.userNote || "").trim());
+
+    var openState = React.useState(false);
+    var isEditing = openState[0];
+    var setIsEditing = openState[1];
+
+    var draftState = React.useState(hasNote ? existing.userNote : "");
+    var draft = draftState[0];
+    var setDraft = draftState[1];
+
+    var busyState = React.useState(false);
+    var isBusy = busyState[0];
+    var setIsBusy = busyState[1];
+
+    React.useEffect(function () {
+      setDraft(existing && existing.userNote ? existing.userNote : "");
+    }, [record.id, rowIdx, existing && existing.userNote]);
+
+    var parts = resolveParticipants(record, findCharById, findCharByName);
+    var targetChar = parts.primaryChar;
+    var charAnswer = parts.rightCol && !parts.rightIsUser ? rightAnswer : (!parts.leftIsUser ? leftAnswer : "");
+    var userAnswer = parts.leftIsUser ? leftAnswer : (parts.rightIsUser ? rightAnswer : "");
+
+    var handleSave = async function (askCharReply) {
+      var clean = String(draft || "").trim();
+      if (!clean) {
+        onSaveRowAnnotation(rowIdx, null);
+        setIsEditing(false);
+        return;
+      }
+      var nextObj = {
+        q: question,
+        userNote: clean,
+        charReply: (existing && existing.charReply) || "",
+        charName: (targetChar && targetChar.name) || "",
+        updatedAt: Date.now()
+      };
+      onSaveRowAnnotation(rowIdx, nextObj);
+      setIsEditing(false);
+
+      if (askCharReply && targetChar && !isBusy) {
+        setIsBusy(true);
+        try {
+          var replyTxt = await runRowAnnotationReply({
+            reviewerChar: targetChar,
+            myPersona: myPersona,
+            templateTitle: record.templateTitle,
+            question: question,
+            charAnswer: charAnswer,
+            userAnswer: userAnswer,
+            userNote: clean
+          });
+          onSaveRowAnnotation(rowIdx, Object.assign({}, nextObj, {
+            charReply: replyTxt,
+            updatedAt: Date.now()
+          }));
+        } catch (err) {
+          global.alert && global.alert("回应失败：" + (err && err.message ? err.message : "请重试"));
+        } finally {
+          setIsBusy(false);
+        }
+      }
+    };
+
+    return React.createElement(
+      "div",
+      {
+        style: {
+          gridColumn: "1 / -1",
+          background: hasNote || isEditing ? "#FCF8F2" : "#F6F2EA",
+          borderTop: "1px dashed #E5DCCA",
+          padding: "5px 10px 7px"
+        }
+      },
+      // 紧凑操作条（仿 Word 批注锚点）
+      React.createElement(
+        "div",
+        { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" } },
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: function () { setIsEditing(!isEditing); },
+            style: {
+              display: "inline-flex", alignItems: "center", gap: "4px",
+              padding: "2px 8px", borderRadius: "999px",
+              border: "1px solid " + (hasNote ? "#D9B2A6" : "#DFD6C6"),
+              background: hasNote ? "#F9ECE7" : "#FFFFFF",
+              color: hasNote ? "#8C3D2E" : "#7D7466",
+              fontSize: "11px", fontWeight: hasNote ? "bold" : "normal", cursor: "pointer"
+            }
+          },
+          SvgIcon(React, "pen", 11, hasNote ? "#8C3D2E" : "#7D7466"),
+          isEditing ? "收起批注" : (hasNote ? "修改此条批注" : "批注此条")
+        ),
+        isBusy && React.createElement("span", { style: { fontSize: "11px", color: "#8C3D2E" } }, ((targetChar && targetChar.name) || "名士") + " 正在回应这条批注...")
+      ),
+
+      // 已有批注展示气泡（仿 Word 侧栏批注卡）
+      hasNote && !isEditing && React.createElement(
+        "div",
+        {
+          style: {
+            marginTop: "6px", padding: "7px 10px", borderRadius: "8px",
+            background: "#FFFFFF", border: "1px solid #E5D6C8", borderLeft: "3px solid #B2523E",
+            fontSize: "12px", lineHeight: 1.55, color: "#3A2F26"
+          }
+        },
+        React.createElement(
+          "div",
+          { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" } },
+          React.createElement("span", { style: { fontWeight: "bold", color: "#8C3D2E", fontSize: "11px" } }, "我的批注"),
+          targetChar && !existing.charReply && !isBusy && React.createElement(
+            "button",
+            {
+              type: "button",
+              onClick: function () { handleSave(true); },
+              style: {
+                padding: "1px 7px", borderRadius: "999px", border: "1px solid #C5D7CE",
+                background: "#F0F7F4", color: "#3F6A57", fontSize: "10.5px", fontWeight: "bold", cursor: "pointer"
+              }
+            },
+            "请 " + targetChar.name + " 回应"
+          )
+        ),
+        React.createElement("div", { style: { marginTop: "2px", wordBreak: "break-word" } }, existing.userNote),
+        existing.charReply && React.createElement(
+          "div",
+          {
+            style: {
+              marginTop: "6px", paddingTop: "5px", borderTop: "1px dashed #EADFD2",
+              color: "#4E4337", fontSize: "11.5px"
+            }
+          },
+          React.createElement("span", { style: { fontWeight: "bold", color: "#5A7D6C" } }, (existing.charName || (targetChar && targetChar.name) || "名士") + " 回应："),
+          existing.charReply
+        )
+      ),
+
+      // 批注编辑输入框
+      isEditing && React.createElement(
+        "div",
+        { style: { marginTop: "6px", display: "flex", flexDirection: "column", gap: "6px" } },
+        React.createElement("textarea", {
+          value: draft,
+          onChange: function (e) { setDraft(e.target.value); },
+          placeholder: "写下你对这一题答案的批注或吐槽...",
+          style: {
+            width: "100%", boxSizing: "border-box", minHeight: "48px", padding: "6px 8px",
+            borderRadius: "8px", border: "1px solid #D8C7B4", background: "#FFFFFF",
+            fontSize: "12px", lineHeight: 1.5, color: "#2C2822", outline: "none", resize: "vertical", fontFamily: "inherit"
+          }
+        }),
+        React.createElement(
+          "div",
+          { style: { display: "flex", justifyContent: "flex-end", gap: "6px", flexWrap: "wrap" } },
+          hasNote && React.createElement(
+            "button",
+            {
+              type: "button",
+              onClick: function () { setDraft(""); onSaveRowAnnotation(rowIdx, null); setIsEditing(false); },
+              style: {
+                padding: "4px 9px", borderRadius: "999px", border: "1px solid #E3C7BF",
+                background: "#FFF6F4", color: "#A24936", fontSize: "11px", cursor: "pointer"
+              }
+            },
+            "删除"
+          ),
+          React.createElement(
+            "button",
+            {
+              type: "button",
+              onClick: function () { handleSave(false); },
+              style: {
+                padding: "4px 10px", borderRadius: "999px", border: "1px solid #CFC3AE",
+                background: "#FFFFFF", color: "#5C4E38", fontSize: "11px", fontWeight: "bold", cursor: "pointer"
+              }
+            },
+            "保存批注"
+          ),
+          targetChar && React.createElement(
+            "button",
+            {
+              type: "button",
+              disabled: isBusy || !draft.trim(),
+              onClick: function () { handleSave(true); },
+              style: {
+                padding: "4px 10px", borderRadius: "999px", border: "none",
+                background: "#5A7D6C", color: "#FFFFFF", fontSize: "11px", fontWeight: "bold",
+                cursor: "pointer", opacity: isBusy || !draft.trim() ? 0.5 : 1
+              }
+            },
+            "保存并请 " + targetChar.name + " 回应"
+          )
+        )
+      )
+    );
+  }
+
   return {
     formatCharProfile6D: formatCharProfile6D,
+    isUserColumn: isUserColumn,
+    resolveParticipants: resolveParticipants,
     buildMutualReviewPrompt: buildMutualReviewPrompt,
     buildUserCommentReplyPrompt: buildUserCommentReplyPrompt,
     runSingleCharReview: runSingleCharReview,
     runReplyToUserComment: runReplyToUserComment,
-    MutualReviewPanel: MutualReviewPanel
+    runRowAnnotationReply: runRowAnnotationReply,
+    MutualReviewPanel: MutualReviewPanel,
+    RowAnnotationBar: RowAnnotationBar
   };
 });
 

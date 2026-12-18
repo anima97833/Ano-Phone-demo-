@@ -4,7 +4,7 @@
   var STORAGE_CHAR_KEY = "milvus_pixel_world_char_id";
   var ROOT_ID = "milvus-pixel-world-root";
   var STYLE_ID = "milvus-pixel-world-style";
-  var IFRAME_VERSION = "1795720000520";
+  var IFRAME_VERSION = "1795720000534";
 
   // ===================== 1. 传讯名士过滤与头像解析 (han-avatar-delivery) =====================
   function isValidSingleCharacter(c) {
@@ -1159,10 +1159,67 @@
         handleNpcTalkRequest(data);
         return;
       }
+      if (data.type === "milvus:propEncounterAIRequest") {
+        (async function () {
+          var reqId = data.reqId || "";
+          try {
+            if (global.PixelWorldPropAIEngine && typeof global.PixelWorldPropAIEngine.generateEncounterState === "function") {
+              var res = await global.PixelWorldPropAIEngine.generateEncounterState(data.payload || {});
+              postToIframe({
+                type: "milvus:propEncounterAIResult",
+                reqId: reqId,
+                ok: !!(res && res.ok),
+                data: res ? res.data : null
+              });
+              return;
+            }
+          } catch (_) {}
+          postToIframe({ type: "milvus:propEncounterAIResult", reqId: reqId, ok: false, data: null });
+        })();
+        return;
+      }
+      if (data.type === "milvus:exportToBeadWorkshop") {
+        (async function () {
+          try {
+            if (global.PixelBeadWorldBridge && typeof global.PixelBeadWorldBridge.importWorldPixelsToBeadDB === "function") {
+              var res = await global.PixelBeadWorldBridge.importWorldPixelsToBeadDB(data.payload || {});
+              if (res && res.ok) {
+                showToast("已转为 MARD 221 拼豆图纸（" + res.stats.colorCount + "色/" + res.stats.totalBeads + "豆），存入拼豆工坊图纸库！");
+              } else {
+                showToast((res && res.error) || "转拼豆图纸失败");
+              }
+            }
+          } catch (_) {
+            showToast("转拼豆图纸失败");
+          }
+        })();
+        return;
+      }
+      if (data.type === "milvus:saveCharOutfitFromHouse") {
+        try {
+          if (global.PixelWorldRosterEngine && data.charId && data.outfit) {
+            global.PixelWorldRosterEngine.saveCharBinding(data.charId, {
+              name: data.charName || "",
+              outfit: data.outfit,
+              customSprites: Array.isArray(data.customSprites) ? data.customSprites : []
+            });
+            syncOutdoorWorldRoster();
+            showToast("已保存「" + (data.charName || "名士") + "」的像素装扮并同步至大世界");
+          }
+        } catch (_) {}
+        return;
+      }
       if (data.type === "milvus:pixelWorldReady" || data.type === "milvus:pixelWorkshopReady") {
         if (data.state) runtime.sceneState = data.state;
         if (data.type === "milvus:pixelWorldReady") {
           syncOutdoorWorldRoster();
+        } else if (data.type === "milvus:pixelWorkshopReady") {
+          try {
+            if (global.PixelWorldRosterEngine && typeof global.PixelWorldRosterEngine.buildWorldRosterPayload === "function") {
+              var houseRoster = global.PixelWorldRosterEngine.buildWorldRosterPayload(runtime.characters || []);
+              postToIframe({ type: "milvus:syncHouseRoster", payload: houseRoster });
+            }
+          } catch (_) {}
         }
         syncActivePlugins();
         if (runtime.selectedChar) {

@@ -7,6 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>青瓷像素大世界 · 江南古风街区</title>
   <script src="Milvus/pixel_char_rig_engine.js?v=1795720000521"></script>
+  <script src="Milvus/pixel_world_editor_enhancer.js?v=1795720000525"></script>
+  <script src="Milvus/pixel_world_prop_engine.js?v=1795720000531"></script>
   <style>
     :root {
       --void: #120e10;
@@ -349,7 +351,7 @@
     .panel-tabs {
       flex-shrink: 0;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: var(--paper-dark);
       border-bottom: 2px solid var(--wood-dark);
     }
@@ -357,12 +359,20 @@
       border: none;
       border-right: 2px solid #bfa686;
       background: transparent;
-      padding: 8px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0;
       font-size: 11px;
       font-weight: 900;
       color: #7c5c4a;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .p-tab .px-ic {
+      width: 17px;
+      height: 17px;
+      margin: 0;
     }
     .p-tab:last-child { border-right: none; }
     .p-tab.active {
@@ -676,6 +686,7 @@
     <symbol id="ic-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14"/></symbol>
     <symbol id="ic-house" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 10v9h12v-9M10 19v-5h4v5"/></symbol>
     <symbol id="ic-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a2 2 0 0 1 0-4h4a4 4 0 0 0 0-8h-5z"/><circle cx="8" cy="10" r="1"/><circle cx="11" cy="7.5" r="1"/></symbol>
+    <symbol id="ic-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M10 9.5l5 2.5-5 2.5v-5z"/></symbol>
     <symbol id="ic-robe" viewBox="0 0 24 24"><path d="M8 4l4 4 4-4 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3zM9 12h6"/></symbol>
     <symbol id="ic-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="ic-exitfull" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
@@ -707,6 +718,7 @@
           <span id="sel-placed-lbl">建筑 1.0×</span>
           <button type="button" class="sel-bar-btn" id="btn-sel-smaller">缩小</button>
           <button type="button" class="sel-bar-btn" id="btn-sel-bigger">放大</button>
+          <button type="button" class="sel-bar-btn" id="btn-sel-props">物性</button>
           <button type="button" class="sel-bar-btn danger" id="btn-sel-remove">拆除</button>
           <button type="button" class="sel-bar-btn" id="btn-sel-done">完成</button>
         </div>
@@ -736,6 +748,7 @@
               <button class="tool-btn" id="btn-clear">清空</button>
             </div>
             <button class="apply-btn" id="btn-save-art">✨ 保存并应用</button>
+            <button class="tool-btn" id="btn-to-bead" style="width:100%;margin-top:4px;">转拼豆图纸</button>
           </div>
         </div>
       </div>
@@ -749,9 +762,10 @@
       </div>
 
       <div class="panel-tabs">
-        <button class="p-tab active" data-tab="explore"><svg class="px-ic"><use href="#ic-map"/></svg>街区漫游</button>
-        <button class="p-tab" data-tab="build"><svg class="px-ic"><use href="#ic-house"/></svg>营造街区</button>
-        <button class="p-tab" data-tab="draw"><svg class="px-ic"><use href="#ic-palette"/></svg>像素造物</button>
+        <button class="p-tab active" data-tab="explore" title="街区漫游" aria-label="街区漫游"><svg class="px-ic"><use href="#ic-map"/></svg></button>
+        <button class="p-tab" data-tab="build" title="营造街区" aria-label="营造街区"><svg class="px-ic"><use href="#ic-house"/></svg></button>
+        <button class="p-tab" data-tab="draw" title="像素造物" aria-label="像素造物"><svg class="px-ic"><use href="#ic-palette"/></svg></button>
+        <button class="p-tab" data-tab="anim" title="像素帧率" aria-label="像素帧率"><svg class="px-ic"><use href="#ic-film"/></svg></button>
       </div>
 
       <div class="panel-body" id="panel-body"></div>
@@ -840,13 +854,13 @@
       { id: 'west',   name: '🍵 临水茶坊', desc: '水亭长廊 · 溪畔茶席 · 糖葫芦摊', x: 120, y: 220 },
       { id: 'center', name: '🎋 粉墙竹院', desc: '黛瓦门楼 · 翠竹摇影 · 青石汀步', x: 285, y: 215 },
       { id: 'pond',   name: '🪷 曲水荷池', desc: '太湖叠瀑 · 粉桃临水 · 锦鲤戏莲', x: 485, y: 225 },
-      { id: 'east',   name: '🎨 丹青花海', desc: '重檐画阁（可进屋·像素工坊）· 金桂满枝', x: 618, y: 210 }
+      { id: 'east',   name: '🎨 丹青花海', desc: '重檐画阁（可进屋·像素小屋）· 金桂满枝', x: 618, y: 210 }
     ];
 
     const PORTAL_HOUSES = [
       {
         id: 'pixel_workshop',
-        name: '青瓷像素工坊',
+        name: '青瓷像素小屋',
         file: '像素工坊.html',
         clickBox: { x1: 588, y1: 126, x2: 644, y2: 170 },
         doorX: 616,
@@ -1985,7 +1999,18 @@
         this.mirrorX = false;
         this.draftSize = 16;
         this.isDrawing = false;
-        this.draftPixels = [...BUILTIN_SPRITES[0].pixels];
+        this.draftFrames = [[...BUILTIN_SPRITES[0].pixels]];
+        this.curFrameIdx = 0;
+        this.draftFps = 4;
+        this.onionSkin = false;
+        this.animPlaying = false;
+        this.dragPlaced = null;
+        this.activeLandmarkId = '';
+        this.selectedSceneryId = null;
+        this.dragScenery = null;
+        if (!this.state.sceneryOverrides || typeof this.state.sceneryOverrides !== 'object') {
+          this.state.sceneryOverrides = {};
+        }
         this.undoStack = [];
 
         // 环境微粒（落英 / 细雨 / 萤火 / 交互飘字）
@@ -1999,6 +2024,26 @@
         this.renderEditorCanvas();
         this.renderMiniPreview();
         this.loop();
+      }
+
+      get draftPixels() {
+        if (!Array.isArray(this.draftFrames) || !this.draftFrames.length) {
+          this.draftFrames = [[...BUILTIN_SPRITES[0].pixels]];
+          this.curFrameIdx = 0;
+        }
+        const idx = Math.max(0, Math.min(this.draftFrames.length - 1, this.curFrameIdx || 0));
+        this.curFrameIdx = idx;
+        return this.draftFrames[idx];
+      }
+
+      set draftPixels(arr) {
+        if (!Array.isArray(this.draftFrames) || !this.draftFrames.length) {
+          this.draftFrames = [Array.isArray(arr) ? arr : [...BUILTIN_SPRITES[0].pixels]];
+          this.curFrameIdx = 0;
+          return;
+        }
+        const idx = Math.max(0, Math.min(this.draftFrames.length - 1, this.curFrameIdx || 0));
+        this.draftFrames[idx] = Array.isArray(arr) ? arr : new Array((this.draftSize || 16) * (this.draftSize || 16)).fill(null);
       }
 
       syncCanvasResolution() {
@@ -2040,16 +2085,60 @@
       updateSelectedPlacedBar() {
         const bar = document.getElementById('sel-placed-bar');
         const lbl = document.getElementById('sel-placed-lbl');
+        const btnSm = document.getElementById('btn-sel-smaller');
+        const btnBg = document.getElementById('btn-sel-bigger');
         if (!bar) return;
-        const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
-        if (!pl || this.activeTab !== 'build') {
+        if (this.activeTab !== 'build') {
           bar.classList.remove('show');
           return;
         }
-        const sp = this.getAllSpritesMap()[pl.itemId];
-        const sc = pl.scale || 1;
-        if (lbl) lbl.textContent = `${sp ? sp.name : '建筑'} ${sc.toFixed(2).replace(/\.00$/, '')}×`;
-        bar.classList.add('show');
+        const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+        if (pl) {
+          const sp = this.getAllSpritesMap()[pl.itemId];
+          const sc = pl.scale || 1;
+          if (lbl) lbl.textContent = `${sp ? sp.name : '建筑'} ${sc.toFixed(2).replace(/\.00$/, '')}×`;
+          if (btnSm) btnSm.style.display = '';
+          if (btnBg) btnBg.style.display = '';
+          bar.classList.add('show');
+          return;
+        }
+        const scObj = this.selectedSceneryId ? this.staticProps.find((s) => s.id === this.selectedSceneryId) : null;
+        if (scObj) {
+          const ov = this.getSceneryOverride(scObj.id);
+          if (!ov.hidden) {
+            if (lbl) lbl.textContent = `${(ov.props && ov.props.title) || scObj.name}（默认景物）`;
+            if (btnSm) btnSm.style.display = 'none';
+            if (btnBg) btnBg.style.display = 'none';
+            bar.classList.add('show');
+            return;
+          }
+        }
+        bar.classList.remove('show');
+      }
+
+      getSceneryOverride(id) {
+        if (!this.state.sceneryOverrides || typeof this.state.sceneryOverrides !== 'object') {
+          this.state.sceneryOverrides = {};
+        }
+        if (!this.state.sceneryOverrides[id]) {
+          this.state.sceneryOverrides[id] = { dx: 0, dy: 0, hidden: false };
+        }
+        return this.state.sceneryOverrides[id];
+      }
+
+      findSceneryAt(wx, wy) {
+        for (let i = this.staticProps.length - 1; i >= 0; i--) {
+          const pr = this.staticProps[i];
+          if (!pr || !pr.id || !pr.box) continue;
+          const ov = this.state.sceneryOverrides && this.state.sceneryOverrides[pr.id];
+          if (ov && ov.hidden) continue;
+          const dx = (ov && ov.dx) || 0;
+          const dy = (ov && ov.dy) || 0;
+          if (wx >= pr.box.x1 + dx && wx <= pr.box.x2 + dx && wy >= pr.box.y1 + dy && wy <= pr.box.y2 + dy) {
+            return pr;
+          }
+        }
+        return null;
       }
 
       loadState() {
@@ -2150,105 +2239,104 @@
         }
       }
 
-      /* 构建整个江南像素大世界的宏伟景致布局（精准呼应参考图构图！） */
+      /* 构建整个江南像素大世界的宏伟景致布局（全部支持移动、拆除还原与书写物性） */
       buildWorldScenery() {
         return [
           // === 西区：临水茶坊 ===
-          { y: 90,  draw: (p) => drawWhiteWall(p, 16, 86, 76, false) },
-          { y: 158, draw: (p) => drawScenicTree(p, 74, 156, 'willow', 1.1) },
-          { y: 142, draw: (p) => drawScenicTree(p, 134, 138, 'ginkgo', 0.85) },
-          { y: 214, draw: (p, n) => drawWatersidePavilion(p, 108, 212, n) },
-          { y: 256, draw: (p) => drawTeaTables(p, 134, 246) },
-          { y: 294, draw: (p, n) => drawWaterGazebo(p, 48, 290, n) },
-          { y: 312, draw: (p) => drawScenicTree(p, 168, 310, 'ginkgo', 1.15) },
+          { id: 'sc_wall_w1',    name: '茶坊粉墙', x: 54,  y: 90,  box: { x1: 16, y1: 72, x2: 92, y2: 92 },  draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 16 + dx, 86 + dy, 76, false) },
+          { id: 'sc_willow_w1',  name: '临水垂柳', x: 74,  y: 158, box: { x1: 58, y1: 120, x2: 90, y2: 160 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 74 + dx, 156 + dy, 'willow', 1.1) },
+          { id: 'sc_ginkgo_w1',  name: '茶坊银杏', x: 134, y: 142, box: { x1: 120, y1: 110, x2: 148, y2: 144 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 134 + dx, 138 + dy, 'ginkgo', 0.85) },
+          { id: 'sc_pavilion_w', name: '临水茶亭', x: 108, y: 214, box: { x1: 82, y1: 174, x2: 134, y2: 216 }, draw: (p, n, t, dx = 0, dy = 0) => drawWatersidePavilion(p, 108 + dx, 212 + dy, n) },
+          { id: 'sc_tea_tables', name: '露天茶桌', x: 134, y: 256, box: { x1: 120, y1: 234, x2: 148, y2: 256 }, draw: (p, n, t, dx = 0, dy = 0) => drawTeaTables(p, 134 + dx, 246 + dy) },
+          { id: 'sc_gazebo_w',   name: '水上凉亭', x: 48,  y: 294, box: { x1: 30, y1: 258, x2: 66, y2: 294 }, draw: (p, n, t, dx = 0, dy = 0) => drawWaterGazebo(p, 48 + dx, 290 + dy, n) },
+          { id: 'sc_ginkgo_w2',  name: '岸边古杏', x: 168, y: 312, box: { x1: 150, y1: 274, x2: 186, y2: 314 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 168 + dx, 310 + dy, 'ginkgo', 1.15) },
 
           // === 中区：粉墙竹院 & 茶糖小摊 ===
-          { y: 146, draw: (p, n) => drawMarketStall(p, 218, 144, n) },
-          { y: 162, draw: (p, n, t) => drawBambooGrove(p, 266, 160, t) },
-          { y: 154, draw: (p, n, t) => drawBambooGrove(p, 304, 152, t) },
-          { y: 186, draw: (p) => drawWhiteWall(p, 314, 184, 54, false) },
-          { y: 196, draw: (p) => drawWallTurret(p, 312, 194) },
-          { y: 222, draw: (p, n, t) => drawBambooGrove(p, 356, 220, t) },
-          { y: 208, draw: (p, n, t) => drawBambooGrove(p, 392, 206, t) },
-          { y: 266, draw: (p) => drawWhiteWall(p, 202, 264, 48, false) },
-          { y: 268, draw: (p) => drawWallTurret(p, 202, 268) },
-          { y: 264, draw: (p, n) => drawCourtyardGate(p, 272, 262, n) },
-          { y: 264, draw: (p) => drawWhiteWall(p, 294, 262, 28, false) },
-          { y: 260, draw: (p) => drawWhiteWall(p, 314, 260, 68, true) },
+          { id: 'sc_stall_c',    name: '糖葫芦小摊', x: 218, y: 146, box: { x1: 202, y1: 120, x2: 234, y2: 148 }, draw: (p, n, t, dx = 0, dy = 0) => drawMarketStall(p, 218 + dx, 144 + dy, n) },
+          { id: 'sc_bamboo_c1',  name: '院北翠竹', x: 266, y: 162, box: { x1: 252, y1: 132, x2: 280, y2: 164 }, draw: (p, n, t, dx = 0, dy = 0) => drawBambooGrove(p, 266 + dx, 160 + dy, t) },
+          { id: 'sc_bamboo_c2',  name: '竹林小径', x: 304, y: 154, box: { x1: 290, y1: 124, x2: 318, y2: 156 }, draw: (p, n, t, dx = 0, dy = 0) => drawBambooGrove(p, 304 + dx, 152 + dy, t) },
+          { id: 'sc_wall_c1',    name: '竹院北墙', x: 341, y: 186, box: { x1: 314, y1: 170, x2: 368, y2: 188 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 314 + dx, 184 + dy, 54, false) },
+          { id: 'sc_turret_c1',  name: '竹院角楼', x: 312, y: 196, box: { x1: 302, y1: 174, x2: 322, y2: 198 }, draw: (p, n, t, dx = 0, dy = 0) => drawWallTurret(p, 312 + dx, 194 + dy) },
+          { id: 'sc_bamboo_c3',  name: '院东修竹', x: 356, y: 222, box: { x1: 342, y1: 192, x2: 370, y2: 224 }, draw: (p, n, t, dx = 0, dy = 0) => drawBambooGrove(p, 356 + dx, 220 + dy, t) },
+          { id: 'sc_bamboo_c4',  name: '东隅竹丛', x: 392, y: 208, box: { x1: 378, y1: 178, x2: 406, y2: 210 }, draw: (p, n, t, dx = 0, dy = 0) => drawBambooGrove(p, 392 + dx, 206 + dy, t) },
+          { id: 'sc_wall_c2',    name: '竹院西墙', x: 226, y: 266, box: { x1: 202, y1: 250, x2: 250, y2: 268 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 202 + dx, 264 + dy, 48, false) },
+          { id: 'sc_turret_c2',  name: '西南角楼', x: 202, y: 268, box: { x1: 192, y1: 248, x2: 212, y2: 270 }, draw: (p, n, t, dx = 0, dy = 0) => drawWallTurret(p, 202 + dx, 268 + dy) },
+          { id: 'sc_gate_c',     name: '竹院门楼', x: 272, y: 264, box: { x1: 248, y1: 234, x2: 296, y2: 266 }, draw: (p, n, t, dx = 0, dy = 0) => drawCourtyardGate(p, 272 + dx, 262 + dy, n) },
+          { id: 'sc_wall_c3',    name: '门东短墙', x: 308, y: 264, box: { x1: 294, y1: 248, x2: 322, y2: 266 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 294 + dx, 262 + dy, 28, false) },
+          { id: 'sc_wall_c4',    name: '竹院纵墙', x: 318, y: 260, box: { x1: 312, y1: 192, x2: 324, y2: 262 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 314 + dx, 260 + dy, 68, true) },
 
           // === 中东区：曲水荷池 & 假山叠瀑 ===
-          { y: 156, draw: (p) => drawScenicTree(p, 474, 154, 'peach', 1.2) },
-          { y: 194, draw: (p, n, t) => drawRockery(p, 502, 192, true, t) },
-          { y: 214, draw: (p) => drawWhiteWall(p, 434, 212, 46, false) },
-          { y: 274, draw: (p) => drawWhiteWall(p, 434, 274, 62, true) },
-          { y: 276, draw: (p) => drawWhiteWall(p, 434, 274, 44, false) },
-          { y: 214, draw: (p) => drawStoneBridge(p, 566, 212) },
-          { y: 312, draw: (p) => drawScenicTree(p, 478, 310, 'ginkgo', 1.0) },
-          { y: 344, draw: (p, n, t) => drawRockery(p, 448, 342, true, t) },
+          { id: 'sc_peach_e1',   name: '荷池桃树', x: 474, y: 156, box: { x1: 454, y1: 118, x2: 494, y2: 158 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 474 + dx, 154 + dy, 'peach', 1.2) },
+          { id: 'sc_rock_e1',    name: '叠瀑假山', x: 502, y: 194, box: { x1: 484, y1: 162, x2: 520, y2: 196 }, draw: (p, n, t, dx = 0, dy = 0) => drawRockery(p, 502 + dx, 192 + dy, true, t) },
+          { id: 'sc_wall_e1',    name: '荷池北墙', x: 457, y: 214, box: { x1: 434, y1: 198, x2: 480, y2: 216 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 434 + dx, 212 + dy, 46, false) },
+          { id: 'sc_wall_e2',    name: '荷池纵墙', x: 438, y: 274, box: { x1: 432, y1: 212, x2: 444, y2: 276 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 434 + dx, 274 + dy, 62, true) },
+          { id: 'sc_wall_e3',    name: '荷池南墙', x: 456, y: 276, box: { x1: 434, y1: 260, x2: 478, y2: 278 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 434 + dx, 274 + dy, 44, false) },
+          { id: 'sc_bridge_e',   name: '曲水石桥', x: 566, y: 214, box: { x1: 548, y1: 196, x2: 584, y2: 220 }, draw: (p, n, t, dx = 0, dy = 0) => drawStoneBridge(p, 566 + dx, 212 + dy) },
+          { id: 'sc_ginkgo_e2',  name: '池南银杏', x: 478, y: 312, box: { x1: 462, y1: 278, x2: 494, y2: 314 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 478 + dx, 310 + dy, 'ginkgo', 1.0) },
+          { id: 'sc_rock_e2',    name: '南岸假山', x: 448, y: 344, box: { x1: 430, y1: 312, x2: 466, y2: 346 }, draw: (p, n, t, dx = 0, dy = 0) => drawRockery(p, 448 + dx, 342 + dy, true, t) },
 
           // === 东区：丹青花海苑 ===
-          { y: 122, draw: (p) => drawScenicTree(p, 566, 120, 'ginkgo', 1.15) },
-          { y: 114, draw: (p) => drawScenicTree(p, 668, 112, 'ginkgo', 1.1) },
-          { y: 168, draw: (p, n) => drawTwoStoryHall(p, 616, 166, n) },
-          { y: 186, draw: (p) => drawWhiteWall(p, 646, 184, 34, false) },
-          { y: 212, draw: (p) => drawCalligraphyDesk(p, 658, 210) },
-          { y: 138, draw: (p, n, t) => drawRockery(p, 704, 136, false, t) }
+          { id: 'sc_ginkgo_f1',  name: '花海西杏', x: 566, y: 122, box: { x1: 548, y1: 86, x2: 584, y2: 124 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 566 + dx, 120 + dy, 'ginkgo', 1.15) },
+          { id: 'sc_ginkgo_f2',  name: '花海东杏', x: 668, y: 114, box: { x1: 650, y1: 78, x2: 686, y2: 116 }, draw: (p, n, t, dx = 0, dy = 0) => drawScenicTree(p, 668 + dx, 112 + dy, 'ginkgo', 1.1) },
+          { id: 'sc_hall_f',     name: '重檐画阁', x: 616, y: 168, box: { x1: 588, y1: 120, x2: 644, y2: 170 }, draw: (p, n, t, dx = 0, dy = 0) => drawTwoStoryHall(p, 616 + dx, 166 + dy, n) },
+          { id: 'sc_wall_f1',    name: '花苑粉墙', x: 663, y: 186, box: { x1: 646, y1: 170, x2: 680, y2: 188 }, draw: (p, n, t, dx = 0, dy = 0) => drawWhiteWall(p, 646 + dx, 184 + dy, 34, false) },
+          { id: 'sc_desk_f',     name: '丹青画案', x: 658, y: 212, box: { x1: 644, y1: 196, x2: 672, y2: 214 }, draw: (p, n, t, dx = 0, dy = 0) => drawCalligraphyDesk(p, 658 + dx, 210 + dy) },
+          { id: 'sc_rock_f',     name: '花苑奇石', x: 704, y: 138, box: { x1: 686, y1: 108, x2: 720, y2: 140 }, draw: (p, n, t, dx = 0, dy = 0) => drawRockery(p, 704 + dx, 136 + dy, false, t) }
         ];
       }
 
-      /* 构建所有静态墙体、建筑、古树、竹林、假山的脚底碰撞盒（门楼正中门洞完全放行） */
+      /* 构建所有静态墙体、建筑、古树、竹林、假山的脚底碰撞盒（与 staticProps.id 绑定，随移动/拆除动态同步） */
       buildStaticColliders() {
         const boxes = [];
-        const addBox = (x1, y1, x2, y2) => boxes.push({ x1, y1, x2, y2 });
-        const addWall = (x, y, len, vertical) => {
-          if (!vertical) addBox(x, y - 5, x + len, y + 3);
-          else addBox(x, y - len, x + 8, y + 2);
+        const addBox = (sceneryId, x1, y1, x2, y2) => boxes.push({ sceneryId, x1, y1, x2, y2 });
+        const addWall = (id, x, y, len, vertical) => {
+          if (!vertical) addBox(id, x, y - 5, x + len, y + 3);
+          else addBox(id, x, y - len, x + 8, y + 2);
         };
-        const addTree = (cx, cy, s = 1) => addBox(cx - 5 * s, cy - 6, cx + 5 * s, cy + 2);
-        const addBamboo = (cx, cy) => addBox(cx - 11, cy - 5, cx + 11, cy + 3);
-        const addRock = (cx, cy) => addBox(cx - 16, cy - 12, cx + 16, cy + 3);
+        const addTree = (id, cx, cy, s = 1) => addBox(id, cx - 5 * s, cy - 6, cx + 5 * s, cy + 2);
+        const addBamboo = (id, cx, cy) => addBox(id, cx - 11, cy - 5, cx + 11, cy + 3);
+        const addRock = (id, cx, cy) => addBox(id, cx - 16, cy - 12, cx + 16, cy + 3);
 
         // 西区：临水茶坊
-        addWall(16, 86, 76, false);
-        addTree(74, 156, 1.1);
-        addTree(134, 138, 0.85);
-        addBox(86, 194, 130, 213);  // 临水茶亭
-        addBox(122, 238, 146, 252); // 露天茶桌
-        addBox(34, 276, 62, 291);   // 水上凉亭
-        addTree(168, 310, 1.15);
+        addWall('sc_wall_w1', 16, 86, 76, false);
+        addTree('sc_willow_w1', 74, 156, 1.1);
+        addTree('sc_ginkgo_w1', 134, 138, 0.85);
+        addBox('sc_pavilion_w', 86, 194, 130, 213);
+        addBox('sc_tea_tables', 122, 238, 146, 252);
+        addBox('sc_gazebo_w', 34, 276, 62, 291);
+        addTree('sc_ginkgo_w2', 168, 310, 1.15);
 
         // 中区：粉墙竹院 & 茶糖小摊
-        addBox(204, 135, 232, 145); // 糖葫芦小摊
-        addBamboo(266, 160);
-        addBamboo(304, 152);
-        addWall(314, 184, 54, false);
-        addBox(305, 188, 319, 196); // 角楼
-        addBamboo(356, 220);
-        addBamboo(392, 206);
-        addWall(202, 264, 48, false);
-        addBox(195, 262, 209, 270); // 角楼
-        // 院门左右门柱碰撞（正中 x: 265..279 门洞完全镂空可自由穿过！）
-        addBox(250, 255, 264, 265);
-        addBox(280, 255, 294, 265);
-        addWall(294, 262, 28, false);
-        addWall(314, 260, 68, true);
+        addBox('sc_stall_c', 204, 135, 232, 145);
+        addBamboo('sc_bamboo_c1', 266, 160);
+        addBamboo('sc_bamboo_c2', 304, 152);
+        addWall('sc_wall_c1', 314, 184, 54, false);
+        addBox('sc_turret_c1', 305, 188, 319, 196);
+        addBamboo('sc_bamboo_c3', 356, 220);
+        addBamboo('sc_bamboo_c4', 392, 206);
+        addWall('sc_wall_c2', 202, 264, 48, false);
+        addBox('sc_turret_c2', 195, 262, 209, 270);
+        addBox('sc_gate_c', 250, 255, 264, 265);
+        addBox('sc_gate_c', 280, 255, 294, 265);
+        addWall('sc_wall_c3', 294, 262, 28, false);
+        addWall('sc_wall_c4', 314, 260, 68, true);
 
         // 中东区：曲水荷池 & 假山叠瀑
-        addTree(474, 154, 1.2);
-        addRock(502, 192);
-        addWall(434, 212, 46, false);
-        addWall(434, 274, 62, true);
-        addWall(434, 274, 44, false);
-        addTree(478, 310, 1.0);
-        addRock(448, 342);
+        addTree('sc_peach_e1', 474, 154, 1.2);
+        addRock('sc_rock_e1', 502, 192);
+        addWall('sc_wall_e1', 434, 212, 46, false);
+        addWall('sc_wall_e2', 434, 274, 62, true);
+        addWall('sc_wall_e3', 434, 274, 44, false);
+        addTree('sc_ginkgo_e2', 478, 310, 1.0);
+        addRock('sc_rock_e2', 448, 342);
 
         // 东区：丹青花海苑
-        addTree(566, 120, 1.15);
-        addTree(668, 112, 1.1);
-        addBox(590, 146, 642, 167); // 二层茶楼
-        addWall(646, 184, 34, false);
-        addBox(648, 203, 668, 212); // 丹青画案
-        addRock(704, 136);
+        addTree('sc_ginkgo_f1', 566, 120, 1.15);
+        addTree('sc_ginkgo_f2', 668, 112, 1.1);
+        addBox('sc_hall_f', 590, 146, 642, 167);
+        addWall('sc_wall_f1', 646, 184, 34, false);
+        addBox('sc_desk_f', 648, 203, 668, 212);
+        addRock('sc_rock_f', 704, 136);
 
         return boxes;
       }
@@ -2320,10 +2408,14 @@
       }
 
       isSolidObstacleAt(x, y, r = 3.5) {
-        // 1. 静态建筑/墙体/树木碰撞（除门洞）
+        // 1. 静态建筑/墙体/树木碰撞（动态响应移动偏移与拆除隐藏）
         for (let i = 0; i < this.staticColliders.length; i++) {
           const c = this.staticColliders[i];
-          if (x + r > c.x1 && x - r < c.x2 && y + r > c.y1 && y - r < c.y2) return true;
+          const ov = c.sceneryId && this.state.sceneryOverrides ? this.state.sceneryOverrides[c.sceneryId] : null;
+          if (ov && ov.hidden) continue;
+          const dx = (ov && ov.dx) || 0;
+          const dy = (ov && ov.dy) || 0;
+          if (x + r > c.x1 + dx && x - r < c.x2 + dx && y + r > c.y1 + dy && y - r < c.y2 + dy) return true;
         }
         // 2. 用户自建建筑按 7 大生态分类判定碰撞
         const spMap = this.getAllSpritesMap();
@@ -2498,17 +2590,93 @@
         };
         document.getElementById('btn-sel-smaller').addEventListener('click', () => resizeSelected(-1));
         document.getElementById('btn-sel-bigger').addEventListener('click', () => resizeSelected(1));
+        document.getElementById('btn-sel-props').addEventListener('click', () => {
+          if (!window.PixelWorldPropEngine) return;
+          const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+          if (pl) {
+            const sp = this.getAllSpritesMap()[pl.itemId];
+            const curProps = window.PixelWorldPropEngine.resolveEffectiveProps(pl, sp);
+            window.PixelWorldPropEngine.openPropEditorModal({
+              modalTitle: '编辑建筑物性',
+              defaultTitle: (curProps && curProps.title) || (sp && sp.name) || '街区建筑',
+              initialProps: curProps,
+              pixels: sp && sp.pixels,
+              onSave: (saved) => {
+                pl.props = saved || undefined;
+                this.saveState();
+                this.sfx.save();
+                this.say('物性', saved ? `已为「${saved.title}」写入物性！切到漫游模式点击即可查看每日接触档案。` : '已清空该建筑的自定义物性。');
+              }
+            });
+            return;
+          }
+          const scObj = this.selectedSceneryId ? this.staticProps.find((s) => s.id === this.selectedSceneryId) : null;
+          if (scObj) {
+            const ov = this.getSceneryOverride(scObj.id);
+            window.PixelWorldPropEngine.openPropEditorModal({
+              modalTitle: '编辑默认景物物性',
+              defaultTitle: (ov.props && ov.props.title) || scObj.name,
+              initialProps: ov.props || null,
+              onSave: (saved) => {
+                ov.props = saved || undefined;
+                this.saveState();
+                this.sfx.save();
+                this.updateSelectedPlacedBar();
+                this.say('物性', saved ? `已为默认景物「${saved.title}」写入物性！切到漫游模式点击即可查看每日接触档案。` : `已清空「${scObj.name}」的自定义物性。`);
+              }
+            });
+          }
+        });
         document.getElementById('btn-sel-remove').addEventListener('click', () => {
-          this.state.placed = this.state.placed.filter((x) => x.uid !== this.selectedPlacedUid);
-          this.selectedPlacedUid = null;
-          const orphans = this.cleanupOrphanWaterFloats();
-          this.saveState();
-          this.sfx.click();
-          this.updateSelectedPlacedBar();
-          this.say('营造', orphans > 0 ? `已拆除选中建筑，并同步收起 ${orphans} 件失去水面的漂浮物！` : '已拆除选中的建筑！');
+          const pl = this.selectedPlacedUid ? this.state.placed.find((x) => x.uid === this.selectedPlacedUid) : null;
+          if (pl) {
+            const doRemove = () => {
+              this.state.placed = this.state.placed.filter((x) => x.uid !== this.selectedPlacedUid);
+              this.selectedPlacedUid = null;
+              const orphans = this.cleanupOrphanWaterFloats();
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('营造', orphans > 0 ? `已拆除选中建筑，并同步收起 ${orphans} 件失去水面的漂浮物！` : '已拆除选中的建筑！');
+            };
+            if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+              window.PixelWorldEditorEnhancer.confirmDelete({
+                title: '确认拆除建筑',
+                message: '确定要拆除当前选中的自建建筑吗？拆除后需重新摆放。',
+                confirmLabel: '确认拆除',
+                onConfirm: doRemove
+              });
+            } else {
+              doRemove();
+            }
+            return;
+          }
+          const scObj = this.selectedSceneryId ? this.staticProps.find((s) => s.id === this.selectedSceneryId) : null;
+          if (scObj) {
+            const doHide = () => {
+              const ov = this.getSceneryOverride(scObj.id);
+              ov.hidden = true;
+              this.selectedSceneryId = null;
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('营造', `已撤除默认景物「${scObj.name}」！随时可在营造面板点击「恢复景物」还原。`);
+            };
+            if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+              window.PixelWorldEditorEnhancer.confirmDelete({
+                title: '确认撤除默认景物',
+                message: `确定要撤除街区默认的「${scObj.name}」吗？撤除后可随时在营造面板一键恢复。`,
+                confirmLabel: '确认撤除',
+                onConfirm: doHide
+              });
+            } else {
+              doHide();
+            }
+          }
         });
         document.getElementById('btn-sel-done').addEventListener('click', () => {
           this.selectedPlacedUid = null;
+          this.selectedSceneryId = null;
           this.updateSelectedPlacedBar();
         });
 
@@ -2561,9 +2729,67 @@
           });
         });
 
-        // 大世界舞台：拖拽自由看景 + 轻点走路/对话/建造（移动端触摸防抖 + 防 setPointerCapture 异常）
+        // 大世界舞台：拖拽自由看景 + 营造模式拖拽挪动自建建筑 + 轻点走路/对话/建造
         this.canvas.addEventListener('pointerdown', (e) => {
           try { this.sfx.unlock(); } catch (_) {}
+          this.dragPlaced = null;
+          const rect = this.canvas.getBoundingClientRect();
+          if (this.activeTab === 'build' && this.selectedBuildId !== 'remove' && rect.width && rect.height) {
+            const { vw, vh } = this.getViewSize();
+            const wx = this.cam.x + ((e.clientX - rect.left) / rect.width) * vw;
+            const wy = this.cam.y + ((e.clientY - rect.top) / rect.height) * vh;
+            const spMap = this.getAllSpritesMap();
+            const layerRank = (k) => (k === 'water' || k === 'soil') ? 0 : (k === 'bridge' || k === 'waterFloat' ? 1 : 2);
+            const hits = [];
+            this.state.placed.forEach((pl, idx) => {
+              const sz = 16 * (pl.scale || 1);
+              if (wx >= pl.x && wx <= pl.x + sz && wy >= pl.y && wy <= pl.y + sz) {
+                const k = getItemKind(spMap[pl.itemId]);
+                hits.push({ idx, pl, rank: layerRank(k) });
+              }
+            });
+            hits.sort((a, b) => b.rank - a.rank || b.idx - a.idx);
+            if (hits.length) {
+              const hit = hits[0].pl;
+              this.dragPlaced = {
+                id: e.pointerId,
+                pointerType: e.pointerType || 'mouse',
+                pl: hit,
+                sx: e.clientX,
+                sy: e.clientY,
+                ox: hit.x,
+                oy: hit.y,
+                moved: false
+              };
+              try {
+                if (e.pointerType !== 'touch' && typeof this.canvas.setPointerCapture === 'function') {
+                  this.canvas.setPointerCapture(e.pointerId);
+                }
+              } catch (_) {}
+              return;
+            }
+            const scHit = this.findSceneryAt(wx, wy);
+            if (scHit) {
+              const ov = this.getSceneryOverride(scHit.id);
+              this.dragScenery = {
+                id: e.pointerId,
+                pointerType: e.pointerType || 'mouse',
+                sc: scHit,
+                ov,
+                sx: e.clientX,
+                sy: e.clientY,
+                odx: ov.dx || 0,
+                ody: ov.dy || 0,
+                moved: false
+              };
+              try {
+                if (e.pointerType !== 'touch' && typeof this.canvas.setPointerCapture === 'function') {
+                  this.canvas.setPointerCapture(e.pointerId);
+                }
+              } catch (_) {}
+              return;
+            }
+          }
           this.pan = {
             id: e.pointerId,
             pointerType: e.pointerType || 'mouse',
@@ -2579,6 +2805,49 @@
         });
 
         this.canvas.addEventListener('pointermove', (e) => {
+          if (this.dragPlaced && this.dragPlaced.id === e.pointerId) {
+            const dx = e.clientX - this.dragPlaced.sx;
+            const dy = e.clientY - this.dragPlaced.sy;
+            const dragThreshold = this.dragPlaced.pointerType === 'touch' ? 10 : 4;
+            if (!this.dragPlaced.moved && Math.hypot(dx, dy) > dragThreshold) {
+              this.dragPlaced.moved = true;
+              this.selectedPlacedUid = this.dragPlaced.pl.uid;
+              this.updateSelectedPlacedBar();
+            }
+            if (this.dragPlaced.moved) {
+              const rect = this.canvas.getBoundingClientRect();
+              if (rect.width && rect.height) {
+                const { vw, vh } = this.getViewSize();
+                const dwx = (dx / rect.width) * vw;
+                const dwy = (dy / rect.height) * vh;
+                this.dragPlaced.pl.x = Math.round((this.dragPlaced.ox + dwx) / 4) * 4;
+                this.dragPlaced.pl.y = Math.round((this.dragPlaced.oy + dwy) / 4) * 4;
+              }
+            }
+            return;
+          }
+          if (this.dragScenery && this.dragScenery.id === e.pointerId) {
+            const dx = e.clientX - this.dragScenery.sx;
+            const dy = e.clientY - this.dragScenery.sy;
+            const dragThreshold = this.dragScenery.pointerType === 'touch' ? 10 : 4;
+            if (!this.dragScenery.moved && Math.hypot(dx, dy) > dragThreshold) {
+              this.dragScenery.moved = true;
+              this.selectedPlacedUid = null;
+              this.selectedSceneryId = this.dragScenery.sc.id;
+              this.updateSelectedPlacedBar();
+            }
+            if (this.dragScenery.moved) {
+              const rect = this.canvas.getBoundingClientRect();
+              if (rect.width && rect.height) {
+                const { vw, vh } = this.getViewSize();
+                const dwx = (dx / rect.width) * vw;
+                const dwy = (dy / rect.height) * vh;
+                this.dragScenery.ov.dx = Math.round((this.dragScenery.odx + dwx) / 4) * 4;
+                this.dragScenery.ov.dy = Math.round((this.dragScenery.ody + dwy) / 4) * 4;
+              }
+            }
+            return;
+          }
           if (!this.pan || this.pan.id !== e.pointerId) return;
           const dx = e.clientX - this.pan.sx;
           const dy = e.clientY - this.pan.sy;
@@ -2599,6 +2868,43 @@
         });
 
         const endPan = (e) => {
+          if (this.dragPlaced && this.dragPlaced.id === e.pointerId) {
+            const dp = this.dragPlaced;
+            this.dragPlaced = null;
+            if (dp.moved) {
+              this.pushPlayerOutIfTrapped();
+              this.saveState();
+              this.sfx.click();
+              this.say('营造', '已挪动建筑位置，松手自动落稳~');
+              return;
+            }
+            const rect = this.canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const { vw, vh } = this.getViewSize();
+            const cx = Number.isFinite(e.clientX) ? e.clientX : dp.sx;
+            const cy = Number.isFinite(e.clientY) ? e.clientY : dp.sy;
+            const wx = Math.round(this.cam.x + ((cx - rect.left) / rect.width) * vw);
+            const wy = Math.round(this.cam.y + ((cy - rect.top) / rect.height) * vh);
+            this.handleBuildTap(wx, wy);
+            return;
+          }
+          if (this.dragScenery && this.dragScenery.id === e.pointerId) {
+            const ds = this.dragScenery;
+            this.dragScenery = null;
+            if (ds.moved) {
+              this.pushPlayerOutIfTrapped();
+              this.saveState();
+              this.sfx.click();
+              this.say('营造', `已挪动默认景物「${ds.sc.name}」，碰撞与坐标已同步更新！`);
+              return;
+            }
+            this.selectedPlacedUid = null;
+            this.selectedSceneryId = ds.sc.id;
+            this.sfx.click();
+            this.updateSelectedPlacedBar();
+            this.say('默认景物', `已选中「${ds.sc.name}」：可按住拖拽挪动，或点击底部浮条「物性 / 拆除」。`);
+            return;
+          }
           if (!this.pan || this.pan.id !== e.pointerId) return;
           const moved = this.pan.moved;
           const sx = this.pan.sx;
@@ -2618,7 +2924,7 @@
           else this.handleExploreTap(wx, wy);
         };
         this.canvas.addEventListener('pointerup', endPan);
-        this.canvas.addEventListener('pointercancel', () => { this.pan = null; });
+        this.canvas.addEventListener('pointercancel', () => { this.pan = null; this.dragPlaced = null; this.dragScenery = null; });
 
         // 像素画板绘制事件（自适应 16×16 / 32×32 画布）
         const getCell = (e) => {
@@ -2674,10 +2980,35 @@
           this.renderMiniPreview();
         });
         document.getElementById('btn-save-art').addEventListener('click', () => this.saveDrawing());
+        const toBeadBtn = document.getElementById('btn-to-bead');
+        if (toBeadBtn) {
+          toBeadBtn.addEventListener('click', () => {
+            if (!this.draftPixels || !this.draftPixels.some(Boolean)) {
+              this.say('提示', '画布为空，先画几笔再转拼豆图纸吧！');
+              return;
+            }
+            const kindDef = BUILD_KINDS.find((k) => k.id === this.drawKind) || BUILD_KINDS[0];
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({
+                type: 'milvus:exportToBeadWorkshop',
+                payload: {
+                  title: `街区${kindDef.short}手绘`,
+                  author: '像素世界',
+                  pixels: [...this.draftPixels],
+                  size: this.draftSize || 16
+                }
+              }, '*');
+              this.sfx.save();
+              this.say('转拼豆', '已量化为 MARD 221 拼豆图纸并存入「像素拼豆工坊」图纸库！');
+            } else {
+              this.say('提示', '请在小手机内打开像素世界，即可一键同步至像素拼豆工坊。');
+            }
+          });
+        }
       }
 
       syncStageUI() {
-        const isDraw = this.activeTab === 'draw';
+        const isDraw = this.activeTab === 'draw' || this.activeTab === 'anim';
         document.getElementById('editor-stage').classList.toggle('show', isDraw);
         document.getElementById('zone-badge').style.display = isDraw ? 'none' : 'block';
         document.getElementById('minimap-wrap').style.display = isDraw ? 'none' : 'block';
@@ -2772,7 +3103,7 @@
             return;
           }
         }
-        // 2.6 点击可进屋建筑（如丹青花海·重檐画阁 -> 青瓷像素工坊）
+        // 2.6 点击可进屋建筑（如丹青花海·重檐画阁 -> 青瓷像素小屋）
         for (const house of PORTAL_HOUSES) {
           const cb = house.clickBox;
           if (wx >= cb.x1 && wx <= cb.x2 && wy >= cb.y1 && wy <= cb.y2) {
@@ -2788,6 +3119,136 @@
               this.sfx.click();
               this.say('寻路进屋', `正前往「${house.name}」门前，抵达石阶即可推门入室。`);
             }
+            return;
+          }
+        }
+        // 2.65 点击已摆放建筑/装饰 -> 弹出物性交互询问框 & 像素风接触状态面板
+        if (window.PixelWorldPropEngine) {
+          const propHits = [];
+          this.state.placed.forEach((pl, idx) => {
+            const sp = spMap[pl.itemId];
+            if (!sp) return;
+            const kind = getItemKind(sp);
+            if (kind === 'water' || kind === 'soil') return;
+            const sz = 16 * (pl.scale || 1);
+            if (wx >= pl.x && wx <= pl.x + sz && wy >= pl.y && wy <= pl.y + sz) {
+              propHits.push({ idx, pl, sp, props: window.PixelWorldPropEngine.resolveEffectiveProps(pl, sp) });
+            }
+          });
+          if (propHits.length) {
+            const top = propHits[propHits.length - 1];
+            const zoneEl = document.getElementById('zone-badge');
+            const tEl = document.getElementById('btn-time');
+            const wEl = document.getElementById('btn-weather');
+            const cleanTxt = (el, fb) => ((el && el.textContent) || '').replace(/[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF]+/g, '').trim() || fb;
+            const sceneLabel = `${cleanTxt(zoneEl, '江南街区')} · ${cleanTxt(tEl, '晨')} · ${cleanTxt(wEl, '晴')}`;
+            const openEdit = () => {
+              const cur = window.PixelWorldPropEngine.resolveEffectiveProps(top.pl, top.sp);
+              window.PixelWorldPropEngine.openPropEditorModal({
+                modalTitle: '编辑建筑物性',
+                defaultTitle: (cur && cur.title) || top.sp.name || '街区建筑',
+                initialProps: cur,
+                pixels: top.sp.pixels,
+                onSave: (saved) => {
+                  top.pl.props = saved || undefined;
+                  this.saveState();
+                  this.sfx.save();
+                  this.say('物性', saved ? `已更新「${saved.title}」的物性设定！` : '已清空该建筑的物性设定。');
+                }
+              });
+            };
+            const openPanel = () => {
+              const eff = window.PixelWorldPropEngine.resolveEffectiveProps(top.pl, top.sp) || {
+                title: top.sp.name || '街区建筑',
+                description: '',
+                behavior: 'none'
+              };
+              window.PixelWorldPropEngine.openEncounterStatePanel({
+                placed: top.pl,
+                props: eff,
+                defaultTitle: top.sp.name,
+                pixels: top.sp.pixels,
+                npcs: this.npcs,
+                sceneLabel,
+                onEditProps: openEdit
+              });
+            };
+            this.sfx.click();
+            window.PixelWorldPropEngine.openObjectInteractPrompt({
+              props: top.props || { title: top.sp.name || '街区建筑', description: '', behavior: 'none' },
+              defaultTitle: top.sp.name,
+              pixels: top.sp.pixels,
+              encounters: top.pl.encounters || [],
+              onEditProps: openEdit,
+              onTouchNow: () => {
+                const eff = window.PixelWorldPropEngine.resolveEffectiveProps(top.pl, top.sp) || {
+                  title: top.sp.name || '街区建筑',
+                  description: '',
+                  behavior: 'none'
+                };
+                window.PixelWorldPropEngine.triggerBehaviorOnActor(this, top.pl, eff, this.player, 'player', Date.now());
+              },
+              onViewEncounterPanel: openPanel
+            });
+            return;
+          }
+        }
+        // 2.66 点击原生默认景物 -> 弹出物性交互询问框 & 像素风每日接触档案
+        if (window.PixelWorldPropEngine) {
+          const scHit = this.findSceneryAt(wx, wy);
+          if (scHit) {
+            const ov = this.getSceneryOverride(scHit.id);
+            const zoneEl = document.getElementById('zone-badge');
+            const tEl = document.getElementById('btn-time');
+            const wEl = document.getElementById('btn-weather');
+            const cleanTxt = (el, fb) => ((el && el.textContent) || '').replace(/[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF]+/g, '').trim() || fb;
+            const sceneLabel = `${cleanTxt(zoneEl, '江南街区')} · ${cleanTxt(tEl, '晨')} · ${cleanTxt(wEl, '晴')}`;
+            const curEff = () => window.PixelWorldPropEngine.sanitizeProps(ov.props, scHit.name) || {
+              title: scHit.name,
+              description: '',
+              behavior: 'none'
+            };
+            const openEditSc = () => {
+              window.PixelWorldPropEngine.openPropEditorModal({
+                modalTitle: '编辑默认景物物性',
+                defaultTitle: (ov.props && ov.props.title) || scHit.name,
+                initialProps: ov.props || null,
+                onSave: (saved) => {
+                  ov.props = saved || undefined;
+                  this.saveState();
+                  this.sfx.save();
+                  this.say('物性', saved ? `已为「${saved.title}」写入物性！` : `已清空「${scHit.name}」的物性设定。`);
+                }
+              });
+            };
+            const proxyPlaced = {
+              uid: 'sc_' + scHit.id,
+              x: scHit.x + (ov.dx || 0) - 8,
+              y: scHit.y + (ov.dy || 0) - 14,
+              scale: 1,
+              encounters: Array.isArray(ov.encounters) ? ov.encounters : (ov.encounters = [])
+            };
+            this.sfx.click();
+            window.PixelWorldPropEngine.openObjectInteractPrompt({
+              props: curEff(),
+              defaultTitle: scHit.name,
+              encounters: proxyPlaced.encounters,
+              onEditProps: openEditSc,
+              onTouchNow: () => {
+                window.PixelWorldPropEngine.triggerBehaviorOnActor(this, proxyPlaced, curEff(), this.player, 'player', Date.now());
+                if (proxyPlaced._shakeUntil) ov._shakeUntil = proxyPlaced._shakeUntil;
+              },
+              onViewEncounterPanel: () => {
+                window.PixelWorldPropEngine.openEncounterStatePanel({
+                  placed: proxyPlaced,
+                  props: curEff(),
+                  defaultTitle: scHit.name,
+                  npcs: this.npcs,
+                  sceneLabel,
+                  onEditProps: openEditSc
+                });
+              }
+            });
             return;
           }
         }
@@ -2933,7 +3394,7 @@
             file: house.file
           }, '*');
         } else {
-          this.say(house.name, '正在推门步入「青瓷像素工坊」...');
+          this.say(house.name, '正在推门步入「青瓷像素小屋」...');
           setTimeout(() => { window.location.href = house.file; }, 220);
         }
       }
@@ -2976,13 +3437,53 @@
 
         if (curKind === 'remove') {
           if (topHit) {
-            if (topHit.pl.uid === this.selectedPlacedUid) this.selectedPlacedUid = null;
-            this.state.placed.splice(topHit.idx, 1);
-            const orphans = topHit.kind === 'water' ? this.cleanupOrphanWaterFloats() : 0;
-            this.saveState();
-            this.sfx.click();
-            this.updateSelectedPlacedBar();
-            this.say('营造', orphans > 0 ? `水面已填平，同步收起 ${orphans} 件漂浮物！` : '已拆除该处自建物件！');
+            const hitUid = topHit.pl.uid;
+            const hitKind = topHit.kind;
+            const hitName = (spMap[topHit.pl.itemId] && spMap[topHit.pl.itemId].name) || '该自建物件';
+            const doRemove = () => {
+              const curIdx = this.state.placed.findIndex((x) => x.uid === hitUid);
+              if (curIdx < 0) return;
+              if (hitUid === this.selectedPlacedUid) this.selectedPlacedUid = null;
+              this.state.placed.splice(curIdx, 1);
+              const orphans = hitKind === 'water' ? this.cleanupOrphanWaterFloats() : 0;
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('营造', orphans > 0 ? `水面已填平，同步收起 ${orphans} 件漂浮物！` : `已拆除「${hitName}」！`);
+            };
+            if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+              window.PixelWorldEditorEnhancer.confirmDelete({
+                title: '确认拆除物件',
+                message: `确定要拆除街区上的「${hitName}」吗？`,
+                confirmLabel: '确认拆除',
+                onConfirm: doRemove
+              });
+            } else {
+              doRemove();
+            }
+            return;
+          }
+          const scRm = this.findSceneryAt(wx, wy);
+          if (scRm) {
+            const doHideSc = () => {
+              const ov = this.getSceneryOverride(scRm.id);
+              ov.hidden = true;
+              if (this.selectedSceneryId === scRm.id) this.selectedSceneryId = null;
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('营造', `已撤除默认景物「${scRm.name}」，可随时在营造面板点击「恢复景物」还原。`);
+            };
+            if (window.PixelWorldEditorEnhancer && typeof window.PixelWorldEditorEnhancer.confirmDelete === 'function') {
+              window.PixelWorldEditorEnhancer.confirmDelete({
+                title: '确认撤除默认景物',
+                message: `确定要撤除街区默认的「${scRm.name}」吗？`,
+                confirmLabel: '确认撤除',
+                onConfirm: doHideSc
+              });
+            } else {
+              doHideSc();
+            }
           }
           return;
         }
@@ -3060,14 +3561,14 @@
         const ns = newSize === 32 ? 32 : 16;
         if (ns === this.draftSize) return;
         const oldSize = this.draftSize || 16;
-        this.draftPixels = resampleWorldGrid(this.draftPixels, oldSize, ns);
+        this.draftFrames = (this.draftFrames || [this.draftPixels]).map((fr) => resampleWorldGrid(fr, oldSize, ns));
         this.draftSize = ns;
         this.undoStack = [];
         this.sfx.click();
         this.renderEditorCanvas();
         this.renderMiniPreview();
         this.renderPanel();
-        this.say('画布', `已切换为 ${ns}×${ns} 精细像素画布，当前画面已自动无损重采样！`);
+        this.say('画布', `已切换为 ${ns}×${ns} 精细像素画布，全序列共 ${this.draftFrames.length} 帧已无损重采样！`);
       }
 
       pushUndo() {
@@ -3105,10 +3606,23 @@
         const ctx = this.eCtx;
         const s = this.draftSize || 16;
         const cell = 256 / s;
+        const prevFrame = (this.onionSkin && this.curFrameIdx > 0 && Array.isArray(this.draftFrames))
+          ? this.draftFrames[this.curFrameIdx - 1]
+          : null;
         for (let y = 0; y < s; y++) {
           for (let x = 0; x < s; x++) {
             ctx.fillStyle = (x + y) % 2 === 0 ? '#f6efe4' : '#e6dccd';
             ctx.fillRect(x * cell, y * cell, cell + 0.4, cell + 0.4);
+            if (prevFrame) {
+              const pCol = prevFrame[y * s + x];
+              if (pCol) {
+                ctx.save();
+                ctx.globalAlpha = 0.28;
+                ctx.fillStyle = pCol;
+                ctx.fillRect(x * cell, y * cell, cell + 0.4, cell + 0.4);
+                ctx.restore();
+              }
+            }
             const col = this.draftPixels[y * s + x];
             if (col) { ctx.fillStyle = col; ctx.fillRect(x * cell, y * cell, cell + 0.4, cell + 0.4); }
           }
@@ -3130,26 +3644,71 @@
         ctx.setTransform(2, 0, 0, 2, 0, 0);
         const p = new PixelPainter(ctx);
         p.rect(0, 0, 32, 32, '#c8de86');
+        const total = (this.draftFrames && this.draftFrames.length) || 1;
         const lbl = document.getElementById('preview-label');
-        lbl.textContent = `街区落地预览 (${this.draftSize || 16}×${this.draftSize || 16})`;
+        lbl.textContent = total > 1
+          ? `帧动画预览 (${this.draftSize || 16}×${this.draftSize || 16} · ${total}帧)`
+          : `街区落地预览 (${this.draftSize || 16}×${this.draftSize || 16})`;
         p.ellipse(16, 24, 9, 3, 'rgba(60,88,50,0.28)');
-        p.drawSprite16(this.draftPixels, 8, 9, 1);
+        let showPixels = this.draftPixels;
+        if (this.animPlaying && total > 1 && window.PixelWorldEditorEnhancer) {
+          showPixels = window.PixelWorldEditorEnhancer.getWorldItemFramePixels(
+            { frames: this.draftFrames, fps: this.draftFps || 4 },
+            this.tick
+          ) || this.draftPixels;
+        }
+        p.drawSprite16(showPixels, 8, 9, 1);
       }
       saveDrawing() {
-        if (!this.draftPixels.some(Boolean)) { this.say('提示', '画布为空，先画几笔或载入古风底稿吧！'); return; }
+        const frames = (Array.isArray(this.draftFrames) && this.draftFrames.length)
+          ? this.draftFrames.map((fr) => [...fr])
+          : [[...this.draftPixels]];
+        if (!frames.some((fr) => fr.some(Boolean))) { this.say('提示', '画布为空，先画几笔或载入古风底稿吧！'); return; }
         const kindDef = BUILD_KINDS.find((k) => k.id === this.drawKind) || BUILD_KINDS[0];
         const cnt = this.state.customItems.filter((c) => getItemKind(c) === kindDef.id).length + 1;
-        const id = 'usr_' + Date.now();
-        this.state.customItems.unshift({ id, name: `自绘${kindDef.short}${cnt}`, category: 'building', kind: kindDef.id, pixels: [...this.draftPixels] });
-        this.selectedBuildId = id;
-        this.buildFilterKind = kindDef.id;
-        this.activeTab = 'build';
-        this.say('造物', `已保存为【${kindDef.label}】！现在点选草地或水面即可营造~`);
-        this.saveState();
-        this.sfx.save();
-        document.querySelectorAll('.p-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === this.activeTab));
-        this.syncStageUI();
-        this.renderPanel();
+        const defaultName = `自绘${kindDef.short}${cnt}`;
+
+        const finalizeSave = (savedProps) => {
+          const id = 'usr_' + Date.now();
+          const item = {
+            id,
+            name: (savedProps && savedProps.title) ? savedProps.title : defaultName,
+            category: 'building',
+            kind: kindDef.id,
+            pixels: [...frames[0]],
+            frames: frames.length > 1 ? frames : undefined,
+            fps: frames.length > 1 ? (this.draftFps || 4) : undefined,
+            props: savedProps || undefined
+          };
+          this.state.customItems.unshift(item);
+          this.selectedBuildId = id;
+          this.buildFilterKind = kindDef.id;
+          this.activeTab = 'build';
+          this.animPlaying = false;
+          this.say('造物', savedProps
+            ? `已保存「${item.name}」并赋予物性！摆放到街区后，名士靠近即可触发互动~`
+            : (frames.length > 1
+              ? `已保存为【${kindDef.label}】（含 ${frames.length} 帧动画），点选草地即可摆放到街区！`
+              : `已保存为【${kindDef.label}】！现在点选草地或水面即可营造~`));
+          this.saveState();
+          this.sfx.save();
+          document.querySelectorAll('.p-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === this.activeTab));
+          this.syncStageUI();
+          this.renderPanel();
+        };
+
+        if (window.PixelWorldPropEngine && typeof window.PixelWorldPropEngine.openPropEditorModal === 'function') {
+          window.PixelWorldPropEngine.openPropEditorModal({
+            modalTitle: '保存造物 · 赋予物性（可选）',
+            defaultTitle: defaultName,
+            pixels: frames[0],
+            allowSkip: true,
+            onSkip: () => finalizeSave(null),
+            onSave: (savedProps) => finalizeSave(savedProps)
+          });
+        } else {
+          finalizeSave(null);
+        }
       }
 
       /* ==================== 底部面板渲染 ==================== */
@@ -3158,105 +3717,129 @@
         body.innerHTML = '';
 
         if (this.activeTab === 'explore') {
-          const h1 = document.createElement('div');
-          h1.className = 'sec-head';
-          h1.innerHTML = `<span class="sec-title">🗺️ 江南四大景致快速传送</span>`;
-          body.appendChild(h1);
-
-          const grid = document.createElement('div');
-          grid.className = 'landmark-grid';
-          LANDMARKS.forEach((lm) => {
-            const c = document.createElement('button');
-            c.className = 'landmark-card';
-            c.innerHTML = `<span class="lm-title">${lm.name}</span><span class="lm-desc">${lm.desc}</span>`;
-            c.addEventListener('click', () => this.teleportTo(lm));
-            grid.appendChild(c);
-          });
-          body.appendChild(grid);
-
-          const h2 = document.createElement('div');
-          h2.className = 'sec-head';
-          h2.innerHTML = `<span class="sec-title">👥 街区游人（点击前往闲谈）</span>`;
-          body.appendChild(h2);
-
-          const row = document.createElement('div');
-          row.className = 'pill-row';
-          this.npcs.forEach((npc) => {
-            const b = document.createElement('button');
-            b.className = 'opt-pill';
-            b.textContent = npc.name;
-            b.addEventListener('click', () => {
-              this.cam.manual = false;
-              this.player.tx = npc.x;
-              this.player.ty = npc.y + 14;
-              this.sfx.talk();
-              this.say(npc.name, npc.line);
+          const enh = window.PixelWorldEditorEnhancer;
+          if (enh && typeof enh.renderExploreDropdown === 'function') {
+            enh.renderExploreDropdown(body, LANDMARKS, this.activeLandmarkId || '', (lm) => {
+              this.activeLandmarkId = lm.id;
+              this.teleportTo(lm);
             });
-            row.appendChild(b);
+          }
+
+          // 寻访街区游人 / 传讯名士（紧凑下拉横条）
+          const npcRow = document.createElement('div');
+          npcRow.className = 'pwe-row';
+          const npcLbl = document.createElement('span');
+          npcLbl.className = 'pwe-label';
+          npcLbl.textContent = '寻访名士';
+          const npcSel = document.createElement('select');
+          npcSel.className = 'pwe-select';
+          const npcDef = document.createElement('option');
+          npcDef.value = '';
+          npcDef.textContent = `选择街区名士 / 游人前往闲谈（共 ${this.npcs.length} 位）...`;
+          npcSel.appendChild(npcDef);
+          this.npcs.forEach((npc, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = npc.name || `游人${idx + 1}`;
+            npcSel.appendChild(opt);
           });
-          body.appendChild(row);
+          npcSel.addEventListener('change', () => {
+            const idx = Number(npcSel.value);
+            const npc = Number.isFinite(idx) ? this.npcs[idx] : null;
+            if (!npc) return;
+            this.cam.manual = false;
+            this.player.tx = npc.x;
+            this.player.ty = npc.y + 14;
+            this.sfx.talk();
+            this.say(npc.name, npc.line);
+            npcSel.value = '';
+          });
+          npcRow.appendChild(npcLbl);
+          npcRow.appendChild(npcSel);
+          body.appendChild(npcRow);
           return;
         }
 
         if (this.activeTab === 'build') {
+          const enh = window.PixelWorldEditorEnhancer;
           const h = document.createElement('div');
           h.className = 'sec-head';
           const clearBtn = document.createElement('button');
           clearBtn.className = 'mini-action';
-          clearBtn.textContent = '🧹 清空自建';
+          clearBtn.textContent = '清空自建';
           clearBtn.addEventListener('click', () => {
-            this.state.placed = [];
-            this.saveState();
-            this.sfx.click();
-            this.say('营造', '已清空所有自建摆件，恢复江南原始风貌~');
+            const doClear = () => {
+              this.state.placed = [];
+              this.selectedPlacedUid = null;
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('营造', '已清空所有自建摆件，恢复江南原始风貌~');
+            };
+            if (enh && typeof enh.confirmDelete === 'function') {
+              enh.confirmDelete({
+                title: '确认清空所有自建',
+                message: `确定要清空街区上全部 ${this.state.placed.length} 件自建建筑与摆件吗？此操作不可撤销。`,
+                confirmLabel: '全部清空',
+                onConfirm: doClear
+              });
+            } else {
+              doClear();
+            }
           });
-          h.innerHTML = `<span class="sec-title">选中建筑在无限草地营造 · 点已建建筑可调大小</span>`;
-          h.appendChild(clearBtn);
+          h.innerHTML = `<span class="sec-title">点草地营造 · 按住任意建筑/景物可拖拽挪动</span>`;
+          const actWrap = document.createElement('span');
+          actWrap.style.cssText = 'display:inline-flex;gap:5px;align-items:center;';
+          const restoreBtn = document.createElement('button');
+          restoreBtn.className = 'mini-action';
+          restoreBtn.textContent = '恢复景物';
+          restoreBtn.addEventListener('click', () => {
+            const doRestore = () => {
+              if (this.state.sceneryOverrides) {
+                Object.keys(this.state.sceneryOverrides).forEach((k) => {
+                  const ov = this.state.sceneryOverrides[k];
+                  if (ov) { ov.dx = 0; ov.dy = 0; ov.hidden = false; }
+                });
+              }
+              this.selectedSceneryId = null;
+              this.pushPlayerOutIfTrapped();
+              this.saveState();
+              this.sfx.click();
+              this.updateSelectedPlacedBar();
+              this.say('营造', '已恢复全部默认景物的位置与显示（已写物性保留）！');
+            };
+            if (enh && typeof enh.confirmDelete === 'function') {
+              enh.confirmDelete({
+                title: '恢复默认景物',
+                message: '将所有被移动或撤除的默认景物还原到初始位置（已书写的物性设置会保留），确认吗？',
+                confirmLabel: '确认恢复',
+                onConfirm: doRestore
+              });
+            } else {
+              doRestore();
+            }
+          });
+          actWrap.appendChild(restoreBtn);
+          actWrap.appendChild(clearBtn);
+          h.appendChild(actWrap);
           body.appendChild(h);
 
-          // 建筑物默认建造尺寸调节栏
-          const sRow = document.createElement('div');
-          sRow.className = 'build-scale-row';
-          const sLbl = document.createElement('span');
-          sLbl.className = 'sec-title';
-          sLbl.textContent = '建筑尺寸：';
-          sRow.appendChild(sLbl);
-          [
-            { v: 0.75, t: '小 0.75×' },
-            { v: 1.0,  t: '标准 1×' },
-            { v: 1.5,  t: '中 1.5×' },
-            { v: 2.0,  t: '大 2×' },
-            { v: 2.5,  t: '宏伟 2.5×' }
-          ].forEach((opt) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'opt-pill' + (Math.abs((this.buildScale || 1) - opt.v) < 0.05 ? ' active' : '');
-            b.textContent = opt.t;
-            b.addEventListener('click', () => {
-              this.buildScale = opt.v;
-              this.sfx.click();
-              this.renderPanel();
+          // 建筑尺寸滑块 + 全部分类下拉横条
+          if (enh && typeof enh.renderBuildCompactControls === 'function') {
+            enh.renderBuildCompactControls(body, {
+              scale: this.buildScale || 1.0,
+              onScaleChange: (v) => {
+                this.buildScale = v;
+              },
+              categories: [{ id: 'all', label: '全部分类' }, ...BUILD_KINDS.map((k) => ({ id: k.id, label: k.label }))],
+              activeCategory: this.buildFilterKind || 'all',
+              onCategoryChange: (catId) => {
+                this.buildFilterKind = catId;
+                this.sfx.click();
+                this.renderPanel();
+              }
             });
-            sRow.appendChild(b);
-          });
-          body.appendChild(sRow);
-
-          // 7 大生态分类筛选栏
-          const kRow = document.createElement('div');
-          kRow.className = 'pill-row';
-          [{ id: 'all', short: '全部' }, ...BUILD_KINDS].forEach((k) => {
-            const kb = document.createElement('button');
-            kb.type = 'button';
-            kb.className = 'opt-pill' + ((this.buildFilterKind || 'all') === k.id ? ' active' : '');
-            kb.textContent = k.short;
-            kb.addEventListener('click', () => {
-              this.buildFilterKind = k.id;
-              this.sfx.click();
-              this.renderPanel();
-            });
-            kRow.appendChild(kb);
-          });
-          body.appendChild(kRow);
+          }
 
           const grid = document.createElement('div');
           grid.className = 'sprite-grid';
@@ -3264,21 +3847,35 @@
           // 拆除工具
           const rm = document.createElement('div');
           rm.className = 'sprite-card' + (this.selectedBuildId === 'remove' ? ' active' : '');
-          rm.innerHTML = `<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:19px;">🧹</div><span class="lbl">点击拆除</span>`;
+          rm.innerHTML = `<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#b8453a;">拆</div><span class="lbl">点击拆除</span>`;
           rm.addEventListener('click', () => { this.sfx.click(); this.selectedBuildId = 'remove'; this.renderPanel(); });
           grid.appendChild(rm);
 
           const filterFn = (it) => this.buildFilterKind === 'all' || getItemKind(it) === this.buildFilterKind;
 
-          // 用户自绘优先展示
+          // 用户自绘优先展示（删除图鉴条目也需二次确认）
           this.state.customItems.filter((c) => c.category === 'building' && filterFn(c)).forEach((item) => {
             grid.appendChild(this.createSpriteCard(item, this.selectedBuildId === item.id, () => {
               this.sfx.click(); this.selectedBuildId = item.id; this.renderPanel();
             }, () => {
-              this.state.customItems = this.state.customItems.filter((x) => x.id !== item.id);
-              this.state.placed = this.state.placed.filter((x) => x.itemId !== item.id);
-              if (this.selectedBuildId === item.id) this.selectedBuildId = 'sp_pavilion';
-              this.saveState(); this.renderPanel();
+              const doDelItem = () => {
+                this.state.customItems = this.state.customItems.filter((x) => x.id !== item.id);
+                this.state.placed = this.state.placed.filter((x) => x.itemId !== item.id);
+                if (this.selectedBuildId === item.id) this.selectedBuildId = 'sp_pavilion';
+                this.saveState();
+                this.sfx.click();
+                this.renderPanel();
+              };
+              if (enh && typeof enh.confirmDelete === 'function') {
+                enh.confirmDelete({
+                  title: '确认删除自绘建筑',
+                  message: `确定要永久删除「${item.name}」吗？街区中已摆放的同名建筑也将一并移除。`,
+                  confirmLabel: '确认删除',
+                  onConfirm: doDelItem
+                });
+              } else {
+                doDelItem();
+              }
             }));
           });
 
@@ -3292,6 +3889,7 @@
         }
 
         if (this.activeTab === 'draw') {
+          const enh = window.PixelWorldEditorEnhancer;
           const h1 = document.createElement('div');
           h1.className = 'sec-head';
           h1.innerHTML = `<span class="sec-title">1. 画布精度（街区建筑 / 摆设）</span>`;
@@ -3334,7 +3932,25 @@
 
           const h2 = document.createElement('div');
           h2.className = 'sec-head';
-          h2.innerHTML = `<span class="sec-title">2. 江南古风色卡</span>`;
+          h2.innerHTML = `<span class="sec-title">2. 江南古风色卡与调色轮盘</span>`;
+          const wheelBtn = document.createElement('button');
+          wheelBtn.type = 'button';
+          wheelBtn.className = 'pwe-wheel-btn';
+          wheelBtn.innerHTML = `<span class="pwe-wheel-dot"></span><span>调色轮盘</span>`;
+          wheelBtn.addEventListener('click', () => {
+            if (enh && typeof enh.openColorWheelModal === 'function') {
+              enh.openColorWheelModal(this.drawColor, (hex) => {
+                this.sfx.click();
+                this.drawColor = hex;
+                if (this.drawTool === 'eraser') {
+                  this.drawTool = 'pen';
+                  document.querySelectorAll('.tool-btn[data-tool]').forEach((t) => t.classList.toggle('active', t.dataset.tool === 'pen'));
+                }
+                this.renderPanel();
+              });
+            }
+          });
+          h2.appendChild(wheelBtn);
           body.appendChild(h2);
 
           const sw = document.createElement('div');
@@ -3375,6 +3991,93 @@
           body.appendChild(tplGrid);
           return;
         }
+
+        if (this.activeTab === 'anim') {
+          const enh = window.PixelWorldEditorEnhancer;
+          const ha = document.createElement('div');
+          ha.className = 'sec-head';
+          ha.innerHTML = `<span class="sec-title">帧序列与帧率设置（共 ${(this.draftFrames && this.draftFrames.length) || 1}/12 帧）</span>`;
+          body.appendChild(ha);
+
+          if (enh && typeof enh.renderAnimPanel === 'function') {
+            enh.renderAnimPanel(body, {
+              frames: this.draftFrames || [this.draftPixels],
+              curFrameIdx: this.curFrameIdx || 0,
+              fps: this.draftFps || 4,
+              draftSize: this.draftSize || 16,
+              onionSkin: !!this.onionSkin,
+              animPlaying: !!this.animPlaying,
+              onSelectFrame: (idx) => {
+                this.curFrameIdx = Math.max(0, Math.min(this.draftFrames.length - 1, idx));
+                this.undoStack = [];
+                this.sfx.click();
+                this.renderEditorCanvas();
+                this.renderMiniPreview();
+                this.renderPanel();
+              },
+              onDuplicateFrame: () => {
+                if (this.draftFrames.length >= 12) return;
+                this.draftFrames.splice(this.curFrameIdx + 1, 0, [...this.draftPixels]);
+                this.curFrameIdx += 1;
+                this.undoStack = [];
+                this.sfx.click();
+                this.renderEditorCanvas();
+                this.renderMiniPreview();
+                this.renderPanel();
+              },
+              onAddBlankFrame: () => {
+                if (this.draftFrames.length >= 12) return;
+                const s = this.draftSize || 16;
+                this.draftFrames.splice(this.curFrameIdx + 1, 0, new Array(s * s).fill(null));
+                this.curFrameIdx += 1;
+                this.undoStack = [];
+                this.sfx.click();
+                this.renderEditorCanvas();
+                this.renderMiniPreview();
+                this.renderPanel();
+              },
+              onDeleteFrame: () => {
+                if (this.draftFrames.length <= 1) return;
+                const doDelFrame = () => {
+                  this.draftFrames.splice(this.curFrameIdx, 1);
+                  this.curFrameIdx = Math.max(0, Math.min(this.draftFrames.length - 1, this.curFrameIdx));
+                  if (this.draftFrames.length <= 1) this.animPlaying = false;
+                  this.undoStack = [];
+                  this.sfx.click();
+                  this.renderEditorCanvas();
+                  this.renderMiniPreview();
+                  this.renderPanel();
+                };
+                if (typeof enh.confirmDelete === 'function') {
+                  enh.confirmDelete({
+                    title: '确认删除当前帧',
+                    message: `确定要删除第 ${this.curFrameIdx + 1} 帧吗？`,
+                    confirmLabel: '删除该帧',
+                    onConfirm: doDelFrame
+                  });
+                } else {
+                  doDelFrame();
+                }
+              },
+              onToggleOnion: () => {
+                this.onionSkin = !this.onionSkin;
+                this.sfx.click();
+                this.renderEditorCanvas();
+                this.renderPanel();
+              },
+              onFpsChange: (v) => {
+                this.draftFps = v;
+              },
+              onTogglePlay: () => {
+                this.animPlaying = !this.animPlaying;
+                this.sfx.click();
+                this.renderMiniPreview();
+                this.renderPanel();
+              }
+            });
+          }
+          return;
+        }
       }
 
       createSpriteCard(item, active, onClick, onDelete = null) {
@@ -3413,9 +4116,16 @@
         document.getElementById('snap-modal').classList.add('show');
       }
 
+      isWalkable(x, y) {
+        return !this.isBlockedAt(x, y);
+      }
+
       /* ==================== 60FPS 活世界物理与渲染主循环 ==================== */
       step() {
         this.tick++;
+        if (this.tick % 12 === 0 && window.PixelWorldPropEngine && typeof window.PixelWorldPropEngine.stepProximityTriggers === 'function') {
+          window.PixelWorldPropEngine.stepProximityTriggers(this, Date.now());
+        }
 
         // 1. 主角移动与蹦跳（带墙体/树木/建筑碰撞检测与水面禁入）
         const dx = this.player.tx - this.player.x;
@@ -3705,7 +4415,8 @@
           const kind = getItemKind(sp);
           if (kind !== 'water' && kind !== 'soil') return;
           const sc = pl.scale || 1, sz = 16 * sc;
-          p.drawSprite16(sp.pixels, pl.x, pl.y, sc);
+          const frPx = (window.PixelWorldEditorEnhancer && window.PixelWorldEditorEnhancer.getWorldItemFramePixels(sp, this.tick)) || sp.pixels;
+          p.drawSprite16(frPx, pl.x, pl.y, sc);
           if (kind === 'water' && Math.floor(this.tick / 20 + pl.x) % 2 === 0) {
             p.hline(pl.x + sz * 0.25, pl.y + sz * 0.4, Math.max(3, Math.round(4 * sc)), '#e8fbfa');
           }
@@ -3723,7 +4434,8 @@
           if (kind === 'waterFloat') {
             p.ellipse(pl.x + sz * 0.5, pl.y + sz * 0.72, Math.max(4, Math.round(5 * sc)), Math.max(2, Math.round(2 * sc)), 'rgba(64,132,126,0.32)');
           }
-          p.drawSprite16(sp.pixels, pl.x, pl.y + bobY, sc);
+          const frPx = (window.PixelWorldEditorEnhancer && window.PixelWorldEditorEnhancer.getWorldItemFramePixels(sp, this.tick)) || sp.pixels;
+          p.drawSprite16(frPx, pl.x, pl.y + bobY, sc);
           drawSelBox(pl, sz);
         });
 
@@ -3731,7 +4443,25 @@
         const queue = [];
 
         this.staticProps.forEach((pr) => {
-          queue.push({ y: pr.y, draw: () => pr.draw(p, isNight, this.tick) });
+          const ov = pr.id && this.state.sceneryOverrides ? this.state.sceneryOverrides[pr.id] : null;
+          if (ov && ov.hidden) return;
+          const dx = (ov && ov.dx) || 0;
+          const dy = (ov && ov.dy) || 0;
+          const shakeX = (ov && ov._shakeUntil && Date.now() < ov._shakeUntil) ? Math.round(Math.sin(this.tick * 1.4) * 2) : 0;
+          queue.push({
+            y: pr.y + dy,
+            draw: () => {
+              pr.draw(p, isNight, this.tick, dx + shakeX, dy);
+              if (this.activeTab === 'build' && this.selectedSceneryId === pr.id && pr.box) {
+                ctx.save();
+                ctx.strokeStyle = '#ffdf70';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([3, 2]);
+                ctx.strokeRect(pr.box.x1 + dx - 1, pr.box.y1 + dy - 1, (pr.box.x2 - pr.box.x1) + 2, (pr.box.y2 - pr.box.y1) + 2);
+                ctx.restore();
+              }
+            }
+          });
         });
 
         visiblePlaced.forEach((pl) => {
@@ -3744,17 +4474,19 @@
           queue.push({
             y: pl.y + sz - 1,
             draw: () => {
+              const frPx = (window.PixelWorldEditorEnhancer && window.PixelWorldEditorEnhancer.getWorldItemFramePixels(sp, this.tick)) || sp.pixels;
+              const shakeX = (pl._shakeUntil && Date.now() < pl._shakeUntil) ? Math.round(Math.sin(this.tick * 1.4) * 2) : 0;
               if (kind === 'crop' && pl.onSoil && (pl.stage ?? 2) < 2) {
                 const factor = pl.stage === 0 ? 0.55 : 0.78;
                 const cSc = sc * factor;
                 const cSz = 16 * cSc;
-                const ox = pl.x + (sz - cSz) * 0.5;
+                const ox = pl.x + (sz - cSz) * 0.5 + shakeX;
                 const oy = pl.y + (sz - cSz);
                 p.ellipse(pl.x + sz * 0.5, pl.y + sz - 2, Math.max(3, Math.round(4 * cSc)), Math.max(1, Math.round(2 * cSc)), 'rgba(54,82,48,0.24)');
-                p.drawSprite16(sp.pixels, ox, oy, cSc);
+                p.drawSprite16(frPx, ox, oy, cSc);
               } else {
                 p.ellipse(pl.x + sz * 0.5, pl.y + sz - 2, Math.max(4, Math.round(6 * sc)), Math.max(2, Math.round(2 * sc)), 'rgba(54,82,48,0.28)');
-                p.drawSprite16(sp.pixels, pl.x, pl.y, sc);
+                p.drawSprite16(frPx, pl.x + shakeX, pl.y, sc);
                 if (kind === 'crop' && pl.onSoil && Math.floor(this.tick / 25 + pl.x) % 3 === 0) {
                   p.px(pl.x + sz * 0.5, pl.y + 1, '#fff6b8');
                 }
@@ -3950,11 +4682,13 @@
       loop() {
         if (this.isPaused) return;
         this.step();
-        if (this.activeTab !== 'draw') {
+        if (this.activeTab !== 'draw' && this.activeTab !== 'anim') {
           const { vw, vh } = this.getViewSize();
           const scale = this.canvas.width / vw;
           this.renderWorldToContext(this.ctx, this.cam.x, this.cam.y, vw, vh, scale);
           if (this.tick % 4 === 0) this.drawMinimap();
+        } else if (this.animPlaying && this.draftFrames && this.draftFrames.length > 1) {
+          this.renderMiniPreview();
         }
         requestAnimationFrame(() => this.loop());
       }
@@ -4023,6 +4757,22 @@
           ? ev.source
           : (window.parent && window.parent !== window ? window.parent : null);
 
+        if (msg.type === 'milvus:reloadCustomItems' && msg.target === 'world' && msg.item) {
+          if (window.__pixelWorldApp && window.__pixelWorldApp.state) {
+            if (!Array.isArray(window.__pixelWorldApp.state.customItems)) window.__pixelWorldApp.state.customItems = [];
+            if (!window.__pixelWorldApp.state.customItems.some((x) => x && x.id === msg.item.id)) {
+              window.__pixelWorldApp.state.customItems.unshift(msg.item);
+              window.__pixelWorldApp.renderPanel();
+            }
+          }
+          return;
+        }
+        if (msg.type === 'milvus:propEncounterAIResult') {
+          if (window.PixelWorldPropEngine && typeof window.PixelWorldPropEngine.handleHostAIResult === 'function') {
+            window.PixelWorldPropEngine.handleHostAIResult(msg);
+          }
+          return;
+        }
         if (msg.type === 'milvus:syncPlugins') {
           if (window.__pixelWorldApp) {
             window.__pixelWorldApp.activePlugins = Array.isArray(msg.plugins) ? msg.plugins : [];

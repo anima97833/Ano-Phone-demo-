@@ -2049,7 +2049,30 @@
                       }
                     },
                     rAns
-                  )
+                  ),
+                  global.ImpressionFormReviewEngine &&
+                  typeof global.ImpressionFormReviewEngine.RowAnnotationBar === "function" &&
+                  React.createElement(global.ImpressionFormReviewEngine.RowAnnotationBar, {
+                    record: currentRecord,
+                    rowIdx: idx,
+                    question: row.q,
+                    leftAnswer: row.a || "",
+                    rightAnswer: rAns || "",
+                    findCharById: findCharById,
+                    findCharByName: function (nm) {
+                      return characters.find(function (c) { return c && c.name === nm; }) || null;
+                    },
+                    myPersona: myPersona,
+                    onSaveRowAnnotation: async function (rIdx, noteObj) {
+                      var nextMap = Object.assign({}, currentRecord.rowAnnotations || {});
+                      if (noteObj) nextMap[String(rIdx)] = noteObj;
+                      else delete nextMap[String(rIdx)];
+                      var nextRec = Object.assign({}, currentRecord, { rowAnnotations: nextMap });
+                      setCurrentRecord(nextRec);
+                      await saveFormRecord(nextRec);
+                      setHistoryRecords(await loadAllFormRecords());
+                    }
+                  })
                 );
               })
             );
@@ -2059,6 +2082,9 @@
           React.createElement(global.ImpressionFormReviewEngine.MutualReviewPanel, {
             record: currentRecord,
             findCharById: findCharById,
+            findCharByName: function (nm) {
+              return characters.find(function (c) { return c && c.name === nm; }) || null;
+            },
             myPersona: myPersona,
             onSaveReview: async function (nextReview) {
               var nextRec = Object.assign({}, currentRecord, { mutualReview: nextReview });

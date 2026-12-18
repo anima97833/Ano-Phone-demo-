@@ -912,6 +912,9 @@
             '<button class="pb-btn-sec" data-act="dl-pattern">' + SVGS.download + '<span>导出拼豆图纸PNG</span></button>' +
           '</div>' +
           '<div class="pb-btn-row">' +
+            '<button class="pb-btn-pri" data-act="deliver-world" style="background:#4E7668;">' + SVGS.spark + '<span>送入像素世界 / 像素小屋</span></button>' +
+          '</div>' +
+          '<div class="pb-btn-row">' +
             '<button class="pb-btn-pri" data-act="forward">' + SVGS.send + '<span>转发拼豆卡片至传讯</span></button>' +
           '</div>';
       }
@@ -1094,6 +1097,25 @@
         a2.click();
         global.document.body.removeChild(a2);
         flashToast("已导出 MARD 221 专业拼豆图纸 PNG");
+      }
+      else if (act === "deliver-world") {
+        var stD = renderer.computeStats(state.doc.grid);
+        if (!stD.totalBeads) { flashToast("画布还是空的，先拼几颗豆吧"); return; }
+        if (global.PixelBeadWorldBridge && typeof global.PixelBeadWorldBridge.openDeliverModal === "function") {
+          global.PixelBeadWorldBridge.openDeliverModal(state.doc, {
+            colorCount: stD.colorCount,
+            totalBeads: stD.totalBeads,
+            onDone: function (res) {
+              if (res && res.ok) {
+                flashToast("已送入" + (res.target === "house" ? "「青瓷像素小屋」摆设库" : "「青瓷像素世界」营造图鉴") + "！");
+              } else {
+                flashToast((res && res.error) || "送入失败");
+              }
+            }
+          });
+        } else {
+          flashToast("像素世界桥接模块未加载");
+        }
       }
       else if (act === "forward") {
         var st = renderer.computeStats(state.doc.grid);

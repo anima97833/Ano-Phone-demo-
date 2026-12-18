@@ -2,13 +2,13 @@
   "use strict";
 
   var STYLE_ID = "milvus-pixel-portal-style";
-  var PORTAL_VERSION = "1795720000521";
+  var PORTAL_VERSION = "1795720000534";
 
   var HOUSE_REGISTRY = {
     pixel_workshop: {
       id: "pixel_workshop",
-      name: "青瓷像素工坊",
-      subtitle: "古风换装与造物小店",
+      name: "青瓷像素小屋",
+      subtitle: "古风换装、造物与名士串门小屋",
       file: "像素工坊.html",
       outdoorHint: "丹青花海 · 重檐画阁"
     }
