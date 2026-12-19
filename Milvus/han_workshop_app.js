@@ -124,6 +124,15 @@
         return h("svg", common,
           h("path", { d: "M4 7h16M4 12h16M4 17h16" })
         );
+      case "search":
+        return h("svg", common,
+          h("circle", { cx: "11", cy: "11", r: "6.5" }),
+          h("path", { d: "M16 16l4.2 4.2" })
+        );
+      case "close":
+        return h("svg", common,
+          h("path", { d: "M6 6l12 12M18 6l-12 12" })
+        );
       case "back":
         return h("svg", common,
           h("path", { d: "M15 5l-7 7 7 7M8 12h11" })
@@ -287,6 +296,13 @@
           h("path", { d: "M8.5 5.5h7v2.5c2.2 1.2 3.5 3.4 3.5 6.2 0 3.2-2.2 5.3-7 5.3s-7-2.1-7-5.3c0-2.8 1.3-5 3.5-6.2V5.5z" }),
           h("path", { d: "M7.5 5.5h9M9 12.5h6M9.5 15.2h5" })
         );
+      case "soap":
+        return h("svg", common,
+          h("rect", { x: "3.5", y: "8.5", width: "17", height: "10.5", rx: "4.5" }),
+          h("path", { d: "M7.8 13.8c1.6-1.6 4.8-1.6 6.4 0" }),
+          h("circle", { cx: "17.8", cy: "5.2", r: "1.6" }),
+          h("circle", { cx: "13.4", cy: "4.6", r: "1.0" })
+        );
       case "plus":
         return h("svg", common,
           h("path", { d: "M12 6v12M6 12h12" })
@@ -306,11 +322,25 @@
     var h = React.createElement;
     var useEffect = React.useEffect;
     var useState = React.useState;
+    var useRef = React.useRef;
+    var useCallback = React.useCallback;
 
     var onClose = props && (props.onClose || props.onBack);
     var [slots, setSlots] = useState(function () { return getWorkshops(); });
     var [activeSlotId, setActiveSlotId] = useState(null);
-    var [menuOpen, setMenuOpen] = useState(false);
+    var activeSlotIdRef = useRef(null);
+    activeSlotIdRef.current = activeSlotId;
+    var handleCloseActiveSlot = useCallback(function () {
+      setActiveSlotId(null);
+    }, []);
+    var catalogEng = global.HanWorkshopCatalogEngine || null;
+    var initCatalog = (catalogEng && typeof catalogEng.loadSessionState === "function")
+      ? catalogEng.loadSessionState()
+      : { category: "all", query: "" };
+    var [searchOpen, setSearchOpen] = useState(function () { return Boolean(initCatalog.query); });
+    var [searchQuery, setSearchQuery] = useState(function () { return initCatalog.query || ""; });
+    var [activeCategory, setActiveCategory] = useState(function () { return initCatalog.category || "all"; });
+    var searchInputRef = useRef(null);
     var [toast, setToast] = useState("");
     var [auras, setAuras] = useState(function () {
       return (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.getActiveAuras === "function")
@@ -318,7 +348,9 @@
         : [];
     });
 
-    function refreshAuras() {
+    function refreshAuras(force) {
+      // 子工坊全屏运行期间跳过后台轮询重渲染，避免引起子宿主组件反复重渲染
+      if (!force && activeSlotIdRef.current) return;
       if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.getActiveAuras === "function") {
         setAuras(global.HanWorkshopAuraEngine.getActiveAuras());
       } else {
@@ -328,19 +360,34 @@
 
     useEffect(function () {
       var onReg = function () { setSlots(getWorkshops()); };
+      var onAura = function () { refreshAuras(false); };
       global.addEventListener("milvus-han-workshop-registry-changed", onReg);
-      global.addEventListener("milvus-workshop-aura-changed", refreshAuras);
-      var iv = setInterval(refreshAuras, 60000);
+      global.addEventListener("milvus-workshop-aura-changed", onAura);
+      var iv = setInterval(function () { refreshAuras(false); }, 60000);
       return function () {
         global.removeEventListener("milvus-han-workshop-registry-changed", onReg);
-        global.removeEventListener("milvus-workshop-aura-changed", refreshAuras);
+        global.removeEventListener("milvus-workshop-aura-changed", onAura);
         clearInterval(iv);
       };
     }, []);
 
     useEffect(function () {
-      if (!activeSlotId) refreshAuras();
+      if (!activeSlotId) refreshAuras(true);
     }, [activeSlotId]);
+
+    useEffect(function () {
+      if (catalogEng && typeof catalogEng.saveSessionState === "function") {
+        catalogEng.saveSessionState({ category: activeCategory, query: searchQuery });
+      }
+    }, [activeCategory, searchQuery]);
+
+    useEffect(function () {
+      if (searchOpen && searchInputRef.current && typeof searchInputRef.current.focus === "function") {
+        setTimeout(function () {
+          if (searchInputRef.current) searchInputRef.current.focus();
+        }, 30);
+      }
+    }, [searchOpen]);
 
     function flashToast(msg) {
       setToast(msg);
@@ -353,13 +400,27 @@
       ? slots.find(function (s) { return s.id === activeSlotId; })
       : null;
 
-    // If a registered sub-workshop component is active, render it fullscreen with back handler
+    // If a registered sub-workshop component is active, render it fullscreen with stable back handler
     if (activeSlot && typeof activeSlot.component === "function") {
       return h(activeSlot.component, {
-        onBack: function () { setActiveSlotId(null); },
-        onClose: function () { setActiveSlotId(null); }
+        onBack: handleCloseActiveSlot,
+        onClose: handleCloseActiveSlot
       });
     }
+
+    var catalogResult = (catalogEng && typeof catalogEng.filterSlots === "function")
+      ? catalogEng.filterSlots(slots, { category: activeCategory, query: searchQuery })
+      : { items: slots, totalInAll: slots.length, categoryCounts: { all: slots.length, food: 0, craft: 0, other: 0 } };
+    var visibleSlots = catalogResult.items || [];
+    var categoryList = (catalogEng && Array.isArray(catalogEng.CATEGORIES))
+      ? catalogEng.CATEGORIES
+      : [
+          { id: "all", label: "全部" },
+          { id: "food", label: "饮食" },
+          { id: "craft", label: "手工" },
+          { id: "other", label: "其他" }
+        ];
+    var hasActiveQuery = Boolean(String(searchQuery || "").trim());
 
     return h(
       "div",
@@ -377,7 +438,7 @@
         }
       },
 
-      // Top Minimalist Header (1:1 Reference: Left bold stacked title, Right clean 3-bar menu)
+      // Top Minimalist Header (Left bold stacked title, Right neumorphic search toggle)
       h(
         "div",
         {
@@ -385,7 +446,7 @@
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "max(26px, calc(env(safe-area-inset-top) + 14px)) 24px 18px",
+            padding: "max(26px, calc(env(safe-area-inset-top) + 14px)) 24px 12px",
             flexShrink: 0
           }
         },
@@ -426,15 +487,17 @@
             "button",
             {
               type: "button",
-              onClick: function () { setMenuOpen(function (v) { return !v; }); },
-              title: "工坊菜单",
+              onClick: function () { setSearchOpen(function (v) { return !v; }); },
+              title: searchOpen ? "收起搜索栏" : "搜索东汉工坊",
+              "aria-label": searchOpen ? "收起搜索栏" : "搜索东汉工坊",
               style: {
+                position: "relative",
                 width: "40px",
                 height: "40px",
                 border: "none",
                 borderRadius: "12px",
                 background: "#EBF0F2",
-                boxShadow: menuOpen
+                boxShadow: searchOpen
                   ? "inset 3px 3px 7px rgba(173, 188, 194, 0.55), inset -3px -3px 7px rgba(255, 255, 255, 0.9)"
                   : "-4px -4px 10px rgba(255, 255, 255, 0.88), 4px 4px 10px rgba(173, 188, 194, 0.44)",
                 display: "inline-flex",
@@ -443,54 +506,160 @@
                 cursor: "pointer"
               }
             },
-            WorkshopIcon(h, "menu", { size: 22, color: "#1A5648", strokeWidth: 2.2 })
-          ),
-          menuOpen &&
-            h(
-              "div",
+            WorkshopIcon(h, "search", { size: 20, color: "#1A5648", strokeWidth: 2.1 }),
+            !searchOpen && hasActiveQuery && h("span", {
+              style: {
+                position: "absolute",
+                top: "7px",
+                right: "7px",
+                width: "6px",
+                height: "6px",
+                borderRadius: "50%",
+                background: "#268C73"
+              }
+            })
+          )
+        )
+      ),
+
+      // 可折叠雾白凹陷搜索框（点击右上搜索按钮展开）
+      searchOpen && h(
+        "div",
+        {
+          style: {
+            padding: "0 22px 10px",
+            flexShrink: 0
+          }
+        },
+        h(
+          "div",
+          {
+            style: {
+              maxWidth: "420px",
+              margin: "0 auto",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "0 12px",
+              height: "38px",
+              borderRadius: "14px",
+              background: "#E8EEF0",
+              boxShadow: "inset 3px 3px 7px rgba(173, 188, 194, 0.52), inset -3px -3px 7px rgba(255, 255, 255, 0.9)"
+            }
+          },
+          WorkshopIcon(h, "search", { size: 15, color: "#4D7E72", strokeWidth: 2 }),
+          h("input", {
+            ref: searchInputRef,
+            type: "text",
+            value: searchQuery,
+            placeholder: "搜工坊或别名，如：香皂、瓷器、风筝、做饭…",
+            onChange: function (e) { setSearchQuery(e.target.value); },
+            onKeyDown: function (e) {
+              if (e.key === "Escape") {
+                if (searchQuery) setSearchQuery("");
+                else setSearchOpen(false);
+              }
+            },
+            style: {
+              flex: 1,
+              minWidth: 0,
+              border: "none",
+              outline: "none",
+              background: "transparent",
+              color: "#1A5648",
+              fontSize: "13px",
+              fontWeight: 600,
+              fontFamily: "inherit"
+            }
+          }),
+          hasActiveQuery && h(
+            "button",
+            {
+              type: "button",
+              onClick: function () { setSearchQuery(""); },
+              title: "清空搜索词",
+              style: {
+                width: "22px",
+                height: "22px",
+                border: "none",
+                borderRadius: "50%",
+                background: "rgba(26, 86, 72, 0.1)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                padding: 0,
+                flexShrink: 0
+              }
+            },
+            WorkshopIcon(h, "close", { size: 12, color: "#1A5648", strokeWidth: 2.2 })
+          )
+        )
+      ),
+
+      // 雾白新拟态分类筛选胶囊栏（全部 / 饮食 / 手工 / 其他）
+      h(
+        "div",
+        {
+          style: {
+            padding: "0 22px 12px",
+            flexShrink: 0
+          }
+        },
+        h(
+          "div",
+          {
+            style: {
+              maxWidth: "420px",
+              margin: "0 auto",
+              display: "grid",
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+              gap: "8px"
+            }
+          },
+          categoryList.map(function (cat) {
+            var isAct = activeCategory === cat.id;
+            var cnt = (catalogResult.categoryCounts && typeof catalogResult.categoryCounts[cat.id] === "number")
+              ? catalogResult.categoryCounts[cat.id]
+              : 0;
+            return h(
+              "button",
               {
+                key: cat.id,
+                type: "button",
+                onClick: function () { setActiveCategory(cat.id); },
                 style: {
-                  position: "absolute",
-                  top: "48px",
-                  right: 0,
-                  minWidth: "136px",
-                  background: "#F1F5F6",
-                  borderRadius: "14px",
-                  padding: "6px",
-                  boxShadow: "0 12px 26px rgba(26, 86, 72, 0.14), 0 0 0 1px rgba(255,255,255,0.85) inset",
-                  zIndex: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "4px"
+                  height: "32px",
+                  border: isAct ? "1px solid rgba(30, 95, 80, 0.25)" : "1px solid rgba(255, 255, 255, 0.72)",
+                  borderRadius: "999px",
+                  background: isAct ? "#1E5F50" : "#EDF2F4",
+                  color: isAct ? "#F2F7F6" : "#3A6E62",
+                  boxShadow: isAct
+                    ? "0 4px 10px rgba(26, 86, 72, 0.24)"
+                    : "-3px -3px 7px rgba(255, 255, 255, 0.88), 3px 3px 7px rgba(173, 188, 194, 0.42)",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  fontFamily: "inherit",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "4px",
+                  cursor: "pointer",
+                  transition: "all 0.16s ease",
+                  padding: "0 6px",
+                  whiteSpace: "nowrap"
                 }
               },
-              h(
-                "button",
-                {
-                  type: "button",
-                  onClick: function () {
-                    setMenuOpen(false);
-                    if (onClose) onClose();
-                  },
-                  style: {
-                    border: "none",
-                    background: "transparent",
-                    color: "#1A5648",
-                    fontSize: "13px",
-                    fontWeight: 700,
-                    padding: "9px 12px",
-                    borderRadius: "9px",
-                    textAlign: "left",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    cursor: "pointer"
-                  }
-                },
-                WorkshopIcon(h, "back", { size: 15, color: "#1A5648" }),
-                "返回主屏幕"
-              )
-            )
+              h("span", null, cat.label),
+              h("span", {
+                style: {
+                  fontSize: "10px",
+                  opacity: isAct ? 0.85 : 0.65,
+                  fontWeight: 700
+                }
+              }, String(cnt))
+            );
+          })
         )
       ),
 
@@ -516,8 +685,12 @@
             }
           },
           auras.map(function (a) {
-            var tag = a.slot === "perfume" ? "香水" : (a.slot === "sachet" ? "香囊" : "食韵");
-            var clearMsg = a.slot === "perfume" ? "已散去腕间香水余香" : (a.slot === "sachet" ? "已取下衣襟香囊" : "已清去食饮余味");
+            var tag = a.slot === "perfume" ? "香水" : (a.slot === "sachet" ? "香囊" : (a.slot === "soap" ? "皂香" : "食韵"));
+            var clearMsg = a.slot === "perfume"
+              ? "已散去腕间香水余香"
+              : (a.slot === "sachet"
+                ? "已取下衣襟香囊"
+                : (a.slot === "soap" ? "已散去沐浴皂香余韵" : "已清去食饮余味"));
             return h(
               "span",
               {
@@ -550,7 +723,7 @@
                     if (global.HanWorkshopAuraEngine && typeof global.HanWorkshopAuraEngine.clearAura === "function") {
                       global.HanWorkshopAuraEngine.clearAura(a.slot);
                     }
-                    refreshAuras();
+                    refreshAuras(true);
                     flashToast(clearMsg);
                   },
                   style: {
@@ -578,25 +751,90 @@
       h(
         "div",
         {
-          onClick: function () { if (menuOpen) setMenuOpen(false); },
           style: {
             flex: 1,
+            minHeight: 0,
             overflowY: "auto",
             padding: "8px 22px max(34px, env(safe-area-inset-bottom))"
           }
         },
-        h(
-          "div",
-          {
-            style: {
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: "20px",
-              maxWidth: "420px",
-              margin: "0 auto"
-            }
-          },
-          slots.map(function (slot) {
+        visibleSlots.length === 0
+          ? h(
+              "div",
+              {
+                style: {
+                  maxWidth: "420px",
+                  margin: "24px auto 0",
+                  padding: "28px 20px",
+                  borderRadius: "22px",
+                  background: "#EDF2F4",
+                  boxShadow: "inset 4px 4px 10px rgba(176, 191, 197, 0.34), inset -4px -4px 10px rgba(255, 255, 255, 0.85)",
+                  textAlign: "center",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "12px"
+                }
+              },
+              h(
+                "div",
+                { style: { fontSize: "13.5px", fontWeight: 700, color: "#3A6E62" } },
+                hasActiveQuery
+                  ? ("当前分类下未找到与「" + searchQuery.trim() + "」相关的工坊")
+                  : "该分类下暂无入驻工坊"
+              ),
+              activeCategory !== "all" && catalogResult.totalInAll > 0
+                ? h(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: function () { setActiveCategory("all"); },
+                      style: {
+                        border: "none",
+                        borderRadius: "999px",
+                        padding: "8px 18px",
+                        background: "#1E5F50",
+                        color: "#F2F7F6",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        boxShadow: "0 4px 10px rgba(26, 86, 72, 0.22)"
+                      }
+                    },
+                    "在全部工坊中查看这 " + catalogResult.totalInAll + " 项"
+                  )
+                : hasActiveQuery && h(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: function () { setSearchQuery(""); },
+                      style: {
+                        border: "none",
+                        borderRadius: "999px",
+                        padding: "8px 18px",
+                        background: "#EDF2F4",
+                        color: "#1E5F50",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        boxShadow: "-3px -3px 7px rgba(255, 255, 255, 0.9), 3px 3px 7px rgba(173, 188, 194, 0.42)"
+                      }
+                    },
+                    "清空搜索词"
+                  )
+            )
+          : h(
+              "div",
+              {
+                style: {
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  gap: "20px",
+                  maxWidth: "420px",
+                  margin: "0 auto"
+                }
+              },
+              visibleSlots.map(function (slot) {
             var isEmpty = slot.status === "empty";
             var isReady = slot.status === "ready" && typeof slot.component === "function";
 

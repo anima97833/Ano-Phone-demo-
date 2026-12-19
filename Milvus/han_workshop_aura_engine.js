@@ -2,10 +2,11 @@
  * Milvus/han_workshop_aura_engine.js (v1.0)
  * 「东汉工坊 · 多槽位感官余韵引擎」（独立模块，零 Emoji，零膨胀 app.min.js）
  *
- * 三大物理槽位（互不覆盖，单槽新顶旧）：
+ * 四大物理槽位（互不覆盖，单槽新顶旧）：
  *  1. perfume（腕间香水槽 · 前/中/尾三段真实时间曲线）
  *  2. sachet （衣襟香囊槽 · 8 小时持久草木清香，可与香水共存）
- *  3. food   （食饮余味槽 · 蛋糕/饮品/糖葫芦/烤串 45~75 分钟自然消散）
+ *  3. soap   （沐浴皂香槽 · 4 小时净手沐浴贴肤洁净余香，可与香水/香囊共存）
+ *  4. food   （食饮余味槽 · 蛋糕/饮品/糖葫芦/烤串 45~75 分钟自然消散）
  *
  * 特性：
  *  - 自动兼容并迁移旧 localStorage["milvus_active_scent_v1"]
@@ -22,7 +23,7 @@
 
   var STORAGE_KEY = "milvus_han_workshop_auras_v1";
   var LEGACY_SCENT_KEY = "milvus_active_scent_v1";
-  var VALID_SLOTS = ["perfume", "sachet", "food"];
+  var VALID_SLOTS = ["perfume", "sachet", "soap", "food"];
   var COOLDOWN_MS = 20 * 60 * 1000;
   var MAX_TRACKED_CHATS = 12;
   var MAX_PROMPT_CHARS = 160;
@@ -39,6 +40,12 @@
       sourceLabel: "香囊坊",
       stages: [90, 300, 480],
       stageLabels: ["初佩清香", "衣襟幽香", "淡香将尽"]
+    },
+    soap: {
+      slot: "soap",
+      sourceLabel: "皂角工坊",
+      stages: [35, 120, 240],
+      stageLabels: ["初浴皂香", "肤间清润", "淡香贴肤"]
     },
     cake: {
       slot: "food",
@@ -298,13 +305,16 @@
     var note0 = desc;
     if (!note0) {
       if (workshopType === "sachet") note0 = "腰间衣襟间隐约透出《" + itemName + "》的草木幽香";
+      else if (workshopType === "soap") note0 = "刚用《" + itemName + "》净手沐浴，周身透出温润洁净的皂香";
       else if (workshopType === "cake") note0 = "周身沾着刚品尝完《" + itemName + "》的焙烤奶油甜香";
       else if (workshopType === "drink") note0 = "手边留着《" + itemName + "》的茶香与果韵回甘";
       else if (workshopType === "tanghulu") note0 = "带着刚吃过《" + itemName + "》的脆焦糖与鲜果酸甜香";
       else if (workshopType === "skewer") note0 = "衣袖间沾着刚撸完《" + itemName + "》的炭火孜然烟火气";
     }
-    var note1 = desc ? ("仍留着淡淡的" + desc.slice(0, 36)) : ("仍有《" + itemName + "》的余韵萦绕");
-    var note2 = "周身只余一丝极淡的《" + itemName + "》尾韵";
+    var customNotes = Array.isArray(r.notes) && r.notes.length >= 3 ? r.notes : null;
+    var note1 = customNotes ? String(customNotes[1] || "").trim().slice(0, 80) : (desc ? ("仍留着淡淡的" + desc.slice(0, 36)) : ("仍有《" + itemName + "》的余韵萦绕"));
+    var note2 = customNotes ? String(customNotes[2] || "").trim().slice(0, 80) : ("周身只余一丝极淡的《" + itemName + "》尾韵");
+    if (customNotes && customNotes[0]) note0 = String(customNotes[0]).trim().slice(0, 80);
 
     return setAura(preset.slot, {
       source: workshopType,
@@ -321,11 +331,15 @@
   }
 
   function formatSingleAuraLine(snap, isCreator, isPrimary) {
-    var slotPrefix = snap.slot === "perfume" ? "腕间香水" : (snap.slot === "sachet" ? "衣襟香囊" : "刚享用的" + snap.sourceLabel);
+    var slotPrefix = snap.slot === "perfume"
+      ? "腕间香水"
+      : (snap.slot === "sachet"
+        ? "衣襟香囊"
+        : (snap.slot === "soap" ? "沐浴皂香" : "刚享用的" + snap.sourceLabel));
     var ownerPhrase = "";
     if (isCreator) {
       if (snap.craftMode === "user_make_char_eat") {
-        ownerPhrase = "（对方刚亲手做给你尝的）";
+        ownerPhrase = snap.slot === "soap" ? "（对方刚亲手制给你品香的）" : "（对方刚亲手做给你尝的）";
       } else {
         ownerPhrase = "（你亲手为其所制）";
       }

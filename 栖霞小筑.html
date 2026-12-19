@@ -240,6 +240,83 @@
     font-size: 12px;
     margin-bottom: 6px;
   }
+  .flora-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .flora-item-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 8px 9px;
+    border-radius: 11px;
+    border: 1px solid rgba(118, 92, 68, 0.28);
+    background: rgba(255, 252, 246, 0.86);
+    color: #38291F;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .flora-item-btn:hover,
+  .flora-item-btn.active {
+    background: rgba(246, 226, 184, 0.72);
+    border-color: #B47B3E;
+    box-shadow: 0 2px 8px rgba(130, 88, 42, 0.16);
+  }
+  .flora-item-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #2F2118;
+  }
+  .flora-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.14);
+  }
+  .flora-item-sub {
+    font-size: 10.5px;
+    color: #6B5646;
+    line-height: 1.3;
+    font-weight: 500;
+  }
+  .flora-bar {
+    position: fixed;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 46;
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    padding: 8px 10px;
+    border-radius: 16px;
+    background: rgba(24, 21, 34, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(243, 215, 155, 0.36);
+    box-shadow: 0 10px 28px rgba(10, 8, 18, 0.42);
+  }
+  .flora-bar.show {
+    display: flex;
+  }
+  .flora-bar-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #f6d58e;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -272,6 +349,7 @@
       <button type="button" class="btn-pill" data-cam="theater">竹韵戏坊</button>
       <button type="button" class="btn-pill" data-cam="garden">曲水锦园</button>
       <button type="button" class="btn-pill" data-cam="farm">青畦良田</button>
+      <button type="button" class="btn-pill" data-cam="westgarden">西麓花圃</button>
       <button type="button" class="btn-pill" data-cam="gate">朱门双阙</button>
     </div>
   </div>
@@ -300,6 +378,17 @@
       <button type="button" class="btn-pill" id="weatherBtn">天色：晴</button>
       <button type="button" class="btn-pill" id="groundModeBtn" style="grid-column:1/-1;">点地模式：点草生花（点击切换撒粮喂禽）</button>
       <button type="button" class="btn-pill" id="openArtBtn" style="grid-column:1/-1;">墙画陈列（我的背包）</button>
+    </div>
+  </div>
+  <div>
+    <div class="drawer-sec-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>家具造景 · 精致花草</span>
+      <span id="floraCountBadge" style="font-size:10.5px;opacity:0.78;">0 / 60</span>
+    </div>
+    <div class="flora-catalog-grid" id="floraCatalogGrid"></div>
+    <div style="display:flex;gap:6px;margin-top:7px;">
+      <button type="button" class="btn-pill" id="floraGoWestBtn" style="flex:1;">前往西麓花圃</button>
+      <button type="button" class="btn-pill" id="floraClearAllBtn">清空花草</button>
     </div>
   </div>
   <div>
@@ -384,6 +473,17 @@
 </div>
 
 <script src="./tiaoxiang/vendor/three.min.js"></script>
+<!-- 家具造景摆放底部极简控制条（零 Emoji） -->
+<div class="flora-bar" id="floraBar">
+  <span class="flora-bar-tag" id="floraBarTag">摆放：萤灯紫卉</span>
+  <button type="button" class="btn-pill" id="floraSwitchBtn">换一款</button>
+  <button type="button" class="btn-pill" id="floraRotBtn">旋转 45°</button>
+  <button type="button" class="btn-pill" id="floraScaleBtn">缩放 1.0x</button>
+  <button type="button" class="btn-pill" id="floraUndoBtn">撤销</button>
+  <button type="button" class="btn-pill" id="floraDelBtn" style="display:none;">删除选中</button>
+  <button type="button" class="btn-pill active" id="floraDoneBtn">完成</button>
+</div>
+
 <script src="./Milvus/cottage_world_materials.js?v=1795720000282"></script>
 <script src="./Milvus/cottage_crop_models.js?v=1795720000288"></script>
 <script src="./Milvus/cottage_first_person.js?v=1795720000290"></script>
@@ -397,13 +497,16 @@
 <script src="./Milvus/cottage_study_upper.js?v=1795720000286"></script>
 <script src="./Milvus/cottage_zone_manor.js?v=1795720000286"></script>
 <script src="./Milvus/cottage_zone_westwing.js?v=1795720000287"></script>
+<script src="./Milvus/cottage_zone_westgarden.js?v=1795720000488"></script>
+<script src="./Milvus/cottage_flora_furniture_engine.js?v=1795720000492"></script>
+<script src="./Milvus/cottage_flora_mushrooms.js?v=1795720000492"></script>
 <script src="./Milvus/cottage_north_waterworks.js?v=1795720000300"></script>
 <script src="./Milvus/cottage_north_flora.js?v=1795720000291"></script>
 <script src="./Milvus/cottage_birds_engine.js?v=1795720000291"></script>
 <script src="./Milvus/cottage_zone_theater.js?v=1795720000292"></script>
 <script src="./Milvus/cottage_zone_garden.js?v=1795720000282"></script>
 <script src="./Milvus/cottage_zone_farm.js?v=1795720000282"></script>
-<script src="./Milvus/cottage_soul_visitors.js?v=1795720000299"></script>
+<script src="./Milvus/cottage_soul_visitors.js?v=1795720000488"></script>
 <script>
 (function () {
   "use strict";
@@ -444,11 +547,11 @@
   sunLight.shadow.mapSize.width = 1024;
   sunLight.shadow.mapSize.height = 1024;
   sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 52;
-  sunLight.shadow.camera.left = -15;
+  sunLight.shadow.camera.far = 62;
+  sunLight.shadow.camera.left = -25;
   sunLight.shadow.camera.right = 15;
-  sunLight.shadow.camera.top = 15;
-  sunLight.shadow.camera.bottom = -15;
+  sunLight.shadow.camera.top = 16;
+  sunLight.shadow.camera.bottom = -16;
   sunLight.shadow.bias = -0.0007;
   scene.add(sunLight);
 
@@ -477,13 +580,98 @@
 
   addBox(worldRoot, 21.4, 1.35, 0.28, 0, 0.75, -17.8, mats.plaster);
   addBox(worldRoot, 21.6, 0.14, 0.48, 0, 1.48, -17.8, mats.roofBase);
-  addBox(worldRoot, 0.28, 1.35, 27.4, -10.6, 0.75, -4.1, mats.plaster);
-  addBox(worldRoot, 0.48, 0.14, 27.6, -10.6, 1.48, -4.1, mats.roofBase);
+  // 西墙拆分为南北两段，中段 z ∈ [-2.4, +1.0] 留给月洞门连通「西麓花圃」
+  addBox(worldRoot, 0.28, 1.35, 15.4, -10.6, 0.75, -10.1, mats.plaster);
+  addBox(worldRoot, 0.48, 0.14, 15.6, -10.6, 1.48, -10.1, mats.roofBase);
+  addBox(worldRoot, 0.28, 1.35, 8.6, -10.6, 0.75, 5.3, mats.plaster);
+  addBox(worldRoot, 0.48, 0.14, 8.8, -10.6, 1.48, 5.3, mats.roofBase);
   addBox(worldRoot, 0.28, 1.35, 27.4, 10.6, 0.75, -4.1, mats.plaster);
   addBox(worldRoot, 0.48, 0.14, 27.6, 10.6, 1.48, -4.1, mats.roofBase);
 
   var manor = CW.ManorZone.build(worldRoot, palette, { position: [0, 0.14, -3.5] });
   var westWing = CW.WestWingZone ? CW.WestWingZone.build(worldRoot, palette, { position: [-7.2, 0.14, -6.2] }) : null;
+  var westGarden = CW.WestGardenZone ? CW.WestGardenZone.build(worldRoot, palette) : null;
+  var floraGroundMeshes = [];
+  if (westGarden && Array.isArray(westGarden.placeableMeshes)) {
+    floraGroundMeshes = floraGroundMeshes.concat(westGarden.placeableMeshes);
+  }
+  if (grassGroundMesh) floraGroundMeshes.push(grassGroundMesh);
+  if (gardenGrassMesh) floraGroundMeshes.push(gardenGrassMesh);
+
+  var floraBarEl = document.getElementById("floraBar");
+  var floraBarTagEl = document.getElementById("floraBarTag");
+  var floraScaleBtnEl = document.getElementById("floraScaleBtn");
+  var floraDelBtnEl = document.getElementById("floraDelBtn");
+  var floraCountBadgeEl = document.getElementById("floraCountBadge");
+  var floraCatalogGridEl = document.getElementById("floraCatalogGrid");
+
+  var floraCtrl = (CW.FloraFurnitureEngine && typeof CW.FloraFurnitureEngine.create === "function")
+    ? CW.FloraFurnitureEngine.create(THREE, {
+        worldRoot: worldRoot,
+        onChanged: function () { scheduleSaveState(); },
+        onStateUi: function (st) {
+          if (floraCountBadgeEl) floraCountBadgeEl.textContent = st.count + " / " + st.maxCount;
+          var active = Boolean(st.placingType || st.selectedId);
+          if (floraBarEl) floraBarEl.classList.toggle("show", active);
+          if (floraDelBtnEl) floraDelBtnEl.style.display = st.selectedId ? "inline-flex" : "none";
+          if (floraScaleBtnEl) floraScaleBtnEl.textContent = "缩放 " + st.scale + "x";
+          if (floraBarTagEl) {
+            if (st.selectedId) {
+              floraBarTagEl.textContent = "已选中花草（点地移位）";
+            } else if (st.placingType && CW.FloraFurnitureEngine) {
+              var ci = CW.FloraFurnitureEngine.CATALOG.find(function (x) { return x.id === st.placingType; });
+              floraBarTagEl.textContent = "摆放：" + (ci ? ci.name : "花草");
+            }
+          }
+          if (floraCatalogGridEl) {
+            floraCatalogGridEl.querySelectorAll("[data-flora]").forEach(function (btn) {
+              btn.classList.toggle("active", btn.dataset.flora === st.placingType);
+            });
+          }
+        }
+      })
+    : null;
+
+  if (floraCatalogGridEl && floraCtrl) {
+    floraCtrl.CATALOG.forEach(function (item) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "flora-item-btn";
+      btn.dataset.flora = item.id;
+      btn.innerHTML =
+        '<span class="flora-item-head"><span class="flora-dot" style="background:' + item.accent + ';color:' + item.accent + ';"></span><span>' + item.name + '</span></span>' +
+        '<span class="flora-item-sub">' + item.sub + '</span>';
+      btn.onclick = function () {
+        floraCtrl.enterPlaceMode(item.id);
+        setDrawerOpen(false);
+        setHint("已进入造景模式：轻点西麓花圃或草坪即可摆放「" + item.name + "」，可连续摆放");
+      };
+      floraCatalogGridEl.appendChild(btn);
+    });
+  }
+  document.getElementById("floraGoWestBtn").onclick = function () {
+    flyToCamera("westgarden");
+    setDrawerOpen(false);
+    setHint("已抵达西麓花圃：可在菜单「家具造景」中选择精致花草自由布置");
+  };
+  document.getElementById("floraClearAllBtn").onclick = function () {
+    if (!floraCtrl || floraCtrl.getCount() === 0) return setHint("当前尚未摆放自定义花草");
+    floraCtrl.clearAll();
+    setHint("已清空全部自定义摆放的花草");
+  };
+  document.getElementById("floraSwitchBtn").onclick = function () { setDrawerOpen(true); };
+  document.getElementById("floraRotBtn").onclick = function () { if (floraCtrl) floraCtrl.rotateCurrent(45); };
+  document.getElementById("floraScaleBtn").onclick = function () { if (floraCtrl) floraCtrl.cycleScale(); };
+  document.getElementById("floraUndoBtn").onclick = function () {
+    if (floraCtrl && floraCtrl.undoLast()) setHint("已撤销上一件花草摆放");
+  };
+  document.getElementById("floraDelBtn").onclick = function () {
+    if (floraCtrl && floraCtrl.deleteSelected()) setHint("已移除选中的花草");
+  };
+  document.getElementById("floraDoneBtn").onclick = function () {
+    if (floraCtrl) floraCtrl.exitPlaceMode();
+    setHint("已退出家具造景模式并自动保存布局");
+  };
   var theater = CW.TheaterZone ? CW.TheaterZone.build(worldRoot, palette, { position: [0, 0.14, -13.6] }) : null;
   var garden = CW.GardenZone ? CW.GardenZone.build(worldRoot, palette, { position: [6.8, 0.14, 1.4] }) : null;
   var farmGate = CW.FarmGateZone ? CW.FarmGateZone.build(worldRoot, palette, { farmPosition: [-6.8, 0.14, 1.4], gatePosition: [0, 0.14, 8.8] }) : null;
@@ -604,8 +792,9 @@
     westwing: { yaw: 0.46, pitch: 0.56, dist: 10.2, look: [-7.2, 1.25, -6.2] },
     theater:  { yaw: 0.36, pitch: 0.46, dist: 11.8, look: [0, 1.35, -13.4] },
     garden:   { yaw: -0.45, pitch: 0.5, dist: 14.5, look: [6.4, 1.0, 1.8] },
-    farm:     { yaw: 0.48, pitch: 0.5, dist: 14.5, look: [-6.4, 1.0, 1.8] },
-    gate:     { yaw: 0.12, pitch: 0.38, dist: 14.0, look: [0, 1.2, 6.8] }
+    farm:       { yaw: 0.48, pitch: 0.5, dist: 14.5, look: [-6.4, 1.0, 1.8] },
+    westgarden: { yaw: 0.48, pitch: 0.62, dist: 14.8, look: [-15.6, 0.4, -1.0] },
+    gate:       { yaw: 0.12, pitch: 0.38, dist: 14.0, look: [0, 1.2, 6.8] }
   };
 
   var camState = {
@@ -900,33 +1089,79 @@
 
   var isWipingMirror = false;
   var lastWipeToastTs = 0;
+  var pendingCarrySoul = null;
+  var carryLongPressTimer = null;
+
+  function clearCarryPending() {
+    if (carryLongPressTimer) {
+      clearTimeout(carryLongPressTimer);
+      carryLongPressTimer = null;
+    }
+    pendingCarrySoul = null;
+  }
 
   canvas.addEventListener("pointerdown", function (e) {
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     ptrDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
     ptrMoved = 0;
     isWipingMirror = false;
+    clearCarryPending();
     if (activePointers.size === 2) {
+      if (soulVisitors && soulVisitors.isCarrying()) soulVisitors.dropCarried();
       var pts = Array.from(activePointers.values());
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    } else if (!moveMode && activePointers.size === 1 && manor && manor.interactiveMeshes && manor.interactiveMeshes.length) {
+    } else if (!moveMode && activePointers.size === 1) {
+      if (floraCtrl && floraCtrl.isPlacing()) return;
       raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
-      var mDownHits = raycaster.intersectObjects(manor.interactiveMeshes, false);
-      if (mDownHits.length && mDownHits[0].object.userData.manorAction === "wipe_mirror") {
-        isWipingMirror = true;
-        var wRes = manor.handleInteract(mDownHits[0]);
-        if (wRes && wRes.message) setHint(wRes.message);
-        lastWipeToastTs = Date.now();
+      if (soulVisitors && typeof soulVisitors.hitTest === "function") {
+        var sHit = soulVisitors.hitTest(raycaster);
+        if (sHit) {
+          pendingCarrySoul = sHit;
+          carryLongPressTimer = setTimeout(function () {
+            if (pendingCarrySoul && soulVisitors && !soulVisitors.isCarrying()) {
+              var lifted = soulVisitors.startCarry(pendingCarrySoul.id);
+              if (lifted) setHint("已拎起「" + lifted.charName + "」，拖动到任意地板或家具处松手放下");
+            }
+          }, 260);
+          return;
+        }
+      }
+      if (manor && manor.interactiveMeshes && manor.interactiveMeshes.length) {
+        var mDownHits = raycaster.intersectObjects(manor.interactiveMeshes, false);
+        if (mDownHits.length && mDownHits[0].object.userData.manorAction === "wipe_mirror") {
+          isWipingMirror = true;
+          var wRes = manor.handleInteract(mDownHits[0]);
+          if (wRes && wRes.message) setHint(wRes.message);
+          lastWipeToastTs = Date.now();
+        }
       }
     }
   });
 
   canvas.addEventListener("pointermove", function (e) {
+    if (floraCtrl && floraCtrl.isPlacing() && e.pointerType === "mouse" && !activePointers.has(e.pointerId)) {
+      raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
+      floraCtrl.updateGhostFromRay(raycaster, floraGroundMeshes);
+      return;
+    }
     if (!activePointers.has(e.pointerId)) return;
     var prev = activePointers.get(e.pointerId);
     var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     ptrMoved += Math.hypot(dx, dy);
+
+    // 按住魂魂拖动 >= 8px 时自动拎起并跟随指针移动，暂停相机旋转
+    if (ptrDown && ptrDown.id === e.pointerId && soulVisitors) {
+      if (pendingCarrySoul && !soulVisitors.isCarrying() && ptrMoved >= 8) {
+        var liftedNow = soulVisitors.startCarry(pendingCarrySoul.id);
+        if (liftedNow) setHint("已拎起「" + liftedNow.charName + "」，拖动到目标位置松手放下");
+      }
+      if (soulVisitors.isCarrying()) {
+        raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
+        soulVisitors.moveCarried(raycaster, worldRoot);
+        return;
+      }
+    }
 
     if (isWipingMirror && ptrDown && ptrDown.id === e.pointerId && manor && manor.interactiveMeshes) {
       raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
@@ -949,7 +1184,7 @@
       var pts = Array.from(activePointers.values());
       var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       if (lastPinchDist > 0) {
-        camState.targetDist = Math.max(4.5, Math.min(36, camState.targetDist - (d - lastPinchDist) * 0.03));
+        camState.targetDist = Math.max(4.5, Math.min(44, camState.targetDist - (d - lastPinchDist) * 0.03));
       }
       lastPinchDist = d;
       return;
@@ -963,12 +1198,34 @@
   canvas.addEventListener("pointerup", function (e) {
     var wasWiping = isWipingMirror;
     isWipingMirror = false;
+    var wasCarrying = Boolean(soulVisitors && soulVisitors.isCarrying());
+    clearCarryPending();
+    if (wasCarrying && soulVisitors) {
+      var dropped = soulVisitors.dropCarried();
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (dropped) {
+        setHint("已将「" + dropped.charName + "」轻轻放在" + dropped.placeLabel + "（会先乖乖歇一会儿哦）");
+        renderSoulVisitorsDrawer();
+      }
+      return;
+    }
     var wasTap = !wasWiping && ptrDown && ptrDown.id === e.pointerId && ptrMoved < 7 && activePointers.size <= 1;
     activePointers.delete(e.pointerId);
     if (activePointers.size < 2) lastPinchDist = 0;
     if (!wasTap) return;
 
     raycaster.setFromCamera(screenToNdc(e.clientX, e.clientY), camera);
+    if (floraCtrl && floraCtrl.isPlacing()) {
+      var flRes = floraCtrl.handleTap(raycaster, floraGroundMeshes);
+      if (flRes) {
+        if (flRes.action === "placed") setHint("已摆好「" + flRes.name + "」，可继续轻点连摆或点「完成」");
+        else if (flRes.action === "selected") setHint("已选中「" + flRes.name + "」，轻点草坪可移位，或旋转/缩放/删除");
+        else if (flRes.action === "moved") setHint("已将选中的花草移至新位置");
+        else if (flRes.message) setHint(flRes.message);
+      }
+      return;
+    }
     if (moveMode && selectedFurn && selectedFurn.movable) {
       var floorHits = raycaster.intersectObject(manor.indoorFloorMesh, false);
       if (floorHits.length) {
@@ -1098,7 +1355,7 @@
   canvas.addEventListener("wheel", function (e) {
     if (fpCtrl && fpCtrl.isActive()) return;
     e.preventDefault();
-    camState.targetDist = Math.max(4.5, Math.min(36, camState.targetDist + e.deltaY * 0.01));
+    camState.targetDist = Math.max(4.5, Math.min(44, camState.targetDist + e.deltaY * 0.01));
   }, { passive: false });
 
   /* ==========================================================================
@@ -1296,6 +1553,7 @@
         porchLightOn: porchLightOn,
         artwork: activeArtwork ? { id: activeArtwork.id, name: activeArtwork.name, image: activeArtwork.image } : null,
         farm: farmGate ? farmGate.exportFarmState() : null,
+        customFlora: floraCtrl ? floraCtrl.serialize() : [],
         furniture: manor.furnitureList.map(function (f) {
           return {
             id: f.id,
@@ -1331,6 +1589,7 @@
         window.__CottageAPI.setDisplayArtwork(data.artwork.image);
       }
       if (data.farm && farmGate) farmGate.importFarmState(data.farm);
+      if (Array.isArray(data.customFlora) && floraCtrl) floraCtrl.restore(data.customFlora);
       if (Array.isArray(data.furniture)) {
         data.furniture.forEach(function (item) {
           var rec = manor.furnitureMap[item.id];
@@ -1491,6 +1750,10 @@
     if (garden) garden.update(t, dt);
     if (farmGate) farmGate.update(t, dt);
     if (wildflowerGarden) wildflowerGarden.update(t, dt);
+    if (floraCtrl) {
+      var nf = (timeMode === "night") ? 1.0 : (timeMode === "dusk" ? 0.65 : (timeMode === "dawn" ? 0.35 : (timeMode === "auto" ? ((new Date().getHours() >= 19 || new Date().getHours() < 6) ? 1.0 : 0.15) : 0.0)));
+      floraCtrl.update(t, dt, nf);
+    }
     if (birdsEngine) birdsEngine.update(t, dt);
     if (soulVisitors) {
       var pAnchor = (fpCtrl && fpCtrl.isActive()) ? camera.position : { x: camState.lookAt.x, y: 0.14, z: camState.lookAt.z };

@@ -21,31 +21,72 @@
   // ==================== 1. 栖霞小筑全图连通航路图（防穿墙门洞节点） ====================
 
   var WAYPOINTS = {
-    courtyard_mid:   { x: 0.0,  y: 0.14, z: 2.2,   edges: ["manor_door", "gate_statue", "garden_entry", "farm_entry", "west_path"] },
-    gate_statue:     { x: 2.1,  y: 0.14, z: 0.3,   edges: ["courtyard_mid", "manor_door", "garden_entry"] },
-    manor_door:      { x: 0.0,  y: 0.36, z: -0.6,  edges: ["courtyard_mid", "gate_statue", "manor_center"] },
-    manor_center:    { x: 0.0,  y: 0.44, z: -3.2,  edges: ["manor_door", "manor_tea", "manor_bath", "manor_stairs", "manor_backdoor"] },
-    manor_tea:       { x: 1.15, y: 0.44, z: -3.1,  edges: ["manor_center"] },
-    manor_bath:      { x: -1.7, y: 0.44, z: -4.2,  edges: ["manor_center"] },
-    manor_stairs:    { x: 2.2,  y: 1.75, z: -4.6,  edges: ["manor_center", "manor_f2_study"] },
-    manor_f2_study:  { x: 0.2,  y: 3.12, z: -3.6,  edges: ["manor_stairs", "manor_f2_rack"] },
-    manor_f2_rack:   { x: -1.5, y: 3.12, z: -3.2,  edges: ["manor_f2_study"] },
-    manor_backdoor:  { x: 0.0,  y: 0.26, z: -6.4,  edges: ["manor_center", "north_lawn", "west_door"] },
-    west_path:       { x: -3.8, y: 0.14, z: -2.2,  edges: ["courtyard_mid", "farm_entry", "west_door"] },
-    west_door:       { x: -4.9, y: 0.32, z: -5.6,  edges: ["west_path", "manor_backdoor", "west_center"] },
-    west_center:     { x: -7.1, y: 0.40, z: -6.0,  edges: ["west_door", "west_bed", "west_closet", "west_barbell", "west_fish"] },
-    west_bed:        { x: -8.2, y: 0.46, z: -6.8,  edges: ["west_center"] },
-    west_closet:     { x: -6.0, y: 0.40, z: -7.2,  edges: ["west_center"] },
-    west_barbell:    { x: -5.9, y: 0.40, z: -4.8,  edges: ["west_center"] },
-    west_fish:       { x: -8.1, y: 0.40, z: -4.8,  edges: ["west_center"] },
-    north_lawn:      { x: 0.0,  y: 0.14, z: -10.2, edges: ["manor_backdoor", "theater_stage", "north_pond", "north_rabbits"] },
-    theater_stage:   { x: 0.0,  y: 0.62, z: -13.9, edges: ["north_lawn"] },
-    north_pond:      { x: 4.4,  y: 0.14, z: -11.4, edges: ["north_lawn", "north_flora"] },
-    north_flora:     { x: 5.0,  y: 0.52, z: -14.3, edges: ["north_pond"] },
-    north_rabbits:   { x: -3.2, y: 0.14, z: -11.2, edges: ["north_lawn"] },
-    garden_entry:    { x: 5.8,  y: 0.14, z: 1.0,   edges: ["courtyard_mid", "gate_statue"] },
-    farm_entry:      { x: -5.6, y: 0.14, z: 1.2,   edges: ["courtyard_mid", "west_path"] }
+    courtyard_mid:      { x: 0.0,   y: 0.14, z: 2.2,   edges: ["manor_steps_bottom", "gate_statue", "garden_entry", "farm_entry", "west_path"] },
+    gate_statue:        { x: 2.1,   y: 0.14, z: 0.65,  edges: ["courtyard_mid", "manor_steps_bottom", "garden_entry"] },
+    manor_steps_bottom: { x: 0.0,   y: 0.16, z: 0.35,  edges: ["courtyard_mid", "gate_statue", "manor_door"] },
+    manor_door:         { x: 0.0,   y: 0.92, z: -0.95, edges: ["manor_steps_bottom", "manor_center"] },
+    manor_center:       { x: 0.0,   y: 1.06, z: -3.2,  edges: ["manor_door", "manor_tea", "manor_bath", "manor_stairs", "manor_backdoor"] },
+    manor_tea:          { x: 1.35,  y: 1.06, z: -2.95, edges: ["manor_center"] },
+    manor_bath:         { x: -1.75, y: 1.06, z: -4.15, edges: ["manor_center"] },
+    manor_stairs:       { x: 2.35,  y: 2.68, z: -4.55, edges: ["manor_center", "manor_f2_study"] },
+    manor_f2_study:     { x: 1.25,  y: 4.30, z: -2.75, edges: ["manor_stairs", "manor_f2_rack"] },
+    manor_f2_rack:      { x: -1.35, y: 4.30, z: -2.85, edges: ["manor_f2_study"] },
+    manor_backdoor:     { x: 0.0,   y: 0.92, z: -6.35, edges: ["manor_center", "north_lawn", "west_door"] },
+    west_path:          { x: -3.8,  y: 0.14, z: -2.2,  edges: ["courtyard_mid", "farm_entry", "west_door"] },
+    west_door:          { x: -4.9,  y: 0.34, z: -5.6,  edges: ["west_path", "manor_backdoor", "west_center"] },
+    west_center:        { x: -7.1,  y: 0.46, z: -6.0,  edges: ["west_door", "west_bed", "west_closet", "west_barbell", "west_fish"] },
+    west_bed:           { x: -8.2,  y: 0.50, z: -6.8,  edges: ["west_center"] },
+    west_closet:        { x: -6.0,  y: 0.46, z: -7.2,  edges: ["west_center"] },
+    west_barbell:       { x: -5.9,  y: 0.46, z: -4.8,  edges: ["west_center"] },
+    west_fish:          { x: -8.1,  y: 0.46, z: -4.8,  edges: ["west_center"] },
+    north_lawn:         { x: 0.0,   y: 0.14, z: -10.2, edges: ["manor_backdoor", "theater_stage", "north_pond", "north_rabbits"] },
+    theater_stage:      { x: 0.0,   y: 0.62, z: -13.9, edges: ["north_lawn"] },
+    north_pond:         { x: 4.4,   y: 0.14, z: -11.4, edges: ["north_lawn", "north_flora"] },
+    north_flora:        { x: 5.0,   y: 0.52, z: -14.3, edges: ["north_pond"] },
+    north_rabbits:      { x: -3.2,  y: 0.14, z: -11.2, edges: ["north_lawn"] },
+    garden_entry:       { x: 5.8,   y: 0.14, z: 1.0,   edges: ["courtyard_mid", "gate_statue"] },
+    farm_entry:         { x: -5.6,  y: 0.14, z: 1.2,   edges: ["courtyard_mid", "west_path", "west_garden_gate"] },
+    west_garden_gate:   { x: -10.6, y: 0.16, z: -0.7,  edges: ["farm_entry", "west_garden_mid"] },
+    west_garden_mid:    { x: -15.6, y: 0.14, z: -0.7,  edges: ["west_garden_gate"] }
   };
+
+  /**
+   * 精确采样栖霞小筑各区域真实世界坐标地坪顶面 Y（彻底杜绝一楼台基、二楼书阁、西厢房与跟随/召唤沉地穿模）
+   * 对应关系：
+   * - 主宅二楼书阁：manorRoot(0.14) + F2_Y(3.90) + F2_FLOOR_Y(0.26) = 4.30
+   * - 主宅一楼正堂：manorRoot(0.14) + F1_Y(0.78) + 地板(0.14) = 1.06
+   * - 主宅崇台前廊：manorRoot(0.14) + BASE_Y(0.68) + 台面(0.10) = 0.92
+   * - 西厢房木地板：westRoot(0.14) + FLOOR_Y(0.32) = 0.46
+   */
+  function resolveSurfaceY(x, z, hintY) {
+    var hy = typeof hintY === "number" && isFinite(hintY) ? hintY : 0.14;
+    // 1. 主宅二楼书阁与回廊（世界 X: [-3.8, 3.8], Z: [-6.65, -0.85]）
+    if (hy >= 3.0 && Math.abs(x) <= 3.8 && z >= -6.65 && z <= -0.85) {
+      return 4.30;
+    }
+    // 2. 主宅一楼室内木地板（世界 X: [-3.35, 3.35], Z: [-6.25, -1.55]）
+    if (Math.abs(x) <= 3.35 && z >= -6.25 && z <= -1.55) {
+      return 1.06;
+    }
+    // 3. 主宅崇台石基与前后外廊（世界 X: [-4.25, 4.25], Z: [-6.75, -0.30]）
+    if (Math.abs(x) <= 4.25 && z >= -6.75 && z <= -0.30) {
+      return 0.92;
+    }
+    // 4. 主宅南侧三级青石前阶坡度过渡（世界 X: [-1.35, 1.35], Z: (-0.30, 0.25]）
+    if (Math.abs(x) <= 1.35 && z > -0.30 && z <= 0.25) {
+      var ratio = Math.max(0, Math.min(1, (0.25 - z) / 0.55));
+      return 0.16 + ratio * (0.92 - 0.16);
+    }
+    // 5. 西厢房基座与暖木地板（世界 X: [-9.8, -4.6], Z: [-8.6, -3.8]）
+    if (x >= -9.8 && x <= -4.6 && z >= -8.6 && z <= -3.8) {
+      return 0.46;
+    }
+    // 6. 北后庭山水古戏台台面（世界 X: [-3.2, 3.2], Z: [-15.8, -12.2]）
+    if (Math.abs(x) <= 3.2 && z >= -15.8 && z <= -12.2) {
+      return 0.62;
+    }
+    return 0.14;
+  }
 
   // ==================== 2. 12 处真实可交互兴趣点（POI）注册表 ====================
 
@@ -109,6 +150,11 @@
       id: "poi_north_rabbits", wpId: "north_rabbits", zone: "theater", label: "竹林萌兔与孔雀草坪",
       keywords: ["rabbit", "peacock", "bird", "兔", "孔雀"],
       lines: ["小兔子和白孔雀都凑过来了，挥挥手打声招呼！", "竹林里生机勃勃的，逗一逗小家伙们真开心。"]
+    },
+    {
+      id: "poi_west_garden", wpId: "west_garden_mid", zone: "westGarden", label: "西麓花圃芳草空地",
+      keywords: ["garden", "flower", "花", "草"],
+      lines: ["穿过月洞门这片西麓花圃真宽敞，好适合种满花草！", "在这片新空地上吹着微风赏花，惬意极了。"]
     }
   ];
 
@@ -295,6 +341,22 @@
     var poiOccupancy = {}; // poiId -> visitorId
     var globalFollowMode = false;
     var enabledMap = {};
+    var carriedVisitor = null;
+
+    // 拎起放置时的地面金色落点光环
+    var dropRingMat = new THREE.MeshBasicMaterial({
+      color: 0xf6d58e,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2
+    });
+    var dropRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.50, 28), dropRingMat);
+    dropRingMesh.rotation.x = -Math.PI * 0.5;
+    dropRingMesh.visible = false;
+    rootGroup.add(dropRingMesh);
 
     function pickFreePoi(excludePoiId) {
       var free = POI_LIST.filter(function (p) {
@@ -364,21 +426,25 @@
       var startWps = ["courtyard_mid", "manor_center", "north_lawn", "west_center", "garden_entry", "north_pond"];
       var startWpId = startWps[idx % startWps.length];
       var swp = WAYPOINTS[startWpId] || WAYPOINTS.courtyard_mid;
-      group.position.set(swp.x + (idx % 2 === 0 ? -0.45 : 0.45), swp.y, swp.z);
+      var initX = swp.x + (idx % 2 === 0 ? -0.45 : 0.45);
+      var initY = Math.max(swp.y, resolveSurfaceY(initX, swp.z, swp.y));
+      group.position.set(initX, initY, swp.z);
 
-      // 1. 地面柔和阴影
+      // 1. 地面柔和阴影（防 Z-fighting）
       var shadowMat = new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
         opacity: 0.72
       });
       var shadowMesh = new THREE.Mesh(new THREE.CircleGeometry(0.46, 20), shadowMat);
       shadowMesh.rotation.x = -Math.PI * 0.5;
-      shadowMesh.position.y = 0.02;
+      shadowMesh.position.y = 0.025;
       group.add(shadowMesh);
 
-      // 2. 魂魂双帧透明精绘本体
+      // 2. 魂魂双帧透明精绘本体（底边高于地坪 >= 0.08m，彻底防切脚底）
       var idleTex = loadCleanSoulTexture(THREE, cfg.thumbnail || "");
       var waveTex = cfg.waveThumbnail ? loadCleanSoulTexture(THREE, cfg.waveThumbnail) : null;
       var spriteMat = new THREE.MeshBasicMaterial({
@@ -389,7 +455,7 @@
       });
       var spriteGeo = new THREE.PlaneGeometry(1.12, 1.40);
       var spriteMesh = new THREE.Mesh(spriteGeo, spriteMat);
-      spriteMesh.position.y = 0.78;
+      spriteMesh.position.y = 0.86;
       spriteMesh.userData = { isSoulVisitor: true, visitorId: id };
       group.add(spriteMesh);
 
@@ -399,7 +465,7 @@
       if (plateTex) {
         var plateMat = new THREE.MeshBasicMaterial({ map: plateTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
         plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.24), plateMat);
-        plateMesh.position.y = 1.62;
+        plateMesh.position.y = 1.68;
         group.add(plateMesh);
       }
 
@@ -424,9 +490,14 @@
         currentWpId: startWpId,
         pathQueue: [],
         targetPoi: null,
-        state: "idle", // idle | roaming | interacting | greeting
+        state: "idle", // idle | roaming | interacting | greeting | carried | resting
         stateTimer: 1.2 + idx * 0.7,
         waveTimer: 0,
+        greetCooldown: 0,
+        stuckTimer: 0,
+        lastCheckX: initX,
+        lastCheckZ: swp.z,
+        carryHoverY: 0,
         // 果冻慢回弹物理状态
         squash: 0,
         squashVel: 0,
@@ -494,6 +565,38 @@
       for (var i = 0; i < visitors.length; i++) {
         var v = visitors[i];
         if (!v.enabled) continue;
+        if (v.greetCooldown > 0) v.greetCooldown = Math.max(0, v.greetCooldown - dt);
+
+        // 0. 正在被玩家拎起悬空状态
+        if (v.state === "carried") {
+          v.carryHoverY += (0.58 - v.carryHoverY) * Math.min(1, dt * 12);
+          if (v.waveTex && v.spriteMat.map !== v.waveTex) {
+            v.spriteMat.map = v.waveTex;
+            v.spriteMat.needsUpdate = true;
+          }
+          var sway = Math.sin(t * 9.5 + i) * 0.14;
+          v.spriteMesh.position.y = 0.86 + v.carryHoverY;
+          v.spriteMesh.scale.set(0.88, 1.16, 1.0);
+          v.spriteMesh.rotation.z = sway;
+          if (v.plateMesh) v.plateMesh.position.y = 1.72 + v.carryHoverY;
+          if (v.shadowMesh) {
+            v.shadowMesh.scale.set(0.72, 0.72, 1.0);
+            v.shadowMesh.material.opacity = 0.36;
+          }
+          if (camera && camera.position) {
+            var lookCarry = Math.atan2(camera.position.x - v.group.position.x, camera.position.z - v.group.position.z);
+            v.spriteMesh.rotation.y = lookCarry;
+            if (v.plateMesh) v.plateMesh.rotation.y = lookCarry;
+          }
+          continue;
+        } else {
+          v.carryHoverY *= Math.exp(-10 * dt);
+          v.spriteMesh.rotation.z *= Math.exp(-10 * dt);
+          if (v.shadowMesh) {
+            v.shadowMesh.scale.set(1, 1, 1);
+            v.shadowMesh.material.opacity = 0.72;
+          }
+        }
 
         // 1. 粘弹性果冻慢回弹求解
         var acc = -48.0 * v.squash - 5.2 * v.squashVel;
@@ -523,7 +626,8 @@
           var angle = (i * 1.15) + 0.6;
           var tx = playerPos.x + Math.cos(angle) * 1.45;
           var tz = playerPos.z + Math.sin(angle) * 1.45;
-          var ty = playerPos.y !== undefined ? Math.max(0.14, playerPos.y - 1.3) : 0.14;
+          var hintY = playerPos.y !== undefined && playerPos.y > 1.5 ? (playerPos.y - 1.3) : v.group.position.y;
+          var ty = resolveSurfaceY(tx, tz, hintY);
           var dxF = tx - v.group.position.x;
           var dzF = tz - v.group.position.z;
           var dF = Math.hypot(dxF, dzF);
@@ -532,7 +636,9 @@
             v.group.position.x += (dxF / dF) * stepF;
             v.group.position.z += (dzF / dF) * stepF;
           }
-          v.group.position.y += (ty - v.group.position.y) * Math.min(1, dt * 4.5);
+          var floorNowF = resolveSurfaceY(v.group.position.x, v.group.position.z, Math.max(v.group.position.y, ty));
+          var nextYF = v.group.position.y + (Math.max(ty, floorNowF) - v.group.position.y) * Math.min(1, dt * 6.0);
+          v.group.position.y = Math.max(nextYF, floorNowF);
           v.currentPlaceLabel = "陪你逛小筑";
         } else {
           // 自由逛宅与家具自主交互状态机
@@ -578,33 +684,66 @@
                 var dx = wp.x - v.group.position.x;
                 var dy = wp.y - v.group.position.y;
                 var dz = wp.z - v.group.position.z;
+                var distXZ = Math.hypot(dx, dz);
                 var dist = Math.hypot(dx, dy, dz);
-                if (dist < 0.18) {
+                // 水平到达即推进节点（楼梯/下楼不再被楼板钳制卡死）
+                var arrived = (wpId === "manor_stairs") ? (dist < 0.30) : (distXZ < 0.24 && Math.abs(dy) < 0.45);
+                if (arrived) {
+                  v.group.position.set(wp.x, wp.y, wp.z);
                   v.currentWpId = wpId;
                   v.pathQueue.shift();
+                  v.stuckTimer = 0;
+                  v.lastCheckX = wp.x;
+                  v.lastCheckZ = wp.z;
                 } else {
                   var step = Math.min(dist, moveSpeed * dt);
                   v.group.position.x += (dx / dist) * step;
-                  v.group.position.y += (dy / dist) * step;
                   v.group.position.z += (dz / dist) * step;
+                  var interpY = v.group.position.y + (dy / dist) * step;
+                  // 上楼或平走用地板托底；下楼经过楼梯时允许平滑下降不被二楼板卡住
+                  var isDescendingStairs = wpId === "manor_stairs" || (wp.y < v.group.position.y - 0.5);
+                  if (isDescendingStairs) {
+                    v.group.position.y = interpY;
+                  } else {
+                    var surfY = resolveSurfaceY(v.group.position.x, v.group.position.z, Math.min(interpY, wp.y));
+                    v.group.position.y = Math.max(interpY, surfY);
+                  }
+                  // 防卡死看门狗：若 2.2 秒内几乎未移动，自动跳步或换目标
+                  var movedDelta = Math.hypot(v.group.position.x - v.lastCheckX, v.group.position.z - v.lastCheckZ);
+                  if (movedDelta > 0.08) {
+                    v.stuckTimer = 0;
+                    v.lastCheckX = v.group.position.x;
+                    v.lastCheckZ = v.group.position.z;
+                  } else {
+                    v.stuckTimer += dt;
+                    if (v.stuckTimer > 2.2) {
+                      v.stuckTimer = 0;
+                      v.pathQueue.shift();
+                      if (!v.pathQueue.length) {
+                        releasePoi(v);
+                        v.state = "idle";
+                        v.stateTimer = 0.6;
+                      }
+                    }
+                  }
                 }
               }
             }
-          } else if (v.state === "interacting" || v.state === "greeting") {
+          } else if (v.state === "interacting" || v.state === "greeting" || v.state === "resting") {
             v.stateTimer -= dt;
             if (v.stateTimer <= 0) {
               releasePoi(v);
               v.state = "idle";
-              v.stateTimer = 1.6 + Math.random() * 2.2;
+              v.stateTimer = 1.4 + Math.random() * 1.8;
             }
           }
         }
 
         // 4. 漂浮步态与圆柱面向相机
-        var bob = Math.sin(t * 2.8 + i * 1.7) * 0.08 + (v.state === "roaming" ? Math.abs(Math.sin(t * 6.5 + i)) * 0.07 : 0);
-        v.spriteMesh.position.y = 0.78 + bob;
+        var bob = Math.sin(t * 2.8 + i * 1.7) * 0.07 + (v.state === "roaming" ? Math.abs(Math.sin(t * 6.5 + i)) * 0.06 : 0);
+        v.spriteMesh.position.y = 0.86 + bob;
         v.spriteMesh.scale.set(scaleX, scaleY, 1.0);
-        if (v.plateMesh) v.plateMesh.position.y = 1.58 + bob;
+        if (v.plateMesh) v.plateMesh.position.y = 1.68 + bob;
         if (camera && camera.position) {
           var lookAngle = Math.atan2(camera.position.x - v.group.position.x, camera.position.z - v.group.position.z);
           v.spriteMesh.rotation.y = lookAngle;
@@ -612,20 +751,137 @@
         }
       }
 
-      // 5. 两只魂魂偶遇互相挥手打招呼彩蛋
+      // 5. 两只魂魂偶遇互相挥手打招呼彩蛋（带 12 秒冷却防原地死循环）
       for (var a = 0; a < visitors.length; a++) {
         var va = visitors[a];
-        if (!va.enabled || va.state !== "roaming") continue;
+        if (!va.enabled || va.state !== "roaming" || va.greetCooldown > 0) continue;
         for (var b = a + 1; b < visitors.length; b++) {
           var vb = visitors[b];
-          if (!vb.enabled || vb.state !== "roaming") continue;
+          if (!vb.enabled || vb.state !== "roaming" || vb.greetCooldown > 0) continue;
           var dd = va.group.position.distanceTo(vb.group.position);
           if (dd < 1.35) {
-            va.state = "greeting"; va.stateTimer = 2.4; va.waveTimer = 2.4; pokeVisitor(va, false);
-            vb.state = "greeting"; vb.stateTimer = 2.4; vb.waveTimer = 2.4; pokeVisitor(vb, false);
+            va.state = "greeting"; va.stateTimer = 2.2; va.waveTimer = 2.2; va.greetCooldown = 12; pokeVisitor(va, false);
+            vb.state = "greeting"; vb.stateTimer = 2.2; vb.waveTimer = 2.2; vb.greetCooldown = 12; pokeVisitor(vb, false);
           }
         }
       }
+    }
+
+    function describeLocation(x, y, z) {
+      if (x <= -10.8 && z >= -10.2 && z <= 8.2) return "西麓花圃";
+      if (y >= 3.5 && Math.abs(x) <= 4.0 && z >= -6.8 && z <= -0.6) return "二楼书阁";
+      if (Math.abs(x) <= 4.3 && z >= -6.8 && z <= -0.2) return "主宅一楼";
+      if (x >= -9.9 && x <= -4.5 && z >= -8.8 && z <= -3.6) return "西厢房";
+      if (Math.abs(x) <= 3.5 && z <= -11.5) return "北后庭古戏台";
+      if (z <= -8.5) return "北后庭竹林";
+      if (x >= 3.8) return "东侧花园";
+      if (x <= -3.8) return "西侧田园";
+      return "小筑庭院";
+    }
+
+    function hitTest(raycaster) {
+      if (!raycaster || !hitMeshes.length) return null;
+      var activeHits = hitMeshes.filter(function (m) { return m.parent && m.parent.visible; });
+      if (!activeHits.length) return null;
+      var hits = raycaster.intersectObjects(activeHits, false);
+      if (!hits.length) return null;
+      var vid = hits[0].object && hits[0].object.userData && hits[0].object.userData.visitorId;
+      var v = visitors.find(function (x) { return x.id === vid; });
+      if (!v) return null;
+      return { id: v.id, charName: v.charName, displayName: v.displayName, visitor: v };
+    }
+
+    function startCarry(visitorId) {
+      var v = visitors.find(function (x) { return x.id === String(visitorId) && x.enabled; });
+      if (!v) return null;
+      releasePoi(v);
+      carriedVisitor = v;
+      v.state = "carried";
+      v.pathQueue = [];
+      v.stuckTimer = 0;
+      v.waveTimer = 0;
+      audio.playPoke();
+      dropRingMesh.position.set(v.group.position.x, v.group.position.y + 0.03, v.group.position.z);
+      dropRingMesh.visible = true;
+      return { id: v.id, charName: v.charName, displayName: v.displayName };
+    }
+
+    function moveCarried(raycaster, worldRootObj) {
+      if (!carriedVisitor || !raycaster) return null;
+      var v = carriedVisitor;
+      var targetPt = null;
+
+      // 优先射线命中真实建筑/地板/家具表面（排除魂魂自身）
+      if (worldRootObj && typeof raycaster.intersectObjects === "function") {
+        var candidates = [];
+        for (var i = 0; i < worldRootObj.children.length; i++) {
+          var ch = worldRootObj.children[i];
+          if (ch && ch !== rootGroup && ch.visible) candidates.push(ch);
+        }
+        var hits = raycaster.intersectObjects(candidates, true);
+        for (var h = 0; h < hits.length; h++) {
+          var hit = hits[h];
+          // 跳过近乎垂直的墙面，优先落到朝上的水平表面（法线 Y > 0.45）
+          if (hit.face && hit.face.normal) {
+            var n = hit.face.normal.clone();
+            if (hit.object && hit.object.matrixWorld) {
+              n.transformDirection(hit.object.matrixWorld);
+            }
+            if (n.y < 0.45) continue;
+          }
+          if (hit.point.y >= 0.05 && hit.point.y <= 5.4 && hit.point.x >= -20.2 && hit.point.x <= 10.4 && hit.point.z >= -17.2 && hit.point.z <= 9.2) {
+            targetPt = hit.point.clone();
+            break;
+          }
+        }
+      }
+
+      // 兜底：与当前高度水平面求交并贴合真实地坪
+      if (!targetPt && raycaster.ray) {
+        var planeY = v.group.position.y;
+        var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -planeY);
+        var out = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(plane, out)) {
+          out.x = Math.max(-20.0, Math.min(10.2, out.x));
+          out.z = Math.max(-17.0, Math.min(9.0, out.z));
+          out.y = resolveSurfaceY(out.x, out.z, planeY);
+          targetPt = out;
+        }
+      }
+
+      if (!targetPt) return null;
+      var clampedY = Math.max(targetPt.y, resolveSurfaceY(targetPt.x, targetPt.z, targetPt.y));
+      v.group.position.set(targetPt.x, clampedY, targetPt.z);
+      dropRingMesh.position.set(targetPt.x, clampedY + 0.03, targetPt.z);
+      dropRingMesh.visible = true;
+      return { x: targetPt.x, y: clampedY, z: targetPt.z };
+    }
+
+    function dropCarried() {
+      if (!carriedVisitor) return null;
+      var v = carriedVisitor;
+      carriedVisitor = null;
+      dropRingMesh.visible = false;
+      var p = v.group.position;
+      p.y = Math.max(p.y, resolveSurfaceY(p.x, p.z, p.y));
+      v.currentWpId = findNearestWaypointId(p.x, p.y, p.z);
+      v.currentPlaceLabel = describeLocation(p.x, p.y, p.z);
+      v.state = "resting";
+      v.stateTimer = 18.0; // 放好后乖乖待在原地 18 秒方便观赏，再继续自由逛宅
+      v.stuckTimer = 0;
+      v.lastCheckX = p.x;
+      v.lastCheckZ = p.z;
+      pokeVisitor(v, true);
+      return {
+        id: v.id,
+        charName: v.charName,
+        displayName: v.displayName,
+        placeLabel: v.currentPlaceLabel
+      };
+    }
+
+    function isCarrying() {
+      return Boolean(carriedVisitor);
     }
 
     function handleClick(raycaster) {
@@ -682,7 +938,10 @@
       list.forEach(function (v, idx) {
         if (!v.enabled) return;
         releasePoi(v);
-        v.group.position.set(pos.x + (idx - 0.5) * 0.9, Math.max(0.14, pos.y || 0.14), pos.z + 1.2);
+        var sx = pos.x + (idx - 0.5) * 0.9;
+        var sz = pos.z + 1.2;
+        var sy = resolveSurfaceY(sx, sz, pos.y !== undefined && pos.y > 1.5 ? pos.y : v.group.position.y);
+        v.group.position.set(sx, sy, sz);
         v.state = "idle";
         v.stateTimer = 2.0;
         pokeVisitor(v, true);
@@ -712,6 +971,11 @@
       findPath: findPath,
       setVisitors: setVisitors,
       update: update,
+      hitTest: hitTest,
+      startCarry: startCarry,
+      moveCarried: moveCarried,
+      dropCarried: dropCarried,
+      isCarrying: isCarrying,
       handleClick: handleClick,
       setVisitorMode: setVisitorMode,
       setVisitorEnabled: setVisitorEnabled,
@@ -722,9 +986,10 @@
   }
 
   return {
-    version: "1.0.0",
+    version: "1.1.0",
     WAYPOINTS: WAYPOINTS,
     POI_LIST: POI_LIST,
+    resolveSurfaceY: resolveSurfaceY,
     findPath: findPath,
     create: createCottageSoulVisitors
   };

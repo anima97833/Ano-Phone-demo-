@@ -16,7 +16,7 @@
   if (global.__MILVUS_HAN_COTTAGE_BRIDGE_LOADED__) return;
   global.__MILVUS_HAN_COTTAGE_BRIDGE_LOADED__ = true;
 
-  var PAGE_VERSION = "1795720000300";
+  var PAGE_VERSION = "1795720000492";
   var PAGE_SRC = encodeURI("./栖霞小筑.html") + "?v=" + PAGE_VERSION;
 
   var DB_NAME = "milvus_han_cottage_idb";

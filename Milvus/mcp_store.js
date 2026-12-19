@@ -1936,6 +1936,11 @@
 
     const rawSendToLLM = window.sendToLLM;
     const enhancedSendToLLM = async function (messages, customConfigOrChunk, onFinish, onError) {
+      // 东汉工坊等显式声明 disableMCP 的独立应用：直通底层 sendToLLM，不劫持 JSON/SVG，不触发全屏粒子层
+      if (customConfigOrChunk && typeof customConfigOrChunk === "object" && customConfigOrChunk.disableMCP === true) {
+        return rawSendToLLM.call(this, messages, customConfigOrChunk, onFinish, onError);
+      }
+
       // 每次发起对话前重置上一轮缓存
       window.__lastMcpGeneratedImage = null;
 
@@ -1952,7 +1957,7 @@
 
       const wrappedOnFinish = async (reply) => {
         let finalReply = reply || "";
-
+        try {
         // ① 如果本轮模型调用了 generate_pollinations_image 或 draw_handdrawn_sketch 工具
         if (window.__lastMcpGeneratedImage && window.__lastMcpGeneratedImage.imageUrl) {
           const img = window.__lastMcpGeneratedImage;
@@ -2048,6 +2053,9 @@
             window.liveReactionEngine.onMessage(finalReply, false);
           }
         } catch (e) { }
+        } catch (wrapErr) {
+          console.warn("[MCP] wrappedOnFinish 后处理异常，已兜底直传原文:", wrapErr);
+        }
 
         if (typeof onFinish === "function") {
           return onFinish(finalReply);

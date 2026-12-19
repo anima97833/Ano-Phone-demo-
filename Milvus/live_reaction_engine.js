@@ -969,6 +969,10 @@
     // 触发全屏沉浸式粒子氛围
     spawnEffect(effectOrId) {
       if (!this.enabled) return;
+      // 东汉工坊全屏 iframe 打开期间禁止在父页面叠加 z-index:999999 合成层，避免移动端 iframe 触摸假死
+      if (typeof document !== "undefined" && document.querySelector('[id^="milvus-han-workshop-"][id$="-overlay"]')) {
+        return;
+      }
 
       const effect = typeof effectOrId === "string"
         ? this.effects.find(e => e.id === effectOrId)
@@ -1110,6 +1114,10 @@
           window.__ambient_sendToLLM_hooked = true;
           const origSendToLLM = window.sendToLLM;
           const hookedSendToLLM = async function (messages, customConfigOrChunk, onFinish, onError) {
+            // 东汉工坊等显式声明 disableMCP 的独立调用：直通底层，不触发全屏氛围粒子
+            if (customConfigOrChunk && typeof customConfigOrChunk === "object" && customConfigOrChunk.disableMCP === true) {
+              return await origSendToLLM(messages, customConfigOrChunk, onFinish, onError);
+            }
             // 提取最新一条用户消息
             try {
               if (Array.isArray(messages) && messages.length > 0) {
