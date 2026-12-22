@@ -1,0 +1,4681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>躬耕南阳 · 菌林培育录</title>
+  <style>
+    :root {
+      --paper-bg: rgba(250, 246, 238, 0.92);
+      --paper-border: #D4B88A;
+      --ink-dark: #4A3828;
+      --ink-muted: #7C6854;
+      --moss-glass: rgba(42, 50, 42, 0.76);
+      --moss-border: rgba(255, 250, 240, 0.22);
+      --cinnabar: rgba(196, 99, 62, 0.92);
+      --amber: #D4A359;
+      --sage: #4F6350;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #222A22;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      color: var(--ink-dark);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 主世界舞台：阻止浏览器原生滚动与侧滑返回干扰 */
+    #world-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    #world-stage.is-panning {
+      cursor: grabbing;
+    }
+
+    /* Mirror-Tile 无限循环背景层 */
+    #bg-tiles-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background-repeat: no-repeat;
+      background-size: 100% 100%;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    /* 环境氛围粒子画布（萤火虫 / 飘落枫叶） */
+    #ambient-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* 蘑菇实体渲染层 */
+    #mushrooms-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .mushroom-entity {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform;
+      transform-origin: center bottom;
+    }
+
+    .mushroom-shadow {
+      position: absolute;
+      bottom: 6px;
+      width: 62%;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(24, 30, 20, 0.42) 0%, rgba(24, 30, 20, 0) 72%);
+      pointer-events: none;
+    }
+
+    .mushroom-sprite-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: mushBreathe 3.2s ease-in-out infinite;
+    }
+
+    .mushroom-entity.is-sprout .mushroom-sprite-wrap {
+      animation: sproutHop 2.2s ease-in-out infinite;
+      filter: drop-shadow(0 0 10px rgba(255, 250, 224, 0.72));
+    }
+
+    .mushroom-entity.is-hybrid .mushroom-sprite-wrap {
+      filter: drop-shadow(0 0 14px rgba(240, 185, 92, 0.95));
+    }
+
+    .mushroom-entity.is-focused .mushroom-sprite-wrap {
+      filter: drop-shadow(0 0 12px rgba(255, 226, 138, 0.95));
+    }
+
+    .mushroom-entity.is-dragging {
+      z-index: 9999 !important;
+      cursor: grabbing;
+    }
+    .mushroom-entity.is-dragging .mushroom-sprite-wrap {
+      animation: none;
+      transform: translateY(-10px) scale(1.12);
+      filter: drop-shadow(0 14px 14px rgba(18, 22, 16, 0.36));
+    }
+    .mushroom-entity.is-dragging .mushroom-shadow {
+      opacity: 0.22;
+      transform: scale(0.75);
+    }
+
+    /* 拖拽悬停目标反馈：合成升阶(金) / 跨色杂交(紫青) */
+    .mushroom-entity.is-merge-target .mushroom-sprite-wrap {
+      filter: drop-shadow(0 0 16px rgba(250, 204, 21, 1));
+      transform: scale(1.08);
+    }
+    .mushroom-entity.is-hybrid-target .mushroom-sprite-wrap {
+      filter: drop-shadow(0 0 16px rgba(167, 139, 250, 1));
+      transform: scale(1.08);
+    }
+
+    /* 幼菌成长进度条 */
+    .sprout-bar {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(30, 36, 30, 0.58);
+      border: 1px solid rgba(255, 250, 236, 0.55);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .sprout-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #A3E635, #FDE047);
+      transition: width 0.25s linear;
+    }
+    .mushroom-entity.is-hybrid .sprout-bar-fill {
+      background: linear-gradient(90deg, #C084FC, #F59E0B);
+    }
+
+    .lock-dot {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(250, 246, 238, 0.94);
+      border: 1px solid #C8A670;
+      color: #8A5A2B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .lock-dot svg {
+      width: 11px;
+      height: 11px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 漂浮反馈层 */
+    #fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 115;
+      overflow: hidden;
+    }
+    .float-fx {
+      position: absolute;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(250, 246, 238, 0.94);
+      border: 1px solid var(--paper-border);
+      color: var(--ink-dark);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(20, 18, 12, 0.2);
+      animation: floatUpFade 1.25s ease-out forwards;
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.9); }
+      18% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(0.96); }
+    }
+
+    .mushroom-sprite {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 4px 5px rgba(20, 26, 18, 0.25));
+    }
+
+    .mushroom-tag {
+      margin-top: -6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 246, 238, 0.88);
+      border: 1px solid rgba(138, 114, 86, 0.45);
+      color: var(--ink-dark);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+    }
+
+    .mushroom-entity.is-focused .mushroom-tag {
+      background: var(--cinnabar);
+      color: #FFF9F0;
+      border-color: rgba(255, 240, 220, 0.6);
+    }
+
+    @keyframes mushBreathe {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-2.5px) scale(1.02, 0.985); }
+    }
+
+    @keyframes sproutHop {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      45% { transform: translateY(-6px) scale(0.96, 1.05); }
+      65% { transform: translateY(0) scale(1.05, 0.95); }
+    }
+
+    /* =====================================================
+     * 顶部唯一纵向流式 HUD（严格零重叠、零 Emoji、适配 320px+）
+     * ===================================================== */
+    #top-hud {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      min-width: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .pill:active {
+      transform: scale(0.95);
+    }
+    .pill svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .pill-dark {
+      background: var(--moss-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #FAF6EE;
+      border-color: var(--moss-border);
+    }
+
+    .pill-paper {
+      background: var(--paper-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ink-dark);
+      border-color: var(--paper-border);
+      box-shadow: 0 2px 8px rgba(34, 28, 20, 0.16);
+    }
+
+    .pill-accent {
+      background: var(--cinnabar);
+      color: #FFF9F0;
+      border-color: rgba(255, 240, 220, 0.35);
+      box-shadow: 0 2px 8px rgba(140, 56, 28, 0.28);
+    }
+
+    .pill-icon-only {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .num-mono {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.2px;
+    }
+
+    /* 第二行：紧凑小地图导览条 + 名士订单入口 */
+    .minimap-wrap {
+      flex: 1 1 108px;
+      min-width: 96px;
+      max-width: 156px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--moss-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--moss-border);
+      padding: 0 9px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .order-btn {
+      position: relative;
+      height: 28px;
+      padding: 0 10px;
+    }
+    .order-ready-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #DC2626;
+      border: 1.5px solid #FAF6EE;
+      display: none;
+      animation: orderDotPulse 1.5s ease-in-out infinite;
+    }
+    .order-ready-dot.is-ready {
+      display: block;
+    }
+    @keyframes orderDotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.78; }
+    }
+
+    .minimap-track {
+      position: relative;
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(250, 246, 238, 0.16);
+      overflow: hidden;
+    }
+
+    .minimap-viewport {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: rgba(250, 246, 238, 0.38);
+      border: 1px solid rgba(255, 245, 214, 0.85);
+      pointer-events: none;
+    }
+
+    .minimap-dot {
+      position: absolute;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      margin-top: -2.5px;
+      margin-left: -2.5px;
+      border-radius: 50%;
+      background: #FDE68A;
+      pointer-events: none;
+    }
+    .minimap-dot.is-sprout {
+      background: #FFFFFF;
+      box-shadow: 0 0 4px #FFFFFF;
+    }
+
+    /* 底部交互区：焦点卡片 + 堆肥竹篓占位 */
+    #bottom-dock {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* 镜头跟随时的聚焦小卡片 */
+    #focus-card {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      max-width: 360px;
+      width: 100%;
+      border-radius: 16px;
+      background: var(--paper-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid var(--paper-border);
+      box-shadow: 0 6px 20px rgba(24, 20, 14, 0.22);
+      pointer-events: auto;
+    }
+    #focus-card.is-visible {
+      display: flex;
+    }
+
+    #focus-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(79, 99, 80, 0.14);
+      border: 1px solid rgba(138, 114, 86, 0.3);
+      object-fit: contain;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .focus-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .focus-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .focus-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 堆肥竹篓（支持拖拽回收 + 养分保底槽） */
+    #compost-basket {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--moss-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid var(--moss-border);
+      color: #FAF6EE;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: auto;
+      box-shadow: 0 4px 14px rgba(16, 22, 16, 0.28);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    #compost-basket.is-hover {
+      transform: scale(1.08);
+      border-color: #FDE047;
+      background: rgba(146, 64, 14, 0.88);
+    }
+    #compost-basket.is-locked-warn {
+      transform: scale(1.04);
+      border-color: #F87171;
+      background: rgba(127, 29, 29, 0.88);
+    }
+    #compost-basket.is-fertile {
+      border-color: #FDE047;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+    }
+    #compost-basket svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: #F3D59B;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .compost-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .compost-meter {
+      width: 96px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 250, 236, 0.2);
+      overflow: hidden;
+    }
+    .compost-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #A3E635, #FACC15);
+      transition: width 0.28s ease;
+    }
+
+    /* 底部双篮并排容器：左堆肥竹篓 + 右采菌收纳篮 */
+    .bottom-baskets-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 420px;
+      pointer-events: none;
+    }
+
+    #harvest-basket {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--paper-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid var(--paper-border);
+      color: var(--ink-dark);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(24, 20, 14, 0.22);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    #harvest-basket:active {
+      transform: scale(0.95);
+    }
+    #harvest-basket.is-hover {
+      transform: scale(1.08);
+      border-color: #D97706;
+      background: #FEF3C7;
+    }
+    #harvest-basket.is-pop {
+      animation: basketPop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    @keyframes basketPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.16, 0.9); }
+      75% { transform: scale(0.96, 1.05); }
+      100% { transform: scale(1); }
+    }
+    #harvest-basket svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: #8A5A2B;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .basket-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--sage);
+      color: #FAF6EE;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 抛物线飞入收纳篮的临时蘑菇精灵 */
+    .flying-mushroom {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      object-fit: contain;
+      z-index: 130;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 6px 10px rgba(24, 20, 14, 0.28));
+    }
+
+    /* 收纳篮弹窗内容列表 */
+    .basket-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .basket-item-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 8px 8px;
+      border-radius: 14px;
+      background: #FFFDF9;
+      border: 1px solid rgba(180, 152, 114, 0.4);
+      gap: 6px;
+    }
+    .basket-item-card img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+    }
+    .basket-item-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-dark);
+      text-align: center;
+      line-height: 1.25;
+    }
+    .basket-item-meta {
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+    .basket-item-actions {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+      margin-top: 2px;
+    }
+    .basket-mini-btn {
+      flex: 1;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid rgba(180, 152, 114, 0.45);
+      background: #F6F0E4;
+      color: var(--ink-dark);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .basket-mini-btn.primary {
+      background: var(--sage);
+      color: #FAF6EE;
+      border-color: var(--sage);
+    }
+    .basket-empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* =====================================================
+     * 名士订单板（严格对齐 订单.jpg 1344×1716 + cqw 等比字号）
+     * ===================================================== */
+    .order-modal-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .order-board {
+      position: relative;
+      width: min(92vw, 390px, calc(82dvh * 1344 / 1716));
+      aspect-ratio: 1344 / 1716;
+      container-type: inline-size;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #3A332B 0%, #FAF3E2 20%);
+      box-shadow: 0 20px 46px rgba(10, 12, 8, 0.55);
+      touch-action: pan-y;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    .order-board.is-swiping {
+      transition: none;
+    }
+
+    /* 底部订单分页指示器（支持点击圆点 / 左右箭头 / 滑动切换） */
+    .order-pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(34, 42, 34, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 250, 240, 0.22);
+    }
+    .order-pager-arrow {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 250, 240, 0.12);
+      color: #FAF6EE;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .order-pager-arrow:active {
+      transform: scale(0.9);
+    }
+    .order-pager-arrow svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .order-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .order-dot {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(250, 246, 238, 0.36);
+      cursor: pointer;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .order-dot.is-active {
+      width: 22px;
+      background: #FAF6EE;
+    }
+    .order-dot.is-ready {
+      background: #86EFAC;
+      box-shadow: 0 0 8px rgba(134, 239, 172, 0.85);
+    }
+    .order-dot.is-active.is-ready {
+      background: #4ADE80;
+    }
+
+    .order-board-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      display: block;
+    }
+
+    .order-top-actions {
+      position: absolute;
+      top: 3%;
+      left: 7%;
+      right: 7%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 6;
+    }
+
+    .order-avatar-slot {
+      position: absolute;
+      left: 16.5%;
+      top: 21.4%;
+      width: 16.5%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2.5px solid #C69B66;
+      background: linear-gradient(135deg, #F3E5CE 0%, #E3CCA8 100%);
+      box-shadow: 0 2px 8px rgba(74, 56, 40, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6B472A;
+      font-size: 7cqw;
+      font-weight: 800;
+      z-index: 4;
+    }
+    .order-avatar-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .order-title-slot {
+      position: absolute;
+      left: 35.5%;
+      top: 23.2%;
+      width: 51%;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2cqw;
+    }
+    .order-title-main {
+      font-size: 5.2cqw;
+      font-weight: 800;
+      color: #3E2D20;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .order-title-sub {
+      font-size: 3.1cqw;
+      font-weight: 700;
+      color: #846D57;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .order-req-card {
+      position: absolute;
+      top: 38.0%;
+      width: 24.8%;
+      height: 27.5%;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.2cqw 1.5cqw 2cqw;
+      cursor: pointer;
+    }
+    .order-req-card.left { left: 17.2%; }
+    .order-req-card.right { left: 58.2%; }
+
+    .order-req-img-box {
+      width: 84%;
+      height: 58%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .order-req-img-box img {
+      max-width: 96%;
+      max-height: 96%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 3px rgba(40, 30, 20, 0.18));
+    }
+
+    .order-req-meta {
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6cqw;
+    }
+    .order-req-name {
+      width: 100%;
+      font-size: 3.0cqw;
+      font-weight: 800;
+      color: #4A3828;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .order-req-count {
+      font-size: 3.3cqw;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #C44536;
+    }
+    .order-req-count.is-met {
+      color: #2E7D32;
+    }
+
+    .order-reward-heading {
+      position: absolute;
+      left: 38%;
+      top: 67.8%;
+      width: 24%;
+      text-align: center;
+      font-size: 4.1cqw;
+      font-weight: 800;
+      color: #5C4735;
+      letter-spacing: 0.4cqw;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .order-reward-box {
+      position: absolute;
+      top: 73.8%;
+      width: 13.0%;
+      height: 10.0%;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6cqw;
+      color: #35506B;
+      pointer-events: none;
+    }
+    .order-reward-box.left { left: 35.5%; }
+    .order-reward-box.right { left: 51.5%; }
+    .order-reward-box svg {
+      width: 5.2cqw;
+      height: 5.2cqw;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .order-reward-val {
+      font-size: 3.1cqw;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .order-submit-btn {
+      position: absolute;
+      left: 33.2%;
+      top: 85.4%;
+      width: 33.8%;
+      height: 6.8%;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #5C4E41;
+      font-size: 4.6cqw;
+      font-weight: 900;
+      letter-spacing: 0.5cqw;
+      cursor: pointer;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+    }
+    .order-submit-btn.is-ready {
+      background: rgba(79, 99, 80, 0.88);
+      color: #FAF6EE;
+      box-shadow: 0 3px 12px rgba(52, 74, 52, 0.35);
+    }
+    .order-submit-btn.is-ready:active {
+      transform: scale(0.95);
+    }
+    .order-submit-btn:not(.is-ready) {
+      opacity: 0.72;
+    }
+
+    .order-stamp {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-14deg) scale(1.6);
+      padding: 2cqw 5cqw;
+      border: 0.9cqw solid #B83B28;
+      border-radius: 2cqw;
+      color: #B83B28;
+      font-size: 7.5cqw;
+      font-weight: 900;
+      letter-spacing: 1cqw;
+      background: rgba(250, 246, 238, 0.85);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1.3, 0.36, 1);
+    }
+    .order-stamp.is-shown {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+    }
+
+    /* 顶部轻提示 Toast */
+    #toast-bar {
+      position: fixed;
+      top: max(84px, calc(env(safe-area-inset-top) + 74px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 160;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(34, 42, 34, 0.9);
+      color: #FAF6EE;
+      border: 1px solid rgba(255, 240, 210, 0.25);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================
+     * Phase 3: 宣纸古风弹窗（286 格分层图鉴 & 生态鉴定海报）
+     * ===================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 140;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(20, 24, 18, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: #FAF6EE;
+      border: 1.5px solid var(--paper-border);
+      box-shadow: 0 18px 42px rgba(12, 16, 10, 0.42);
+      overflow: hidden;
+      color: var(--ink-dark);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 12px;
+      background: linear-gradient(180deg, #F3EBDC 0%, #FAF6EE 100%);
+      border-bottom: 1px solid rgba(180, 152, 114, 0.35);
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink-dark);
+    }
+    .modal-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* 15 菌种横向标签栏 */
+    .species-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid rgba(180, 152, 114, 0.25);
+      background: #F5EFE3;
+      flex-shrink: 0;
+    }
+    .species-tabs::-webkit-scrollbar { display: none; }
+
+    .species-tab {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(180, 152, 114, 0.45);
+      background: #FAF6EE;
+      color: var(--ink-dark);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .species-tab.is-active {
+      background: var(--sage);
+      color: #FAF6EE;
+      border-color: var(--sage);
+    }
+    .species-tab-prog {
+      font-size: 10px;
+      opacity: 0.78;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dex-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dex-species-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #F2E9D8;
+      border: 1px solid rgba(180, 152, 114, 0.45);
+      flex-wrap: wrap;
+    }
+
+    .dex-variant-row {
+      padding: 10px;
+      border-radius: 14px;
+      background: #FFFDF9;
+      border: 1px solid rgba(180, 152, 114, 0.35);
+    }
+    .dex-variant-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .dex-variant-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-dark);
+    }
+
+    .rar-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .rar-common { background: #E7E2D8; color: #5C5248; }
+    .rar-rare { background: #DBEAFE; color: #1D4ED8; }
+    .rar-epic { background: #F3E8FF; color: #7E22CE; }
+    .rar-legendary { background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B; }
+
+    .dex-stages-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .dex-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 4px 6px;
+      border-radius: 12px;
+      background: #F6F1E6;
+      border: 1px solid rgba(180, 152, 114, 0.25);
+      text-align: center;
+    }
+    .dex-cell.is-unlocked {
+      background: #FBF9F2;
+      border-color: rgba(180, 152, 114, 0.55);
+    }
+    .dex-cell img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+    .dex-cell.is-locked img {
+      filter: brightness(0) opacity(0.18);
+    }
+    .dex-cell-label {
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      line-height: 1.25;
+      word-break: break-all;
+    }
+    .dex-cell.is-unlocked .dex-cell-label {
+      color: var(--ink-dark);
+    }
+
+    .dex-special-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* 鉴定海报弹窗 */
+    .poster-sheet {
+      max-width: 360px;
+      padding: 14px;
+      gap: 10px;
+      align-items: center;
+    }
+    #poster-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      border: 1.5px solid var(--paper-border);
+      background: #FAF6EE;
+    }
+    .poster-actions {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+    .poster-actions .pill {
+      flex: 1;
+      justify-content: center;
+      height: 36px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 主交互舞台 -->
+  <div id="world-stage">
+    <!-- 3 块复用 Mirror-Tile 背景层 -->
+    <div id="bg-tiles-layer">
+      <div class="bg-tile" id="bg-tile-0"></div>
+      <div class="bg-tile" id="bg-tile-1"></div>
+      <div class="bg-tile" id="bg-tile-2"></div>
+    </div>
+
+    <!-- 环境氛围粒子层 -->
+    <canvas id="ambient-canvas"></canvas>
+
+    <!-- 蘑菇实体层 -->
+    <div id="mushrooms-layer"></div>
+  </div>
+
+  <!-- 漂浮反馈层 -->
+  <div id="fx-layer"></div>
+
+  <!-- 唯一顶部流式 HUD（无重叠、无 Emoji） -->
+  <header id="top-hud">
+    <!-- Row 1：资源与核心切换 -->
+    <div class="hud-row">
+      <div class="hud-group">
+        <button class="pill pill-dark pill-icon-only" id="btn-host-back" type="button" title="返回小手机桌面" aria-label="返回小手机桌面" style="display:none;">
+          <svg viewBox="0 0 24 24">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <button class="pill pill-dark" id="btn-expand-cap" type="button" title="点击花 100 孢子币扩容 +3">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 13a7 7 0 0 1 14 0H5z" />
+            <path d="M9.5 13v5.5a2.5 2.5 0 0 0 5 0V13" />
+          </svg>
+          <span class="num-mono" id="hud-count">0/14</span>
+          <span style="opacity:0.8;font-size:11px;">+</span>
+        </button>
+        <div class="pill pill-paper" title="孢子币">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <rect x="9" y="9" width="6" height="6" rx="0.8" />
+          </svg>
+          <span class="num-mono" id="hud-coins">200</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="pill pill-dark" id="btn-grimoire" type="button" title="菌林图鉴">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z" />
+            <path d="M8 7h8M8 11h6" />
+          </svg>
+          <span class="num-mono" id="hud-dex">0/286</span>
+        </button>
+
+        <button class="pill pill-dark pill-icon-only" id="btn-sound-toggle" type="button" title="音效开关">
+          <svg viewBox="0 0 24 24" id="icon-sound">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2：紧凑小地图导览 + 名士订单 + 缩放 -->
+    <div class="hud-row">
+      <div class="hud-group" style="flex:1;min-width:0;">
+        <div class="minimap-wrap" id="minimap-wrap" title="点击或拖动快速移动镜头">
+          <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#FAF6EE;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;">
+            <circle cx="12" cy="12" r="9" />
+            <polygon points="10,10 15.5,8.5 14,14 8.5,15.5" />
+          </svg>
+          <div class="minimap-track" id="minimap-track">
+            <div class="minimap-viewport" id="minimap-viewport"></div>
+            <div id="minimap-dots"></div>
+          </div>
+        </div>
+
+        <button class="pill pill-paper" id="btn-switch-map" type="button" style="height:28px;padding:0 9px;" title="切换菌林场景">
+          <svg viewBox="0 0 24 24" id="icon-map">
+            <path d="M12 21c4.5-3.5 7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 2.5 8.5 7 12z" />
+            <path d="M12 21V9" />
+          </svg>
+          <span id="label-map-name">青苔森庭</span>
+        </button>
+
+        <button class="pill pill-paper order-btn" id="btn-orders" type="button" style="height:28px;" title="查看名士委托订单">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 4h10a2 2 0 0 1 2 2v13l-2.5-1.5L14 19l-2-1.5L10 19l-2.5-1.5L5 19V6a2 2 0 0 1 2-2z" />
+            <path d="M9 9h6M9 13h4" />
+          </svg>
+          <span>订单</span>
+          <span class="order-ready-dot" id="order-ready-dot"></span>
+        </button>
+      </div>
+
+      <div class="hud-group">
+        <button class="pill pill-dark" id="btn-zoom-toggle" type="button" style="height:28px;" title="切换主画面缩放倍数（也支持双指捏合 / Ctrl+滚轮）">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.8-3.8M11 8v6M8 11h6" />
+          </svg>
+          <span class="num-mono" id="hud-zoom">1.0x</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 3（仅诱饵生效时显示）：定向诱饵状态提示 -->
+    <div class="hud-row" id="hud-lure-row" style="display:none;justify-content:flex-end;">
+      <div class="hud-group">
+        <div class="pill pill-paper" style="height:26px;font-size:11px;">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v18M5 10l7-7 7 7" />
+          </svg>
+          <span id="hud-lure-text">诱饵生效中</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 底部聚焦卡片 + 堆肥竹篓 -->
+  <div id="bottom-dock">
+    <div id="focus-card">
+      <img id="focus-thumb" alt="" />
+      <div class="focus-info">
+        <div class="focus-title" id="focus-title">幼菌</div>
+        <div class="focus-sub" id="focus-sub">镜头跟随中 · 滑动背景解除跟随</div>
+      </div>
+      <button class="pill pill-paper pill-icon-only" id="btn-poster-focus" type="button" title="生成生态鉴定海报">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="9" cy="10" r="1.5" />
+          <path d="M21 16l-5-5-4 4-2-2-5 5" />
+        </svg>
+      </button>
+      <button class="pill pill-paper pill-icon-only" id="btn-lock-focus" type="button" title="锁定保护防止误丢">
+        <svg viewBox="0 0 24 24" id="icon-lock-focus">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </button>
+      <button class="pill pill-paper pill-icon-only" id="btn-compost-focus" type="button" title="直接回收堆肥">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7L5 10z" />
+          <path d="M8 10l2-5h4l2 5" />
+        </svg>
+      </button>
+      <button class="pill pill-paper pill-icon-only" id="btn-unfocus" type="button" title="关闭卡片">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="bottom-baskets-row">
+      <div id="compost-basket">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7L5 10z" />
+          <path d="M8 10l2-5h4l2 5" />
+          <path d="M9 14h6" />
+        </svg>
+        <div class="compost-text-col">
+          <span id="compost-label">堆肥竹篓 · 0%</span>
+          <div class="compost-meter"><div class="compost-fill" id="compost-fill"></div></div>
+        </div>
+      </div>
+
+      <button id="harvest-basket" type="button" title="点击成熟菌子自动跳入收纳篮，点此查看与放回">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 11h16l-1.6 7.5a2 2 0 0 1-2 1.5H7.6a2 2 0 0 1-2-1.5L4 11z" />
+          <path d="M8 11a4 4 0 0 1 8 0" />
+          <path d="M8.5 15h7" />
+        </svg>
+        <span>收纳篮</span>
+        <span class="basket-badge" id="harvest-count">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 采菌收纳篮弹窗 -->
+  <div class="modal-backdrop" id="basket-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">采菌收纳篮</div>
+          <div class="modal-sub" id="basket-summary">点击草地上的成熟菌子即可自动跳入篮中</div>
+        </div>
+        <button class="pill pill-paper pill-icon-only" id="btn-close-basket" type="button" title="关闭收纳篮">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="dex-body" id="basket-body"></div>
+    </div>
+  </div>
+
+  <!-- 名士委托订单弹窗（精确对齐 订单.jpg） -->
+  <div class="modal-backdrop" id="order-modal">
+    <div class="order-modal-wrap">
+      <div class="order-board" id="order-board">
+        <img class="order-board-bg" id="order-board-bg" src="订单.jpg" alt="" />
+
+        <div class="order-top-actions">
+          <button class="pill pill-dark" id="btn-reroll-order" type="button" style="height:28px;font-size:11px;">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="order-reroll-text">换一单</span>
+          </button>
+          <button class="pill pill-dark pill-icon-only" id="btn-close-order" type="button" style="width:28px;height:28px;" title="关闭订单">
+            <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- 1. 角色圆形头像 -->
+        <div class="order-avatar-slot" id="order-avatar-slot"></div>
+
+        <!-- 2. 订单标题 -->
+        <div class="order-title-slot">
+          <div class="order-title-main" id="order-title-main">名士的订单</div>
+          <div class="order-title-sub" id="order-title-sub">第 1 单 · Lv.1 委托</div>
+        </div>
+
+        <!-- 3 & 4. 左右蘑菇需求卡 -->
+        <div class="order-req-card left" id="order-req-0"></div>
+        <div class="order-req-card right" id="order-req-1"></div>
+
+        <!-- 5. 奖励分隔标题 -->
+        <div class="order-reward-heading">奖励</div>
+
+        <!-- 6. 双淡蓝奖励格 -->
+        <div class="order-reward-box left" id="order-reward-0"></div>
+        <div class="order-reward-box right" id="order-reward-1"></div>
+
+        <!-- 7. 底部提交按钮 -->
+        <button class="order-submit-btn" id="btn-submit-order" type="button">提交</button>
+
+        <!-- 交付印章动效 -->
+        <div class="order-stamp" id="order-stamp">已交付</div>
+      </div>
+
+      <!-- 底部分页点与左右切换 -->
+      <div class="order-pager" id="order-pager">
+        <button class="order-pager-arrow" id="btn-order-prev" type="button" title="上一张订单">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <div class="order-dots" id="order-dots"></div>
+        <button class="order-pager-arrow" id="btn-order-next" type="button" title="下一张订单">
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 286 格分层菌林图鉴弹窗 -->
+  <div class="modal-backdrop" id="grimoire-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">躬耕南阳 · 菌林图鉴</div>
+          <div class="modal-sub" id="dex-summary">总进度 0 / 286 · 支持放置定向菌种诱饵</div>
+        </div>
+        <button class="pill pill-paper pill-icon-only" id="btn-close-grimoire" type="button" title="关闭图鉴">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="species-tabs" id="dex-species-tabs"></div>
+      <div class="dex-body" id="dex-body"></div>
+    </div>
+  </div>
+
+  <!-- 宣纸生态鉴定海报弹窗 -->
+  <div class="modal-backdrop" id="poster-modal">
+    <div class="modal-sheet poster-sheet">
+      <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+        <span class="modal-title" style="font-size:14px;">菌林生态鉴定卡</span>
+        <button class="pill pill-paper pill-icon-only" id="btn-close-poster" type="button" title="关闭">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <canvas id="poster-canvas" width="540" height="720"></canvas>
+      <div class="poster-actions" style="flex-wrap:wrap;justify-content:center;">
+        <button class="pill pill-accent" id="btn-download-poster" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v12M7 10l5 5 5-5M5 20h14" />
+          </svg>
+          <span>保存 PNG 海报</span>
+        </button>
+        <button class="pill pill-dark" id="btn-poster-backpack" type="button" style="display:none;">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 8h12l1 12H5L6 8z" />
+            <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+          </svg>
+          <span>存入行囊</span>
+        </button>
+        <button class="pill pill-dark" id="btn-poster-forward" type="button" style="display:none;">
+          <svg viewBox="0 0 24 24">
+            <path d="M22 2L11 13" />
+            <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+          </svg>
+          <span>转发传讯</span>
+        </button>
+        <button class="pill pill-paper" id="btn-close-poster-2" type="button">返回菌林</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast-bar"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 静态校验资产清单（由 scripts/build_mushroom_manifest.js 自动注入，共 286 张）
+    // =========================================================================
+    // __MANIFEST_START__
+    const MUSHROOM_MANIFEST = {"version":1,"assetBaseDir":"躬耕南阳-蘑菇不加底","totalAssets":286,"sproutFile":"幼菌.png","maps":[{"id":"moss","name":"青苔森庭","subtitle":"春夏湿润林间 · 偏爱草木灵芝系","file":"躬耕南阳-背景/bg_moss_garden.jpg","width":1200,"height":549,"safeYRange":[0.62,0.86],"particleType":"firefly"},{"id":"autumn","name":"金秋枫庭","subtitle":"秋日红枫水榭 · 偏爱幽灵宝石系","file":"躬耕南阳-背景/bg_autumn_maple.jpg","width":1200,"height":549,"safeYRange":[0.6,0.85],"particleType":"maple"}],"species":[{"id":"catpaw","name":"猫爪菌","biome":"autumn","stuntedFile":"未能长大的猫爪菌.png","variants":[{"id":"catpaw_v1","name":"暗黑","rarity":"common","files":{"m":"一般暗黑猫爪菌.png","l":"巨大暗黑猫爪菌.png","s":"迷你暗黑猫爪菌.png"}},{"id":"catpaw_v2","name":"傲娇","rarity":"common","files":{"m":"一般傲娇猫爪菌.png","l":"巨大傲娇猫爪菌.png","s":"迷你傲娇猫爪菌.png"}},{"id":"catpaw_v3","name":"凑凑","rarity":"rare","files":{"m":"一般凑凑猫爪菌.png","l":"巨大凑凑猫爪菌.png","s":"迷你凑凑猫爪菌.png"}},{"id":"catpaw_v4","name":"红温","rarity":"rare","files":{"m":"一般红温猫爪菌.png","l":"巨大红温猫爪菌.png","s":"迷你红温猫爪菌.png"}},{"id":"catpaw_v5","name":"萌萌","rarity":"epic","files":{"m":"一般萌萌猫爪菌.png","l":"巨大萌萌猫爪菌.png","s":"迷你萌萌猫爪菌.png"}},{"id":"catpaw_v6","name":"撞色","rarity":"legendary","files":{"m":"一般撞色猫爪菌.png","l":"巨大撞色猫爪菌.png","s":"迷你撞色猫爪菌.png"}}]},{"id":"ghost","name":"幽灵菌","biome":"autumn","stuntedFile":"未能长大的幽灵菌.png","variants":[{"id":"ghost_v1","name":"暗黑","rarity":"common","files":{"m":"中号暗黑幽灵菌.png","l":"大号暗黑幽灵菌.png","s":"小号暗黑幽灵菌.png"}},{"id":"ghost_v2","name":"冰山","rarity":"common","files":{"m":"中号冰山幽灵菌.png","l":"大号冰山幽灵菌.png","s":"小号冰山幽灵菌.png"}},{"id":"ghost_v3","name":"幻象","rarity":"rare","files":{"m":"中号幻象幽灵菌.png","l":"大号幻象幽灵菌.png","s":"小号幻象幽灵菌.png"}},{"id":"ghost_v4","name":"蓝天白云","rarity":"rare","files":{"m":"中号蓝天白云幽灵菌.png","l":"大号蓝天白云幽灵菌.png","s":"小号蓝天白云幽灵菌.png"}},{"id":"ghost_v5","name":"挑染","rarity":"epic","files":{"m":"中号挑染幽灵菌.png","l":"大号挑染幽灵菌.png","s":"小号挑染幽灵菌.png"}},{"id":"ghost_v6","name":"一口见阿祖","rarity":"legendary","files":{"m":"中号一口见阿祖幽灵菌.png","l":"大号一口见阿祖幽灵菌.png","s":"小号一口见阿祖幽灵菌.png"}}]},{"id":"antler","name":"鹿角菌","biome":"moss","stuntedFile":"未能长大的鹿角菌.png","variants":[{"id":"antler_v1","name":"碧玉","rarity":"common","files":{"m":"中庸碧玉鹿角菌.png","l":"巨体碧玉鹿角菌.png","s":"微型碧玉鹿角菌.png"}},{"id":"antler_v2","name":"二刺螈","rarity":"common","files":{"m":"中庸二刺螈鹿角菌.png","l":"巨型二刺螈鹿角菌.png","s":"微型二刺螈鹿角菌.png"}},{"id":"antler_v3","name":"蔫蔫","rarity":"rare","files":{"m":"中庸蔫蔫鹿角菌.png","l":"巨体蔫蔫鹿角菌.png","s":"微型蔫蔫鹿角菌.png"}},{"id":"antler_v4","name":"深渊","rarity":"rare","files":{"m":"中庸深渊鹿角菌.png","l":"巨体深渊鹿角菌.png","s":"微型深渊鹿角菌.png"}},{"id":"antler_v5","name":"素描","rarity":"epic","files":{"m":"中庸素描鹿角菌.png","l":"巨体素描鹿角菌.png","s":"微型素描鹿角菌.png"}},{"id":"antler_v6","name":"应援棒","rarity":"legendary","files":{"m":"中庸应援棒鹿角菌.png","l":"巨体应援棒鹿角菌.png","s":"微型应援棒鹿角菌.png"}}]},{"id":"spiky","name":"刺头菌","biome":"autumn","stuntedFile":"未能长大的刺头菌.png","variants":[{"id":"spiky_v1","name":"寒冰","rarity":"common","files":{"m":"中等寒冰刺头菌.png","l":"巨巨寒冰刺头菌.png","s":"袖珍寒冰刺头菌.png"}},{"id":"spiky_v2","name":"魔法少女","rarity":"common","files":{"m":"中等魔法少女刺头菌.png","l":"巨巨魔法少女刺头菌.png","s":"袖珍魔法少女刺头菌.png"}},{"id":"spiky_v3","name":"善良","rarity":"rare","files":{"m":"中等善良刺头菌.png","l":"巨巨善良刺头菌.png","s":"袖珍善良刺头菌.png"}},{"id":"spiky_v4","name":"太白金星","rarity":"rare","files":{"m":"中等太白金星刺头菌.png","l":"巨巨太白金星刺头菌.png","s":"袖珍太白金星刺头菌.png"}},{"id":"spiky_v5","name":"邪恶","rarity":"epic","files":{"m":"中等邪恶刺头菌.png","l":"巨巨邪恶刺头菌.png","s":"袖珍邪恶刺头菌.png"}},{"id":"spiky_v6","name":"荧光","rarity":"legendary","files":{"m":"中等荧光刺头菌.png","l":"巨巨荧光刺头菌.png","s":"袖珍小荧光刺头菌.png"}}]},{"id":"coral","name":"珊瑚菌","biome":"autumn","stuntedFile":"未能长大的珊瑚菌.png","variants":[{"id":"coral_v1","name":"陈登","rarity":"common","files":{"m":"中级陈登珊瑚菌.png","s":"缩水陈登珊瑚菌.png","l":"膨胀陈登珊瑚菌.png"}},{"id":"coral_v2","name":"董奉","rarity":"common","files":{"m":"中级董奉珊瑚菌.png","s":"缩水董奉珊瑚菌.png","l":"膨胀董奉珊瑚菌.png"}},{"id":"coral_v3","name":"公孙珊","rarity":"rare","files":{"m":"中级公孙珊珊瑚菌.png","s":"缩水公孙珊珊瑚菌.png","l":"膨胀公孙珊珊瑚菌.png"}},{"id":"coral_v4","name":"贾诩","rarity":"rare","files":{"m":"中级贾诩珊瑚菌.png","s":"缩水贾诩珊瑚菌.png","l":"膨胀贾诩珊瑚菌.png"}},{"id":"coral_v5","name":"戏学","rarity":"epic","files":{"m":"中级戏学珊瑚菌.png","s":"缩水戏学珊瑚菌.png","l":"膨胀戏学珊瑚菌.png"}},{"id":"coral_v6","name":"张邰","rarity":"legendary","files":{"m":"中级张邰珊瑚菌.png","s":"缩水张邰珊瑚菌.png","l":"膨胀张邰珊瑚菌.png"}}]},{"id":"strawhat","name":"草帽菌","biome":"moss","stuntedFile":"未能长大的草帽菌.png","variants":[{"id":"strawhat_v1","name":"斑比","rarity":"common","files":{"l":"大斑比草帽菌.png","s":"小斑比草帽菌.png","m":"普通斑比草帽菌.png"}},{"id":"strawhat_v2","name":"恶毒","rarity":"common","files":{"l":"大恶毒草帽菌.png","s":"小恶毒草帽菌.png","m":"普通恶毒草帽菌.png"}},{"id":"strawhat_v3","name":"健美","rarity":"rare","files":{"l":"大健美草帽菌.png","s":"小健美草帽菌.png","m":"普通健美草帽菌.png"}},{"id":"strawhat_v4","name":"洁癖","rarity":"rare","files":{"l":"大洁癖草帽菌.png","s":"小洁癖草帽菌.png","m":"普通洁癖草帽菌.png"}},{"id":"strawhat_v5","name":"蓝瘦","rarity":"epic","files":{"l":"大蓝瘦草帽菌.png","s":"小蓝瘦草帽菌.png","m":"普通蓝瘦草帽菌.png"}},{"id":"strawhat_v6","name":"老土","rarity":"legendary","files":{"l":"大老土草帽菌.png","s":"小老土草帽菌.png","m":"普通老土草帽菌.png"}}]},{"id":"veggie","name":"菜菜菌","biome":"moss","stuntedFile":"未能长大的菜菜菌.png","variants":[{"id":"veggie_v1","name":"老","rarity":"common","files":{"l":"大型老菜菜菌.png","s":"小型老菜菜菌.png","m":"通常老菜菜菌.png"}},{"id":"veggie_v2","name":"裂开","rarity":"common","files":{"l":"大型裂开菜菜菌.png","s":"小型裂开菜菜菌.png","m":"通常裂开菜菜菌.png"}},{"id":"veggie_v3","name":"水平太","rarity":"rare","files":{"l":"大型水平太菜菜菌.png","s":"小型水平太菜菜菌.png","m":"通常水平太菜菜菌.png"}},{"id":"veggie_v4","name":"西凉","rarity":"rare","files":{"l":"大型西凉菜菜菌.png","s":"小型西凉菜菜菌.png","m":"通常西凉菜菜菌.png"}},{"id":"veggie_v5","name":"椰椰","rarity":"epic","files":{"l":"大型椰椰菜菜菌.png","s":"小型椰椰菜菜菌.png","m":"通常椰椰菜菜菌.png"}},{"id":"veggie_v6","name":"幽州","rarity":"legendary","files":{"l":"大型幽州菜菜菌.png","s":"小型幽州菜菜菌.png","m":"通常幽州菜菜菌.png"}}]},{"id":"trumpet","name":"喇叭菌","biome":"autumn","stuntedFile":"未能长大的喇叭菌.png","variants":[{"id":"trumpet_v1","name":"超火爆","rarity":"common","files":{"m":"寻常超火爆喇叭菌.png","s":"小巧超火爆喇叭菌.png","l":"特大超火爆喇叭菌.png"}},{"id":"trumpet_v2","name":"封心锁爱","rarity":"common","files":{"m":"寻常封心锁爱喇叭菌.png","s":"小巧封心锁爱喇叭菌.png","l":"特大封心锁爱喇叭菌.png"}},{"id":"trumpet_v3","name":"黄金","rarity":"rare","files":{"m":"寻常黄金喇叭菌.png","s":"小巧黄金喇叭菌.png","l":"特大黄金喇叭菌.png"}},{"id":"trumpet_v4","name":"青春痘","rarity":"rare","files":{"m":"寻常青春痘喇叭菌.png","s":"小巧青春痘喇叭菌.png","l":"特大青春痘喇叭菌.png"}},{"id":"trumpet_v5","name":"夕阳","rarity":"epic","files":{"m":"寻常夕阳喇叭菌.png","s":"小巧夕阳喇叭菌.png","l":"特大夕阳喇叭菌.png"}},{"id":"trumpet_v6","name":"陷阵营","rarity":"legendary","files":{"m":"寻常陷阵营喇叭菌.png","s":"小巧陷阵营喇叭菌.png","l":"特大陷阵营喇叭菌.png"}}]},{"id":"lingzhi","name":"美灵芝","biome":"moss","stuntedFile":"未能长大的美灵芝.png","variants":[{"id":"lingzhi_v1","name":"苍白","rarity":"common","files":{"m":"寻常苍白美灵芝.png","l":"硕大苍白美灵芝.png","s":"纤小苍白美灵芝.png"}},{"id":"lingzhi_v2","name":"潮人","rarity":"common","files":{"m":"寻常潮人美灵芝.png","l":"硕大潮人美灵芝.png","s":"纤小潮人美灵芝.png"}},{"id":"lingzhi_v3","name":"红颜","rarity":"rare","files":{"m":"寻常红颜美灵芝.png","l":"硕大红颜美灵芝.png","s":"纤小红颜美灵芝.png"}},{"id":"lingzhi_v4","name":"瘦身","rarity":"rare","files":{"m":"寻常瘦身美灵芝.png","l":"硕大瘦身美灵芝.png","s":"纤小瘦身美灵芝.png"}},{"id":"lingzhi_v5","name":"阴湿","rarity":"epic","files":{"m":"寻常阴湿美灵芝.png","l":"硕大阴湿美灵芝.png","s":"纤小阴湿美灵芝.png"}},{"id":"lingzhi_v6","name":"滞销","rarity":"legendary","files":{"m":"寻常滞销美灵芝.png","l":"硕大滞销美灵芝.png","s":"纤小滞销美灵芝.png"}}]},{"id":"earthstar","name":"地星菌","biome":"moss","stuntedFile":"未能长大的地星菌.png","variants":[{"id":"earthstar_v1","name":"粉毛","rarity":"common","files":{"s":"小只粉毛地星菌.png","l":"巨型粉毛地星菌.png","m":"路边粉毛地星菌.png"}},{"id":"earthstar_v2","name":"荷塘夜色","rarity":"common","files":{"s":"小只荷塘夜色地星菌.png","l":"巨型荷塘夜色地星菌.png","m":"路边荷塘夜色地星菌.png"}},{"id":"earthstar_v3","name":"黄花菜","rarity":"rare","files":{"s":"小只黄花菜地星菌.png","l":"巨型黄花菜地星菌.png","m":"路边黄花菜地星菌.png"}},{"id":"earthstar_v4","name":"朴素","rarity":"rare","files":{"s":"小只朴素地星菌.png","l":"巨型朴素地星菌.png","m":"路边朴素地星菌.png"}},{"id":"earthstar_v5","name":"轻骑兵","rarity":"epic","files":{"s":"小只轻骑兵地星菌.png","l":"巨型轻骑兵地星菌.png","m":"路边轻骑兵地星菌.png"}},{"id":"earthstar_v6","name":"森系","rarity":"legendary","files":{"s":"小只森系地星菌.png","l":"巨型森系地星菌.png","m":"路边森系地星菌.png"}}]},{"id":"gem","name":"宝石菌","biome":"autumn","stuntedFile":"未能长大的宝石菌.png","variants":[{"id":"gem_v1","name":"白切黑","rarity":"common","files":{"s":"小小白切黑宝石菌.png","m":"常规白切黑宝石菌.png","l":"庞大白切黑宝石菌.png"}},{"id":"gem_v2","name":"番茄炒蛋","rarity":"common","files":{"s":"小小番茄炒蛋宝石菌.png","m":"常规番茄炒蛋宝石菌.png","l":"庞大番茄炒蛋宝石菌.png"}},{"id":"gem_v3","name":"坏种","rarity":"rare","files":{"s":"小小坏种宝石菌.png","m":"常规坏种宝石菌.png","l":"庞大坏种宝石菌.png"}},{"id":"gem_v4","name":"酥酪","rarity":"rare","files":{"s":"小小酥酪宝石菌.png","m":"常规酥酪宝石菌.png","l":"庞大酥酪宝石菌.png"}},{"id":"gem_v5","name":"躺板板","rarity":"epic","files":{"s":"小小躺板板宝石菌.png","m":"常规躺板板宝石菌.png","l":"庞大躺板板宝石菌.png"}},{"id":"gem_v6","name":"夜光","rarity":"legendary","files":{"s":"小小夜光宝石菌.png","m":"常规夜光宝石菌.png","l":"庞大夜光宝石菌.png"}}]},{"id":"bubble","name":"泡泡菌","biome":"autumn","stuntedFile":"未能长大的泡泡菌.png","variants":[{"id":"bubble_v1","name":"菜色","rarity":"common","files":{"m":"常见菜色泡泡菌.png","l":"超大菜色泡泡菌.png","s":"超小菜色泡泡菌.png"}},{"id":"bubble_v2","name":"过劳","rarity":"common","files":{"m":"常见过劳泡泡菌.png","l":"超大过劳泡泡菌.png","s":"超小过劳泡泡菌.png"}},{"id":"bubble_v3","name":"看破一切","rarity":"rare","files":{"m":"常见看破一切泡泡菌.png","l":"超大看破一切泡泡菌.png","s":"超小看破一切泡泡菌.png"}},{"id":"bubble_v4","name":"实习","rarity":"rare","files":{"m":"常见实习泡泡菌.png","l":"超大实习泡泡菌.png","s":"超小实习泡泡菌.png"}},{"id":"bubble_v5","name":"新手","rarity":"epic","files":{"m":"常见新手泡泡菌.png","l":"超大新手泡泡菌.png","s":"超小新手泡泡菌.png"}},{"id":"bubble_v6","name":"亚健康","rarity":"legendary","files":{"m":"常见亚健康泡泡菌.png","l":"超大亚健康泡泡菌.png","s":"超小亚健康泡泡菌.png"}}]},{"id":"monkey","name":"猴头菌","biome":"moss","stuntedFile":"未能长大的猴头菌.png","variants":[{"id":"monkey_v1","name":"笨蛋","rarity":"common","files":{"m":"平凡笨蛋猴头菌.png","s":"微小笨蛋猴头菌.png","l":"超级笨蛋猴头菌.png"}},{"id":"monkey_v2","name":"高智商","rarity":"common","files":{"m":"平凡高智商猴头菌.png","s":"微小高智商猴头菌.png","l":"超级高智商猴头菌.png"}},{"id":"monkey_v3","name":"社牛","rarity":"rare","files":{"m":"平凡社牛猴头菌.png","s":"微小社牛猴头菌.png","l":"超级社牛猴头菌.png"}},{"id":"monkey_v4","name":"逃课","rarity":"rare","files":{"m":"平凡逃课猴头菌.png","s":"微小逃课猴头菌.png","l":"超级逃课猴头菌.png"}},{"id":"monkey_v5","name":"隐鸢阁冠名","rarity":"epic","files":{"m":"平凡隐鸢阁冠名猴头菌.png","s":"微小隐鸢阁冠名猴头菌.png","l":"超级隐鸢阁冠名猴头菌.png"}},{"id":"monkey_v6","name":"宅宅","rarity":"legendary","files":{"m":"平凡宅宅猴头菌.png","s":"微小宅宅猴头菌.png","l":"超级宅宅猴头菌.png"}}]},{"id":"bamboo","name":"竹荪","biome":"moss","stuntedFile":"未能长大的竹荪.png","variants":[{"id":"bamboo_v1","name":"番茄味","rarity":"common","files":{"l":"浓厚番茄味竹荪.png","s":"清淡番茄味竹荪.png","m":"适中番茄味竹荪.png"}},{"id":"bamboo_v2","name":"黄花菜味","rarity":"common","files":{"l":"浓厚黄花菜味竹荪.png","s":"清淡黄花菜味竹荪.png","m":"适中黄花菜味竹荪.png"}},{"id":"bamboo_v3","name":"蓝莓味","rarity":"rare","files":{"l":"浓厚蓝莓味竹荪.png","s":"清淡蓝莓味竹荪.png","m":"适中蓝莓味竹荪.png"}},{"id":"bamboo_v4","name":"莲藕味","rarity":"rare","files":{"l":"浓厚莲藕味竹荪.png","s":"清淡莲藕味竹荪.png","m":"适中莲藕味竹荪.png"}},{"id":"bamboo_v5","name":"墨鱼丸","rarity":"epic","files":{"l":"浓厚墨鱼丸竹荪.png","s":"清淡墨鱼丸竹荪.png","m":"适中墨鱼丸竹荪.png"}},{"id":"bamboo_v6","name":"猪肉味","rarity":"legendary","files":{"l":"浓厚猪肉味竹荪.png","s":"清淡猪肉味竹荪.png","m":"适中猪肉味竹荪.png"}}]},{"id":"nest","name":"鸟巢菌","biome":"moss","stuntedFile":"未能长大的鸟巢菌.png","variants":[{"id":"nest_v1","name":"不可燃","rarity":"common","files":{"m":"标准不可燃鸟巢菌.png","l":"超大型不可燃鸟巢菌.png","s":"超小型不可燃鸟巢菌.png"}},{"id":"nest_v2","name":"厨余","rarity":"common","files":{"m":"标准厨余鸟巢菌.png","l":"超大型厨余鸟巢菌.png","s":"超小型厨余鸟巢菌.png"}},{"id":"nest_v3","name":"可燃","rarity":"rare","files":{"m":"标准可燃鸟巢菌.png","l":"超大型可燃鸟巢菌.png","s":"超小型可燃鸟巢菌.png"}},{"id":"nest_v4","name":"木桩","rarity":"rare","files":{"m":"标准木桩鸟巢菌.png","l":"超大型木桩鸟巢菌.png","s":"超小型木桩鸟巢菌.png"}},{"id":"nest_v5","name":"陶瓷","rarity":"epic","files":{"m":"标准陶瓷鸟巢菌.png","l":"超大型陶瓷鸟巢菌.png","s":"超小型陶瓷鸟巢菌.png"}},{"id":"nest_v6","name":"五彩豆","rarity":"legendary","files":{"m":"标准五彩豆鸟巢菌.png","l":"超大型五彩豆鸟巢菌.png","s":"超小型五彩豆鸟巢菌.png"}}]}]};
+    // __MANIFEST_END__
+
+    // 稀有度与数值表
+    const RARITY_LABEL = {
+      common: '凡品',
+      rare: '良品',
+      epic: '珍品',
+      legendary: '奇珍'
+    };
+
+    const RARITY_WEIGHT = {
+      common: 48,
+      rare: 30,
+      epic: 15,
+      legendary: 7
+    };
+
+    const RARITY_VALUE_MULT = {
+      common: 1,
+      rare: 1.5,
+      epic: 2.4,
+      legendary: 4.0
+    };
+
+    const STAGE_LABEL = {
+      sprout: '幼菌萌芽',
+      stunted: '未能长大',
+      s: '一阶 · 小型',
+      m: '二阶 · 中型',
+      l: '三阶 · 菌王'
+    };
+
+    const STAGE_SIZE_PX = {
+      sprout: 78,
+      stunted: 88,
+      s: 94,
+      m: 120,
+      l: 152
+    };
+
+    const STAGE_BASE_COMPOST = {
+      sprout: 8,
+      stunted: 16,
+      s: 14,
+      m: 34,
+      l: 85
+    };
+
+    const STAGE_PASSIVE_COINS = {
+      s: 3,
+      m: 8,
+      l: 20
+    };
+
+    const SAVE_KEY = 'GONG_GENG_MUSHROOM_SAVE_V2';
+    const IDB_NAME = 'GongGengMushroomDB';
+    const IDB_STORE = 'garden_state';
+    const IDB_RECORD_KEY = 'main_save';
+    const PLACEABLE_Y_MIN = 0.16;       // 允许菌子自由停放在中央画面任意位置（避开顶部 HUD）
+    const PLACEABLE_Y_MAX = 0.90;       // 避开底部竹篓/收纳篮
+    const NATURAL_MUTATION_RATE = 0.28; // 自然变异概率（顺其自然，无需手动升级）
+    const BASE_SPROUT_GROW_MS = 24000;  // 基础成熟时间 24s（受密度/菌丝/丰沃公式调控）
+    const WATER_REDUCE_MS = 4000;       // 每次浇水缩短 4s
+    const WATER_COOLDOWN_MS = 1500;     // 单株幼菌浇水吸收冷却 1.5s
+    const PASSIVE_TICK_SEC = 12;
+    const ORDER_FREE_REROLL_MS = 180000; // 3 分钟免费换单冷却
+
+    // =========================================================================
+    // 1.1 IndexedDB 持久化存储引擎（自动迁移旧 localStorage，双写兜底不丢档）
+    // =========================================================================
+    const MushroomIDB = {
+      dbPromise: null,
+
+      open() {
+        if (this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('IDB open failed'));
+        });
+        return this.dbPromise;
+      },
+
+      async load() {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {
+          return null;
+        }
+      },
+
+      async save(payload) {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(payload, IDB_RECORD_KEY);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {
+          return false;
+        }
+      }
+    };
+
+    // 内置南阳/东汉名士委托池（独立模式兜底；宿主环境优先读取传讯名士）
+    const DEFAULT_CLIENTS = [
+      { id: 'c_furong',    name: '傅融',   prefs: ['gem', 'bamboo', 'lingzhi'] },
+      { id: 'c_yangxiu',   name: '杨修',   prefs: ['catpaw', 'bubble', 'monkey'] },
+      { id: 'c_sunce',     name: '孙策',   prefs: ['trumpet', 'spiky', 'strawhat'] },
+      { id: 'c_yuanji',    name: '袁基',   prefs: ['lingzhi', 'coral', 'antler'] },
+      { id: 'c_zuoci',     name: '左慈',   prefs: ['ghost', 'earthstar', 'gem'] },
+      { id: 'c_liubian',   name: '刘辩',   prefs: ['catpaw', 'ghost', 'bubble'] },
+      { id: 'c_chendeng',  name: '陈登',   prefs: ['coral', 'bamboo', 'veggie'] },
+      { id: 'c_dongfeng',  name: '董奉',   prefs: ['lingzhi', 'coral', 'earthstar'] },
+      { id: 'c_jiaxu',     name: '贾诩',   prefs: ['coral', 'ghost', 'spiky'] },
+      { id: 'c_shizimiao', name: '史子眇', prefs: ['earthstar', 'nest', 'lingzhi'] },
+      { id: 'c_guojia',    name: '郭嘉',   prefs: ['bubble', 'ghost', 'antler'] },
+      { id: 'c_lusu',      name: '鲁肃',   prefs: ['veggie', 'strawhat', 'nest'] }
+    ];
+
+    // =========================================================================
+    // 1.2 han-avatar-delivery 标准单人名士过滤与 5 级头像解析链路
+    // =========================================================================
+    const ClientAvatarResolver = {
+      isValidSingleCharacter(c) {
+        if (!c || typeof c !== 'object') return false;
+        const rawName = c.name || (c.profile && c.profile.name) || '';
+        const n = String(rawName).trim();
+        if (!n || n === '未知角色' || n === '未知' || n === '?' || n === '传讯名士') return false;
+        const id = String(c.id == null ? '' : c.id).trim();
+        if (!id) return false;
+        if (
+          c.isGroup ||
+          c.type === 'group' ||
+          c.type === 'decor' ||
+          c.type === 'moments' ||
+          c.type === 'system' ||
+          id.indexOf('group') === 0 ||
+          id.indexOf('style_') === 0 ||
+          id === 'moments_data' ||
+          Array.isArray(c.members) ||
+          (c.profile && Array.isArray(c.profile.members))
+        ) {
+          return false;
+        }
+        return true;
+      },
+
+      isDirectImageUrl(s) {
+        if (typeof s !== 'string') return false;
+        const v = s.trim();
+        if (!v) return false;
+        return (
+          v.indexOf('data:image') === 0 ||
+          v.indexOf('http://') === 0 ||
+          v.indexOf('https://') === 0 ||
+          v.indexOf('blob:') === 0 ||
+          v.indexOf('/') === 0 ||
+          v.indexOf('./') === 0 ||
+          /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i.test(v)
+        );
+      },
+
+      getXiuyiMap() {
+        try {
+          return JSON.parse(localStorage.getItem('绣衣楼头像') || '{}') || {};
+        } catch (_) {
+          return {};
+        }
+      },
+
+      async loadClientPool() {
+        const xiuyiMap = this.getXiuyiMap();
+        if (Array.isArray(window.__HOST_CLIENTS__) && window.__HOST_CLIENTS__.length > 0) {
+          return window.__HOST_CLIENTS__.map(c => {
+            const name = String(c.name || '').trim();
+            const preset = DEFAULT_CLIENTS.find(p => p.name === name);
+            return {
+              id: c.id,
+              name,
+              raw: { id: c.id, name, avatar: c.avatar || xiuyiMap[name] || '' },
+              prefs: preset ? preset.prefs : null
+            };
+          }).filter(c => c.name);
+        }
+        try {
+          const store = window.chatCharacterStore || (typeof chatCharacterStore !== 'undefined' ? chatCharacterStore : null);
+          if (store && typeof store.getAll === 'function') {
+            const all = await store.getAll();
+            const valid = (Array.isArray(all) ? all : []).filter(c => this.isValidSingleCharacter(c));
+            if (valid.length > 0) {
+              return valid.map(c => {
+                const name = String(c.name || (c.profile && c.profile.name) || '').trim();
+                const preset = DEFAULT_CLIENTS.find(p => p.name === name);
+                return {
+                  id: c.id,
+                  name,
+                  raw: c,
+                  prefs: preset ? preset.prefs : null
+                };
+              });
+            }
+          }
+        } catch (_) {}
+
+        return DEFAULT_CLIENTS.map(p => ({
+          id: p.id,
+          name: p.name,
+          raw: { id: p.id, name: p.name, avatar: xiuyiMap[p.name] || '' },
+          prefs: p.prefs
+        }));
+      },
+
+      async resolveAvatar(raw) {
+        const xiuyiMap = this.getXiuyiMap();
+        const candidates = [];
+        const pushCand = (v) => {
+          if (v === undefined || v === null || v === '') return;
+          if (typeof v === 'string') {
+            const trimmed = v.trim();
+            if (!trimmed) return;
+            if (!candidates.includes(trimmed)) candidates.push(trimmed);
+            if (/^\d+$/.test(trimmed)) {
+              const asNum = Number(trimmed);
+              if (!candidates.includes(asNum)) candidates.push(asNum);
+            }
+          } else if (typeof v === 'number' && isFinite(v)) {
+            if (!candidates.includes(v)) candidates.push(v);
+            const asStr = String(v);
+            if (!candidates.includes(asStr)) candidates.push(asStr);
+          }
+        };
+
+        let charName = '';
+        if (raw && typeof raw === 'object') {
+          charName = String(raw.name || (raw.profile && raw.profile.name) || '').trim();
+          pushCand(raw.avatar);
+          if (raw.profile) pushCand(raw.profile.avatar);
+          pushCand(raw.avatarId);
+          pushCand(raw.id);
+        }
+        if (charName && xiuyiMap[charName]) pushCand(xiuyiMap[charName]);
+
+        const store = window.avatarStore || (typeof avatarStore !== 'undefined' ? avatarStore : null);
+        for (const cand of candidates) {
+          if (typeof cand === 'string' && this.isDirectImageUrl(cand)) {
+            if (cand.indexOf('dicebear.com') >= 0) continue;
+            return cand;
+          }
+          try {
+            if (store && typeof store.get === 'function') {
+              const rec = await store.get(cand);
+              const data = rec && (rec.avatarData || rec.data || rec.url);
+              if (typeof data === 'string' && this.isDirectImageUrl(data) && data.indexOf('dicebear.com') < 0) {
+                return data;
+              }
+            }
+          } catch (_) {}
+          try {
+            if (typeof window.resolveAvatarUrl === 'function') {
+              const resolved = await window.resolveAvatarUrl(cand, '');
+              if (typeof resolved === 'string' && this.isDirectImageUrl(resolved) && resolved.indexOf('dicebear.com') < 0) {
+                return resolved;
+              }
+            }
+          } catch (_) {}
+        }
+        return '';
+      }
+    };
+
+    // =========================================================================
+    // 1.5 古风五声音阶 Web Audio API 合成音效（零外部音频，柔和治愈）
+    // =========================================================================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      setMuted(flag) {
+        this.muted = Boolean(flag);
+        const icon = document.getElementById('icon-sound');
+        if (icon) {
+          icon.innerHTML = this.muted
+            ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" />'
+            : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />';
+        }
+      },
+
+      toggleMute() {
+        this.setMuted(!this.muted);
+        if (!this.muted) this.click();
+      },
+
+      playTone(freq, duration = 0.18, type = 'sine', volume = 0.14, delay = 0, freqEnd = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+
+      click() {
+        this.playTone(523.25, 0.08, 'triangle', 0.08);
+      },
+
+      water() {
+        this.playTone(587.33, 0.11, 'sine', 0.13, 0, 880);
+        this.playTone(783.99, 0.12, 'sine', 0.09, 0.06, 1046.5);
+      },
+
+      pop(isNew = false) {
+        this.playTone(392, 0.12, 'sine', 0.14, 0, 659.25);
+        if (isNew) {
+          this.playTone(659.25, 0.18, 'triangle', 0.12, 0.08);
+          this.playTone(880, 0.24, 'triangle', 0.12, 0.16);
+        }
+      },
+
+      merge(isKing = false) {
+        const notes = isKing
+          ? [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
+          : [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => this.playTone(f, 0.26, 'triangle', 0.13, i * 0.065));
+      },
+
+      hybrid() {
+        this.playTone(440, 0.2, 'sine', 0.12, 0, 659.25);
+        this.playTone(587.33, 0.24, 'triangle', 0.11, 0.09, 880);
+      },
+
+      compost() {
+        this.playTone(329.63, 0.16, 'sine', 0.12, 0, 196);
+        this.playTone(659.25, 0.14, 'triangle', 0.09, 0.11);
+      },
+
+      upgrade() {
+        [523.25, 659.25, 783.99].forEach((f, i) => this.playTone(f, 0.2, 'triangle', 0.11, i * 0.06));
+      },
+
+      harvest() {
+        this.playTone(587.33, 0.12, 'sine', 0.13, 0, 880);
+        this.playTone(880, 0.15, 'triangle', 0.11, 0.12, 1046.5);
+      }
+    };
+
+    // =========================================================================
+    // 2. 无限水平镜像相机引擎（Mirror-Tile Camera + 1.0x~2.0x 地面锚点缩放）
+    // =========================================================================
+    const Camera = {
+      x: 0,               // 相机中心在无限世界中的水平坐标（可正可负，无限延伸）
+      vx: 0,              // 惯性滑行速度
+      targetX: null,      // 若非 null，相机沿最短环绕路径平滑 Lerp 跟随
+      zoom: 1.0,          // 当前主画面缩放倍率 [1.0, 2.0]
+      minZoom: 1.0,
+      maxZoom: 2.0,
+      anchorY: 0.78,      // 缩放纵向锚点（贴近地面草坪，放大时聚焦蘑菇而非屋檐）
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+      baseTileW: 1200,
+      tileW: 1200,
+      bgH: window.innerHeight,
+      bgTop: 0,
+      periodW: 2400,      // 2 屏镜像周期（原图 + 水平翻转图）
+
+      resize(mapDef) {
+        this.viewportW = window.innerWidth;
+        this.viewportH = window.innerHeight;
+        const aspect = mapDef.width / mapDef.height;
+        // 1.0x 下高度铺满屏幕
+        this.baseTileW = Math.max(Math.round(this.viewportH * aspect), Math.round(this.viewportW * 1.15));
+        this.recalcZoomMetrics();
+      },
+
+      recalcZoomMetrics() {
+        this.tileW = Math.round(this.baseTileW * this.zoom);
+        this.bgH = Math.round(this.viewportH * this.zoom);
+        this.bgTop = Math.round(this.viewportH * this.anchorY - this.bgH * this.anchorY);
+        this.periodW = this.tileW * 2;
+      },
+
+      // 将任意世界坐标折叠进 [0, periodW)
+      wrap(val) {
+        const p = this.periodW;
+        return ((val % p) + p) % p;
+      },
+
+      // 计算 b 相对 a 的最短环绕差值 [-periodW/2, periodW/2)
+      shortestDelta(fromX, toX) {
+        const p = this.periodW;
+        let d = this.wrap(toX) - this.wrap(fromX);
+        if (d > p * 0.5) d -= p;
+        if (d < -p * 0.5) d += p;
+        return d;
+      },
+
+      // 将实体 worldX / normY 投影到当前屏幕坐标（支持缩放）
+      worldToScreenX(worldX) {
+        const dx = this.shortestDelta(this.x, worldX);
+        return this.viewportW * 0.5 + dx;
+      },
+
+      worldToScreenY(normY) {
+        return this.bgTop + normY * this.bgH;
+      },
+
+      screenToNormY(screenY) {
+        return (screenY - this.bgTop) / Math.max(1, this.bgH);
+      },
+
+      // 预留给 Phase 2 拖拽合成时的屏幕边缘自动跟移
+      edgePan(screenX) {
+        const edgeMargin = 56;
+        const speed = 6.5;
+        if (screenX < edgeMargin) {
+          this.x -= speed * (1 - screenX / edgeMargin);
+          return true;
+        }
+        if (screenX > this.viewportW - edgeMargin) {
+          this.x += speed * (1 - (this.viewportW - screenX) / edgeMargin);
+          return true;
+        }
+        return false;
+      },
+
+      update(isPanning) {
+        if (!isPanning) {
+          if (this.targetX !== null) {
+            const d = this.shortestDelta(this.x, this.targetX);
+            if (Math.abs(d) < 0.6) {
+              this.x += d;
+              this.targetX = null;
+            } else {
+              this.x += d * 0.14;
+            }
+          } else if (Math.abs(this.vx) > 0.12) {
+            this.x += this.vx;
+            this.vx *= 0.92;
+          } else {
+            this.vx = 0;
+          }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 3. 环境氛围粒子系统（萤火虫 / 秋日枫叶，带视差）
+    // =========================================================================
+    const AmbientFX = {
+      canvas: null,
+      ctx: null,
+      particles: [],
+      mode: 'firefly',
+      lastCamX: 0,
+
+      init() {
+        this.canvas = document.getElementById('ambient-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        this.resetParticles('firefly');
+      },
+
+      resize() {
+        if (!this.canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      },
+
+      resetParticles(mode) {
+        this.mode = mode;
+        const count = mode === 'maple' ? 18 : 26;
+        this.particles = Array.from({ length: count }, () => this.makeParticle(true));
+      },
+
+      makeParticle(randomY = false) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (this.mode === 'maple') {
+          return {
+            x: Math.random() * w,
+            y: randomY ? Math.random() * h : -20,
+            vx: -0.35 - Math.random() * 0.65,
+            vy: 0.45 + Math.random() * 0.65,
+            size: 6 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.04,
+            hue: Math.random() > 0.45 ? '#D95D39' : '#E89B3C',
+            alpha: 0.55 + Math.random() * 0.35
+          };
+        }
+        return {
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h * 0.85 : h * (0.2 + Math.random() * 0.65),
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -0.15 - Math.random() * 0.35,
+          size: 2 + Math.random() * 2.6,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.35 + Math.random() * 0.5
+        };
+      },
+
+      render(camX) {
+        const ctx = this.ctx;
+        if (!ctx) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const camDx = camX - this.lastCamX;
+        this.lastCamX = camX;
+
+        ctx.clearRect(0, 0, w, h);
+
+        for (const p of this.particles) {
+          // 轻微相机视差
+          p.x -= camDx * 0.32;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < -30) p.x += w + 60;
+          if (p.x > w + 30) p.x -= w + 60;
+
+          if (this.mode === 'maple') {
+            p.rot += p.vrot;
+            if (p.y > h + 20) {
+              Object.assign(p, this.makeParticle(false));
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.hue;
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size);
+            ctx.quadraticCurveTo(p.size * 0.8, -p.size * 0.2, 0, p.size);
+            ctx.quadraticCurveTo(-p.size * 0.8, -p.size * 0.2, 0, -p.size);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            p.phase += 0.04;
+            if (p.y < -20) {
+              Object.assign(p, this.makeParticle(false));
+              p.y = h * 0.85;
+            }
+            const pulse = 0.45 + 0.55 * Math.sin(p.phase);
+            ctx.save();
+            ctx.globalAlpha = p.alpha * pulse;
+            ctx.fillStyle = '#F7F3B5';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. Phase 2 菌林培育核心引擎（幼菌分化 / 拖拽合成 / 跨色杂交 / 堆肥保底 / 存档）
+    // =========================================================================
+    const GardenApp = {
+      state: {
+        mapIndex: 0,
+        coins: 200,
+        maxCapacity: 14,
+        compostEnergy: 0,       // 0 ~ 100
+        fertileReady: false,    // 堆肥满槽触发「丰沃时刻」
+        activeLure: null,       // { speciesId, remaining }
+        lureTickets: 0,         // 订单获得的免费定向诱饵券（上限 5）
+        orderCompletedCount: 0, // 已完成订单总数（驱动 5 阶难度公式）
+        orders: [],             // 3 份并行名士委托订单（支持左右滑动切换）
+        activeOrderIdx: 0,      // 当前浏览的订单页索引 (0~2)
+        lastOrderRerollAt: 0,   // 上次免费换单时间戳
+        muted: false,
+        focusedId: null,
+        seq: 0,
+        unlockedFiles: [],      // 已解锁文件名（286 图鉴去重统计）
+        basket: [],             // 采菌收纳篮库存
+        mushrooms: [],
+        lastSaveTime: Date.now()
+      },
+      activeDexSpeciesId: 'catpaw',
+      clientPool: [],
+      orderSubmitting: false,
+
+      // 交互状态机
+      isPanning: false,
+      isMinimapScrubbing: false,
+      panPointerId: null,
+      lastPointerX: 0,
+      lastPointerTime: 0,
+      activePointers: new Map(), // 追踪双指捏合缩放
+      pinchStartDist: 0,
+      pinchStartZoom: 1.0,
+
+      // 拖拽蘑菇状态
+      draggingId: null,
+      dragPointerId: null,
+      dragStartPos: null,
+      dragMoved: false,
+      dragScreenX: 0,
+      dragScreenY: 0,
+      dragHoverTargetId: null,
+      dragHoverMode: null,      // 'merge' | 'hybrid' | null
+      dragOverCompost: false,
+      dragOverHarvest: false,
+
+      // 定时与节流
+      autoSproutTimer: 0,
+      passiveTimer: 0,
+      saveTimer: null,
+      toastTimer: null,
+      tileEls: [],
+
+      async init() {
+        if (!MUSHROOM_MANIFEST) {
+          alert('资产清单未注入，请运行 node scripts/build_mushroom_manifest.js');
+          return;
+        }
+        this.tileEls = [
+          document.getElementById('bg-tile-0'),
+          document.getElementById('bg-tile-1'),
+          document.getElementById('bg-tile-2')
+        ];
+
+        AmbientFX.init();
+        const loaded = await this.loadSave();
+        SoundFX.setMuted(this.state.muted);
+        this.applyMap(this.state.mapIndex, true);
+
+        if (!loaded || this.state.mushrooms.length === 0) {
+          this.seedStarterGarden();
+        } else {
+          // 恢复所有蘑菇 DOM 并结算离线幼菌成熟
+          const existing = [...this.state.mushrooms];
+          this.state.mushrooms = [];
+          for (const raw of existing) {
+            this.mountMushroomEntity(raw);
+          }
+          this.settleOfflineProgress();
+        }
+
+        this.bindEvents();
+        this.updateHUD();
+        this.updateCompostUI();
+        this.renderMinimapDots();
+
+        // 异步初始化名士池与首张订单，并后台静默预加载 订单.jpg
+        this.initOrderSystem();
+        setTimeout(() => {
+          const pre = new Image();
+          pre.src = '订单.jpg';
+        }, 1200);
+
+        // 主渲染循环 + 每 250ms 逻辑心跳
+        requestAnimationFrame(() => this.loop());
+        setInterval(() => this.tickLogic(), 250);
+        setInterval(() => this.tickSecond(), 1000);
+      },
+
+      getCurrentMap() {
+        return MUSHROOM_MANIFEST.maps[this.state.mapIndex];
+      },
+
+      getAssetUrl(filename) {
+        return encodeURI(`${MUSHROOM_MANIFEST.assetBaseDir}/${filename}`);
+      },
+
+      getSpeciesById(id) {
+        return MUSHROOM_MANIFEST.species.find(s => s.id === id) || MUSHROOM_MANIFEST.species[0];
+      },
+
+      getVariantById(sp, variantId) {
+        return sp.variants.find(v => v.id === variantId) || sp.variants[0];
+      },
+
+      // 记录图鉴解锁，首次解锁返回奖励币
+      recordUnlock(filename, rarity = 'common', stage = 's') {
+        if (!filename) return 0;
+        if (this.state.unlockedFiles.includes(filename)) return 0;
+        this.state.unlockedFiles.push(filename);
+
+        let bonus = 15;
+        if (stage === 'sprout') bonus = 0;
+        else if (stage === 'stunted') bonus = 20;
+        else {
+          const stageBase = stage === 'l' ? 45 : (stage === 'm' ? 28 : 18);
+          bonus = Math.round(stageBase * (RARITY_VALUE_MULT[rarity] || 1));
+        }
+
+        if (bonus > 0) {
+          this.state.coins += bonus;
+        }
+        return bonus;
+      },
+
+      calcCompostValue(m) {
+        const base = STAGE_BASE_COMPOST[m.stage] || 12;
+        const mult = m.rarity ? (RARITY_VALUE_MULT[m.rarity] || 1) : 1;
+        return Math.round(base * mult);
+      },
+
+      // ==================== 存档与离线结算 ====================
+      scheduleSave() {
+        if (this.saveTimer) return;
+        this.saveTimer = setTimeout(() => {
+          this.saveTimer = null;
+          this.saveGame();
+        }, 600);
+      },
+
+      buildSavePayload() {
+        return {
+          version: 2,
+          mapIndex: this.state.mapIndex,
+          coins: this.state.coins,
+          maxCapacity: this.state.maxCapacity,
+          compostEnergy: this.state.compostEnergy,
+          fertileReady: this.state.fertileReady,
+          activeLure: this.state.activeLure,
+          lureTickets: this.state.lureTickets,
+          orderCompletedCount: this.state.orderCompletedCount,
+          orders: this.state.orders,
+          activeOrderIdx: this.state.activeOrderIdx,
+          lastOrderRerollAt: this.state.lastOrderRerollAt,
+          muted: SoundFX.muted,
+          seq: this.state.seq,
+          unlockedFiles: this.state.unlockedFiles,
+          basket: this.state.basket,
+          cameraFrac: Camera.wrap(Camera.x) / Camera.periodW,
+          lastSaveTime: Date.now(),
+          mushrooms: this.state.mushrooms.map(m => ({
+            id: m.id,
+            type: m.type,
+            stage: m.stage,
+            speciesId: m.speciesId || null,
+            variantId: m.variantId || null,
+            rarity: m.rarity || 'common',
+            file: m.file,
+            displayName: m.displayName,
+            subtitle: m.subtitle,
+            locked: Boolean(m.locked),
+            worldFrac: Camera.wrap(m.worldX) / Camera.periodW,
+            normY: m.normY,
+            bornAt: m.bornAt || 0,
+            matureAt: m.matureAt || 0,
+            forcedSpeciesId: m.forcedSpeciesId || null
+          }))
+        };
+      },
+
+      saveGame() {
+        const payload = this.buildSavePayload();
+        // 主存储写入 IndexedDB，同时保留 localStorage 同步镜像防止极端关闭丢档
+        MushroomIDB.save(payload);
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      },
+
+      async loadSave() {
+        try {
+          let data = await MushroomIDB.load();
+          let migratedFromLS = false;
+
+          if (!data) {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw) {
+              data = JSON.parse(raw);
+              migratedFromLS = true;
+            }
+          }
+          if (!data || data.version !== 2 || !Array.isArray(data.mushrooms)) return false;
+
+          this.state.mapIndex = data.mapIndex || 0;
+          this.state.coins = typeof data.coins === 'number' ? data.coins : 200;
+          this.state.maxCapacity = data.maxCapacity || 14;
+          this.state.compostEnergy = data.compostEnergy || 0;
+          this.state.fertileReady = Boolean(data.fertileReady);
+          this.state.activeLure = data.activeLure || null;
+          this.state.lureTickets = data.lureTickets || 0;
+          this.state.orderCompletedCount = data.orderCompletedCount || 0;
+          if (Array.isArray(data.orders) && data.orders.length > 0) {
+            this.state.orders = data.orders;
+          } else if (data.currentOrder) {
+            this.state.orders = [data.currentOrder];
+          } else {
+            this.state.orders = [];
+          }
+          this.state.activeOrderIdx = Math.max(0, Math.min(2, data.activeOrderIdx || 0));
+          this.state.lastOrderRerollAt = data.lastOrderRerollAt || 0;
+          this.state.muted = Boolean(data.muted);
+          this.state.seq = data.seq || 0;
+          this.state.unlockedFiles = Array.isArray(data.unlockedFiles) ? data.unlockedFiles : [];
+          this.state.basket = Array.isArray(data.basket) ? data.basket : [];
+          this.state.lastSaveTime = data.lastSaveTime || Date.now();
+          this.state.mushrooms = data.mushrooms;
+          this._savedCameraFrac = typeof data.cameraFrac === 'number' ? data.cameraFrac : 0.1;
+
+          if (migratedFromLS) {
+            MushroomIDB.save(data);
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      },
+
+      settleOfflineProgress() {
+        const now = Date.now();
+        const elapsedMs = Math.min(Math.max(0, now - this.state.lastSaveTime), 8 * 3600 * 1000);
+        if (typeof this._savedCameraFrac === 'number') {
+          Camera.x = Camera.wrap(this._savedCameraFrac * Camera.periodW);
+        }
+
+        // 结算离线期间被动产出的孢子币
+        const ticks = Math.floor(elapsedMs / (PASSIVE_TICK_SEC * 1000));
+        if (ticks >= 2) {
+          let perTick = 0;
+          for (const m of this.state.mushrooms) {
+            if (m.type === 'mature') perTick += STAGE_PASSIVE_COINS[m.stage] || 0;
+          }
+          const earned = Math.min(perTick * ticks, 2000);
+          if (earned > 0) {
+            this.state.coins += earned;
+            setTimeout(() => this.showToast(`离线挂机收获 +${earned} 孢子币`), 400);
+          }
+        }
+      },
+
+      // ==================== 严谨生态生长与萌芽数学公式 ====================
+      // 幼菌成熟耗时: T_grow = clamp(24s * F_crowd * F_env * F_hybrid, 10s, 60s)
+      // - F_crowd = 1 + 0.8 * (N / C_max)^2 （逻辑斯蒂密度制约，满园养分竞争放慢生长）
+      // - F_env = max(0.75, 1 - 0.05 * N_king) * (fertileReady ? 0.75 : 1.0) （三阶菌王菌丝加速 + 丰沃加速）
+      // - F_hybrid = 0.75（杂交定向幼菌提速 25%）
+      calcSproutGrowMs(isHybrid = false) {
+        const density = Math.min(1, this.state.mushrooms.length / Math.max(1, this.state.maxCapacity));
+        const fCrowd = 1 + 0.8 * density * density;
+        const kingCount = this.state.mushrooms.filter(m => m.type === 'mature' && m.stage === 'l').length;
+        const fMycelium = Math.max(0.75, 1 - 0.05 * kingCount);
+        const fFertile = this.state.fertileReady ? 0.75 : 1.0;
+        const fHybrid = isHybrid ? 0.75 : 1.0;
+        const ms = Math.round(BASE_SPROUT_GROW_MS * fCrowd * fMycelium * fFertile * fHybrid);
+        return Math.max(10000, Math.min(60000, ms));
+      },
+
+      // 自动萌芽间隔: T_spawn = round(14 + 22 * (N / C_max)^1.5) 秒
+      // 空园 14s/株，半满 ~22s/株，临满 ~33s/株
+      calcAutoSproutSec() {
+        const density = Math.min(1, this.state.mushrooms.length / Math.max(1, this.state.maxCapacity));
+        return Math.round(14 + 22 * Math.pow(density, 1.5));
+      },
+
+      // ==================== 主画面缩放控制 (1.0x ~ 2.0x) ====================
+      setZoom(nextZoom, showFeedback = false) {
+        const clamped = Math.max(Camera.minZoom, Math.min(Camera.maxZoom, +nextZoom.toFixed(2)));
+        if (Math.abs(clamped - Camera.zoom) < 0.005) return;
+
+        const prevPeriod = Camera.periodW;
+        const prevCamFrac = Camera.wrap(Camera.x) / prevPeriod;
+        const prevTargetFrac = Camera.targetX !== null ? Camera.wrap(Camera.targetX) / prevPeriod : null;
+        const fracs = this.state.mushrooms.map(m => Camera.wrap(m.worldX) / prevPeriod);
+
+        Camera.zoom = clamped;
+        Camera.recalcZoomMetrics();
+
+        // 同步缩放背景瓦片宽高与纵坐标锚点
+        for (const el of this.tileEls) {
+          el.style.width = `${Camera.tileW + 2}px`;
+          el.style.height = `${Camera.bgH}px`;
+        }
+
+        // 等比映射相机与所有蘑菇水平位置，确保缩放中心完全不漂移
+        Camera.x = prevCamFrac * Camera.periodW;
+        if (prevTargetFrac !== null) Camera.targetX = prevTargetFrac * Camera.periodW;
+        this.state.mushrooms.forEach((m, i) => {
+          m.worldX = Camera.wrap(fracs[i] * Camera.periodW);
+        });
+
+        const zoomEl = document.getElementById('hud-zoom');
+        if (zoomEl) zoomEl.textContent = `${Camera.zoom.toFixed(2).replace(/0$/, '')}x`;
+        if (showFeedback) {
+          this.showToast(`画面缩放：${Camera.zoom.toFixed(2).replace(/0$/, '')}x`);
+        }
+      },
+
+      cycleZoomPreset() {
+        const presets = [1.0, 1.35, 1.7];
+        const next = presets.find(z => z > Camera.zoom + 0.05) || presets[0];
+        this.setZoom(next, true);
+      },
+
+      // ==================== 地图切换与初始化 ====================
+      applyMap(idx, silent = false) {
+        this.state.mapIndex = idx % MUSHROOM_MANIFEST.maps.length;
+        const mapDef = this.getCurrentMap();
+        Camera.resize(mapDef);
+
+        const bgUrl = `url("${encodeURI(mapDef.file)}")`;
+        for (const el of this.tileEls) {
+          el.style.width = `${Camera.tileW + 2}px`;
+          el.style.height = `${Camera.bgH}px`;
+          el.style.backgroundImage = bgUrl;
+        }
+
+        // 保持玩家自由摆放的位置，仅做中央画面安全边界约束
+        for (const m of this.state.mushrooms) {
+          m.normY = Math.max(PLACEABLE_Y_MIN, Math.min(PLACEABLE_Y_MAX, m.normY));
+        }
+
+        document.getElementById('label-map-name').textContent = mapDef.name;
+        AmbientFX.resetParticles(mapDef.particleType);
+
+        if (!silent) {
+          this.showToast(`已切换至「${mapDef.name}」· ${mapDef.subtitle}`);
+          this.scheduleSave();
+        }
+      },
+
+      // 初次进入：种下 3 株初始幼菌（错开成熟节奏）
+      seedStarterGarden() {
+        this.recordUnlock(MUSHROOM_MANIFEST.sproutFile, 'common', 'sprout');
+        const mapDef = this.getCurrentMap();
+        const midY = (mapDef.safeYRange[0] + mapDef.safeYRange[1]) * 0.5;
+        Camera.x = Camera.wrap(0.15 * Camera.periodW);
+
+        this.spawnSproutAt(Camera.wrap(Camera.x - 105), midY - 0.03, null, 12000);
+        this.spawnSproutAt(Camera.wrap(Camera.x + 10), midY + 0.04, null, 18000);
+        this.spawnSproutAt(Camera.wrap(Camera.x + 125), midY - 0.01, null, 24000);
+        this.scheduleSave();
+      },
+
+      // ==================== 实体挂载与创建 ====================
+      mountMushroomEntity(raw) {
+        const worldX = typeof raw.worldX === 'number'
+          ? Camera.wrap(raw.worldX)
+          : Camera.wrap((raw.worldFrac || 0) * Camera.periodW);
+
+        const entity = {
+          id: raw.id,
+          type: raw.type,
+          stage: raw.stage,
+          speciesId: raw.speciesId || null,
+          variantId: raw.variantId || null,
+          rarity: raw.rarity || 'common',
+          file: raw.file,
+          displayName: raw.displayName,
+          subtitle: raw.subtitle,
+          locked: Boolean(raw.locked),
+          worldX,
+          normY: raw.normY,
+          bornAt: raw.bornAt || 0,
+          matureAt: raw.matureAt || 0,
+          forcedSpeciesId: raw.forcedSpeciesId || null
+        };
+
+        const sizePx = STAGE_SIZE_PX[entity.stage] || 76;
+        const el = document.createElement('div');
+        el.id = `dom-${entity.id}`;
+        el.className = `mushroom-entity ${entity.stage === 'sprout' ? 'is-sprout' : ''} ${entity.forcedSpeciesId ? 'is-hybrid' : ''}`;
+        el.style.width = `${sizePx}px`;
+        el.style.height = `${sizePx}px`;
+
+        const imgUrl = this.getAssetUrl(entity.file);
+        const sproutBarHtml = entity.stage === 'sprout'
+          ? `<div class="sprout-bar"><div class="sprout-bar-fill" id="bar-${entity.id}"></div></div>`
+          : '';
+        const lockHtml = entity.locked
+          ? `<div class="lock-dot" id="lock-${entity.id}"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>`
+          : `<div class="lock-dot" id="lock-${entity.id}" style="display:none;"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>`;
+
+        el.innerHTML = `
+          ${sproutBarHtml}
+          ${lockHtml}
+          <div class="mushroom-shadow"></div>
+          <div class="mushroom-sprite-wrap">
+            <img class="mushroom-sprite" src="${imgUrl}" alt="${entity.displayName}" draggable="false" />
+          </div>
+          <div class="mushroom-tag">${entity.displayName}</div>
+        `;
+
+        const imgEl = el.querySelector('img');
+        imgEl.onerror = () => {
+          imgEl.src = this.getAssetUrl(MUSHROOM_MANIFEST.sproutFile);
+        };
+
+        el.addEventListener('pointerdown', (e) => this.onMushroomPointerDown(e, entity.id));
+
+        document.getElementById('mushrooms-layer').appendChild(el);
+        entity.el = el;
+        this.state.mushrooms.push(entity);
+        return entity;
+      },
+
+      removeMushroomById(id) {
+        const idx = this.state.mushrooms.findIndex(m => m.id === id);
+        if (idx === -1) return null;
+        const [m] = this.state.mushrooms.splice(idx, 1);
+        if (m.el) m.el.remove();
+        if (this.state.focusedId === id) this.unfocusMushroom();
+        return m;
+      },
+
+      // ==================== 幼菌生成与核心分化算法 ====================
+      spawnSproutAt(worldX, normY, forcedSpeciesId = null, customGrowMs = null) {
+        this.state.seq++;
+        const id = `m_${this.state.seq}`;
+        const now = Date.now();
+        const growMs = customGrowMs || this.calcSproutGrowMs(Boolean(forcedSpeciesId));
+
+        let displayName = '幼菌';
+        let subtitle = `预计 ${Math.round(growMs / 1000)}s 破土 · 轻点浇水 -4s`;
+        if (forcedSpeciesId) {
+          const sp = this.getSpeciesById(forcedSpeciesId);
+          displayName = `${sp.name}杂交幼菌`;
+          subtitle = `定向培育「${sp.name}」新花色 · 预计 ${Math.round(growMs / 1000)}s`;
+        }
+
+        const entity = this.mountMushroomEntity({
+          id,
+          type: 'sprout',
+          stage: 'sprout',
+          file: MUSHROOM_MANIFEST.sproutFile,
+          displayName,
+          subtitle,
+          worldX,
+          normY,
+          bornAt: now,
+          matureAt: now + growMs,
+          forcedSpeciesId
+        });
+        entity.lastWaterAt = 0;
+
+        this.recordUnlock(MUSHROOM_MANIFEST.sproutFile, 'common', 'sprout');
+        this.updateHUD();
+        this.renderMinimapDots();
+        return entity;
+      },
+
+      // 幼菌破雾分化（核心算法）
+      differentiateSprout(sprout) {
+        const worldX = sprout.worldX;
+        const normY = sprout.normY;
+        const forcedSpeciesId = sprout.forcedSpeciesId;
+        const wasFocused = this.state.focusedId === sprout.id;
+
+        this.removeMushroomById(sprout.id);
+
+        const isFertile = this.state.fertileReady;
+        if (isFertile) {
+          this.state.fertileReady = false;
+          this.state.compostEnergy = 0;
+          this.updateCompostUI();
+        }
+
+        // 1. 决定菌种
+        const chosenSpecies = this.pickSpecies(forcedSpeciesId);
+
+        // 2. 判定是否发育不良（杂交幼菌与丰沃时刻绝不发育不良）
+        const crowdRatio = this.state.mushrooms.length / this.state.maxCapacity;
+        const stuntedChance = (forcedSpeciesId || isFertile) ? 0 : (crowdRatio > 0.85 ? 0.15 : 0.10);
+
+        let newEntity;
+        let bonus = 0;
+
+        if (Math.random() < stuntedChance) {
+          this.state.seq++;
+          const file = chosenSpecies.stuntedFile;
+          const displayName = file.replace(/\.png$/, '');
+          bonus = this.recordUnlock(file, 'common', 'stunted');
+          newEntity = this.mountMushroomEntity({
+            id: `m_${this.state.seq}`,
+            type: 'stunted',
+            stage: 'stunted',
+            speciesId: chosenSpecies.id,
+            rarity: 'common',
+            file,
+            displayName,
+            subtitle: `${chosenSpecies.name} · 发育不良 · 拖入竹篓堆肥换养分`,
+            worldX,
+            normY
+          });
+        } else {
+          // 3. 决定花色（杂交幼菌 60% 偏向未解锁花色；丰沃时刻大幅提高稀有权重）
+          const chosenVariant = this.pickVariant(chosenSpecies, Boolean(forcedSpeciesId), isFertile);
+          this.state.seq++;
+          const file = chosenVariant.files.s;
+          const displayName = file.replace(/\.png$/, '');
+          bonus = this.recordUnlock(file, chosenVariant.rarity, 's');
+          newEntity = this.mountMushroomEntity({
+            id: `m_${this.state.seq}`,
+            type: 'mature',
+            stage: 's',
+            speciesId: chosenSpecies.id,
+            variantId: chosenVariant.id,
+            rarity: chosenVariant.rarity,
+            file,
+            displayName,
+            subtitle: `${chosenSpecies.name} · ${RARITY_LABEL[chosenVariant.rarity]} · ${STAGE_LABEL.s}`,
+            worldX,
+            normY
+          });
+        }
+
+        const sx = Camera.worldToScreenX(worldX);
+        const sy = Camera.worldToScreenY(normY) - 64 * Camera.zoom;
+        if (sx > -40 && sx < Camera.viewportW + 40) {
+          SoundFX.pop(bonus > 0);
+          if (bonus > 0) {
+            this.spawnFloatingFX(sx, sy, `新图鉴 · ${newEntity.displayName} +${bonus}`, '#B45309');
+          } else if (isFertile) {
+            this.spawnFloatingFX(sx, sy, `丰沃破土 · ${newEntity.displayName}`, '#4D7C0F');
+          } else {
+            this.spawnFloatingFX(sx, sy, `${newEntity.displayName}`, '#4A3828');
+          }
+        }
+
+        if (wasFocused) this.focusMushroom(newEntity.id);
+        this.updateHUD();
+        this.renderMinimapDots();
+        this.scheduleSave();
+      },
+
+      pickSpecies(forcedSpeciesId) {
+        if (forcedSpeciesId) return this.getSpeciesById(forcedSpeciesId);
+
+        // 若有生效中的定向菌种诱饵：消耗 1 次，80% 概率定向分化为目标菌种
+        if (this.state.activeLure && this.state.activeLure.remaining > 0) {
+          const lureSpId = this.state.activeLure.speciesId;
+          this.state.activeLure.remaining--;
+          if (this.state.activeLure.remaining <= 0) {
+            this.state.activeLure = null;
+          }
+          this.updateHUD();
+          if (Math.random() < 0.80) {
+            return this.getSpeciesById(lureSpId);
+          }
+        }
+
+        const all = MUSHROOM_MANIFEST.species;
+        const roll = Math.random();
+        const mutRate = NATURAL_MUTATION_RATE;
+        const inheritShare = (1 - mutRate) * 0.62;
+        const biomeShare = (1 - mutRate) * 0.38;
+
+        // 途径 A：孢子共鸣（继承场内已有成熟菌种，Lv.3 菌王权重 ×3）
+        const matureList = this.state.mushrooms.filter(m => m.type === 'mature' && m.speciesId);
+        if (roll < inheritShare && matureList.length > 0) {
+          const weighted = [];
+          for (const m of matureList) {
+            const w = m.stage === 'l' ? 6 : (m.stage === 'm' ? 3 : 2);
+            for (let i = 0; i < w; i++) weighted.push(m.speciesId);
+          }
+          const pickedId = weighted[Math.floor(Math.random() * weighted.length)];
+          return this.getSpeciesById(pickedId);
+        }
+
+        // 途径 B：当前地图生态偏好
+        if (roll < inheritShare + biomeShare) {
+          const curBiome = this.getCurrentMap().id;
+          const biomePool = all.filter(s => s.biome === curBiome);
+          if (biomePool.length > 0) {
+            return biomePool[Math.floor(Math.random() * biomePool.length)];
+          }
+        }
+
+        // 途径 C：全池变异（略偏向尚未解锁 S 阶的菌种）
+        return all[Math.floor(Math.random() * all.length)];
+      },
+
+      pickVariant(species, isHybrid, isFertile) {
+        const variants = species.variants;
+
+        // 跨色杂交保底：60% 优先从该菌种未解锁的一阶花色里抽
+        if (isHybrid && Math.random() < 0.60) {
+          const unseen = variants.filter(v => !this.state.unlockedFiles.includes(v.files.s));
+          if (unseen.length > 0) {
+            return unseen[Math.floor(Math.random() * unseen.length)];
+          }
+        }
+
+        // 稀有度加权抽取（丰沃时刻非凡品权重翻倍）
+        const weighted = [];
+        for (const v of variants) {
+          let w = RARITY_WEIGHT[v.rarity] || 20;
+          if (v.rarity !== 'common' && isFertile) {
+            w = Math.round(w * 2.0);
+          }
+          for (let i = 0; i < Math.max(1, w); i++) weighted.push(v);
+        }
+        return weighted[Math.floor(Math.random() * weighted.length)];
+      },
+
+      // ==================== 拖拽、合成升阶、跨色杂交、堆肥 ====================
+      onMushroomPointerDown(e, id) {
+        e.stopPropagation();
+        const m = this.state.mushrooms.find(x => x.id === id);
+        if (!m) return;
+
+        this.draggingId = id;
+        this.dragPointerId = e.pointerId;
+        this.dragStartPos = { x: e.clientX, y: e.clientY };
+        this.dragScreenX = e.clientX;
+        this.dragScreenY = e.clientY;
+        this.dragMoved = false;
+        this.dragHoverTargetId = null;
+        this.dragHoverMode = null;
+        this.dragOverCompost = false;
+        this.dragOverHarvest = false;
+        Camera.vx = 0;
+        Camera.targetX = null;
+
+        try { m.el.setPointerCapture(e.pointerId); } catch (_) {}
+      },
+
+      handleDragMove(clientX, clientY) {
+        const m = this.state.mushrooms.find(x => x.id === this.draggingId);
+        if (!m) return;
+
+        this.dragScreenX = clientX;
+        this.dragScreenY = clientY;
+
+        const dist = Math.hypot(clientX - this.dragStartPos.x, clientY - this.dragStartPos.y);
+        if (!this.dragMoved && dist >= 8) {
+          this.dragMoved = true;
+          m.el.classList.add('is-dragging');
+        }
+        if (!this.dragMoved) return;
+
+        // 实时同步被拖拽蘑菇的坐标
+        this.syncDraggedMushroomPos(m, clientX, clientY);
+        this.evaluateDragTargets(m, clientX, clientY);
+      },
+
+      syncDraggedMushroomPos(m, clientX, clientY) {
+        const dxFromCenter = clientX - Camera.viewportW * 0.5;
+        m.worldX = Camera.wrap(Camera.x + dxFromCenter);
+        m.normY = Math.max(0.18, Math.min(0.96, Camera.screenToNormY(clientY)));
+      },
+
+      evaluateDragTargets(dragged, clientX, clientY) {
+        // 1. 检测是否悬停底部堆肥竹篓 或 右侧采菌收纳篮
+        const basketEl = document.getElementById('compost-basket');
+        const rect = basketEl.getBoundingClientRect();
+        const overBasket = (
+          clientX >= rect.left - 14 &&
+          clientX <= rect.right + 14 &&
+          clientY >= rect.top - 22 &&
+          clientY <= rect.bottom + 22
+        );
+        this.dragOverCompost = overBasket;
+        basketEl.classList.toggle('is-hover', overBasket && !dragged.locked);
+        basketEl.classList.toggle('is-locked-warn', overBasket && dragged.locked);
+
+        const harvestEl = document.getElementById('harvest-basket');
+        const hRect = harvestEl.getBoundingClientRect();
+        const overHarvest = !overBasket && dragged.type === 'mature' && (
+          clientX >= hRect.left - 14 &&
+          clientX <= hRect.right + 14 &&
+          clientY >= hRect.top - 22 &&
+          clientY <= hRect.bottom + 22
+        );
+        this.dragOverHarvest = overHarvest;
+        harvestEl.classList.toggle('is-hover', overHarvest);
+
+        // 清除旧目标高亮
+        if (this.dragHoverTargetId) {
+          const prev = this.state.mushrooms.find(x => x.id === this.dragHoverTargetId);
+          if (prev && prev.el) {
+            prev.el.classList.remove('is-merge-target', 'is-hybrid-target');
+          }
+        }
+        this.dragHoverTargetId = null;
+        this.dragHoverMode = null;
+
+        if (overBasket) {
+          const val = this.calcCompostValue(dragged);
+          document.getElementById('compost-label').textContent = dragged.locked
+            ? '已锁定，无法回收'
+            : `松手回收 · +${val}币`;
+          return;
+        } else {
+          this.updateCompostUI();
+        }
+        if (overHarvest) return;
+
+        // 2. 检测是否悬停在可合成 / 可杂交的同类蘑菇上（仅限成熟 S / M 阶）
+        if (dragged.type !== 'mature' || dragged.stage === 'l') return;
+
+        let bestTarget = null;
+        let bestDist = 72 * Camera.zoom;
+        let bestMode = null;
+
+        for (const other of this.state.mushrooms) {
+          if (other.id === dragged.id) continue;
+          if (other.type !== 'mature' || other.stage !== dragged.stage) continue;
+          if (other.speciesId !== dragged.speciesId) continue;
+
+          const ox = Camera.worldToScreenX(other.worldX);
+          const oy = Camera.worldToScreenY(other.normY) - (STAGE_SIZE_PX[other.stage] * Camera.zoom * 0.45);
+          const d = Math.hypot(clientX - ox, clientY - oy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestTarget = other;
+            bestMode = other.variantId === dragged.variantId ? 'merge' : 'hybrid';
+          }
+        }
+
+        if (bestTarget) {
+          this.dragHoverTargetId = bestTarget.id;
+          this.dragHoverMode = bestMode;
+          bestTarget.el.classList.add(bestMode === 'merge' ? 'is-merge-target' : 'is-hybrid-target');
+        }
+      },
+
+      handleDragEnd() {
+        if (!this.draggingId) return;
+        const m = this.state.mushrooms.find(x => x.id === this.draggingId);
+        const moved = this.dragMoved;
+        const targetId = this.dragHoverTargetId;
+        const mode = this.dragHoverMode;
+        const overCompost = this.dragOverCompost;
+        const overHarvest = this.dragOverHarvest;
+
+        // 清理拖拽视觉态
+        if (m && m.el) m.el.classList.remove('is-dragging');
+        if (targetId) {
+          const t = this.state.mushrooms.find(x => x.id === targetId);
+          if (t && t.el) t.el.classList.remove('is-merge-target', 'is-hybrid-target');
+        }
+        const basketEl = document.getElementById('compost-basket');
+        basketEl.classList.remove('is-hover', 'is-locked-warn');
+        document.getElementById('harvest-basket').classList.remove('is-hover');
+
+        this.draggingId = null;
+        this.dragPointerId = null;
+        this.dragHoverTargetId = null;
+        this.dragHoverMode = null;
+        this.dragOverCompost = false;
+        this.dragOverHarvest = false;
+        this.updateCompostUI();
+
+        if (!m) return;
+
+        // 情况 A：轻点（非拖拽）
+        if (!moved) {
+          if (m.stage === 'sprout') {
+            this.waterSprout(m);
+          } else if (m.type === 'mature' && !m.locked) {
+            // 轻点未锁定的成熟菌子：抛物线自动跳入右侧收纳篮！
+            this.harvestMushroom(m);
+          } else {
+            this.focusMushroom(m.id);
+          }
+          return;
+        }
+
+        // 情况 B1：拖入右侧采菌收纳篮
+        if (overHarvest && m.type === 'mature') {
+          this.harvestMushroom(m);
+          return;
+        }
+
+        // 情况 B2：拖入堆肥竹篓
+        if (overCompost) {
+          if (m.locked) {
+            this.snapToSafeGround(m);
+            this.showToast('该蘑菇已锁定，请在底部卡片解锁后再回收');
+            return;
+          }
+          this.compostMushroom(m);
+          return;
+        }
+
+        // 情况 C：合体升阶（同种 + 同色 + 同阶 S->M / M->L）
+        if (targetId && mode === 'merge') {
+          const target = this.state.mushrooms.find(x => x.id === targetId);
+          if (target) {
+            this.executeMerge(m, target);
+            return;
+          }
+        }
+
+        // 情况 D：同种跨色杂交（同种 + 不同色 + 同阶 -> 杂交定向幼菌）
+        if (targetId && mode === 'hybrid') {
+          const target = this.state.mushrooms.find(x => x.id === targetId);
+          if (target) {
+            this.executeHybrid(m, target);
+            return;
+          }
+        }
+
+        // 情况 E：普通落位（夹紧到当前地图安全草坪区）
+        this.snapToSafeGround(m);
+        this.renderMinimapDots();
+        this.scheduleSave();
+      },
+
+      snapToSafeGround(m) {
+        // 允许自由停放在中央画面的任意位置（树枝、草地、溪畔、石阶均可停留，仅避开顶部 HUD 与底部双篮）
+        m.normY = Math.max(PLACEABLE_Y_MIN, Math.min(PLACEABLE_Y_MAX, m.normY));
+      },
+
+      waterSprout(sprout) {
+        const now = Date.now();
+        this.focusMushroom(sprout.id);
+        if (sprout.lastWaterAt && now - sprout.lastWaterAt < WATER_COOLDOWN_MS) {
+          const sx = Camera.worldToScreenX(sprout.worldX);
+          const sy = Camera.worldToScreenY(sprout.normY) - 62 * Camera.zoom;
+          this.spawnFloatingFX(sx, sy, '吸收水分中...', '#6B7280');
+          return;
+        }
+        sprout.lastWaterAt = now;
+        sprout.matureAt -= WATER_REDUCE_MS;
+        SoundFX.water();
+        const sx = Camera.worldToScreenX(sprout.worldX);
+        const sy = Camera.worldToScreenY(sprout.normY) - 62 * Camera.zoom;
+        this.spawnFloatingFX(sx, sy, '浇水加速 -4s', '#047857');
+        if (now >= sprout.matureAt) {
+          this.differentiateSprout(sprout);
+        }
+      },
+
+      executeMerge(a, b) {
+        const nextStage = a.stage === 's' ? 'm' : 'l';
+        const sp = this.getSpeciesById(a.speciesId);
+        const v = this.getVariantById(sp, a.variantId);
+        const file = v.files[nextStage];
+        const displayName = file.replace(/\.png$/, '');
+
+        const midX = b.worldX;
+        const midY = b.normY;
+        const inheritLock = a.locked || b.locked || nextStage === 'l'; // 合成出三阶菌王自动上锁防误丢
+
+        this.removeMushroomById(a.id);
+        this.removeMushroomById(b.id);
+
+        this.state.seq++;
+        const bonus = this.recordUnlock(file, v.rarity, nextStage);
+        const upgraded = this.mountMushroomEntity({
+          id: `m_${this.state.seq}`,
+          type: 'mature',
+          stage: nextStage,
+          speciesId: sp.id,
+          variantId: v.id,
+          rarity: v.rarity,
+          file,
+          displayName,
+          subtitle: `${sp.name} · ${RARITY_LABEL[v.rarity]} · ${STAGE_LABEL[nextStage]}`,
+          locked: inheritLock,
+          worldX: midX,
+          normY: midY
+        });
+
+        SoundFX.merge(nextStage === 'l');
+        const sx = Camera.worldToScreenX(midX);
+        const sy = Camera.worldToScreenY(midY) - 78 * Camera.zoom;
+        const label = nextStage === 'l' ? `菌王诞生 · ${displayName}` : `合体升阶 · ${displayName}`;
+        this.spawnFloatingFX(sx, sy, bonus > 0 ? `${label} +${bonus}` : label, '#B45309');
+        if (nextStage === 'l') {
+          this.showToast(`合体出三阶菌王「${displayName}」（已自动上锁，触发孢子共鸣）`);
+        }
+
+        this.updateHUD();
+        this.renderMinimapDots();
+        this.scheduleSave();
+      },
+
+      executeHybrid(a, b) {
+        if (a.locked || b.locked) {
+          this.snapToSafeGround(a);
+          this.showToast('含已锁定蘑菇，已取消跨色杂交');
+          return;
+        }
+        const sp = this.getSpeciesById(a.speciesId);
+        const midX = b.worldX;
+        const midY = b.normY;
+
+        this.removeMushroomById(a.id);
+        this.removeMushroomById(b.id);
+
+        const hybridSprout = this.spawnSproutAt(midX, midY, sp.id);
+        SoundFX.hybrid();
+        const sx = Camera.worldToScreenX(midX);
+        const sy = Camera.worldToScreenY(midY) - 70 * Camera.zoom;
+        this.spawnFloatingFX(sx, sy, `孢子杂交 · 培育${sp.name}新色`, '#7C3AED');
+        this.showToast(`「${sp.name}」孢子交融，60% 概率育出未解锁花色`);
+        this.scheduleSave();
+        return hybridSprout;
+      },
+
+      compostMushroom(m) {
+        const coinsGain = this.calcCompostValue(m);
+        const energyGain = m.stage === 'stunted' ? 35 : (m.stage === 'l' ? 50 : 25);
+        const name = m.displayName;
+
+        this.removeMushroomById(m.id);
+        this.state.coins += coinsGain;
+        SoundFX.compost();
+
+        if (!this.state.fertileReady) {
+          this.state.compostEnergy = Math.min(100, this.state.compostEnergy + energyGain);
+          if (this.state.compostEnergy >= 100) {
+            this.state.fertileReady = true;
+            this.showToast('堆肥养分已满！触发「丰沃时刻」：下株幼菌必不畸形且稀有度翻倍');
+          }
+        }
+
+        this.spawnFloatingFX(Camera.viewportW * 0.5, Camera.viewportH - 96, `回收 ${name} +${coinsGain} 孢子币`, '#D97706');
+        this.updateHUD();
+        this.updateCompostUI();
+        this.renderMinimapDots();
+        this.scheduleSave();
+      },
+
+      // ==================== 聚焦卡片与顶部升级 ====================
+      focusMushroom(id) {
+        if (this.state.focusedId) {
+          const prev = this.state.mushrooms.find(m => m.id === this.state.focusedId);
+          if (prev && prev.el) prev.el.classList.remove('is-focused');
+        }
+
+        const m = this.state.mushrooms.find(x => x.id === id);
+        if (!m) {
+          this.unfocusMushroom();
+          return;
+        }
+
+        this.state.focusedId = id;
+        m.el.classList.add('is-focused');
+        Camera.vx = 0;
+        Camera.targetX = m.worldX;
+
+        const card = document.getElementById('focus-card');
+        document.getElementById('focus-thumb').src = this.getAssetUrl(m.file);
+        document.getElementById('focus-title').textContent = m.locked ? `${m.displayName}（已锁）` : m.displayName;
+        document.getElementById('focus-sub').textContent = m.subtitle;
+
+        const lockBtn = document.getElementById('btn-lock-focus');
+        lockBtn.style.background = m.locked ? '#FDE68A' : 'var(--paper-bg)';
+        card.classList.add('is-visible');
+      },
+
+      unfocusMushroom() {
+        if (this.state.focusedId) {
+          const prev = this.state.mushrooms.find(m => m.id === this.state.focusedId);
+          if (prev && prev.el) prev.el.classList.remove('is-focused');
+        }
+        this.state.focusedId = null;
+        Camera.targetX = null;
+        document.getElementById('focus-card').classList.remove('is-visible');
+      },
+
+      toggleFocusLock() {
+        const m = this.state.mushrooms.find(x => x.id === this.state.focusedId);
+        if (!m) return;
+        m.locked = !m.locked;
+        const lockEl = document.getElementById(`lock-${m.id}`);
+        if (lockEl) lockEl.style.display = m.locked ? 'flex' : 'none';
+        this.focusMushroom(m.id);
+        this.showToast(m.locked ? `已锁定「${m.displayName}」` : `已解锁「${m.displayName}」`);
+        this.scheduleSave();
+      },
+
+      compostFocused() {
+        const m = this.state.mushrooms.find(x => x.id === this.state.focusedId);
+        if (!m) return;
+        if (m.locked) {
+          this.showToast('请先解锁后再回收');
+          return;
+        }
+        this.compostMushroom(m);
+      },
+
+      upgradeCapacity() {
+        if (this.state.coins < 100) {
+          this.showToast('扩容需要 100 孢子币');
+          return;
+        }
+        this.state.coins -= 100;
+        this.state.maxCapacity += 3;
+        SoundFX.upgrade();
+        this.updateHUD();
+        this.showToast(`菌林容量上限 +3（当前上限 ${this.state.maxCapacity}）`);
+        this.scheduleSave();
+      },
+
+      // ==================== 定时心跳：成长 / 自动萌芽 / 被动产币 ====================
+      tickLogic() {
+        const now = Date.now();
+        const readySprouts = [];
+
+        for (const m of this.state.mushrooms) {
+          if (m.stage !== 'sprout') continue;
+          const total = Math.max(1000, m.matureAt - m.bornAt);
+          const pct = Math.max(0, Math.min(100, ((now - m.bornAt) / total) * 100));
+          const bar = document.getElementById(`bar-${m.id}`);
+          if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+
+          if (now >= m.matureAt && this.draggingId !== m.id) {
+            readySprouts.push(m);
+          } else if (this.state.focusedId === m.id) {
+            const remain = Math.max(1, Math.ceil((m.matureAt - now) / 1000));
+            const densityPct = Math.round((this.state.mushrooms.length / Math.max(1, this.state.maxCapacity)) * 100);
+            document.getElementById('focus-sub').textContent =
+              `剩余 ${remain}s 破土 · 菌林密度 ${densityPct}% · 轻点浇水 -4s`;
+          }
+        }
+
+        for (const sp of readySprouts) {
+          this.differentiateSprout(sp);
+        }
+      },
+
+      tickSecond() {
+        // 1. 自动萌芽幼菌（按密度制约公式动态调整间隔）
+        if (this.state.mushrooms.length < this.state.maxCapacity) {
+          this.autoSproutTimer++;
+          const requiredSec = this.calcAutoSproutSec();
+          if (this.autoSproutTimer >= requiredSec) {
+            this.autoSproutTimer = 0;
+            const [minY, maxY] = this.getCurrentMap().safeYRange;
+            const normY = minY + Math.random() * (maxY - minY);
+            const worldX = Math.random() < 0.6
+              ? Camera.wrap(Camera.x + (Math.random() - 0.5) * Camera.viewportW * 0.85)
+              : Math.random() * Camera.periodW;
+            this.spawnSproutAt(worldX, normY);
+            this.scheduleSave();
+          }
+        } else {
+          this.autoSproutTimer = 0;
+        }
+
+        // 2. 成熟蘑菇定期产孢子币
+        this.passiveTimer++;
+        if (this.passiveTimer >= PASSIVE_TICK_SEC) {
+          this.passiveTimer = 0;
+          let totalGain = 0;
+          for (const m of this.state.mushrooms) {
+            if (m.type !== 'mature') continue;
+            const gain = STAGE_PASSIVE_COINS[m.stage] || 0;
+            totalGain += gain;
+            const sx = Camera.worldToScreenX(m.worldX);
+            if (sx > 24 && sx < Camera.viewportW - 24 && gain > 0) {
+              this.spawnFloatingFX(sx, Camera.worldToScreenY(m.normY) - (STAGE_SIZE_PX[m.stage] || 78) * Camera.zoom, `+${gain}`, '#B45309');
+            }
+          }
+          if (totalGain > 0) {
+            this.state.coins += totalGain;
+            this.updateHUD();
+            this.scheduleSave();
+          }
+        }
+      },
+
+      // ==================== 事件绑定与渲染循环 ====================
+      bindEvents() {
+        const stage = document.getElementById('world-stage');
+
+        // 空白处拖动：平移无限相机 + 双指捏合缩放
+        stage.addEventListener('pointerdown', (e) => {
+          if (this.draggingId) return;
+          this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (this.activePointers.size === 2) {
+            // 进入双指捏合缩放模式，暂停单指平移
+            this.isPanning = false;
+            stage.classList.remove('is-panning');
+            const pts = [...this.activePointers.values()];
+            this.pinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+            this.pinchStartZoom = Camera.zoom;
+            return;
+          }
+
+          this.isPanning = true;
+          this.panPointerId = e.pointerId;
+          this.lastPointerX = e.clientX;
+          this.lastPointerTime = performance.now();
+          Camera.vx = 0;
+          Camera.targetX = null;
+          stage.classList.add('is-panning');
+          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (this.activePointers.has(e.pointerId)) {
+            this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          }
+
+          if (this.activePointers.size === 2 && !this.draggingId) {
+            const pts = [...this.activePointers.values()];
+            const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (this.pinchStartDist > 0) {
+              this.setZoom(this.pinchStartZoom * (curDist / this.pinchStartDist), false);
+            }
+            return;
+          }
+
+          if (this.draggingId && e.pointerId === this.dragPointerId) {
+            this.handleDragMove(e.clientX, e.clientY);
+            return;
+          }
+          if (!this.isPanning || e.pointerId !== this.panPointerId) return;
+          const now = performance.now();
+          const dx = e.clientX - this.lastPointerX;
+          const dt = Math.max(8, now - this.lastPointerTime);
+          Camera.x -= dx;
+          Camera.vx = (-dx / dt) * 16;
+          this.lastPointerX = e.clientX;
+          this.lastPointerTime = now;
+        });
+
+        const onPointerEnd = (e) => {
+          this.activePointers.delete(e.pointerId);
+          if (this.draggingId && e.pointerId === this.dragPointerId) {
+            this.handleDragEnd();
+            return;
+          }
+          if (this.isPanning && (this.panPointerId === null || e.pointerId === this.panPointerId)) {
+            this.isPanning = false;
+            this.panPointerId = null;
+            stage.classList.remove('is-panning');
+          }
+        };
+        window.addEventListener('pointerup', onPointerEnd);
+        window.addEventListener('pointercancel', onPointerEnd);
+
+        // 滚轮横向卷动（按住 Ctrl 滚轮可平滑缩放主画面）
+        stage.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          if (e.ctrlKey || e.metaKey) {
+            const step = e.deltaY < 0 ? 0.12 : -0.12;
+            this.setZoom(Camera.zoom + step, false);
+            return;
+          }
+          Camera.targetX = null;
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          Camera.x += delta * 0.85;
+        }, { passive: false });
+
+        // 顶部小地图滑条
+        const minimap = document.getElementById('minimap-wrap');
+        const track = document.getElementById('minimap-track');
+        const jumpByMinimap = (clientX) => {
+          const rect = track.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          Camera.vx = 0;
+          Camera.targetX = ratio * Camera.periodW;
+        };
+        minimap.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          this.isMinimapScrubbing = true;
+          jumpByMinimap(e.clientX);
+          try { minimap.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        minimap.addEventListener('pointermove', (e) => {
+          if (!this.isMinimapScrubbing) return;
+          e.stopPropagation();
+          jumpByMinimap(e.clientX);
+        });
+        const endScrub = () => { this.isMinimapScrubbing = false; };
+        minimap.addEventListener('pointerup', endScrub);
+        minimap.addEventListener('pointercancel', endScrub);
+
+        // HUD 按钮
+        document.getElementById('btn-orders').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SoundFX.click();
+          this.openOrderModal();
+        });
+        document.getElementById('btn-close-order').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.closeOrderModal();
+        });
+        document.getElementById('order-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'order-modal') this.closeOrderModal();
+        });
+        document.getElementById('btn-submit-order').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.submitCurrentOrder();
+        });
+        document.getElementById('btn-reroll-order').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.rerollOrder();
+        });
+        document.getElementById('btn-order-prev').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.switchOrderPage(-1);
+        });
+        document.getElementById('btn-order-next').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.switchOrderPage(1);
+        });
+
+        // 订单板支持手指左右滑动切换不同订单
+        const orderBoard = document.getElementById('order-board');
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let swipeActive = false;
+        let swipeDx = 0;
+
+        orderBoard.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          swipeActive = true;
+          swipeStartX = e.clientX;
+          swipeStartY = e.clientY;
+          swipeDx = 0;
+          orderBoard.classList.add('is-swiping');
+        });
+        orderBoard.addEventListener('pointermove', (e) => {
+          if (!swipeActive) return;
+          const dx = e.clientX - swipeStartX;
+          const dy = e.clientY - swipeStartY;
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+            swipeDx = dx;
+            const damped = Math.max(-75, Math.min(75, dx * 0.48));
+            orderBoard.style.transform = `translateX(${damped.toFixed(1)}px) rotate(${(damped * 0.03).toFixed(2)}deg)`;
+          }
+        });
+        const finishOrderSwipe = () => {
+          if (!swipeActive) return;
+          swipeActive = false;
+          orderBoard.classList.remove('is-swiping');
+          orderBoard.style.transform = '';
+          if (Math.abs(swipeDx) >= 42) {
+            this.switchOrderPage(swipeDx < 0 ? 1 : -1);
+          }
+          swipeDx = 0;
+        };
+        orderBoard.addEventListener('pointerup', finishOrderSwipe);
+        orderBoard.addEventListener('pointercancel', finishOrderSwipe);
+
+        // 桌面端左右方向键翻页
+        window.addEventListener('keydown', (e) => {
+          if (!document.getElementById('order-modal').classList.contains('is-open')) return;
+          if (e.key === 'ArrowLeft') this.switchOrderPage(-1);
+          else if (e.key === 'ArrowRight') this.switchOrderPage(1);
+        });
+        document.getElementById('btn-zoom-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.cycleZoomPreset();
+        });
+        document.getElementById('btn-switch-map').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.applyMap(this.state.mapIndex + 1);
+        });
+        document.getElementById('btn-expand-cap').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.upgradeCapacity();
+        });
+        document.getElementById('btn-grimoire').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SoundFX.click();
+          this.openGrimoire();
+        });
+        document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SoundFX.toggleMute();
+          this.scheduleSave();
+        });
+        document.getElementById('btn-close-grimoire').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.closeGrimoire();
+        });
+        document.getElementById('grimoire-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'grimoire-modal') this.closeGrimoire();
+        });
+        document.getElementById('btn-poster-focus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SoundFX.click();
+          this.openPosterForFocused();
+        });
+        document.getElementById('btn-close-poster').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.closePoster();
+        });
+        document.getElementById('btn-close-poster-2').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.closePoster();
+        });
+        document.getElementById('poster-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'poster-modal') this.closePoster();
+        });
+        document.getElementById('btn-download-poster').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.downloadPoster();
+        });
+        document.getElementById('harvest-basket').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SoundFX.click();
+          this.openBasketModal();
+        });
+        document.getElementById('btn-close-basket').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.closeBasketModal();
+        });
+        document.getElementById('basket-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'basket-modal') this.closeBasketModal();
+        });
+        document.getElementById('btn-lock-focus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.toggleFocusLock();
+        });
+        document.getElementById('btn-compost-focus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.compostFocused();
+        });
+        document.getElementById('btn-unfocus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.unfocusMushroom();
+        });
+
+        window.addEventListener('resize', () => {
+          const prevPeriod = Camera.periodW;
+          const prevFrac = Camera.wrap(Camera.x) / prevPeriod;
+          const fracs = this.state.mushrooms.map(m => m.worldX / prevPeriod);
+
+          this.applyMap(this.state.mapIndex, true);
+          AmbientFX.resize();
+
+          Camera.x = prevFrac * Camera.periodW;
+          this.state.mushrooms.forEach((m, i) => {
+            m.worldX = Camera.wrap(fracs[i] * Camera.periodW);
+          });
+          this.renderMinimapDots();
+        });
+
+        // 切后台或关闭页面前立即刷入 IndexedDB 持久化存档
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') this.saveGame();
+        });
+        window.addEventListener('beforeunload', () => this.saveGame());
+      },
+
+      updateHUD() {
+        document.getElementById('hud-count').textContent = `${this.state.mushrooms.length}/${this.state.maxCapacity}`;
+        document.getElementById('hud-coins').textContent = this.state.coins;
+        document.getElementById('hud-dex').textContent = `${this.state.unlockedFiles.length}/${MUSHROOM_MANIFEST.totalAssets}`;
+        document.getElementById('harvest-count').textContent = this.state.basket.length;
+
+        const lureRow = document.getElementById('hud-lure-row');
+        const lureText = document.getElementById('hud-lure-text');
+        if (this.state.activeLure && this.state.activeLure.remaining > 0) {
+          const sp = this.getSpeciesById(this.state.activeLure.speciesId);
+          lureRow.style.display = 'flex';
+          lureText.textContent = `${sp.name}定向诱饵 · 剩余 ${this.state.activeLure.remaining} 株`;
+        } else {
+          lureRow.style.display = 'none';
+        }
+
+        // 同步订单可交付红点状态（3 单中任意 1 单可提交即亮起）
+        const dot = document.getElementById('order-ready-dot');
+        if (dot) {
+          dot.classList.toggle('is-ready', this.hasAnySubmittableOrder());
+        }
+      },
+
+      // ==================== 名士订单系统（3 单并行 + 左右滑动切换 + 公式引擎） ====================
+      getActiveOrder() {
+        return this.state.orders[this.state.activeOrderIdx] || this.state.orders[0] || null;
+      },
+
+      async initOrderSystem() {
+        this.clientPool = await ClientAvatarResolver.loadClientPool();
+        if (!Array.isArray(this.state.orders)) this.state.orders = [];
+
+        // 补齐至 3 份并行名士委托订单
+        while (this.state.orders.length < 3) {
+          const usedNames = this.state.orders.map(o => o.clientName);
+          const ord = await this.createOrderObject(usedNames);
+          this.state.orders.push(ord);
+        }
+
+        // 刷新已存订单头像
+        for (const ord of this.state.orders) {
+          const matched = this.clientPool.find(c => c.name === ord.clientName);
+          if (matched) {
+            const url = await ClientAvatarResolver.resolveAvatar(matched.raw);
+            if (url) ord.clientAvatar = url;
+          }
+        }
+        this.state.activeOrderIdx = Math.max(0, Math.min(this.state.orders.length - 1, this.state.activeOrderIdx || 0));
+        this.updateHUD();
+        this.scheduleSave();
+      },
+
+      getOrderLevel() {
+        return Math.min(5, 1 + Math.floor((this.state.orderCompletedCount || 0) / 4));
+      },
+
+      calcItemBaseValue(stage, rarity) {
+        const b = STAGE_BASE_COMPOST[stage] || 14;
+        const m = RARITY_VALUE_MULT[rarity] || 1;
+        return Math.round(b * m);
+      },
+
+      async createOrderObject(excludeClientNames = []) {
+        const level = this.getOrderLevel();
+        const pool = this.clientPool.length > 0 ? this.clientPool : DEFAULT_CLIENTS.map(p => ({ id: p.id, name: p.name, raw: p, prefs: p.prefs }));
+        const candidates = pool.filter(c => !excludeClientNames.includes(c.name));
+        const pickPool = candidates.length > 0 ? candidates : pool;
+        const client = pickPool[Math.floor(Math.random() * pickPool.length)];
+        const avatarUrl = await ClientAvatarResolver.resolveAvatar(client.raw || { id: client.id, name: client.name });
+
+        const allowedRarities = level === 1
+          ? ['common', 'rare']
+          : (level === 2 ? ['common', 'rare', 'epic'] : ['common', 'rare', 'epic', 'legendary']);
+
+        const pickStage = (isSecondSlot, alreadyHasKing) => {
+          if (level === 1) return 's';
+          if (level === 2) return Math.random() < 0.65 ? 's' : 'm';
+          const r = Math.random();
+          if (!alreadyHasKing && r > (level >= 4 ? 0.72 : 0.84)) return 'l';
+          return r < 0.45 ? 's' : 'm';
+        };
+
+        const pickQty = (stage) => {
+          if (stage === 'l') return 1;
+          if (stage === 'm') return level >= 3 && Math.random() < 0.35 ? 2 : 1;
+          if (level >= 3) return 1 + Math.floor(Math.random() * 3);
+          return 1 + Math.floor(Math.random() * 2);
+        };
+
+        const curBiome = this.getCurrentMap().id;
+        const discoveredSpecies = MUSHROOM_MANIFEST.species.filter(sp => this.countSpeciesUnlocked(sp) > 0);
+        const biomeSpecies = MUSHROOM_MANIFEST.species.filter(sp => sp.biome === curBiome);
+
+        const buildSlot = (slotIdx, usedFiles, alreadyHasKing) => {
+          let spPool = MUSHROOM_MANIFEST.species;
+          if (slotIdx === 0 && Math.random() < 0.75) {
+            spPool = discoveredSpecies.length > 0 ? discoveredSpecies : biomeSpecies;
+          } else if (slotIdx === 1 && client.prefs && client.prefs.length > 0 && Math.random() < 0.55) {
+            spPool = MUSHROOM_MANIFEST.species.filter(sp => client.prefs.includes(sp.id));
+            if (spPool.length === 0) spPool = MUSHROOM_MANIFEST.species;
+          }
+
+          for (let attempt = 0; attempt < 20; attempt++) {
+            const sp = spPool[Math.floor(Math.random() * spPool.length)];
+            const vCandidates = sp.variants.filter(v => allowedRarities.includes(v.rarity));
+            const v = (vCandidates.length > 0 ? vCandidates : sp.variants)[Math.floor(Math.random() * (vCandidates.length || sp.variants.length))];
+            const stage = pickStage(slotIdx === 1, alreadyHasKing);
+            const file = v.files[stage];
+            if (usedFiles.has(file)) continue;
+            usedFiles.add(file);
+            return {
+              speciesId: sp.id,
+              speciesName: sp.name,
+              variantId: v.id,
+              rarity: v.rarity,
+              stage,
+              file,
+              displayName: file.replace(/\.png$/, ''),
+              need: pickQty(stage)
+            };
+          }
+          const sp = MUSHROOM_MANIFEST.species[slotIdx];
+          const v = sp.variants[0];
+          return {
+            speciesId: sp.id,
+            speciesName: sp.name,
+            variantId: v.id,
+            rarity: v.rarity,
+            stage: 's',
+            file: v.files.s,
+            displayName: v.files.s.replace(/\.png$/, ''),
+            need: 1
+          };
+        };
+
+        const used = new Set();
+        const item0 = buildSlot(0, used, false);
+        const item1 = buildSlot(1, used, item0.stage === 'l');
+        const items = [item0, item1];
+
+        const totalBaseS = items.reduce((sum, it) => sum + it.need * this.calcItemBaseValue(it.stage, it.rarity), 0);
+        const synergy = (
+          items.every(it => it.rarity !== 'common') ||
+          items.some(it => it.stage === 'm' || it.stage === 'l')
+        ) ? 1 : 0;
+        const coinReward = Math.round(totalBaseS * (1.45 + 0.08 * (level - 1) + 0.15 * synergy));
+
+        let bonusReward;
+        if (totalBaseS < 70) {
+          bonusReward = { type: 'energy', amount: Math.min(50, Math.round(18 + 0.45 * totalBaseS)) };
+        } else if (totalBaseS < 160) {
+          bonusReward = { type: 'energy', amount: 60 };
+        } else {
+          bonusReward = { type: 'lureTicket', amount: 1 };
+        }
+
+        return {
+          orderNo: (this.state.orderCompletedCount || 0) + 1,
+          level,
+          clientName: client.name,
+          clientAvatar: avatarUrl || '',
+          items,
+          totalBaseS,
+          coinReward,
+          bonusReward
+        };
+      },
+
+      async replaceOrderAt(slotIdx) {
+        const otherNames = this.state.orders.map(o => o.clientName);
+        const fresh = await this.createOrderObject(otherNames);
+        this.state.orders[slotIdx] = fresh;
+        this.updateHUD();
+        this.scheduleSave();
+      },
+
+      switchOrderPage(delta) {
+        if (this.orderSubmitting || this.state.orders.length <= 1) return;
+        const len = this.state.orders.length;
+        this.state.activeOrderIdx = (this.state.activeOrderIdx + delta + len) % len;
+        SoundFX.click();
+        this.renderOrderModal();
+        this.scheduleSave();
+      },
+
+      jumpToOrderPage(idx) {
+        if (this.orderSubmitting || idx === this.state.activeOrderIdx) return;
+        this.state.activeOrderIdx = Math.max(0, Math.min(this.state.orders.length - 1, idx));
+        SoundFX.click();
+        this.renderOrderModal();
+        this.scheduleSave();
+      },
+
+      // 统计某需求项在【收纳篮】与【草地未锁定】中的可用数量
+      getOrderItemStock(item) {
+        let inBasket = 0;
+        for (const b of this.state.basket) {
+          if (b.file === item.file) inBasket++;
+        }
+        let onLawn = 0;
+        for (const m of this.state.mushrooms) {
+          if (m.type === 'mature' && !m.locked && m.file === item.file) onLawn++;
+        }
+        return { inBasket, onLawn, total: inBasket + onLawn };
+      },
+
+      canSubmitOrder(ord) {
+        if (!ord || !Array.isArray(ord.items)) return false;
+        return ord.items.every(it => this.getOrderItemStock(it).total >= it.need);
+      },
+
+      canSubmitCurrentOrder() {
+        return this.canSubmitOrder(this.getActiveOrder());
+      },
+
+      hasAnySubmittableOrder() {
+        return Array.isArray(this.state.orders) && this.state.orders.some(o => this.canSubmitOrder(o));
+      },
+
+      openOrderModal() {
+        // 若当前页不可交，但有另一页已集齐可交，自动优先切到可交那一页
+        if (!this.canSubmitCurrentOrder()) {
+          const readyIdx = this.state.orders.findIndex(o => this.canSubmitOrder(o));
+          if (readyIdx !== -1) this.state.activeOrderIdx = readyIdx;
+        }
+        document.getElementById('order-modal').classList.add('is-open');
+        this.renderOrderModal();
+      },
+
+      closeOrderModal() {
+        document.getElementById('order-modal').classList.remove('is-open');
+      },
+
+      renderOrderModal() {
+        const ord = this.getActiveOrder();
+        if (!ord) return;
+
+        // 1. 头像渲染（严格零破图回退首字印章）
+        const avatarSlot = document.getElementById('order-avatar-slot');
+        const initial = (ord.clientName || '客').slice(0, 1);
+        if (ord.clientAvatar && ClientAvatarResolver.isDirectImageUrl(ord.clientAvatar)) {
+          avatarSlot.innerHTML = `<img src="${ord.clientAvatar}" alt="${ord.clientName}" />`;
+          const img = avatarSlot.querySelector('img');
+          img.onerror = () => { avatarSlot.textContent = initial; };
+        } else {
+          avatarSlot.textContent = initial;
+        }
+
+        // 2. 标题与等级
+        document.getElementById('order-title-main').textContent = `${ord.clientName}的订单`;
+        document.getElementById('order-title-sub').textContent = `委托 ${this.state.activeOrderIdx + 1}/${this.state.orders.length} · Lv.${ord.level}`;
+
+        // 3. 换单按钮文案（3 分钟免费 1 次，否则 20 币）
+        const remainFreeMs = Math.max(0, ORDER_FREE_REROLL_MS - (Date.now() - (this.state.lastOrderRerollAt || 0)));
+        document.getElementById('order-reroll-text').textContent = remainFreeMs === 0 ? '免费换单' : '换单 20币';
+
+        // 4. 左右两张蘑菇需求卡
+        ord.items.forEach((it, idx) => {
+          const el = document.getElementById(`order-req-${idx}`);
+          const stock = this.getOrderItemStock(it);
+          const met = stock.total >= it.need;
+          el.innerHTML = `
+            <div class="order-req-img-box">
+              <img src="${this.getAssetUrl(it.file)}" alt="${it.displayName}" />
+            </div>
+            <div class="order-req-meta">
+              <div class="order-req-name">${it.displayName}</div>
+              <div class="order-req-count ${met ? 'is-met' : ''}">${stock.total} / ${it.need}</div>
+            </div>
+          `;
+          el.onclick = () => {
+            const sp = this.getSpeciesById(it.speciesId);
+            const biomeLabel = sp.biome === 'moss' ? '青苔森庭' : '金秋枫庭';
+            this.showToast(`${it.displayName}（${biomeLabel}偏好）· 篮中 ${stock.inBasket} + 草地未锁 ${stock.onLawn}`);
+          };
+        });
+
+        // 5. 两个淡蓝奖励格
+        document.getElementById('order-reward-0').innerHTML = `
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <rect x="9" y="9" width="6" height="6" rx="0.8" />
+          </svg>
+          <span class="order-reward-val">+${ord.coinReward}</span>
+        `;
+
+        const bonus = ord.bonusReward || { type: 'energy', amount: 25 };
+        if (bonus.type === 'lureTicket') {
+          document.getElementById('order-reward-1').innerHTML = `
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3v18M5 10l7-7 7 7" />
+            </svg>
+            <span class="order-reward-val">诱饵券×${bonus.amount}</span>
+          `;
+        } else {
+          document.getElementById('order-reward-1').innerHTML = `
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2.5C8 8 5.5 11.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 11.2 16 8 12 2.5z" />
+            </svg>
+            <span class="order-reward-val">养分+${bonus.amount}%</span>
+          `;
+        }
+
+        // 6. 底部提交按钮状态
+        const ready = this.canSubmitOrder(ord);
+        const submitBtn = document.getElementById('btn-submit-order');
+        submitBtn.classList.toggle('is-ready', ready);
+        submitBtn.textContent = ready ? '提交' : '菌子不足';
+        document.getElementById('order-stamp').classList.remove('is-shown');
+
+        // 7. 渲染底部分页点（可交付页带绿色高亮光晕）
+        const dotsEl = document.getElementById('order-dots');
+        dotsEl.innerHTML = this.state.orders.map((o, idx) => {
+          const active = idx === this.state.activeOrderIdx;
+          const ok = this.canSubmitOrder(o);
+          return `<button type="button" class="order-dot ${active ? 'is-active' : ''} ${ok ? 'is-ready' : ''}" data-idx="${idx}" title="${o.clientName}的订单"></button>`;
+        }).join('');
+        dotsEl.querySelectorAll('.order-dot').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.jumpToOrderPage(Number(btn.dataset.idx));
+          });
+        });
+      },
+
+      async rerollOrder() {
+        if (this.orderSubmitting) return;
+        const now = Date.now();
+        const isFree = (now - (this.state.lastOrderRerollAt || 0)) >= ORDER_FREE_REROLL_MS;
+        if (!isFree) {
+          if (this.state.coins < 20) {
+            this.showToast('换单需要 20 孢子币（3 分钟后可免费换单）');
+            return;
+          }
+          this.state.coins -= 20;
+        } else {
+          this.state.lastOrderRerollAt = now;
+        }
+        SoundFX.click();
+        await this.replaceOrderAt(this.state.activeOrderIdx);
+        this.renderOrderModal();
+        this.showToast(isFree ? '已免费更换本页委托' : '已花费 20 孢子币更换本页委托');
+      },
+
+      submitCurrentOrder() {
+        if (this.orderSubmitting) return;
+        const ord = this.getActiveOrder();
+        if (!ord) return;
+        if (!this.canSubmitOrder(ord)) {
+          this.showToast('菌子数量不足（注意：草地上已锁定的菌子不会被自动扣除）');
+          return;
+        }
+
+        this.orderSubmitting = true;
+        const slotIdx = this.state.activeOrderIdx;
+
+        // 1. 按优先级安全扣减：优先扣收纳篮 -> 再扣草地未锁定
+        for (const it of ord.items) {
+          let remain = it.need;
+          for (let i = this.state.basket.length - 1; i >= 0 && remain > 0; i--) {
+            if (this.state.basket[i].file === it.file) {
+              this.state.basket.splice(i, 1);
+              remain--;
+            }
+          }
+          if (remain > 0) {
+            const lawnIds = this.state.mushrooms
+              .filter(m => m.type === 'mature' && !m.locked && m.file === it.file)
+              .slice(0, remain)
+              .map(m => m.id);
+            for (const mid of lawnIds) {
+              this.removeMushroomById(mid);
+            }
+          }
+        }
+
+        // 2. 发放主奖励（孢子币）与副奖励（堆肥养分 / 免费诱饵券）
+        this.state.coins += ord.coinReward;
+        let bonusMsg = '';
+        const bonus = ord.bonusReward || { type: 'energy', amount: 25 };
+        if (bonus.type === 'lureTicket') {
+          if (this.state.lureTickets < 5) {
+            this.state.lureTickets += bonus.amount;
+            bonusMsg = ` + 免费诱饵券×${bonus.amount}`;
+          } else {
+            this.state.coins += 80;
+            bonusMsg = ' + 诱饵券满额折算 80 币';
+          }
+        } else {
+          if (this.state.fertileReady) {
+            this.state.coins += 25;
+            bonusMsg = ' + 养分溢出折算 25 币';
+          } else {
+            this.state.compostEnergy = Math.min(100, this.state.compostEnergy + bonus.amount);
+            if (this.state.compostEnergy >= 100) {
+              this.state.fertileReady = true;
+              bonusMsg = ' + 触发丰沃时刻';
+            } else {
+              bonusMsg = ` + 养分 ${bonus.amount}%`;
+            }
+          }
+        }
+
+        this.state.orderCompletedCount = (this.state.orderCompletedCount || 0) + 1;
+        if (window.MushroomGardenHostBridge && typeof window.MushroomGardenHostBridge.notifyOrderReward === 'function') {
+          window.MushroomGardenHostBridge.notifyOrderReward({
+            orderId: ord.id || (`ord_${Date.now()}_${this.state.orderCompletedCount}`),
+            clientName: ord.clientName || '名士',
+            rewardCoins: 15,
+            itemSummary: (ord.items || []).map(x => `${x.displayName}x${x.need}`).join('、')
+          });
+        }
+        SoundFX.merge(true);
+        document.getElementById('order-stamp').classList.add('is-shown');
+        this.updateHUD();
+        this.updateCompostUI();
+        this.renderMinimapDots();
+        this.showToast(`交付完成！获得 +${ord.coinReward} 孢子币${bonusMsg}`);
+
+        // 3. 盖章展示 1.1s 后仅刷新当前槽位，另外两单原样保留
+        setTimeout(async () => {
+          await this.replaceOrderAt(slotIdx);
+          this.orderSubmitting = false;
+          if (document.getElementById('order-modal').classList.contains('is-open')) {
+            this.renderOrderModal();
+          }
+        }, 1100);
+      },
+
+      // ==================== Phase 3: 286 格分层图鉴与定向诱饵 ====================
+      countSpeciesUnlocked(sp) {
+        let count = 0;
+        if (this.state.unlockedFiles.includes(sp.stuntedFile)) count++;
+        for (const v of sp.variants) {
+          if (this.state.unlockedFiles.includes(v.files.s)) count++;
+          if (this.state.unlockedFiles.includes(v.files.m)) count++;
+          if (this.state.unlockedFiles.includes(v.files.l)) count++;
+        }
+        return count;
+      },
+
+      openGrimoire() {
+        document.getElementById('grimoire-modal').classList.add('is-open');
+        this.renderGrimoire();
+      },
+
+      closeGrimoire() {
+        document.getElementById('grimoire-modal').classList.remove('is-open');
+      },
+
+      selectDexSpecies(spId) {
+        SoundFX.click();
+        this.activeDexSpeciesId = spId;
+        this.renderGrimoire();
+      },
+
+      activateLure(spId) {
+        const sp = this.getSpeciesById(spId);
+        const discovered = this.countSpeciesUnlocked(sp) > 0;
+        const hasTicket = (this.state.lureTickets || 0) > 0;
+        const cost = discovered ? 80 : 120;
+
+        if (hasTicket) {
+          this.state.lureTickets--;
+        } else {
+          if (this.state.coins < cost) {
+            this.showToast(`放置「${sp.name}」诱饵需要 ${cost} 孢子币`);
+            return;
+          }
+          this.state.coins -= cost;
+        }
+        this.state.activeLure = { speciesId: sp.id, remaining: 3 };
+        SoundFX.upgrade();
+        this.updateHUD();
+        this.renderGrimoire();
+        this.scheduleSave();
+        this.showToast(hasTicket
+          ? `已使用免费诱饵券放置「${sp.name}」诱饵（余 ${this.state.lureTickets} 张）`
+          : `已放置「${sp.name}」定向诱饵（后续 3 株幼菌 80% 归属该菌种）`);
+      },
+
+      renderGrimoire() {
+        const totalUnlocked = this.state.unlockedFiles.length;
+        const sproutUnlocked = this.state.unlockedFiles.includes(MUSHROOM_MANIFEST.sproutFile);
+        document.getElementById('dex-summary').textContent =
+          `总进度 ${totalUnlocked} / ${MUSHROOM_MANIFEST.totalAssets} · 幼菌${sproutUnlocked ? '已收录' : '未收录'}`;
+
+        // 1. 渲染 15 大菌种标签栏
+        const tabsEl = document.getElementById('dex-species-tabs');
+        tabsEl.innerHTML = MUSHROOM_MANIFEST.species.map(sp => {
+          const got = this.countSpeciesUnlocked(sp);
+          const isActive = sp.id === this.activeDexSpeciesId;
+          return `
+            <button type="button" class="species-tab ${isActive ? 'is-active' : ''}" data-sp-id="${sp.id}">
+              <span>${sp.name}</span>
+              <span class="species-tab-prog">${got}/19</span>
+            </button>
+          `;
+        }).join('');
+
+        tabsEl.querySelectorAll('.species-tab').forEach(btn => {
+          btn.addEventListener('click', () => this.selectDexSpecies(btn.dataset.spId));
+        });
+
+        // 2. 渲染当前选中菌种的 19 格详情（6 花色 × 3 体型 + 发育不良态）
+        const sp = this.getSpeciesById(this.activeDexSpeciesId);
+        const spGot = this.countSpeciesUnlocked(sp);
+        const biomeName = sp.biome === 'moss' ? '青苔森庭偏好' : '金秋枫庭偏好';
+        const lureCost = spGot > 0 ? 80 : 120;
+        const isLureActiveHere = this.state.activeLure && this.state.activeLure.speciesId === sp.id;
+
+        const bodyEl = document.getElementById('dex-body');
+        const variantRowsHtml = sp.variants.map(v => {
+          const stages = [
+            { key: 's', tag: '一阶小型', file: v.files.s },
+            { key: 'm', tag: '二阶中型', file: v.files.m },
+            { key: 'l', tag: '三阶菌王', file: v.files.l }
+          ];
+          const cellsHtml = stages.map(st => {
+            const ok = this.state.unlockedFiles.includes(st.file);
+            const cleanName = st.file.replace(/\.png$/, '');
+            return `
+              <div class="dex-cell ${ok ? 'is-unlocked' : 'is-locked'}">
+                <img src="${this.getAssetUrl(st.file)}" loading="lazy" alt="${ok ? cleanName : '未解锁'}" />
+                <div class="dex-cell-label">${ok ? cleanName : `${st.tag} · 未知`}</div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="dex-variant-row">
+              <div class="dex-variant-head">
+                <span class="dex-variant-name">${v.name}系 · ${sp.name}</span>
+                <span class="rar-tag rar-${v.rarity}">${RARITY_LABEL[v.rarity]}</span>
+              </div>
+              <div class="dex-stages-grid">${cellsHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        const stuntedOk = this.state.unlockedFiles.includes(sp.stuntedFile);
+        const stuntedName = sp.stuntedFile.replace(/\.png$/, '');
+
+        bodyEl.innerHTML = `
+          <div class="dex-species-bar">
+            <div>
+              <div style="font-size:14px;font-weight:800;">${sp.name}（${spGot}/19）</div>
+              <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">生态归属：${biomeName}</div>
+            </div>
+            <button type="button" class="pill ${isLureActiveHere ? 'pill-dark' : 'pill-accent'}" id="btn-dex-lure">
+              <span>${isLureActiveHere ? `诱饵生效中 (${this.state.activeLure.remaining})` : (this.state.lureTickets > 0 ? `免费诱饵券 (${this.state.lureTickets})` : `放置诱饵 (${lureCost}币)`)}</span>
+            </button>
+          </div>
+          ${variantRowsHtml}
+          <div class="dex-variant-row">
+            <div class="dex-variant-head">
+              <span class="dex-variant-name">特殊生态记录</span>
+              <span class="rar-tag rar-common">彩蛋</span>
+            </div>
+            <div class="dex-special-grid">
+              <div class="dex-cell ${stuntedOk ? 'is-unlocked' : 'is-locked'}">
+                <img src="${this.getAssetUrl(sp.stuntedFile)}" loading="lazy" alt="${stuntedOk ? stuntedName : '未解锁'}" />
+                <div class="dex-cell-label">${stuntedOk ? stuntedName : '未能长大 · 未知'}</div>
+              </div>
+              <div class="dex-cell ${sproutUnlocked ? 'is-unlocked' : 'is-locked'}">
+                <img src="${this.getAssetUrl(MUSHROOM_MANIFEST.sproutFile)}" loading="lazy" alt="幼菌" />
+                <div class="dex-cell-label">初始幼菌（全菌种共源）</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const lureBtn = document.getElementById('btn-dex-lure');
+        if (lureBtn) {
+          lureBtn.addEventListener('click', () => this.activateLure(sp.id));
+        }
+      },
+
+      // ==================== Phase 3: 宣纸生态鉴定海报导出 ====================
+      openPosterForFocused() {
+        const m = this.state.mushrooms.find(x => x.id === this.state.focusedId);
+        if (!m) return;
+        document.getElementById('poster-modal').classList.add('is-open');
+        this.renderPosterCanvas(m);
+      },
+
+      closePoster() {
+        document.getElementById('poster-modal').classList.remove('is-open');
+      },
+
+      renderPosterCanvas(m) {
+        this._currentPosterMushroom = m;
+        const canvas = document.getElementById('poster-canvas');
+        const ctx = canvas.getContext('2d');
+        const mapDef = this.getCurrentMap();
+
+        // 1. 宣纸底色与双层古风细框
+        ctx.fillStyle = '#FAF6EE';
+        ctx.fillRect(0, 0, 540, 720);
+
+        ctx.strokeStyle = '#C8AE82';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(18, 18, 504, 684);
+        ctx.strokeStyle = 'rgba(138, 114, 86, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(28, 28, 484, 664);
+
+        // 顶部眉题
+        ctx.fillStyle = '#4A3828';
+        ctx.textAlign = 'center';
+        ctx.font = '800 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('躬耕南阳 · 菌林生态鉴定录', 270, 82);
+
+        ctx.fillStyle = '#7C6854';
+        ctx.font = '600 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(`采集地：${mapDef.name}  ·  图鉴进度 ${this.state.unlockedFiles.length}/${MUSHROOM_MANIFEST.totalAssets}`, 270, 112);
+
+        // 2. 圆形素雅展台
+        ctx.fillStyle = mapDef.id === 'moss' ? '#E4ECD9' : '#F4E4CE';
+        ctx.beginPath();
+        ctx.arc(270, 290, 128, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#C8AE82';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 朱砂小印章
+        ctx.fillStyle = '#B84A32';
+        ctx.fillRect(386, 152, 42, 42);
+        ctx.fillStyle = '#FAF6EE';
+        ctx.font = '700 15px "PingFang SC", serif';
+        ctx.fillText(RARITY_LABEL[m.rarity] || '凡品', 407, 179);
+
+        // 3. 绘制文字信息区
+        const drawFooter = () => {
+          ctx.fillStyle = '#4A3828';
+          ctx.textAlign = 'center';
+          ctx.font = '800 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(m.displayName, 270, 476);
+
+          ctx.fillStyle = '#7C6854';
+          ctx.font = '600 16px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(m.subtitle, 270, 512);
+
+          // 信息卡片
+          ctx.fillStyle = '#F2E9D8';
+          ctx.fillRect(54, 546, 432, 92);
+          ctx.strokeStyle = '#D4B88A';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(54, 546, 432, 92);
+
+          const spName = m.speciesId ? this.getSpeciesById(m.speciesId).name : '通用幼菌';
+          ctx.fillStyle = '#4A3828';
+          ctx.font = '700 15px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(`归属菌种：${spName}   |   成长阶位：${STAGE_LABEL[m.stage] || m.stage}`, 270, 582);
+          ctx.fillStyle = '#7C6854';
+          ctx.font = '600 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+          const dateStr = new Date().toLocaleDateString('zh-CN');
+          ctx.fillText(`鉴定日期：${dateStr}   |   堆肥估价：${this.calcCompostValue(m)} 孢子币`, 270, 614);
+
+          ctx.fillStyle = '#9A8670';
+          ctx.font = '600 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText('GONG GENG NAN YANG · MUSHROOM GARDEN', 270, 672);
+        };
+
+        // 4. 加载蘑菇高清立绘到 Canvas
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 165, 185, 210, 210);
+          drawFooter();
+        };
+        img.onerror = () => {
+          drawFooter();
+        };
+        img.src = this.getAssetUrl(m.file);
+      },
+
+      downloadPoster() {
+        const canvas = document.getElementById('poster-canvas');
+        try {
+          const url = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.download = `菌林鉴定卡_${Date.now()}.png`;
+          link.href = url;
+          link.click();
+          SoundFX.click();
+        } catch (err) {
+          this.showToast('本地 file:// 模式受浏览器安全限制，请直接截图保存海报');
+        }
+      },
+
+      // ==================== 采菌收纳篮：抛物线跳入 + 放回 / 卖出 / 海报 ====================
+      harvestMushroom(m) {
+        const sizePx = Math.round((STAGE_SIZE_PX[m.stage] || 94) * Camera.zoom);
+        const startX = Camera.worldToScreenX(m.worldX);
+        const startY = Camera.worldToScreenY(m.normY) - sizePx * 0.5;
+        const imgUrl = this.getAssetUrl(m.file);
+
+        // 存入收纳篮数据
+        const item = {
+          id: `b_${Date.now()}_${++this.state.seq}`,
+          type: m.type,
+          stage: m.stage,
+          speciesId: m.speciesId,
+          variantId: m.variantId,
+          rarity: m.rarity,
+          file: m.file,
+          displayName: m.displayName,
+          subtitle: m.subtitle,
+          harvestedAt: Date.now()
+        };
+
+        this.removeMushroomById(m.id);
+        this.state.basket.unshift(item);
+        SoundFX.harvest();
+        this.updateHUD();
+        this.renderMinimapDots();
+        this.scheduleSave();
+
+        // 播放二次贝塞尔抛物线跳入右侧收纳篮动画
+        const basketEl = document.getElementById('harvest-basket');
+        const bRect = basketEl.getBoundingClientRect();
+        const endX = bRect.left + bRect.width * 0.5;
+        const endY = bRect.top + bRect.height * 0.5;
+        const ctrlX = (startX + endX) * 0.5;
+        const ctrlY = Math.min(startY, endY) - 115;
+
+        const flyer = document.createElement('img');
+        flyer.className = 'flying-mushroom';
+        flyer.src = imgUrl;
+        flyer.style.width = `${sizePx}px`;
+        flyer.style.height = `${sizePx}px`;
+        document.getElementById('fx-layer').appendChild(flyer);
+
+        const duration = 420;
+        const t0 = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - t0) / duration);
+          // 缓动曲线
+          const u = 1 - t;
+          const x = u * u * startX + 2 * u * t * ctrlX + t * t * endX;
+          const y = u * u * startY + 2 * u * t * ctrlY + t * t * endY;
+          const scale = 1 - t * 0.62;
+          const rot = t * 18;
+          flyer.style.transform = `translate3d(${(x - sizePx * 0.5).toFixed(1)}px, ${(y - sizePx * 0.5).toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+          flyer.style.opacity = t > 0.85 ? String((1 - t) / 0.15) : '1';
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            flyer.remove();
+            basketEl.classList.remove('is-pop');
+            void basketEl.offsetWidth;
+            basketEl.classList.add('is-pop');
+          }
+        };
+        requestAnimationFrame(step);
+      },
+
+      openBasketModal() {
+        document.getElementById('basket-modal').classList.add('is-open');
+        this.renderBasketModal();
+      },
+
+      closeBasketModal() {
+        document.getElementById('basket-modal').classList.remove('is-open');
+      },
+
+      placeBackFromBasket(basketItemId) {
+        if (this.state.mushrooms.length >= this.state.maxCapacity) {
+          this.showToast('菌林已满，请先合成或扩容后再放回');
+          return;
+        }
+        const idx = this.state.basket.findIndex(x => x.id === basketItemId);
+        if (idx === -1) return;
+        const [item] = this.state.basket.splice(idx, 1);
+
+        const [minY, maxY] = this.getCurrentMap().safeYRange;
+        const normY = minY + Math.random() * (maxY - minY);
+        const worldX = Camera.wrap(Camera.x + (Math.random() - 0.5) * Math.min(160, Camera.viewportW * 0.4));
+
+        this.state.seq++;
+        this.mountMushroomEntity({
+          id: `m_${this.state.seq}`,
+          type: item.type,
+          stage: item.stage,
+          speciesId: item.speciesId,
+          variantId: item.variantId,
+          rarity: item.rarity,
+          file: item.file,
+          displayName: item.displayName,
+          subtitle: item.subtitle,
+          locked: false,
+          worldX,
+          normY
+        });
+
+        SoundFX.pop(false);
+        this.updateHUD();
+        this.renderMinimapDots();
+        this.renderBasketModal();
+        this.scheduleSave();
+        this.showToast(`已将「${item.displayName}」放回菌林`);
+      },
+
+      sellFromBasket(basketItemId) {
+        const idx = this.state.basket.findIndex(x => x.id === basketItemId);
+        if (idx === -1) return;
+        const [item] = this.state.basket.splice(idx, 1);
+        const gain = this.calcCompostValue(item);
+        this.state.coins += gain;
+        SoundFX.compost();
+        this.updateHUD();
+        this.renderBasketModal();
+        this.scheduleSave();
+        this.showToast(`售出「${item.displayName}」+${gain} 孢子币`);
+      },
+
+      openPosterForBasketItem(basketItemId) {
+        const item = this.state.basket.find(x => x.id === basketItemId);
+        if (!item) return;
+        this.closeBasketModal();
+        document.getElementById('poster-modal').classList.add('is-open');
+        this.renderPosterCanvas(item);
+      },
+
+      renderBasketModal() {
+        const count = this.state.basket.length;
+        document.getElementById('basket-summary').textContent =
+          count > 0 ? `已采摘 ${count} 株菌子 · 可随时放回草地合成或导出海报` : '点击草地上的成熟菌子即可自动跳入篮中';
+
+        const body = document.getElementById('basket-body');
+        if (count === 0) {
+          body.innerHTML = `<div class="basket-empty">收纳篮空空如也。<br/>轻点草地上任意未锁定的成熟菌子，它就会自己跳进篮子里！</div>`;
+          return;
+        }
+
+        const inHost = Boolean(window.parent && window.parent !== window);
+        body.innerHTML = `<div class="basket-grid">${this.state.basket.map(item => {
+          const val = this.calcCompostValue(item);
+          return `
+            <div class="basket-item-card">
+              <img src="${this.getAssetUrl(item.file)}" loading="lazy" alt="${item.displayName}" />
+              <div class="basket-item-name">${item.displayName}</div>
+              <div class="basket-item-meta">${RARITY_LABEL[item.rarity] || '凡品'} · ${STAGE_LABEL[item.stage] || ''}</div>
+              <div class="basket-item-actions" style="flex-wrap:wrap;">
+                <button type="button" class="basket-mini-btn primary" data-act="place" data-id="${item.id}">放回</button>
+                <button type="button" class="basket-mini-btn" data-act="poster" data-id="${item.id}">海报</button>
+                <button type="button" class="basket-mini-btn" data-act="sell" data-id="${item.id}">+${val}</button>
+                ${inHost ? `<button type="button" class="basket-mini-btn" data-act="backpack" data-id="${item.id}">行囊</button><button type="button" class="basket-mini-btn" data-act="forward" data-id="${item.id}">转发</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}</div>`;
+
+        body.querySelectorAll('.basket-mini-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.act;
+            const id = btn.dataset.id;
+            if (act === 'place') this.placeBackFromBasket(id);
+            else if (act === 'poster') this.openPosterForBasketItem(id);
+            else if (act === 'sell') this.sellFromBasket(id);
+            else if (act === 'backpack') {
+              const target = this.state.basket.find(x => x.id === id);
+              if (target && window.MushroomGardenHostBridge) window.MushroomGardenHostBridge.saveToBackpack(target);
+            } else if (act === 'forward') {
+              const target = this.state.basket.find(x => x.id === id);
+              if (target && window.MushroomGardenHostBridge) window.MushroomGardenHostBridge.forwardToChat(target);
+            }
+          });
+        });
+      },
+
+      updateCompostUI() {
+        const basket = document.getElementById('compost-basket');
+        const label = document.getElementById('compost-label');
+        const fill = document.getElementById('compost-fill');
+        if (this.state.fertileReady) {
+          basket.classList.add('is-fertile');
+          label.textContent = '丰沃时刻就绪';
+          fill.style.width = '100%';
+        } else {
+          basket.classList.remove('is-fertile');
+          label.textContent = `堆肥竹篓 · ${this.state.compostEnergy}%`;
+          fill.style.width = `${this.state.compostEnergy}%`;
+        }
+      },
+
+      renderMinimapDots() {
+        const container = document.getElementById('minimap-dots');
+        container.innerHTML = this.state.mushrooms.map(m => {
+          const pct = (Camera.wrap(m.worldX) / Camera.periodW) * 100;
+          return `<div class="minimap-dot ${m.stage === 'sprout' ? 'is-sprout' : ''}" style="left:${pct.toFixed(2)}%"></div>`;
+        }).join('');
+      },
+
+      spawnFloatingFX(screenX, screenY, text, color = '#4A3828') {
+        const layer = document.getElementById('fx-layer');
+        const el = document.createElement('div');
+        el.className = 'float-fx';
+        el.style.left = `${Math.max(70, Math.min(Camera.viewportW - 70, screenX))}px`;
+        el.style.top = `${Math.max(88, Math.min(Camera.viewportH - 90, screenY))}px`;
+        el.style.color = color;
+        el.textContent = text;
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 1260);
+      },
+
+      renderScene() {
+        // 拖拽蘑菇靠近屏幕左右边缘时触发边缘自动跟屏（Edge Auto-Panning）
+        if (this.draggingId && this.dragMoved) {
+          const panned = Camera.edgePan(this.dragScreenX);
+          if (panned) {
+            const m = this.state.mushrooms.find(x => x.id === this.draggingId);
+            if (m) {
+              this.syncDraggedMushroomPos(m, this.dragScreenX, this.dragScreenY);
+              this.evaluateDragTargets(m, this.dragScreenX, this.dragScreenY);
+            }
+          }
+        }
+
+        const camLeft = Camera.x - Camera.viewportW * 0.5;
+        const baseTileIndex = Math.floor(camLeft / Camera.tileW);
+
+        for (let i = 0; i < 3; i++) {
+          const tileIdx = baseTileIndex + i;
+          const screenX = tileIdx * Camera.tileW - camLeft;
+          const isMirrored = Math.abs(tileIdx) % 2 === 1;
+          const el = this.tileEls[i];
+          el.style.transform = `translate3d(${screenX.toFixed(2)}px, ${Camera.bgTop}px, 0) scaleX(${isMirrored ? -1 : 1})`;
+        }
+
+        const vw = Camera.viewportW;
+        for (const m of this.state.mushrooms) {
+          const screenX = Camera.worldToScreenX(m.worldX);
+          const isDragged = m.id === this.draggingId && this.dragMoved;
+          const sizePx = Math.round((STAGE_SIZE_PX[m.stage] || 78) * Camera.zoom);
+          if (!isDragged && (screenX < -sizePx - 40 || screenX > vw + sizePx + 40)) {
+            if (m.el.style.display !== 'none') m.el.style.display = 'none';
+            continue;
+          }
+          if (m.el.style.display === 'none') m.el.style.display = 'flex';
+
+          if (m.el._lastSize !== sizePx) {
+            m.el.style.width = `${sizePx}px`;
+            m.el.style.height = `${sizePx}px`;
+            m.el._lastSize = sizePx;
+          }
+          const screenY = Camera.worldToScreenY(m.normY);
+          m.el.style.transform = `translate3d(${(screenX - sizePx * 0.5).toFixed(1)}px, ${(screenY - sizePx).toFixed(1)}px, 0)`;
+          if (!isDragged) {
+            m.el.style.zIndex = Math.floor(m.normY * 1000);
+          }
+        }
+
+        const vpEl = document.getElementById('minimap-viewport');
+        const viewRatio = Math.min(1, Camera.viewportW / Camera.periodW);
+        const centerRatio = Camera.wrap(Camera.x) / Camera.periodW;
+        const leftPct = Math.max(0, Math.min(100 - viewRatio * 100, (centerRatio - viewRatio * 0.5) * 100));
+        vpEl.style.width = `${(viewRatio * 100).toFixed(2)}%`;
+        vpEl.style.left = `${leftPct.toFixed(2)}%`;
+      },
+
+      showToast(msg) {
+        const bar = document.getElementById('toast-bar');
+        bar.textContent = msg;
+        bar.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => bar.classList.remove('show'), 2400);
+      },
+
+      loop() {
+        Camera.update(this.isPanning || (Boolean(this.draggingId) && this.dragMoved));
+        this.renderScene();
+        AmbientFX.render(Camera.x);
+        requestAnimationFrame(() => this.loop());
+      }
+    };
+
+    const MushroomGardenHostBridge = {
+      isInHost: Boolean(window.parent && window.parent !== window),
+      post(msg) {
+        if (!this.isInHost) return;
+        try { window.parent.postMessage(msg, '*'); } catch (_) {}
+      },
+      buildPayload(m) {
+        if (!m) return null;
+        const sp = GardenApp.getSpeciesById ? GardenApp.getSpeciesById(m.speciesId) : null;
+        const mapDef = GardenApp.getCurrentMap ? GardenApp.getCurrentMap() : { name: '南阳林涧' };
+        const tierMap = { sprout: 1, stunted: 1, s: 2, m: 3, l: 4 };
+        const tier = tierMap[m.stage] || 3;
+        const rarityText = RARITY_LABEL[m.rarity] || '凡品';
+        const val = GardenApp.calcCompostValue ? GardenApp.calcCompostValue(m) : 0;
+        const dexProg = `${(GardenApp.state && GardenApp.state.unlockedFiles ? GardenApp.state.unlockedFiles.length : 0)}/${MUSHROOM_MANIFEST.totalAssets}`;
+        return {
+          speciesId: m.speciesId || '',
+          name: m.displayName || (sp ? sp.name : '南阳灵菌'),
+          file: m.file || '',
+          imagePath: m.file ? `${MUSHROOM_MANIFEST.assetBaseDir}/${m.file}` : '',
+          rarity: rarityText,
+          tier,
+          genus: sp ? sp.name : '南阳灵菌',
+          habitat: mapDef ? mapDef.name : '南阳林涧',
+          value: val,
+          dexProgress: dexProg,
+          desc: `${rarityText} · ${STAGE_LABEL[m.stage] || '成熟体'}，采自${mapDef ? mapDef.name : '南阳林涧'}。`
+        };
+      },
+      saveToBackpack(m) {
+        const payload = this.buildPayload(m);
+        if (!payload) return;
+        this.post({ type: 'MUSHROOM_GARDEN_SAVE_BACKPACK', reqId: 'bp_' + Date.now(), payload });
+      },
+      forwardToChat(m) {
+        const payload = this.buildPayload(m);
+        if (!payload) return;
+        this.post({ type: 'MUSHROOM_GARDEN_FORWARD_CHAT', reqId: 'fwd_' + Date.now(), payload });
+      },
+      notifyOrderReward(payload) {
+        if (!this.isInHost || !payload) return;
+        this.post({ type: 'MUSHROOM_GARDEN_ORDER_REWARD', reqId: 'ord_' + Date.now(), payload });
+      },
+      closeToHost() {
+        try { GardenApp.saveGame(); } catch (_) {}
+        this.post({ type: 'MUSHROOM_GARDEN_CLOSE' });
+      },
+      init() {
+        if (!this.isInHost) return;
+        const backBtn = document.getElementById('btn-host-back');
+        if (backBtn) {
+          backBtn.style.display = '';
+          backBtn.addEventListener('click', () => this.closeToHost());
+        }
+        const bpBtn = document.getElementById('btn-poster-backpack');
+        if (bpBtn) {
+          bpBtn.style.display = '';
+          bpBtn.addEventListener('click', () => {
+            if (GardenApp._currentPosterMushroom) this.saveToBackpack(GardenApp._currentPosterMushroom);
+          });
+        }
+        const fwdBtn = document.getElementById('btn-poster-forward');
+        if (fwdBtn) {
+          fwdBtn.style.display = '';
+          fwdBtn.addEventListener('click', () => {
+            if (GardenApp._currentPosterMushroom) this.forwardToChat(GardenApp._currentPosterMushroom);
+          });
+        }
+        window.addEventListener('message', async (ev) => {
+          const data = ev.data;
+          if (!data || typeof data !== 'object' || !data.type) return;
+          if (data.type === 'MUSHROOM_GARDEN_FLUSH_SAVE') {
+            try { GardenApp.saveGame(); } catch (_) {}
+            this.post({ type: 'MUSHROOM_GARDEN_SAVE_FLUSHED' });
+            return;
+          }
+          if (data.type === 'MUSHROOM_GARDEN_HOST_SYNC' && Array.isArray(data.clients)) {
+            window.__HOST_CLIENTS__ = data.clients;
+            try {
+              GardenApp.clientPool = await ClientAvatarResolver.loadClientPool();
+              if (GardenApp.state && Array.isArray(GardenApp.state.orders) && GardenApp.clientPool.length > 0) {
+                for (let i = 0; i < GardenApp.state.orders.length; i++) {
+                  const ord = GardenApp.state.orders[i];
+                  if (!ord) continue;
+                  const exact = GardenApp.clientPool.find(c => c.name === ord.clientName);
+                  if (exact && exact.raw && exact.raw.avatar) {
+                    ord.clientAvatar = exact.raw.avatar;
+                    ord.clientId = exact.id;
+                  } else if (ord.clientId && String(ord.clientId).startsWith('npc_')) {
+                    const picked = GardenApp.clientPool[i % GardenApp.clientPool.length];
+                    if (picked) {
+                      ord.clientId = picked.id;
+                      ord.clientName = picked.name;
+                      ord.clientAvatar = (picked.raw && picked.raw.avatar) || '';
+                    }
+                  }
+                }
+                if (document.getElementById('order-modal') && document.getElementById('order-modal').classList.contains('is-open')) {
+                  GardenApp.renderOrderModal();
+                }
+              }
+            } catch (_) {}
+          }
+        });
+        this.post({ type: 'MUSHROOM_GARDEN_READY' });
+      }
+    };
+    window.MushroomGardenHostBridge = MushroomGardenHostBridge;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      GardenApp.init();
+      MushroomGardenHostBridge.init();
+    });
+  </script>
+</body>
+</html>
