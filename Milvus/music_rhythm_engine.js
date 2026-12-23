@@ -18,22 +18,31 @@
     customAudioSfx: "percussion", // "percussion" | "same" | "mute"
     difficulty: "normal",         // "easy" | "normal" | "hard"
     offsetMs: 0,                  // -150 ~ +150
-    reverb: true
+    reverb: true,
+    sceneMode: "guqin"            // "guqin" (古琴七弦) | "xiao_ripple" (水榭玉箫圆环扩散)
   };
 
+  let _runtimePrefs = null;
+
   function getPrefs() {
+    if (_runtimePrefs) return { ..._runtimePrefs };
     try {
       const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
-      return { ...DEFAULT_PREFS, ...(saved && typeof saved === "object" ? saved : {}) };
+      _runtimePrefs = { ...DEFAULT_PREFS, ...(saved && typeof saved === "object" ? saved : {}) };
+      return { ..._runtimePrefs };
     } catch (e) {
-      return { ...DEFAULT_PREFS };
+      _runtimePrefs = { ...DEFAULT_PREFS };
+      return { ..._runtimePrefs };
     }
   }
 
   function savePrefs(patch) {
     const next = { ...getPrefs(), ...(patch || {}) };
+    _runtimePrefs = { ...next };
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+    } catch (e) {}
+    try {
       global.dispatchEvent(new CustomEvent("music-rhythm-prefs-changed", { detail: next }));
     } catch (e) {}
     return next;
@@ -648,6 +657,79 @@
           }
         },
         `${curInst.icon} ${curInst.name}`
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          onPointerDown: (e) => {
+            e.stopPropagation();
+          },
+          onClick: (e) => {
+            e.stopPropagation();
+            const cur = getPrefs();
+            const order = ["guqin", "xiao_ripple", "konghou_maple"];
+            const curIdx = order.indexOf(cur.sceneMode);
+            const nextMode = order[(curIdx + 1) % order.length];
+            if (global.MusicXiaoRippleSceneEngine && typeof global.MusicXiaoRippleSceneEngine.resetTransientState === "function") {
+              global.MusicXiaoRippleSceneEngine.resetTransientState();
+            }
+            if (global.MusicKonghouSceneEngine && typeof global.MusicKonghouSceneEngine.resetTransientState === "function") {
+              global.MusicKonghouSceneEngine.resetTransientState();
+            }
+            const next = savePrefs({ sceneMode: nextMode });
+            setPrefs(next);
+          },
+          title:
+            prefs.sceneMode === "xiao_ripple"
+              ? "当前：水榭玉箫（点击切换秋枫箜篌）"
+              : prefs.sceneMode === "konghou_maple"
+              ? "当前：秋枫箜篌（点击切回古琴七弦）"
+              : "当前：古琴七弦（点击切换水榭玉箫）",
+          style: {
+            background:
+              prefs.sceneMode === "xiao_ripple"
+                ? "rgba(79, 109, 96, 0.92)"
+                : prefs.sceneMode === "konghou_maple"
+                ? "rgba(156, 86, 56, 0.92)"
+                : "rgba(255, 250, 240, 0.92)",
+            padding: "4px 8px",
+            borderRadius: 20,
+            fontSize: "0.76rem",
+            color: prefs.sceneMode === "guqin" || !prefs.sceneMode ? "#5D4037" : "#FAF6EE",
+            cursor: "pointer",
+            fontWeight: "bold",
+            whiteSpace: "nowrap",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            touchAction: "manipulation",
+            border:
+              prefs.sceneMode === "xiao_ripple"
+                ? "1px solid rgba(235,206,152,0.55)"
+                : prefs.sceneMode === "konghou_maple"
+                ? "1px solid rgba(255,214,162,0.58)"
+                : "1px solid rgba(212,184,138,0.75)"
+          }
+        },
+        prefs.sceneMode === "konghou_maple"
+          ? h(
+              "svg",
+              { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+              h("path", { d: "M5 20V8c0-3 3-5 8-5h6" }),
+              h("line", { x1: 9, y1: 6, x2: 9, y2: 19 }),
+              h("line", { x1: 13, y1: 5, x2: 13, y2: 19 }),
+              h("line", { x1: 17, y1: 5, x2: 17, y2: 19 }),
+              h("line", { x1: 5, y1: 19, x2: 20, y2: 19 })
+            )
+          : h(
+              "svg",
+              { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+              h("circle", { cx: 12, cy: 12, r: 9 }),
+              h("circle", { cx: 12, cy: 12, r: 4.5 }),
+              h("line", { x1: 12, y1: 12, x2: 12, y2: 21 })
+            ),
+        prefs.sceneMode === "xiao_ripple" ? "水榭" : prefs.sceneMode === "konghou_maple" ? "箜篌" : "古琴"
       ),
       h(
         "div",

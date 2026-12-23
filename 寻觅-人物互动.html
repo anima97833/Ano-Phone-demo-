@@ -1,0 +1,3791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>寻觅 · 自定义人物互动</title>
+  <style>
+    :root {
+      --gold-ink: #F5E6C8;
+      --gold-border: rgba(235, 206, 152, 0.52);
+      --dark-glass: rgba(24, 28, 26, 0.72);
+      --paper-bg: rgba(250, 245, 236, 0.94);
+      --paper-ink: #3E2E22;
+      --paper-muted: #7C6955;
+      --cinnabar: #B84233;
+      --jade: #3F5D54;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #141E20;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Songti SC", "Microsoft YaHei", serif;
+      color: var(--gold-ink);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* =====================================================
+     * 双页舞台容器（PC 端居中定比 + 氛围暗晕，手机端全屏贴合）
+     * ===================================================== */
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #24383B 0%, #10191B 75%);
+    }
+
+    .page-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 1;
+      transform: scale(1.02);
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.32s;
+    }
+    .page-view.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 10;
+      transform: scale(1);
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+
+    #xunmi-slots-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    #xunmi-slots-layer.is-swiping {
+      transition: none;
+    }
+
+    /* 寻觅页底部分页点（极简裸点，无容器无箭头，点击圆点或左右滑翻页） */
+    .xunmi-dots {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .xunmi-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(250, 244, 228, 0.45);
+      box-shadow: 0 1px 4px rgba(10, 22, 24, 0.35);
+      cursor: pointer;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .xunmi-dot.is-active {
+      width: 20px;
+      background: #FAF2E0;
+    }
+    .xunmi-dot.has-featured {
+      box-shadow: 0 0 7px rgba(246, 210, 139, 0.9);
+      background: #F6D28B;
+    }
+
+    /* 页面 1：寻觅水波名录画幅 (电脑端定比居中，手机端 100% 全屏无黑边) */
+    .xunmi-stage {
+      position: relative;
+      height: 100dvh;
+      max-width: 100vw;
+      aspect-ratio: 1005 / 2000;
+      container-type: inline-size;
+      overflow: hidden;
+      background: #2D4A4B;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+    }
+    .xunmi-stage .stage-bg-img {
+      object-fit: fill;
+    }
+    @media (max-width: 640px), (orientation: portrait) {
+      .xunmi-stage {
+        width: 100vw;
+        height: 100dvh;
+        aspect-ratio: auto;
+        box-shadow: none;
+      }
+    }
+
+    .stage-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* 寻觅池面实时动态水波纹画布 */
+    #xunmi-water-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* 顶部极简编辑名录入口 */
+    .xunmi-top-bar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .g-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-border);
+      background: var(--dark-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--gold-ink);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease;
+    }
+    .g-pill:active { transform: scale(0.94); }
+    .g-pill svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .g-pill.is-on {
+      background: rgba(184, 66, 51, 0.88);
+      border-color: rgba(255, 224, 180, 0.65);
+    }
+
+    /* 寻觅 5 席水波圆池头像 */
+    .pond-avatar-slot {
+      position: absolute;
+      width: 21.6%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.22s ease;
+    }
+    .pond-avatar-slot:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+
+    .pond-avatar-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: radial-gradient(circle at 40% 35%, rgba(235, 248, 245, 0.28), rgba(38, 72, 74, 0.42));
+      border: 1.5px solid rgba(240, 232, 206, 0.52);
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.22), 0 4px 14px rgba(10, 24, 26, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: rgba(248, 242, 224, 0.92);
+    }
+    .pond-avatar-slot.is-featured .pond-avatar-inner {
+      border-color: #F6D28B;
+      box-shadow: 0 0 16px rgba(246, 210, 139, 0.68), inset 0 0 10px rgba(255, 245, 214, 0.35);
+    }
+
+    .pond-avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pond-avatar-initial {
+      font-size: 7.2cqw;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 6px rgba(14, 30, 32, 0.55);
+    }
+    .pond-avatar-hint {
+      font-size: 2.6cqw;
+      opacity: 0.72;
+      margin-top: 0.8cqw;
+    }
+
+    /* 编辑名录模式下浮现编辑小圆标 */
+    .pond-edit-badge {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(16, 26, 28, 0.52);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1cqw;
+      color: #F8ECD2;
+      font-size: 3.1cqw;
+      font-weight: 700;
+    }
+    .pond-edit-badge svg {
+      width: 5cqw;
+      height: 5cqw;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .xunmi-stage.is-editing-roster .pond-edit-badge {
+      display: flex;
+    }
+
+    /* 水波点击扩散涟漪 */
+    .pond-ripple {
+      position: absolute;
+      inset: -12%;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 234, 204, 0.85);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .pond-avatar-slot.is-rippling .pond-ripple {
+      animation: pondWave 0.55s ease-out forwards;
+    }
+    @keyframes pondWave {
+      0% { transform: scale(0.88); opacity: 0.9; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+
+    /* 朱红竖排人名木牌 */
+    .pond-nameplate {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 7.2%;
+      height: 11.8%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 3.9cqw;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #F9ECD2;
+      text-shadow: 0 1px 3px rgba(48, 14, 10, 0.78);
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    /* =====================================================
+     * 页面 2：人物互动页画幅 (900 × 2000)
+     * ===================================================== */
+    .char-stage {
+      position: relative;
+      height: 100dvh;
+      max-width: 100vw;
+      aspect-ratio: 900 / 2000;
+      container-type: inline-size;
+      overflow: hidden;
+      background: #2A1E1E;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
+      touch-action: none;
+    }
+    @media (max-width: 640px), (orientation: portrait) {
+      .char-stage {
+        width: 100vw;
+        height: 100dvh;
+        aspect-ratio: auto;
+        box-shadow: none;
+      }
+    }
+
+    /* 人物立绘容器（所有热区归一化绑定在此容器内，缩放/位移永不跑偏） */
+    .portrait-viewport {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .portrait-rig {
+      position: relative;
+      width: 92%;
+      height: 86%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: center bottom;
+      pointer-events: auto;
+      will-change: transform;
+    }
+
+    .portrait-breathe-wrap {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      display: inline-flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .portrait-rig.is-breathing .portrait-breathe-wrap {
+      animation: charBreathe 4.2s ease-in-out infinite;
+    }
+    @keyframes charBreathe {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-0.55%) scaleY(1.006); }
+    }
+
+    .portrait-img {
+      display: block;
+      max-width: 100%;
+      max-height: 86dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 8px 20px rgba(24, 14, 10, 0.35));
+    }
+
+    /* 热区图层（作为 portrait-breathe-wrap 子节点，严格 0~100% 绑定立绘自身） */
+    .hotspot-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: auto;
+    }
+
+    /* 立绘点触反馈动效 */
+    .portrait-img.fx-hop {
+      animation: portraitHop 0.36s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+    @keyframes portraitHop {
+      0% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-10px) scale(1.025); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .portrait-img.fx-shake {
+      animation: portraitShake 0.38s ease-in-out;
+    }
+    @keyframes portraitShake {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-6px) rotate(-0.8deg); }
+      52% { transform: translateX(6px) rotate(0.8deg); }
+      78% { transform: translateX(-3px); }
+    }
+    .portrait-img.fx-glow {
+      animation: portraitGlow 0.55s ease-out;
+    }
+    @keyframes portraitGlow {
+      0% { filter: drop-shadow(0 0 0 rgba(250, 218, 150, 0)); }
+      40% { filter: drop-shadow(0 0 22px rgba(250, 218, 150, 0.95)); }
+      100% { filter: drop-shadow(0 8px 20px rgba(24, 14, 10, 0.35)); }
+    }
+
+    /* 点触瞬间的鎏金光晕涟漪 */
+    .touch-ripple {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      margin-left: -28px;
+      margin-top: -28px;
+      border-radius: 50%;
+      border: 2px solid rgba(250, 224, 166, 0.92);
+      background: radial-gradient(circle, rgba(255, 240, 198, 0.38) 0%, rgba(255, 240, 198, 0) 70%);
+      pointer-events: none;
+      z-index: 15;
+      animation: touchBurst 0.52s ease-out forwards;
+    }
+    @keyframes touchBurst {
+      0% { transform: scale(0.35); opacity: 1; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* 可视化热区框（仅在热区编辑 Tab 显形） */
+    .hotspot-box {
+      position: absolute;
+      border: 1.5px dashed rgba(248, 218, 150, 0.85);
+      background: rgba(246, 206, 128, 0.18);
+      border-radius: 10px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: move;
+      touch-action: none;
+      box-sizing: border-box;
+    }
+    .hotspot-box.is-ellipse {
+      border-radius: 50%;
+    }
+    .hotspot-box.is-selected {
+      border: 2px solid #FDE68A;
+      background: rgba(245, 190, 96, 0.3);
+      box-shadow: 0 0 14px rgba(253, 230, 138, 0.55);
+      z-index: 12;
+    }
+    .char-stage.is-hotspot-edit .hotspot-box {
+      display: flex;
+    }
+    .hs-label {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(22, 18, 16, 0.78);
+      color: #FAF0D8;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hs-resize-handle {
+      position: absolute;
+      right: -7px;
+      bottom: -7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FDE68A;
+      border: 2px solid #2A1E18;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: none;
+    }
+    .hotspot-box.is-selected .hs-resize-handle {
+      display: block;
+    }
+
+    /* =====================================================
+     * Phase 2 & 3: 底部装扮 & 热区可视化编辑抽屉
+     * ===================================================== */
+    .editor-drawer {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%) translateY(105%);
+      width: min(100vw, 440px);
+      max-height: 54dvh;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px 20px 0 0;
+      background: rgba(24, 22, 20, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-border);
+      border-bottom: none;
+      color: var(--gold-ink);
+      box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.52);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .editor-drawer.is-open {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .drawer-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid rgba(235, 206, 152, 0.2);
+      flex-shrink: 0;
+    }
+    .drawer-tab {
+      flex: 1;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(235, 206, 152, 0.28);
+      background: rgba(255, 245, 224, 0.06);
+      color: rgba(245, 230, 200, 0.8);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .drawer-tab.is-active {
+      background: rgba(212, 163, 89, 0.28);
+      border-color: #E8C27A;
+      color: #FFF4DC;
+    }
+    .drawer-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(235, 206, 152, 0.3);
+      background: rgba(255, 245, 224, 0.08);
+      color: var(--gold-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .drawer-close-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drawer-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drawer-panel.is-active {
+      display: flex;
+    }
+
+    .ed-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ed-label {
+      font-size: 11px;
+      color: rgba(245, 230, 200, 0.78);
+      min-width: 62px;
+      flex-shrink: 0;
+    }
+    .ed-btn {
+      flex: 1;
+      min-width: 82px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(235, 206, 152, 0.36);
+      background: rgba(255, 245, 224, 0.1);
+      color: var(--gold-ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ed-btn.primary {
+      background: rgba(184, 66, 51, 0.85);
+      border-color: rgba(255, 220, 180, 0.55);
+      color: #FFF8EE;
+    }
+    .ed-btn.danger {
+      background: rgba(127, 29, 29, 0.65);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #FECACA;
+    }
+    .ed-range {
+      flex: 1;
+      accent-color: #E8C27A;
+    }
+    .ed-val {
+      font-size: 11px;
+      min-width: 40px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.86;
+    }
+    .ed-input, .ed-select, .ed-textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(235, 206, 152, 0.32);
+      background: rgba(14, 12, 10, 0.55);
+      color: #FAF2E4;
+      font-size: 12px;
+      padding: 7px 10px;
+      outline: none;
+      font-family: inherit;
+    }
+    .ed-textarea {
+      min-height: 64px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .ed-input:focus, .ed-select:focus, .ed-textarea:focus {
+      border-color: #E8C27A;
+    }
+
+    .hs-chip-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .hs-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(235, 206, 152, 0.35);
+      background: rgba(255, 245, 224, 0.08);
+      color: var(--gold-ink);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .hs-chip.is-active {
+      background: #D4A359;
+      border-color: #FDE68A;
+      color: #241A12;
+    }
+
+    .ed-section-box {
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255, 245, 224, 0.05);
+      border: 1px solid rgba(235, 206, 152, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 空立绘引导占位卡片 */
+    .portrait-empty-guide {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 72%;
+      padding: 18px 16px;
+      border-radius: 16px;
+      border: 1px dashed rgba(245, 230, 200, 0.55);
+      background: rgba(24, 18, 16, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      color: var(--gold-ink);
+      z-index: 7;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .portrait-empty-guide h3 {
+      margin: 0 0 6px;
+      font-size: 4.5cqw;
+      font-weight: 800;
+    }
+    .portrait-empty-guide p {
+      margin: 0;
+      font-size: 3.1cqw;
+      opacity: 0.84;
+      line-height: 1.5;
+    }
+
+    /* 下方文字区（精准对标 人物页-示例.jpg 的黑金半透渐变台词条） */
+    .dialogue-strip {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 69%;
+      min-height: 7.2%;
+      padding: 2.8cqw 5cqw;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(90deg, rgba(20, 16, 14, 0) 0%, rgba(20, 16, 14, 0.76) 16%, rgba(20, 16, 14, 0.76) 84%, rgba(20, 16, 14, 0) 100%);
+      border-top: 1px solid rgba(240, 214, 168, 0.28);
+      border-bottom: 1px solid rgba(240, 214, 168, 0.28);
+      color: #FAF2E4;
+      font-size: 3.7cqw;
+      line-height: 1.55;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .dialogue-strip.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================
+     * 独立古风悬浮控件层（与 人物页.jpg 原画按钮位置重合，换背景依然完整可用）
+     * ===================================================== */
+    .char-ui-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .char-stage.is-pure-view .char-ui-layer {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 左上角：眼睛（纯净赏析模式） */
+    .btn-eye {
+      position: absolute;
+      left: 5.5%;
+      top: 10.6%;
+      width: 9.2%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 1px solid var(--gold-border);
+      background: rgba(34, 26, 24, 0.66);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--gold-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      padding: 0;
+    }
+    .btn-eye svg {
+      width: 56%;
+      height: 56%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 右上角：首位展示 */
+    .btn-featured {
+      position: absolute;
+      right: 3.2%;
+      top: 10.6%;
+      height: 3.4%;
+      min-height: 26px;
+      padding: 0 3.2cqw;
+      border-radius: 999px;
+      border: 1px solid rgba(235, 206, 152, 0.38);
+      background: rgba(28, 22, 20, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--gold-ink);
+      font-size: 3.3cqw;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 1.5cqw;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .btn-featured svg {
+      width: 3.6cqw;
+      height: 3.6cqw;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .btn-featured.is-checked svg {
+      stroke: #7AE582;
+    }
+
+    /* 右上角：返回寻觅 */
+    .btn-back-xunmi {
+      position: absolute;
+      right: 0;
+      top: 15.4%;
+      height: 4.1%;
+      min-height: 30px;
+      padding: 0 4.2cqw 0 3.8cqw;
+      border-radius: 999px 0 0 999px;
+      border: 1px solid var(--gold-border);
+      border-right: none;
+      background: linear-gradient(90deg, rgba(34, 26, 24, 0.82), rgba(52, 38, 32, 0.72));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--gold-ink);
+      font-size: 3.5cqw;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: 1.6cqw;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .btn-back-xunmi svg {
+      width: 3.8cqw;
+      height: 3.8cqw;
+      fill: none;
+      stroke: #F3D59B;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 右下角：互动工坊按钮 */
+    .btn-interact {
+      position: absolute;
+      right: 4.4%;
+      bottom: 2.8%;
+      width: 12.8%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold-border);
+      background: radial-gradient(circle at 35% 30%, rgba(74, 58, 48, 0.84), rgba(26, 20, 18, 0.88));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--gold-ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5cqw;
+      cursor: pointer;
+      pointer-events: auto;
+      padding: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+    }
+    .btn-interact svg {
+      width: 44%;
+      height: 44%;
+      fill: none;
+      stroke: #F6DFB5;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .btn-interact span {
+      font-size: 2.8cqw;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* 右下角「互动」正上方：相伴番茄钟按钮 */
+    .btn-companion {
+      position: absolute;
+      right: 4.4%;
+      bottom: calc(2.8% + 15.2cqw);
+      width: 12.8%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold-border);
+      background: radial-gradient(circle at 35% 30%, rgba(62, 74, 68, 0.84), rgba(22, 26, 24, 0.88));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--gold-ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5cqw;
+      cursor: pointer;
+      pointer-events: auto;
+      padding: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-companion svg {
+      width: 42%;
+      height: 42%;
+      fill: none;
+      stroke: #F6DFB5;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .btn-companion span {
+      font-size: 2.8cqw;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .btn-companion.is-running {
+      border-color: #FDE68A;
+      box-shadow: 0 0 18px rgba(250, 212, 128, 0.65);
+    }
+
+    /* 立绘最顶部安全区：轻盈半透悬浮陪伴倒计时牌（纯净模式下仍可见，不挡脸与左右按钮） */
+    .companion-hud {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      min-width: 176px;
+      max-width: 78%;
+      padding: 5px 12px 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 248, 232, 0.28);
+      background: rgba(22, 26, 28, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #FFF9EE;
+      z-index: 26;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      pointer-events: auto;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .companion-hud.is-visible {
+      display: flex;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .companion-hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+    }
+    .companion-hud-task {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 250, 240, 0.92);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 120px;
+    }
+    .companion-hud-time {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #FEF0B8;
+      line-height: 1;
+    }
+    .companion-hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hud-mini-btn {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 248, 232, 0.26);
+      background: rgba(255, 250, 240, 0.12);
+      color: #FFF9EE;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .hud-mini-btn svg {
+      width: 10px;
+      height: 10px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .companion-hud-bar {
+      width: 100%;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255, 250, 240, 0.2);
+      overflow: hidden;
+    }
+    .companion-hud-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(232, 194, 122, 0.85), #FEF0B8);
+      transition: width 0.3s linear;
+    }
+
+    /* 相伴番茄钟卡片内部胶囊 */
+    .comp-pill-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .comp-chip {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(235, 206, 152, 0.3);
+      background: rgba(255, 245, 224, 0.07);
+      color: rgba(245, 230, 200, 0.86);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .comp-chip.is-active {
+      background: #D4A359;
+      border-color: #FDE68A;
+      color: #241A12;
+    }
+
+    /* 纯净模式恢复提示 */
+    #pure-exit-hint {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(20, 18, 16, 0.65);
+      color: rgba(248, 236, 210, 0.85);
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 30;
+    }
+    #pure-exit-hint.show { opacity: 1; }
+
+    /* =====================================================
+     * 轻量弹窗（Phase 1：名录席位编辑弹窗）
+     * ===================================================== */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(12, 16, 18, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .modal-mask.is-open { display: flex; }
+
+    .paper-card {
+      width: 100%;
+      max-width: 340px;
+      border-radius: 18px;
+      background: var(--paper-bg);
+      border: 1.5px solid #D4B88A;
+      color: var(--paper-ink);
+      padding: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .paper-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .paper-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .paper-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid #D4B88A;
+      background: #F4ECDD;
+      color: var(--paper-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .paper-close svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .avatar-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar-preview-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid #C8A26A;
+      background: #EADEC9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: #6B472A;
+      flex-shrink: 0;
+    }
+    .avatar-preview-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .paper-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #CDB38A;
+      background: #FFFDF8;
+      color: var(--paper-ink);
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+    .paper-input:focus {
+      border-color: var(--jade);
+    }
+
+    .paper-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .paper-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid #CDB38A;
+      background: #F4ECDD;
+      color: var(--paper-ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .paper-btn.primary {
+      background: var(--jade);
+      border-color: var(--jade);
+      color: #FAF6EE;
+    }
+
+    /* 顶部轻提示 */
+    #toast-bar {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 160;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(20, 26, 26, 0.88);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-ink);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-shell">
+    <!-- ==================== 页面 1：寻觅水波名录 ==================== -->
+    <section class="page-view is-active" id="page-xunmi">
+      <div class="xunmi-stage" id="xunmi-stage">
+        <img class="stage-bg-img" src="寻觅1.png" alt="寻觅" />
+        <canvas id="xunmi-water-canvas"></canvas>
+
+        <button class="g-pill" id="btn-host-back-space" type="button" title="返回情侣空间" style="display:none;position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;z-index:20;">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+          <span>返回</span>
+        </button>
+
+        <div class="xunmi-top-bar">
+          <button class="g-pill" id="btn-add-xunmi-page" type="button" style="display:none;" title="再扩充 1 页（+5 位角色席位）">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            <span>加一页</span>
+          </button>
+          <button class="g-pill" id="btn-toggle-roster-edit" type="button" title="编辑席位头像与人名">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+            </svg>
+            <span id="roster-edit-label">编辑名录</span>
+          </button>
+        </div>
+
+        <!-- 5 席水波头像与朱红竖名牌容器 -->
+        <div id="xunmi-slots-layer"></div>
+
+        <!-- 底部分页点（极简裸点） -->
+        <div class="xunmi-dots" id="xunmi-dots"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 页面 2：人物互动页 ==================== -->
+    <section class="page-view" id="page-character">
+      <div class="char-stage" id="char-stage">
+        <!-- Layer 1：背景层（默认 人物页.jpg，可替换自定义背景） -->
+        <img class="stage-bg-img" id="char-bg-img" src="人物页.jpg" alt="" />
+
+        <!-- Layer 2：人物立绘 + 归一化绑定热区层 -->
+        <div class="portrait-viewport">
+          <div class="portrait-rig is-breathing" id="portrait-rig">
+            <div class="portrait-breathe-wrap" id="portrait-breathe-wrap">
+              <img class="portrait-img" id="char-portrait-img" alt="" style="display:none;" />
+              <div class="hotspot-layer" id="hotspot-layer"></div>
+            </div>
+          </div>
+          <div class="portrait-empty-guide" id="portrait-empty-guide">
+            <h3 id="empty-guide-title">尚未上传人物立绘</h3>
+            <p>点击右下角「互动」可上传透明人物立绘、替换背景、自由绘制热区与台词</p>
+          </div>
+        </div>
+
+        <!-- Layer 3：黑金渐变文字区 -->
+        <div class="dialogue-strip" id="dialogue-strip">
+          <span id="dialogue-text"></span>
+        </div>
+
+        <!-- Layer 3.5：立绘上方悬浮陪伴倒计时牌 -->
+        <div class="companion-hud" id="companion-hud">
+          <div class="companion-hud-top">
+            <span class="companion-hud-task" id="companion-hud-task">专心致志</span>
+            <span class="companion-hud-time" id="companion-hud-time">25:00</span>
+            <div class="companion-hud-actions">
+              <button class="hud-mini-btn" id="btn-hud-pause" type="button" title="暂停或继续">
+                <svg viewBox="0 0 24 24" id="icon-hud-pause">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
+              </button>
+              <button class="hud-mini-btn" id="btn-hud-open" type="button" title="展开相伴设置">
+                <svg viewBox="0 0 24 24">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="companion-hud-bar">
+            <div class="companion-hud-fill" id="companion-hud-fill"></div>
+          </div>
+        </div>
+
+        <!-- Layer 4：独立古风悬浮控件层 -->
+        <div class="char-ui-layer" id="char-ui-layer">
+          <button class="btn-eye" id="btn-pure-view" type="button" title="纯净赏析模式（隐藏界面）">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+
+          <button class="btn-featured" id="btn-set-featured" type="button" title="设为首位展示角色">
+            <svg viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>首位展示</span>
+          </button>
+
+          <button class="btn-back-xunmi" id="btn-back-xunmi" type="button" title="返回寻觅水波页">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" />
+              <polygon points="10.5,10.5 15.5,8.5 13.5,13.5 8.5,15.5" />
+            </svg>
+            <span>寻觅</span>
+          </button>
+
+          <button class="btn-companion" id="btn-open-companion" type="button" title="相伴番茄钟与白噪音">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 3h12M6 21h12" />
+              <path d="M7 3v3.5c0 2.5 5 4 5 5.5s-5 3-5 5.5V21" />
+              <path d="M17 3v3.5c0 2.5-5 4-5 5.5s5 3 5 5.5V21" />
+            </svg>
+            <span>相伴</span>
+          </button>
+
+          <button class="btn-interact" id="btn-open-editor" type="button" title="装扮与热区互动工坊">
+            <svg viewBox="0 0 24 24">
+              <path d="M18 11V6a2 2 0 0 0-4 0v4" />
+              <path d="M14 10V5a2 2 0 0 0-4 0v6" />
+              <path d="M10 11V7a2 2 0 0 0-4 0v7a6 6 0 0 0 12 0v-3a2 2 0 0 0-4 0" />
+            </svg>
+            <span>互动</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 席位名录编辑弹窗（改名 + 上传圆形头像） -->
+  <div class="modal-mask" id="slot-edit-modal">
+    <div class="paper-card">
+      <div class="paper-head">
+        <span class="paper-title">编辑寻觅席位</span>
+        <button class="paper-close" id="btn-close-slot-modal" type="button">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="avatar-upload-row">
+        <div class="avatar-preview-circle" id="slot-avatar-preview">袁</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+          <button class="paper-btn primary" id="btn-pick-avatar" type="button">上传圆形头像</button>
+          <button class="paper-btn" id="btn-clear-avatar" type="button">清除头像</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--paper-muted);margin-bottom:4px;">人物姓名（竖排展示，建议 2~4 字）</div>
+        <input class="paper-input" id="slot-name-input" type="text" maxlength="6" placeholder="输入人物姓名" />
+      </div>
+
+      <div class="paper-btn-row">
+        <button class="paper-btn" id="btn-cancel-slot-edit" type="button">取消</button>
+        <button class="paper-btn primary" id="btn-save-slot-edit" type="button">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部装扮 & 热区可视化编辑抽屉（Phase 2 & 3） -->
+  <div class="editor-drawer" id="editor-drawer">
+    <div class="drawer-tabs">
+      <button class="drawer-tab is-active" type="button" data-ed-tab="dress">装扮与背景</button>
+      <button class="drawer-tab" type="button" data-ed-tab="hotspots">热区与差分</button>
+      <button class="drawer-tab" type="button" data-ed-tab="backup">备份与分享</button>
+      <button class="drawer-close-btn" id="btn-close-drawer" type="button" title="收起工坊">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Tab 1：立绘与背景装扮 -->
+      <div class="drawer-panel is-active" id="ed-panel-dress">
+        <div class="ed-row">
+          <button class="ed-btn primary" id="btn-upload-portrait" type="button">上传人物立绘</button>
+          <button class="ed-btn" id="btn-upload-bg" type="button">替换自定义背景</button>
+        </div>
+        <div class="ed-row">
+          <button class="ed-btn" id="btn-reset-bg" type="button">恢复默认晚霞</button>
+          <button class="ed-btn" id="btn-toggle-breathe" type="button">呼吸动效：开</button>
+          <button class="ed-btn" id="btn-reset-transform" type="button">重置站位</button>
+        </div>
+
+        <div class="ed-section-box">
+          <div class="ed-row">
+            <span class="ed-label">立绘缩放</span>
+            <input class="ed-range" id="range-scale" type="range" min="0.5" max="2.2" step="0.02" value="1" />
+            <span class="ed-val" id="val-scale">100%</span>
+          </div>
+          <div class="ed-row">
+            <span class="ed-label">左右位置</span>
+            <input class="ed-range" id="range-offset-x" type="range" min="-40" max="40" step="1" value="0" />
+            <span class="ed-val" id="val-offset-x">0%</span>
+          </div>
+          <div class="ed-row">
+            <span class="ed-label">上下位置</span>
+            <input class="ed-range" id="range-offset-y" type="range" min="-30" max="35" step="1" value="0" />
+            <span class="ed-val" id="val-offset-y">0%</span>
+          </div>
+        </div>
+
+        <div class="ed-section-box">
+          <div class="ed-label" style="min-width:auto;">默认点触台词（点到非热区时触发，每行一条随机轮播）</div>
+          <textarea class="ed-textarea" id="input-default-lines" placeholder="每行输入一句台词..."></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 2：可视化热区 & 表情差分立绘 -->
+      <div class="drawer-panel" id="ed-panel-hotspots">
+        <div class="ed-row">
+          <button class="ed-btn primary" id="btn-add-hotspot" type="button">+ 新增热区</button>
+          <span style="font-size:11px;opacity:0.78;">提示：直接在人物立绘上拖拽框体与右下角圆点缩放</span>
+        </div>
+
+        <div class="hs-chip-bar" id="hs-chip-bar"></div>
+
+        <div class="ed-section-box" id="hs-config-box" style="display:none;">
+          <div class="ed-row">
+            <span class="ed-label">部位名称</span>
+            <input class="ed-input" id="hs-input-label" type="text" maxlength="10" style="flex:1;" placeholder="如：发冠、耳畔、手腕" />
+          </div>
+          <div class="ed-row">
+            <span class="ed-label">形状 / 动效</span>
+            <select class="ed-select" id="hs-select-shape" style="flex:1;">
+              <option value="ellipse">椭圆热区</option>
+              <option value="rect">矩形热区</option>
+            </select>
+            <select class="ed-select" id="hs-select-effect" style="flex:1;">
+              <option value="glow">柔光涟漪</option>
+              <option value="hop">轻巧微跃</option>
+              <option value="shake">害羞轻颤</option>
+              <option value="none">无动效</option>
+            </select>
+          </div>
+          <div class="ed-row">
+            <span class="ed-label">轮播方式</span>
+            <select class="ed-select" id="hs-select-playmode" style="flex:1;">
+              <option value="random">随机台词</option>
+              <option value="seq">顺序轮播</option>
+            </select>
+          </div>
+          <div class="ed-row">
+            <span class="ed-label">差分立绘</span>
+            <button class="ed-btn" id="btn-upload-diff" type="button">上传临时表情差分</button>
+            <button class="ed-btn" id="btn-clear-diff" type="button" style="flex:0 0 auto;min-width:56px;">清除</button>
+          </div>
+          <div id="hs-diff-status" style="font-size:11px;color:#E8C27A;display:none;">已绑定表情差分立绘（点击该热区时临时切换，台词结束后复原）</div>
+          <div>
+            <div class="ed-label" style="margin-bottom:4px;">触发台词（每行一条）</div>
+            <textarea class="ed-textarea" id="hs-input-lines" placeholder="点击该部位时说的话，每行一条..."></textarea>
+          </div>
+          <div class="ed-row">
+            <button class="ed-btn" id="btn-test-hotspot" type="button">试听/预览触发</button>
+            <button class="ed-btn danger" id="btn-delete-hotspot" type="button">删除热区</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3：配置导入导出备份 -->
+      <div class="drawer-panel" id="ed-panel-backup">
+        <div class="ed-section-box">
+          <div style="font-size:12px;line-height:1.55;opacity:0.86;">
+            可将当前角色的头像、主立绘、背景、全部热区坐标、台词及表情差分立绘打包为一份 JSON 备份文件，随时跨设备恢复。
+          </div>
+          <div class="ed-row">
+            <button class="ed-btn primary" id="btn-export-slot" type="button">导出当前角色包</button>
+            <button class="ed-btn" id="btn-import-slot" type="button">导入角色包</button>
+          </div>
+        </div>
+        <div class="ed-row">
+          <button class="ed-btn danger" id="btn-clear-portrait" type="button">清除当前立绘</button>
+          <button class="ed-btn danger" id="btn-reset-slot" type="button">重置本席全部数据</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部「相伴」番茄钟与白噪音卡片 -->
+  <div class="editor-drawer" id="companion-drawer">
+    <div class="drawer-tabs">
+      <div style="flex:1;display:flex;align-items:center;gap:8px;padding-left:4px;">
+        <span style="font-size:14px;font-weight:800;color:#FFF4DC;">相伴计时</span>
+        <span id="comp-total-label" style="font-size:11px;color:rgba(245,230,200,0.72);">已相伴 0 分钟</span>
+      </div>
+      <button class="drawer-close-btn" id="btn-close-companion" type="button" title="收起相伴卡片">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- 1. 任务名称 -->
+      <div class="ed-section-box">
+        <div class="ed-row">
+          <span class="ed-label">相伴任务</span>
+          <input class="ed-input" id="comp-task-input" type="text" maxlength="16" style="flex:1;" placeholder="输入专注任务名称，如：阅读、学习" value="专心致志" />
+        </div>
+        <div class="comp-pill-group" id="comp-task-presets">
+          <button class="comp-chip" type="button" data-task="静心阅读">静心阅读</button>
+          <button class="comp-chip" type="button" data-task="专心学习">专心学习</button>
+          <button class="comp-chip" type="button" data-task="批阅公文">批阅公文</button>
+          <button class="comp-chip" type="button" data-task="构思绘卷">构思绘卷</button>
+        </div>
+      </div>
+
+      <!-- 2. 预计时长 -->
+      <div class="ed-section-box">
+        <div class="ed-row">
+          <span class="ed-label">预计时长</span>
+          <div class="comp-pill-group" id="comp-dur-presets" style="flex:1;">
+            <button class="comp-chip" type="button" data-min="15">15分</button>
+            <button class="comp-chip is-active" type="button" data-min="25">25分</button>
+            <button class="comp-chip" type="button" data-min="45">45分</button>
+            <button class="comp-chip" type="button" data-min="60">60分</button>
+          </div>
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">自定分钟</span>
+          <input class="ed-range" id="comp-dur-range" type="range" min="1" max="120" step="1" value="25" />
+          <span class="ed-val" id="comp-dur-val">25分</span>
+        </div>
+      </div>
+
+      <!-- 3. 内置古风白噪音 -->
+      <div class="ed-section-box">
+        <div class="ed-row">
+          <span class="ed-label">环境白噪</span>
+          <div class="comp-pill-group" id="comp-noise-group" style="flex:1;">
+            <button class="comp-chip is-active" type="button" data-noise="none">无声</button>
+            <button class="comp-chip" type="button" data-noise="rain">细雨</button>
+            <button class="comp-chip" type="button" data-noise="wind">松风</button>
+            <button class="comp-chip" type="button" data-noise="fire">围炉</button>
+            <button class="comp-chip" type="button" data-noise="stream">清泉</button>
+          </div>
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">白噪音量</span>
+          <input class="ed-range" id="comp-vol-range" type="range" min="0" max="100" step="1" value="55" />
+          <span class="ed-val" id="comp-vol-val">55%</span>
+        </div>
+      </div>
+
+      <!-- 4. 操作栏 -->
+      <div class="ed-row" id="comp-actions-idle">
+        <button class="ed-btn primary" id="btn-comp-start" type="button" style="height:36px;">开启相伴</button>
+      </div>
+      <div class="ed-row" id="comp-actions-running" style="display:none;">
+        <button class="ed-btn primary" id="btn-comp-pause" type="button" style="height:36px;">暂停</button>
+        <button class="ed-btn danger" id="btn-comp-stop" type="button" style="height:36px;">结束本次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏文件选择器 -->
+  <input type="file" id="input-avatar-file" accept="image/*" style="display:none;" />
+  <input type="file" id="input-portrait-file" accept="image/*" style="display:none;" />
+  <input type="file" id="input-bg-file" accept="image/*" style="display:none;" />
+  <input type="file" id="input-diff-file" accept="image/*" style="display:none;" />
+  <input type="file" id="input-import-json" accept="application/json,.json" style="display:none;" />
+
+  <div id="pure-exit-hint">轻点屏幕任意处退出纯净赏析</div>
+  <div id="toast-bar"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 寻觅 5 席精确锚点与默认占位角色配置
+    // =========================================================================
+    const XUNMI_SLOT_ANCHORS = [
+      { id: 'slot_0', defaultName: '袁基', avatarX: 74.5, avatarY: 15.6, nameX: 58.0, nameY: 24.8, defaultLine: '搅皱一池春水，却又浅尝辄止，是在……惩罚在下么？' },
+      { id: 'slot_1', defaultName: '傅融', avatarX: 24.5, avatarY: 31.8, nameX: 8.8,  nameY: 41.2, defaultLine: '账册还没核完，殿下若无要事，便在一旁安静待着。' },
+      { id: 'slot_2', defaultName: '刘辩', avatarX: 70.2, avatarY: 44.3, nameX: 53.3, nameY: 53.6, defaultLine: '你终于肯来寻我了……今日的风，倒比昨日暖些。' },
+      { id: 'slot_3', defaultName: '孙策', avatarX: 25.0, avatarY: 62.6, nameX: 8.8,  nameY: 71.8, defaultLine: '哈哈！难得偷闲，可愿同我去江边吹吹晚风？' },
+      { id: 'slot_4', defaultName: '左慈', avatarX: 70.5, avatarY: 77.3, nameX: 54.4, nameY: 86.2, defaultLine: '星轨微动，便知你会踏月而来。' }
+    ];
+
+    // 默认 3 页共 15 位占位故人（每页 5 席，老存档 5 席自动无缝补齐至 15 席，还支持继续加页）
+    const EXTRA_DEFAULT_ROSTER = [
+      { name: '杨修', line: '殿下今日兴致甚佳，不妨来听我讲一桩趣闻？' },
+      { name: '郭嘉', line: '风凉茶温，殿下坐近些，莫着了寒气。' },
+      { name: '贾诩', line: '此间清静，倒适合与殿下细议几句私话。' },
+      { name: '陈登', line: '刚得了尾鲜鲈，殿下可愿留步共尝？' },
+      { name: '董奉', line: '杏林春暖，今日脉象安稳，殿下不必忧心。' },
+      { name: '史子眇', line: '炉烟袅袅，殿下若倦了，便闭目小憩片刻。' },
+      { name: '陆逊', line: '书卷翻过半页，抬头便见殿下踏水而来。' },
+      { name: '张辽', line: '军务已毕，但听殿下差遣。' },
+      { name: '鲁肃', line: '钱粮皆已妥帖，殿下只管安心歇息便是。' },
+      { name: '颜良', line: '风起云涌，只要有我在，定护殿下周全。' }
+    ];
+
+    const IDB_NAME = 'XunMiStudioDB';
+    const IDB_VERSION = 1;
+    const META_STORE = 'meta_store';
+    const MEDIA_STORE = 'media_store';
+    const META_KEY = 'studio_meta_v1';
+
+    // =========================================================================
+    // 2. IndexedDB 双仓持久化引擎（meta_store 存配置 + media_store 存二进制 Blob）
+    // =========================================================================
+    const StudioDB = {
+      dbPromise: null,
+      urlCache: new Map(), // key -> ObjectURL（便于统一释放防内存泄漏）
+
+      open() {
+        if (this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB 不可用'));
+            return;
+          }
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE);
+            if (!db.objectStoreNames.contains(MEDIA_STORE)) db.createObjectStore(MEDIA_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return this.dbPromise;
+      },
+
+      async loadMeta() {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(META_STORE, 'readonly');
+            const req = tx.objectStore(META_STORE).get(META_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {
+          return null;
+        }
+      },
+
+      async saveMeta(meta) {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(META_STORE, 'readwrite');
+            tx.objectStore(META_STORE).put(meta, META_KEY);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {
+          return false;
+        }
+      },
+
+      async saveBlob(key, blob) {
+        const db = await this.open();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(MEDIA_STORE, 'readwrite');
+          tx.objectStore(MEDIA_STORE).put(blob, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+        this.revokeUrl(key);
+        const url = URL.createObjectURL(blob);
+        this.urlCache.set(key, url);
+        return url;
+      },
+
+      async deleteBlob(key) {
+        this.revokeUrl(key);
+        try {
+          const db = await this.open();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(MEDIA_STORE, 'readwrite');
+            tx.objectStore(MEDIA_STORE).delete(key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      },
+
+      async getBlob(key) {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(MEDIA_STORE, 'readonly');
+            const req = tx.objectStore(MEDIA_STORE).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {
+          return null;
+        }
+      },
+
+      async getBlobUrl(key) {
+        if (this.urlCache.has(key)) return this.urlCache.get(key);
+        const blob = await this.getBlob(key);
+        if (!blob) return '';
+        const url = URL.createObjectURL(blob);
+        this.urlCache.set(key, url);
+        return url;
+      },
+
+      revokeUrl(key) {
+        if (this.urlCache.has(key)) {
+          URL.revokeObjectURL(this.urlCache.get(key));
+          this.urlCache.delete(key);
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2.5 寻觅池面动态水波纹引擎（5 池持续呼吸涟漪 + 随机水滴 + 指尖划水互动）
+    // =========================================================================
+    const PondWaterFX = {
+      canvas: null,
+      ctx: null,
+      w: 0,
+      h: 0,
+      ripples: [],
+      glints: [],
+      running: false,
+      lastDropAt: 0,
+      lastSwipeAt: 0,
+
+      init() {
+        this.canvas = document.getElementById('xunmi-water-canvas');
+        if (!this.canvas) return;
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        this.glints = Array.from({ length: 18 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.02 + Math.random() * 0.025,
+          r: 1.2 + Math.random() * 2.2
+        }));
+
+        const stage = document.getElementById('xunmi-stage');
+        stage.addEventListener('pointerdown', (e) => this.spawnAtClient(e.clientX, e.clientY, 1.0));
+        stage.addEventListener('pointermove', (e) => {
+          if (e.buttons === 0 && e.pointerType === 'mouse') return;
+          const now = performance.now();
+          if (now - this.lastSwipeAt > 65) {
+            this.lastSwipeAt = now;
+            this.spawnAtClient(e.clientX, e.clientY, 0.72);
+          }
+        });
+        window.addEventListener('resize', () => this.resize());
+        this.running = true;
+        requestAnimationFrame((t) => this.loop(t));
+      },
+
+      resize() {
+        if (!this.canvas) return;
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.w = rect.width;
+        this.h = rect.height;
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      },
+
+      spawnAtClient(clientX, clientY, power = 1.0) {
+        if (!this.canvas || !document.getElementById('page-xunmi').classList.contains('is-active')) return;
+        const rect = this.canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+        this.ripples.push({
+          x, y,
+          r: 4,
+          maxR: (36 + Math.random() * 24) * power,
+          speed: 0.95 + Math.random() * 0.45,
+          alpha: 0.55 * power
+        });
+      },
+
+      loop(now) {
+        if (!this.running) return;
+        const isVisible = document.getElementById('page-xunmi').classList.contains('is-active');
+        if (isVisible && this.ctx) {
+          if (this.w === 0) this.resize();
+          const ctx = this.ctx;
+          ctx.clearRect(0, 0, this.w, this.h);
+
+          // 1. 5 个水波圆池的持续缓慢呼吸同心波纹
+          for (let i = 0; i < XUNMI_SLOT_ANCHORS.length; i++) {
+            const a = XUNMI_SLOT_ANCHORS[i];
+            const cx = (a.avatarX / 100) * this.w;
+            const cy = (a.avatarY / 100) * this.h;
+            const baseR = this.w * 0.11;
+
+            for (let ring = 0; ring < 2; ring++) {
+              const prog = ((now * 0.00024 + i * 0.21 + ring * 0.5) % 1);
+              const radius = baseR + prog * (this.w * 0.085);
+              const alpha = Math.sin(prog * Math.PI) * 0.34;
+              ctx.save();
+              ctx.strokeStyle = `rgba(232, 248, 242, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 1.6 - prog * 0.9;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, radius, radius * 0.96, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // 2. 池面柔和随机水滴涟漪
+          if (now - this.lastDropAt > 1400 + Math.random() * 1400 && this.ripples.length < 14) {
+            this.lastDropAt = now;
+            this.ripples.push({
+              x: this.w * (0.12 + Math.random() * 0.76),
+              y: this.h * (0.1 + Math.random() * 0.8),
+              r: 3,
+              maxR: 26 + Math.random() * 24,
+              speed: 0.48 + Math.random() * 0.28,
+              alpha: 0.36
+            });
+          }
+
+          // 3. 更新并绘制互动/水滴涟漪
+          for (let i = this.ripples.length - 1; i >= 0; i--) {
+            const rp = this.ripples[i];
+            rp.r += rp.speed;
+            const p = rp.r / rp.maxR;
+            if (p >= 1) {
+              this.ripples.splice(i, 1);
+              continue;
+            }
+            const a = rp.alpha * (1 - p);
+            ctx.save();
+            ctx.strokeStyle = `rgba(240, 250, 244, ${a.toFixed(3)})`;
+            ctx.lineWidth = 1.4 * (1 - p * 0.5);
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            ctx.stroke();
+            if (rp.r > 12) {
+              ctx.strokeStyle = `rgba(240, 250, 244, ${(a * 0.45).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(rp.x, rp.y, rp.r * 0.65, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // 4. 池面微光星点闪烁
+          for (const g of this.glints) {
+            g.phase += g.speed;
+            const a = Math.max(0, Math.sin(g.phase)) * 0.42;
+            if (a < 0.04) continue;
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 248, 224, ${a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(g.x * this.w, g.y * this.h, g.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    };
+
+    // =========================================================================
+    // 2.8 古风程序化白噪音引擎（Web Audio API + Paul Kellet 粉红噪声，零外部音频）
+    // =========================================================================
+    const AmbientNoiseEngine = {
+      ctx: null,
+      pinkBuffer: null,
+      masterGain: null,
+      activeNodes: [],
+      fireTimer: null,
+      currentType: 'none',
+      volume: 0.55,
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (!this.pinkBuffer) {
+          this.pinkBuffer = this.createPinkNoiseBuffer(this.ctx, 4);
+        }
+        return this.ctx;
+      },
+
+      // Paul Kellet 粉红噪声算法：温暖柔和、高频不刺耳
+      createPinkNoiseBuffer(ctx, seconds = 4) {
+        const sr = ctx.sampleRate;
+        const len = sr * seconds;
+        const buf = ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const out = buf.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.055;
+            b6 = white * 0.115926;
+          }
+        }
+        return buf;
+      },
+
+      teardownNodes() {
+        clearTimeout(this.fireTimer);
+        this.fireTimer = null;
+        for (const n of this.activeNodes) {
+          try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        }
+        this.activeNodes = [];
+      },
+
+      start(type, vol = this.volume) {
+        this.volume = Math.max(0, Math.min(1, vol));
+        if (!type || type === 'none') {
+          this.stop();
+          return;
+        }
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        this.teardownNodes();
+        this.currentType = type;
+
+        const now = ctx.currentTime;
+        const makeLoopSource = () => {
+          const src = ctx.createBufferSource();
+          src.buffer = this.pinkBuffer;
+          src.loop = true;
+          this.activeNodes.push(src);
+          return src;
+        };
+
+        if (type === 'rain') {
+          // 夜雨打芭蕉：温和带通 + 低通雨幕
+          const src = makeLoopSource();
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1100;
+          bp.Q.value = 0.55;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2600;
+          const g = ctx.createGain();
+          g.gain.value = 1.25;
+          src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(this.masterGain);
+          this.activeNodes.push(bp, lp, g);
+          src.start(now);
+        } else if (type === 'wind') {
+          // 竹林松风：慢频 LFO 呼吸扫频
+          const src = makeLoopSource();
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 520;
+          lp.Q.value = 1.6;
+          const lfo = ctx.createOscillator();
+          lfo.type = 'sine';
+          lfo.frequency.value = 0.11;
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.value = 260;
+          lfo.connect(lfoGain);
+          lfoGain.connect(lp.frequency);
+          const g = ctx.createGain();
+          g.gain.value = 1.3;
+          src.connect(lp); lp.connect(g); g.connect(this.masterGain);
+          this.activeNodes.push(lp, lfo, lfoGain, g);
+          src.start(now);
+          lfo.start(now);
+        } else if (type === 'fire') {
+          // 寒夜围炉：低频暖炉底鸣 + 随机细微炭火噼啪
+          const src = makeLoopSource();
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 230;
+          const g = ctx.createGain();
+          g.gain.value = 1.5;
+          src.connect(lp); lp.connect(g); g.connect(this.masterGain);
+          this.activeNodes.push(lp, g);
+          src.start(now);
+
+          const scheduleCrackle = () => {
+            if (this.currentType !== 'fire' || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            const cSrc = this.ctx.createBufferSource();
+            cSrc.buffer = this.pinkBuffer;
+            const hp = this.ctx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 1900 + Math.random() * 1400;
+            const cg = this.ctx.createGain();
+            cg.gain.setValueAtTime(0.001, t);
+            cg.gain.linearRampToValueAtTime(0.32 + Math.random() * 0.25, t + 0.004);
+            cg.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+            cSrc.connect(hp); hp.connect(cg); cg.connect(this.masterGain);
+            cSrc.start(t, Math.random() * 3, 0.03);
+            this.fireTimer = setTimeout(scheduleCrackle, 260 + Math.random() * 920);
+          };
+          scheduleCrackle();
+        } else if (type === 'stream') {
+          // 溪畔清泉：双路带通 + 错相 LFO 潺潺流水
+          const freqs = [[680, 0.23, 180], [1480, 0.37, 240]];
+          for (const [baseF, lfoF, depth] of freqs) {
+            const src = makeLoopSource();
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = baseF;
+            bp.Q.value = 1.25;
+            const lfo = ctx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.value = lfoF;
+            const lg = ctx.createGain();
+            lg.gain.value = depth;
+            lfo.connect(lg); lg.connect(bp.frequency);
+            const g = ctx.createGain();
+            g.gain.value = 0.85;
+            src.connect(bp); bp.connect(g); g.connect(this.masterGain);
+            this.activeNodes.push(bp, lfo, lg, g);
+            src.start(now, Math.random() * 2);
+            lfo.start(now);
+          }
+        }
+
+        // 0.35s 柔和淡入，零爆音
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+        this.masterGain.gain.linearRampToValueAtTime(this.volume * 0.65, now + 0.35);
+      },
+
+      setVolume(vol) {
+        this.volume = Math.max(0, Math.min(1, vol));
+        if (!this.ctx || !this.masterGain || this.currentType === 'none') return;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.volume * 0.65, now, 0.08);
+      },
+
+      stop() {
+        this.currentType = 'none';
+        if (!this.ctx || !this.masterGain) {
+          this.teardownNodes();
+          return;
+        }
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+        this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.3);
+        setTimeout(() => {
+          if (this.currentType === 'none') this.teardownNodes();
+        }, 320);
+      },
+
+      // 专注圆满结束：柔和古风颂钵三泛音
+      playBell() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const partials = [
+          [396, 0.16, 2.5],
+          [792, 0.07, 1.9],
+          [1188, 0.035, 1.3]
+        ];
+        for (const [freq, amp, dur] of partials) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.0008, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        }
+      }
+    };
+
+    // =========================================================================
+    // 3. 客户端 Canvas 智能压缩管线（立绘严格保留 Alpha 透明通道）
+    // =========================================================================
+    const ImagePipeline = {
+      loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+          img.src = url;
+        });
+      },
+
+      // mode: 'avatar' (320x320居中裁方) | 'portrait' (<=1600px保留透明) | 'background' (<=1600px JPG)
+      async compressToBlob(file, mode = 'portrait') {
+        const img = await this.loadImageFromFile(file);
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        if (mode === 'avatar') {
+          const size = 320;
+          canvas.width = size;
+          canvas.height = size;
+          const minSide = Math.min(img.naturalWidth, img.naturalHeight);
+          const sx = (img.naturalWidth - minSide) * 0.5;
+          const sy = (img.naturalHeight - minSide) * 0.5;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        } else {
+          const maxEdge = 1600;
+          let w = img.naturalWidth;
+          let h = img.naturalHeight;
+          if (Math.max(w, h) > maxEdge) {
+            const ratio = maxEdge / Math.max(w, h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          canvas.width = w;
+          canvas.height = h;
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+        }
+
+        const mime = mode === 'background' ? 'image/jpeg' : 'image/webp';
+        const quality = mode === 'background' ? 0.86 : 0.92;
+
+        return await new Promise((resolve) => {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              // 兜底 PNG（防止极少数浏览器不支持 webp 编码）
+              canvas.toBlob((pngBlob) => resolve(pngBlob || file), 'image/png');
+            }
+          }, mime, quality);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 4. 完整主控制器（寻觅水波名录 + 装扮背景 + 可视化热区 + 差分立绘 + 备份）
+    // =========================================================================
+    const XunMiApp = {
+      meta: null,
+      activeSlotId: null,
+      xunmiPage: 0,
+      didSwipeXunmi: false,
+      isEditingRoster: false,
+      editingSlotId: null,
+      isPureView: false,
+      isDrawerOpen: false,
+      isCompanionDrawerOpen: false,
+      companionDraft: { task: '专心致志', minutes: 25, noise: 'none', volume: 55 },
+      companionSession: null, // { slotId, task, totalMs, endTime, pausedRemainMs, isPaused, noise }
+      companionTickTimer: null,
+      wakeLockSentinel: null,
+      activeDrawerTab: 'dress',
+      selectedHotspotId: null,
+      activeDiffTimer: null,
+      basePortraitUrl: '',
+      seqCounterMap: {},       // hotspotId -> 顺序轮播索引
+      typeTimer: null,
+      dialogueFadeTimer: null,
+      toastTimer: null,
+
+      makeSlotRecord(idx, name, defaultLine) {
+        return {
+          id: `slot_${idx}`,
+          name: name || `故人${idx + 1}`,
+          hasAvatar: false,
+          hasPortrait: false,
+          hasCustomBg: false,
+          portraitTransform: { scale: 1.0, offsetX: 0, offsetY: 0, breathe: true },
+          defaultLines: [defaultLine || '终于等到你踏水而来。'],
+          totalFocusMinutes: 0,
+          hotspots: []
+        };
+      },
+
+      createDefaultMeta() {
+        const slots = XUNMI_SLOT_ANCHORS.map((a, i) => this.makeSlotRecord(i, a.defaultName, a.defaultLine));
+        EXTRA_DEFAULT_ROSTER.forEach((p, idx) => {
+          slots.push(this.makeSlotRecord(5 + idx, p.name, p.line));
+        });
+        return {
+          version: 1,
+          featuredSlotId: 'slot_0',
+          slots
+        };
+      },
+
+      async init() {
+        const saved = await StudioDB.loadMeta();
+        if (saved && Array.isArray(saved.slots) && saved.slots.length >= 5) {
+          this.meta = saved;
+          // 兼容旧版 5 席存档：自动无缝补齐至 3 页（15 席），保留第 1 页全部已有数据
+          if (this.meta.slots.length < 15) {
+            const start = this.meta.slots.length;
+            for (let i = start; i < 15; i++) {
+              const extra = EXTRA_DEFAULT_ROSTER[i - 5];
+              this.meta.slots.push(this.makeSlotRecord(i, extra ? extra.name : `故人${i + 1}`, extra ? extra.line : ''));
+            }
+            await StudioDB.saveMeta(this.meta);
+          }
+        } else {
+          this.meta = this.createDefaultMeta();
+          await StudioDB.saveMeta(this.meta);
+        }
+
+        await this.renderXunMiSlots();
+        PondWaterFX.init();
+        this.bindEvents();
+
+        // 若上次刷新前有未完成的相伴计时，自动恢复状态
+        if (this.meta.activeCompanion && this.meta.activeCompanion.slotId) {
+          this.restoreCompanionSession(this.meta.activeCompanion);
+        }
+
+        // 切回前台时立即按绝对时间戳校正倒计时，防止移动端锁屏漂移
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && this.companionSession) {
+            this.tickCompanion();
+            if (!this.companionSession.isPaused) this.requestWakeLock();
+          }
+        });
+      },
+
+      getSlot(slotId) {
+        return this.meta.slots.find(s => s.id === slotId) || this.meta.slots[0];
+      },
+
+      getTotalXunMiPages() {
+        return Math.max(1, Math.ceil((this.meta.slots || []).length / 5));
+      },
+
+      async switchXunMiPage(delta) {
+        const total = this.getTotalXunMiPages();
+        if (total <= 1) return;
+        this.xunmiPage = (this.xunmiPage + delta + total) % total;
+        await this.renderXunMiSlots();
+      },
+
+      async jumpXunMiPage(pageIdx) {
+        const total = this.getTotalXunMiPages();
+        const clamped = Math.max(0, Math.min(total - 1, pageIdx));
+        if (clamped === this.xunmiPage) return;
+        this.xunmiPage = clamped;
+        await this.renderXunMiSlots();
+      },
+
+      async addXunMiPage() {
+        const start = this.meta.slots.length;
+        for (let i = 0; i < 5; i++) {
+          const idx = start + i;
+          this.meta.slots.push(this.makeSlotRecord(idx, `故人${idx + 1}`, '水波微动，静候君来。'));
+        }
+        await StudioDB.saveMeta(this.meta);
+        this.xunmiPage = this.getTotalXunMiPages() - 1;
+        await this.renderXunMiSlots();
+        this.showToast(`已扩充第 ${this.xunmiPage + 1} 页（共 ${this.meta.slots.length} 位席位）`);
+      },
+
+      async renderXunMiSlots() {
+        const layer = document.getElementById('xunmi-slots-layer');
+        layer.innerHTML = '';
+
+        const totalPages = this.getTotalXunMiPages();
+        this.xunmiPage = Math.max(0, Math.min(totalPages - 1, this.xunmiPage));
+        const pageSlots = this.meta.slots.slice(this.xunmiPage * 5, this.xunmiPage * 5 + 5);
+
+        for (let i = 0; i < pageSlots.length; i++) {
+          const anchor = XUNMI_SLOT_ANCHORS[i];
+          const slot = pageSlots[i];
+          const isFeatured = this.meta.featuredSlotId === slot.id;
+
+          let avatarUrl = '';
+          if (slot.hasAvatar) {
+            avatarUrl = await StudioDB.getBlobUrl(`avatar_${slot.id}`);
+          }
+          if (!avatarUrl && window.__XUNMI_HOST_AVATARS__ && slot.name && window.__XUNMI_HOST_AVATARS__[slot.name]) {
+            avatarUrl = window.__XUNMI_HOST_AVATARS__[slot.name];
+          }
+
+          const avEl = document.createElement('div');
+          avEl.className = `pond-avatar-slot ${isFeatured ? 'is-featured' : ''}`;
+          avEl.style.left = `${anchor.avatarX}%`;
+          avEl.style.top = `${anchor.avatarY}%`;
+          avEl.dataset.slotId = slot.id;
+
+          const initial = (slot.name || '客').slice(0, 1);
+          avEl.innerHTML = `
+            <div class="pond-ripple"></div>
+            <div class="pond-avatar-inner">
+              ${avatarUrl
+                ? `<img src="${avatarUrl}" alt="${slot.name}" />`
+                : `<div class="pond-avatar-initial">${initial}</div><div class="pond-avatar-hint">点击寻觅</div>`
+              }
+            </div>
+            <div class="pond-edit-badge">
+              <svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>
+              <span>修改</span>
+            </div>
+          `;
+
+          avEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (this.didSwipeXunmi) return;
+            if (this.isEditingRoster) {
+              this.openSlotEditModal(slot.id);
+            } else {
+              avEl.classList.remove('is-rippling');
+              void avEl.offsetWidth;
+              avEl.classList.add('is-rippling');
+              setTimeout(() => this.enterCharacterPage(slot.id), 180);
+            }
+          });
+          layer.appendChild(avEl);
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'pond-nameplate';
+          nameEl.style.left = `${anchor.nameX}%`;
+          nameEl.style.top = `${anchor.nameY}%`;
+          nameEl.textContent = slot.name || `故人${this.xunmiPage * 5 + i + 1}`;
+          layer.appendChild(nameEl);
+        }
+
+        // 渲染底部分页圆点
+        const dotsEl = document.getElementById('xunmi-dots');
+        dotsEl.innerHTML = Array.from({ length: totalPages }, (_, pIdx) => {
+          const slice = this.meta.slots.slice(pIdx * 5, pIdx * 5 + 5);
+          const hasFeat = slice.some(s => s.id === this.meta.featuredSlotId);
+          return `<button type="button" class="xunmi-dot ${pIdx === this.xunmiPage ? 'is-active' : ''} ${hasFeat ? 'has-featured' : ''}" data-page="${pIdx}" title="第 ${pIdx + 1} 页"></button>`;
+        }).join('');
+        dotsEl.querySelectorAll('.xunmi-dot').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.jumpXunMiPage(Number(btn.dataset.page));
+          });
+        });
+      },
+
+      async enterCharacterPage(slotId) {
+        this.activeSlotId = slotId;
+        this.selectedHotspotId = null;
+        this.closeEditorDrawer();
+        this.setPureView(false);
+        await this.renderCharacterPage();
+
+        document.getElementById('page-xunmi').classList.remove('is-active');
+        document.getElementById('page-character').classList.add('is-active');
+
+        const slot = this.getSlot(slotId);
+        if (slot.defaultLines && slot.defaultLines.length > 0) {
+          this.showDialogue(slot.defaultLines[0]);
+        }
+      },
+
+      returnToXunMi() {
+        this.closeEditorDrawer();
+        this.closeCompanionDrawer();
+        if (this.companionSession && !this.companionSession.isPaused) {
+          this.toggleCompanionPause(); // 返回寻觅页时优雅暂停计时并释放白噪音
+        }
+        this.revertDiffPortrait();
+        this.setPureView(false);
+        this.hideDialogue();
+        document.getElementById('page-character').classList.remove('is-active');
+        document.getElementById('page-xunmi').classList.add('is-active');
+        this.renderXunMiSlots();
+        PondWaterFX.resize();
+      },
+
+      async renderCharacterPage() {
+        const slot = this.getSlot(this.activeSlotId);
+        if (!slot) return;
+
+        // 1. 背景图
+        const bgEl = document.getElementById('char-bg-img');
+        if (slot.hasCustomBg) {
+          const bgUrl = await StudioDB.getBlobUrl(`bg_${slot.id}`);
+          bgEl.src = bgUrl || '人物页.jpg';
+        } else {
+          bgEl.src = '人物页.jpg';
+        }
+
+        // 2. 人物立绘与变换
+        this.applyPortraitTransform(slot);
+        const portraitEl = document.getElementById('char-portrait-img');
+        const emptyGuide = document.getElementById('portrait-empty-guide');
+
+        if (slot.hasPortrait) {
+          const pUrl = await StudioDB.getBlobUrl(`portrait_${slot.id}`);
+          this.basePortraitUrl = pUrl;
+          if (pUrl) {
+            portraitEl.src = pUrl;
+            portraitEl.style.display = 'block';
+            emptyGuide.style.display = 'none';
+          } else {
+            portraitEl.style.display = 'none';
+            emptyGuide.style.display = 'block';
+          }
+        } else {
+          this.basePortraitUrl = '';
+          portraitEl.style.display = 'none';
+          emptyGuide.style.display = 'block';
+          document.getElementById('empty-guide-title').textContent = `${slot.name} · 尚未上传立绘`;
+        }
+
+        // 3. 首位展示勾选态
+        document.getElementById('btn-set-featured').classList.toggle('is-checked', this.meta.featuredSlotId === slot.id);
+
+        // 4. 渲染可视化热区层与相伴 HUD 状态
+        this.renderHotspotBoxes();
+        this.syncCompanionUI();
+        if (this.isDrawerOpen) this.syncDrawerUI();
+      },
+
+      applyPortraitTransform(slot) {
+        const rig = document.getElementById('portrait-rig');
+        const tf = slot.portraitTransform || { scale: 1, offsetX: 0, offsetY: 0, breathe: true };
+        rig.style.transform = `translate3d(${tf.offsetX}%, ${tf.offsetY}%, 0) scale(${tf.scale})`;
+        rig.classList.toggle('is-breathing', Boolean(tf.breathe) && !this.isHotspotEditMode());
+      },
+
+      isHotspotEditMode() {
+        return this.isDrawerOpen && this.activeDrawerTab === 'hotspots';
+      },
+
+      // ==================== 底部装扮 & 热区可视化编辑抽屉 ====================
+      openEditorDrawer(tab = 'dress') {
+        this.closeCompanionDrawer();
+        this.isDrawerOpen = true;
+        this.setPureView(false);
+        this.switchDrawerTab(tab);
+        document.getElementById('editor-drawer').classList.add('is-open');
+        this.syncDrawerUI();
+      },
+
+      closeEditorDrawer() {
+        this.isDrawerOpen = false;
+        document.getElementById('editor-drawer').classList.remove('is-open');
+        document.getElementById('char-stage').classList.remove('is-hotspot-edit');
+        if (this.activeSlotId) this.applyPortraitTransform(this.getSlot(this.activeSlotId));
+      },
+
+      openCompanionDrawer() {
+        this.closeEditorDrawer();
+        this.isCompanionDrawerOpen = true;
+        this.setPureView(false);
+        if (this.activeSlotId) {
+          const slot = this.getSlot(this.activeSlotId);
+          document.getElementById('comp-total-label').textContent = `已相伴 ${slot.totalFocusMinutes || 0} 分钟`;
+        }
+        document.getElementById('companion-drawer').classList.add('is-open');
+      },
+
+      closeCompanionDrawer() {
+        this.isCompanionDrawerOpen = false;
+        document.getElementById('companion-drawer').classList.remove('is-open');
+        // 若未开启正式相伴计时，收起卡片时自动停止试听白噪音
+        if (!this.companionSession || this.companionSession.isPaused) {
+          AmbientNoiseEngine.stop();
+        }
+      },
+
+      // ==================== Step 2 & 3：相伴倒计时核心状态机 + Wake Lock ====================
+      async requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !this.wakeLockSentinel) {
+            this.wakeLockSentinel = await navigator.wakeLock.request('screen');
+            this.wakeLockSentinel.addEventListener('release', () => {
+              this.wakeLockSentinel = null;
+            });
+          }
+        } catch (_) {}
+      },
+
+      async releaseWakeLock() {
+        try {
+          if (this.wakeLockSentinel) {
+            await this.wakeLockSentinel.release();
+            this.wakeLockSentinel = null;
+          }
+        } catch (_) {}
+      },
+
+      onNoiseSelectionChanged(noise) {
+        if (this.companionSession) {
+          this.companionSession.noise = noise;
+          this.persistCompanionState();
+        }
+        // 无论是运行中还是在卡片内试听，均立即实时发声预览
+        if (!this.companionSession || !this.companionSession.isPaused) {
+          AmbientNoiseEngine.start(noise, this.companionDraft.volume / 100);
+        }
+      },
+
+      onNoiseVolumeChanged(volNorm) {
+        AmbientNoiseEngine.setVolume(volNorm);
+      },
+
+      startCompanionSession() {
+        if (!this.activeSlotId) return;
+        const task = (document.getElementById('comp-task-input').value || '').trim() || '专心致志';
+        const minutes = Math.max(1, Math.min(120, Number(this.companionDraft.minutes) || 25));
+        const totalMs = minutes * 60 * 1000;
+        const noise = this.companionDraft.noise || 'none';
+
+        this.companionSession = {
+          slotId: this.activeSlotId,
+          task,
+          minutes,
+          totalMs,
+          endTime: Date.now() + totalMs,
+          pausedRemainMs: totalMs,
+          isPaused: false,
+          noise
+        };
+
+        // 同步手势栈内启动白噪音与防息屏
+        if (noise !== 'none') {
+          AmbientNoiseEngine.start(noise, this.companionDraft.volume / 100);
+        } else {
+          AmbientNoiseEngine.stop();
+        }
+        this.requestWakeLock();
+
+        clearInterval(this.companionTickTimer);
+        this.companionTickTimer = setInterval(() => this.tickCompanion(), 250);
+
+        this.closeCompanionDrawer();
+        this.syncCompanionUI();
+        this.persistCompanionState();
+
+        const slot = this.getSlot(this.activeSlotId);
+        this.showDialogue(`「${task}」已启，我将在此静候 ${minutes} 分钟。`);
+        this.showToast(`已开启与${slot.name}的 ${minutes} 分钟相伴`);
+      },
+
+      restoreCompanionSession(saved) {
+        if (!saved) return;
+        const now = Date.now();
+        if (!saved.isPaused && saved.endTime <= now) {
+          // 离线期间已自然走完，清掉残留态
+          this.meta.activeCompanion = null;
+          StudioDB.saveMeta(this.meta);
+          return;
+        }
+        this.companionSession = { ...saved };
+        this.companionDraft.task = saved.task || '专心致志';
+        this.companionDraft.minutes = saved.minutes || 25;
+        this.companionDraft.noise = saved.noise || 'none';
+        clearInterval(this.companionTickTimer);
+        this.companionTickTimer = setInterval(() => this.tickCompanion(), 250);
+        this.syncCompanionUI();
+      },
+
+      toggleCompanionPause() {
+        const s = this.companionSession;
+        if (!s) return;
+        const now = Date.now();
+        if (s.isPaused) {
+          s.isPaused = false;
+          s.endTime = now + Math.max(1000, s.pausedRemainMs);
+          if (s.noise && s.noise !== 'none') {
+            AmbientNoiseEngine.start(s.noise, this.companionDraft.volume / 100);
+          }
+          this.requestWakeLock();
+          this.showToast('相伴计时已继续');
+        } else {
+          s.pausedRemainMs = Math.max(0, s.endTime - now);
+          s.isPaused = true;
+          AmbientNoiseEngine.stop();
+          this.releaseWakeLock();
+          this.showToast('相伴计时已暂停');
+        }
+        this.syncCompanionUI();
+        this.persistCompanionState();
+      },
+
+      stopCompanionSession(completed = false) {
+        const s = this.companionSession;
+        clearInterval(this.companionTickTimer);
+        this.companionTickTimer = null;
+        this.companionSession = null;
+        AmbientNoiseEngine.stop();
+        this.releaseWakeLock();
+
+        if (completed && s) {
+          AmbientNoiseEngine.playBell();
+          const slot = this.getSlot(s.slotId);
+          slot.totalFocusMinutes = (slot.totalFocusMinutes || 0) + (s.minutes || 0);
+          if (window.XunMiHostBridge && typeof window.XunMiHostBridge.notifyCompanionComplete === 'function') {
+            window.XunMiHostBridge.notifyCompanionComplete({
+              sessionId: `xunmi_${s.slotId}_${Date.now()}`,
+              charName: slot.name,
+              task: s.task,
+              minutes: s.minutes || 25,
+              completedAt: Date.now()
+            });
+          }
+          this.showDialogue(`${s.minutes} 分钟已至，「${s.task}」辛苦了，歇息片刻吧。`);
+          this.showToast(`相伴圆满完成！与${slot.name}累计相伴 ${slot.totalFocusMinutes} 分钟`);
+        } else if (s) {
+          this.showToast('已结束本次相伴');
+        }
+
+        this.persistCompanionState();
+        this.syncCompanionUI();
+        this.closeCompanionDrawer();
+      },
+
+      tickCompanion() {
+        const s = this.companionSession;
+        if (!s) return;
+        const remainMs = s.isPaused ? s.pausedRemainMs : Math.max(0, s.endTime - Date.now());
+        if (!s.isPaused && remainMs <= 0) {
+          this.stopCompanionSession(true);
+          return;
+        }
+        this.renderCompanionCountdown(remainMs, s.totalMs);
+      },
+
+      formatClock(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      },
+
+      renderCompanionCountdown(remainMs, totalMs) {
+        const timeEl = document.getElementById('companion-hud-time');
+        const fillEl = document.getElementById('companion-hud-fill');
+        if (timeEl) timeEl.textContent = this.formatClock(remainMs);
+        if (fillEl) {
+          const pct = Math.max(0, Math.min(100, ((totalMs - remainMs) / Math.max(1, totalMs)) * 100));
+          fillEl.style.width = `${pct.toFixed(1)}%`;
+        }
+      },
+
+      syncCompanionUI() {
+        const s = this.companionSession;
+        const showHud = Boolean(s) && (!this.activeSlotId || s.slotId === this.activeSlotId);
+        const hud = document.getElementById('companion-hud');
+        const btnComp = document.getElementById('btn-open-companion');
+        const idleRow = document.getElementById('comp-actions-idle');
+        const runRow = document.getElementById('comp-actions-running');
+
+        hud.classList.toggle('is-visible', showHud);
+        btnComp.classList.toggle('is-running', Boolean(s) && !s.isPaused);
+        idleRow.style.display = s ? 'none' : 'flex';
+        runRow.style.display = s ? 'flex' : 'none';
+
+        if (s) {
+          document.getElementById('companion-hud-task').textContent = s.isPaused ? `${s.task} (暂停)` : s.task;
+          const remainMs = s.isPaused ? s.pausedRemainMs : Math.max(0, s.endTime - Date.now());
+          this.renderCompanionCountdown(remainMs, s.totalMs);
+
+          document.getElementById('btn-comp-pause').textContent = s.isPaused ? '继续相伴' : '暂停';
+          document.getElementById('icon-hud-pause').innerHTML = s.isPaused
+            ? '<polygon points="7 5 19 12 7 19 7 5" />'
+            : '<rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" />';
+        }
+
+        if (this.activeSlotId) {
+          const slot = this.getSlot(this.activeSlotId);
+          document.getElementById('comp-total-label').textContent = `已相伴 ${slot.totalFocusMinutes || 0} 分钟`;
+        }
+      },
+
+      persistCompanionState() {
+        this.meta.activeCompanion = this.companionSession ? { ...this.companionSession } : null;
+        StudioDB.saveMeta(this.meta);
+      },
+
+      switchDrawerTab(tab) {
+        this.activeDrawerTab = tab;
+        document.querySelectorAll('.drawer-tab').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.edTab === tab);
+        });
+        document.querySelectorAll('.drawer-panel').forEach(p => {
+          p.classList.toggle('is-active', p.id === `ed-panel-${tab}`);
+        });
+        const inHs = this.isHotspotEditMode();
+        document.getElementById('char-stage').classList.toggle('is-hotspot-edit', inHs);
+        if (this.activeSlotId) this.applyPortraitTransform(this.getSlot(this.activeSlotId));
+        this.syncDrawerUI();
+      },
+
+      syncDrawerUI() {
+        if (!this.activeSlotId) return;
+        const slot = this.getSlot(this.activeSlotId);
+        const tf = slot.portraitTransform || { scale: 1, offsetX: 0, offsetY: 0, breathe: true };
+
+        // Tab 1 控件同步
+        document.getElementById('range-scale').value = tf.scale;
+        document.getElementById('val-scale').textContent = `${Math.round(tf.scale * 100)}%`;
+        document.getElementById('range-offset-x').value = tf.offsetX;
+        document.getElementById('val-offset-x').textContent = `${tf.offsetX}%`;
+        document.getElementById('range-offset-y').value = tf.offsetY;
+        document.getElementById('val-offset-y').textContent = `${tf.offsetY}%`;
+        document.getElementById('btn-toggle-breathe').textContent = `呼吸动效：${tf.breathe ? '开' : '关'}`;
+        document.getElementById('input-default-lines').value = (slot.defaultLines || []).join('\n');
+
+        // Tab 2 热区列表与选中热区表单
+        const chipsEl = document.getElementById('hs-chip-bar');
+        const list = slot.hotspots || [];
+        if (list.length > 0 && !list.some(h => h.id === this.selectedHotspotId)) {
+          this.selectedHotspotId = list[0].id;
+        }
+        if (list.length === 0) this.selectedHotspotId = null;
+
+        chipsEl.innerHTML = list.map(h => `
+          <button type="button" class="hs-chip ${h.id === this.selectedHotspotId ? 'is-active' : ''}" data-hs-id="${h.id}">
+            ${h.label || '未命名热区'}
+          </button>
+        `).join('');
+        chipsEl.querySelectorAll('.hs-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.selectedHotspotId = btn.dataset.hsId;
+            this.renderHotspotBoxes();
+            this.syncDrawerUI();
+          });
+        });
+
+        const cfgBox = document.getElementById('hs-config-box');
+        const sel = list.find(h => h.id === this.selectedHotspotId);
+        if (!sel) {
+          cfgBox.style.display = 'none';
+          return;
+        }
+        cfgBox.style.display = 'flex';
+        document.getElementById('hs-input-label').value = sel.label || '';
+        document.getElementById('hs-select-shape').value = sel.shape || 'ellipse';
+        document.getElementById('hs-select-effect').value = sel.effect || 'glow';
+        document.getElementById('hs-select-playmode').value = sel.playMode || 'random';
+        document.getElementById('hs-input-lines').value = (sel.lines || []).join('\n');
+        document.getElementById('hs-diff-status').style.display = sel.diffMediaKey ? 'block' : 'none';
+      },
+
+      // ==================== 可视化热区渲染 + 拖拽移动 + 手柄缩放 ====================
+      renderHotspotBoxes() {
+        const layer = document.getElementById('hotspot-layer');
+        layer.innerHTML = '';
+        if (!this.activeSlotId) return;
+        const slot = this.getSlot(this.activeSlotId);
+
+        for (const hs of (slot.hotspots || [])) {
+          const box = document.createElement('div');
+          box.className = `hotspot-box ${hs.shape === 'ellipse' ? 'is-ellipse' : ''} ${hs.id === this.selectedHotspotId ? 'is-selected' : ''}`;
+          box.style.left = `${(hs.x * 100).toFixed(2)}%`;
+          box.style.top = `${(hs.y * 100).toFixed(2)}%`;
+          box.style.width = `${(hs.w * 100).toFixed(2)}%`;
+          box.style.height = `${(hs.h * 100).toFixed(2)}%`;
+          box.dataset.hsId = hs.id;
+
+          box.innerHTML = `
+            <span class="hs-label">${hs.label || '热区'}</span>
+            <div class="hs-resize-handle" title="拖拽调整大小"></div>
+          `;
+
+          // 移动热区（归一化绑定立绘容器 0~1）
+          box.addEventListener('pointerdown', (e) => {
+            if (!this.isHotspotEditMode()) return;
+            e.stopPropagation();
+            this.selectedHotspotId = hs.id;
+            this.syncDrawerUI();
+            this.highlightSelectedBox(hs.id);
+
+            const isResize = e.target.classList.contains('hs-resize-handle');
+            const rect = layer.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const origX = hs.x, origY = hs.y, origW = hs.w, origH = hs.h;
+            try { box.setPointerCapture(e.pointerId); } catch (_) {}
+
+            const onMove = (ev) => {
+              const dx = (ev.clientX - startX) / rect.width;
+              const dy = (ev.clientY - startY) / rect.height;
+              if (isResize) {
+                hs.w = Math.max(0.08, Math.min(1 - hs.x, origW + dx));
+                hs.h = Math.max(0.05, Math.min(1 - hs.y, origH + dy));
+              } else {
+                hs.x = Math.max(0, Math.min(1 - hs.w, origX + dx));
+                hs.y = Math.max(0, Math.min(1 - hs.h, origY + dy));
+              }
+              box.style.left = `${(hs.x * 100).toFixed(2)}%`;
+              box.style.top = `${(hs.y * 100).toFixed(2)}%`;
+              box.style.width = `${(hs.w * 100).toFixed(2)}%`;
+              box.style.height = `${(hs.h * 100).toFixed(2)}%`;
+            };
+
+            const onUp = () => {
+              box.removeEventListener('pointermove', onMove);
+              box.removeEventListener('pointerup', onUp);
+              box.removeEventListener('pointercancel', onUp);
+              StudioDB.saveMeta(this.meta);
+            };
+
+            box.addEventListener('pointermove', onMove);
+            box.addEventListener('pointerup', onUp);
+            box.addEventListener('pointercancel', onUp);
+          });
+
+          layer.appendChild(box);
+        }
+      },
+
+      highlightSelectedBox(hsId) {
+        document.querySelectorAll('#hotspot-layer .hotspot-box').forEach(el => {
+          el.classList.toggle('is-selected', el.dataset.hsId === hsId);
+        });
+      },
+
+      // ==================== 非编辑模式：精准热区命中判定 + 表情差分切换 ====================
+      handlePortraitTap(e) {
+        if (this.isPureView) {
+          this.setPureView(false);
+          return;
+        }
+        if (this.isHotspotEditMode() || !this.activeSlotId) return;
+
+        const slot = this.getSlot(this.activeSlotId);
+        if (!slot.hasPortrait) return;
+
+        const layer = document.getElementById('hotspot-layer');
+        const rect = layer.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
+        // 生成指尖鎏金光晕涟漪
+        this.spawnTouchRipple(e.clientX, e.clientY);
+
+        // 筛选命中的所有热区，按面积从小到大排序（小热区永远优先命中！）
+        const hits = (slot.hotspots || []).filter(hs => {
+          if (hs.shape === 'ellipse') {
+            const cx = hs.x + hs.w * 0.5;
+            const cy = hs.y + hs.h * 0.5;
+            const rx = Math.max(0.01, hs.w * 0.5);
+            const ry = Math.max(0.01, hs.h * 0.5);
+            const dx = (nx - cx) / rx;
+            const dy = (ny - cy) / ry;
+            return (dx * dx + dy * dy) <= 1;
+          }
+          return nx >= hs.x && nx <= hs.x + hs.w && ny >= hs.y && ny <= hs.y + hs.h;
+        }).sort((a, b) => (a.w * a.h) - (b.w * b.h));
+
+        if (hits.length > 0) {
+          this.triggerHotspot(hits[0]);
+        } else {
+          // 未命中热区 -> 触发默认兜底台词
+          const lines = (slot.defaultLines || []).filter(Boolean);
+          if (lines.length > 0) {
+            const line = lines[Math.floor(Math.random() * lines.length)];
+            this.playPortraitEffect('glow');
+            this.showDialogue(line);
+          }
+        }
+      },
+
+      async triggerHotspot(hs) {
+        const lines = (hs.lines || []).filter(Boolean);
+        let text = lines.length > 0 ? lines[0] : `（轻触了${hs.label || '此处'}）`;
+        if (lines.length > 1) {
+          if (hs.playMode === 'seq') {
+            const idx = this.seqCounterMap[hs.id] || 0;
+            text = lines[idx % lines.length];
+            this.seqCounterMap[hs.id] = (idx + 1) % lines.length;
+          } else {
+            text = lines[Math.floor(Math.random() * lines.length)];
+          }
+        }
+
+        // 1. 播放立绘反应动效
+        this.playPortraitEffect(hs.effect || 'glow');
+
+        // 2. 若该热区绑定了表情差分立绘，临时切换立绘（台词结束后自动恢复默认立绘）
+        if (hs.diffMediaKey) {
+          const diffUrl = await StudioDB.getBlobUrl(hs.diffMediaKey);
+          if (diffUrl) {
+            const img = document.getElementById('char-portrait-img');
+            img.src = diffUrl;
+            clearTimeout(this.activeDiffTimer);
+            this.activeDiffTimer = setTimeout(() => this.revertDiffPortrait(), Math.max(3800, text.length * 40 + 3000));
+          }
+        }
+
+        // 3. 展示台词（若该角色已在传讯配置声音且热区已配置台词，自动朗读）
+        this.showDialogue(text, () => this.revertDiffPortrait());
+        if (lines.length > 0 && window.XunMiHostBridge && typeof window.XunMiHostBridge.speakHotspotLine === 'function') {
+          const curSlot = this.activeSlotId ? this.getSlot(this.activeSlotId) : null;
+          if (curSlot) {
+            window.XunMiHostBridge.speakHotspotLine({
+              hostCharId: curSlot.hostCharId || '',
+              charName: curSlot.name || '',
+              text
+            });
+          }
+        }
+      },
+
+      revertDiffPortrait() {
+        clearTimeout(this.activeDiffTimer);
+        const img = document.getElementById('char-portrait-img');
+        if (img && this.basePortraitUrl && img.src !== this.basePortraitUrl) {
+          img.src = this.basePortraitUrl;
+        }
+      },
+
+      playPortraitEffect(effect) {
+        if (!effect || effect === 'none') return;
+        const img = document.getElementById('char-portrait-img');
+        img.classList.remove('fx-hop', 'fx-shake', 'fx-glow');
+        void img.offsetWidth;
+        img.classList.add(`fx-${effect}`);
+      },
+
+      spawnTouchRipple(clientX, clientY) {
+        const stage = document.getElementById('char-stage');
+        const rect = stage.getBoundingClientRect();
+        const el = document.createElement('div');
+        el.className = 'touch-ripple';
+        el.style.left = `${clientX - rect.left}px`;
+        el.style.top = `${clientY - rect.top}px`;
+        stage.appendChild(el);
+        setTimeout(() => el.remove(), 540);
+      },
+
+      showDialogue(text, onHidden = null) {
+        const strip = document.getElementById('dialogue-strip');
+        const textEl = document.getElementById('dialogue-text');
+        clearInterval(this.typeTimer);
+        clearTimeout(this.dialogueFadeTimer);
+
+        textEl.textContent = '';
+        strip.classList.add('is-visible');
+
+        let idx = 0;
+        this.typeTimer = setInterval(() => {
+          idx++;
+          textEl.textContent = text.slice(0, idx);
+          if (idx >= text.length) {
+            clearInterval(this.typeTimer);
+            this.dialogueFadeTimer = setTimeout(() => {
+              this.hideDialogue();
+              if (typeof onHidden === 'function') onHidden();
+            }, 4600);
+          }
+        }, 36);
+      },
+
+      hideDialogue() {
+        clearInterval(this.typeTimer);
+        clearTimeout(this.dialogueFadeTimer);
+        document.getElementById('dialogue-strip').classList.remove('is-visible');
+      },
+
+      setPureView(flag) {
+        this.isPureView = Boolean(flag);
+        document.getElementById('char-stage').classList.toggle('is-pure-view', this.isPureView);
+        const hint = document.getElementById('pure-exit-hint');
+        if (this.isPureView) {
+          this.closeEditorDrawer();
+          hint.classList.add('show');
+          setTimeout(() => hint.classList.remove('show'), 2000);
+        } else {
+          hint.classList.remove('show');
+        }
+      },
+
+      // ==================== 配置导出与导入（含图片 Blob 自动打包还原） ====================
+      blobToDataUrl(blob) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result || '');
+          reader.readAsDataURL(blob);
+        });
+      },
+
+      async dataUrlToBlob(dataUrl) {
+        const res = await fetch(dataUrl);
+        return await res.blob();
+      },
+
+      async exportCurrentSlot() {
+        if (!this.activeSlotId) return;
+        const slot = this.getSlot(this.activeSlotId);
+        const media = {};
+        if (slot.hasAvatar) {
+          const b = await StudioDB.getBlob(`avatar_${slot.id}`);
+          if (b) media.avatar = await this.blobToDataUrl(b);
+        }
+        if (slot.hasPortrait) {
+          const b = await StudioDB.getBlob(`portrait_${slot.id}`);
+          if (b) media.portrait = await this.blobToDataUrl(b);
+        }
+        if (slot.hasCustomBg) {
+          const b = await StudioDB.getBlob(`bg_${slot.id}`);
+          if (b) media.bg = await this.blobToDataUrl(b);
+        }
+        media.diffs = {};
+        for (const hs of (slot.hotspots || [])) {
+          if (hs.diffMediaKey) {
+            const b = await StudioDB.getBlob(hs.diffMediaKey);
+            if (b) media.diffs[hs.id] = await this.blobToDataUrl(b);
+          }
+        }
+
+        const bundle = {
+          app: 'XunMiStudio',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          slot: JSON.parse(JSON.stringify(slot)),
+          media
+        };
+        const jsonBlob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
+        const url = URL.createObjectURL(jsonBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `寻觅角色_${slot.name}_${Date.now()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.showToast(`已导出「${slot.name}」完整配置包`);
+      },
+
+      async importSlotFromFile(file) {
+        if (!this.activeSlotId || !file) return;
+        try {
+          const text = await file.text();
+          const bundle = JSON.parse(text);
+          if (!bundle || bundle.app !== 'XunMiStudio' || !bundle.slot) {
+            this.showToast('无效的角色配置包文件');
+            return;
+          }
+          const targetSlot = this.getSlot(this.activeSlotId);
+          const imported = bundle.slot;
+          const media = bundle.media || {};
+
+          targetSlot.name = (imported.name || targetSlot.name).slice(0, 6);
+          targetSlot.portraitTransform = imported.portraitTransform || { scale: 1, offsetX: 0, offsetY: 0, breathe: true };
+          targetSlot.defaultLines = Array.isArray(imported.defaultLines) ? imported.defaultLines : [];
+          targetSlot.hotspots = Array.isArray(imported.hotspots) ? imported.hotspots : [];
+
+          if (media.avatar) {
+            await StudioDB.saveBlob(`avatar_${targetSlot.id}`, await this.dataUrlToBlob(media.avatar));
+            targetSlot.hasAvatar = true;
+          }
+          if (media.portrait) {
+            await StudioDB.saveBlob(`portrait_${targetSlot.id}`, await this.dataUrlToBlob(media.portrait));
+            targetSlot.hasPortrait = true;
+          }
+          if (media.bg) {
+            await StudioDB.saveBlob(`bg_${targetSlot.id}`, await this.dataUrlToBlob(media.bg));
+            targetSlot.hasCustomBg = true;
+          }
+          if (media.diffs && typeof media.diffs === 'object') {
+            for (const hs of targetSlot.hotspots) {
+              if (media.diffs[hs.id]) {
+                const key = `diff_${targetSlot.id}_${hs.id}`;
+                await StudioDB.saveBlob(key, await this.dataUrlToBlob(media.diffs[hs.id]));
+                hs.diffMediaKey = key;
+              } else {
+                hs.diffMediaKey = null;
+              }
+            }
+          }
+
+          await StudioDB.saveMeta(this.meta);
+          await this.renderCharacterPage();
+          this.showToast(`已成功导入「${targetSlot.name}」配置包`);
+        } catch (err) {
+          this.showToast('导入失败：文件损坏或格式不兼容');
+        }
+      },
+
+      // ==================== 寻觅席位编辑弹窗（头像 + 改名） ====================
+      async openSlotEditModal(slotId) {
+        this.editingSlotId = slotId;
+        const slot = this.getSlot(slotId);
+        document.getElementById('slot-name-input').value = slot.name || '';
+        await this.refreshSlotModalAvatar(slot);
+        document.getElementById('slot-edit-modal').classList.add('is-open');
+      },
+
+      async refreshSlotModalAvatar(slot) {
+        const prev = document.getElementById('slot-avatar-preview');
+        const initial = (slot.name || '客').slice(0, 1);
+        if (slot.hasAvatar) {
+          const url = await StudioDB.getBlobUrl(`avatar_${slot.id}`);
+          prev.innerHTML = url ? `<img src="${url}" alt="" />` : initial;
+        } else {
+          prev.textContent = initial;
+        }
+      },
+
+      closeSlotEditModal() {
+        this.editingSlotId = null;
+        document.getElementById('slot-edit-modal').classList.remove('is-open');
+      },
+
+      bindEvents() {
+        // 寻觅页：切换编辑名录模式 + 加一页 + 左右滑动翻页
+        document.getElementById('btn-toggle-roster-edit').addEventListener('click', () => {
+          this.isEditingRoster = !this.isEditingRoster;
+          document.getElementById('xunmi-stage').classList.toggle('is-editing-roster', this.isEditingRoster);
+          document.getElementById('btn-toggle-roster-edit').classList.toggle('is-on', this.isEditingRoster);
+          document.getElementById('roster-edit-label').textContent = this.isEditingRoster ? '完成编辑' : '编辑名录';
+          document.getElementById('btn-add-xunmi-page').style.display = this.isEditingRoster ? 'inline-flex' : 'none';
+          this.showToast(this.isEditingRoster ? '点击圆池修改头像姓名，或点「加一页」扩充席位' : '已保存名录，点击头像进入人物页');
+        });
+        document.getElementById('btn-add-xunmi-page').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.addXunMiPage();
+        });
+
+        // 寻觅池面支持左右滑动切页（带轻柔跟手位移，不误触头像点击）
+        const xStage = document.getElementById('xunmi-stage');
+        const slotsLayer = document.getElementById('xunmi-slots-layer');
+        let xmStartX = 0, xmStartY = 0, xmSwiping = false, xmDx = 0;
+
+        xStage.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          xmSwiping = true;
+          xmStartX = e.clientX;
+          xmStartY = e.clientY;
+          xmDx = 0;
+          this.didSwipeXunmi = false;
+          slotsLayer.classList.add('is-swiping');
+        });
+        xStage.addEventListener('pointermove', (e) => {
+          if (!xmSwiping) return;
+          const dx = e.clientX - xmStartX;
+          const dy = e.clientY - xmStartY;
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+            xmDx = dx;
+            this.didSwipeXunmi = true;
+            const damped = Math.max(-72, Math.min(72, dx * 0.42));
+            slotsLayer.style.transform = `translateX(${damped.toFixed(1)}px)`;
+          }
+        });
+        const finishXunmiSwipe = () => {
+          if (!xmSwiping) return;
+          xmSwiping = false;
+          slotsLayer.classList.remove('is-swiping');
+          slotsLayer.style.transform = '';
+          if (Math.abs(xmDx) >= 44) {
+            this.switchXunMiPage(xmDx < 0 ? 1 : -1);
+          }
+          xmDx = 0;
+          setTimeout(() => { this.didSwipeXunmi = false; }, 60);
+        };
+        xStage.addEventListener('pointerup', finishXunmiSwipe);
+        xStage.addEventListener('pointercancel', finishXunmiSwipe);
+
+        window.addEventListener('keydown', (e) => {
+          if (!document.getElementById('page-xunmi').classList.contains('is-active')) return;
+          if (document.getElementById('slot-edit-modal').classList.contains('is-open')) return;
+          if (e.key === 'ArrowLeft') this.switchXunMiPage(-1);
+          else if (e.key === 'ArrowRight') this.switchXunMiPage(1);
+        });
+
+        // 席位编辑弹窗
+        document.getElementById('btn-close-slot-modal').addEventListener('click', () => this.closeSlotEditModal());
+        document.getElementById('btn-cancel-slot-edit').addEventListener('click', () => this.closeSlotEditModal());
+        document.getElementById('slot-edit-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'slot-edit-modal') this.closeSlotEditModal();
+        });
+        document.getElementById('btn-pick-avatar').addEventListener('click', () => {
+          document.getElementById('input-avatar-file').click();
+        });
+        document.getElementById('input-avatar-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file || !this.editingSlotId) return;
+          try {
+            const slot = this.getSlot(this.editingSlotId);
+            const blob = await ImagePipeline.compressToBlob(file, 'avatar');
+            await StudioDB.saveBlob(`avatar_${slot.id}`, blob);
+            slot.hasAvatar = true;
+            await StudioDB.saveMeta(this.meta);
+            await this.refreshSlotModalAvatar(slot);
+            await this.renderXunMiSlots();
+            this.showToast('圆形头像已保存至本地 IndexedDB');
+          } catch (_) {
+            this.showToast('图片处理失败，请重试');
+          }
+        });
+        document.getElementById('btn-clear-avatar').addEventListener('click', async () => {
+          if (!this.editingSlotId) return;
+          const slot = this.getSlot(this.editingSlotId);
+          await StudioDB.deleteBlob(`avatar_${slot.id}`);
+          slot.hasAvatar = false;
+          await StudioDB.saveMeta(this.meta);
+          await this.refreshSlotModalAvatar(slot);
+          await this.renderXunMiSlots();
+          this.showToast('已清除该席位头像');
+        });
+        document.getElementById('btn-save-slot-edit').addEventListener('click', async () => {
+          if (!this.editingSlotId) return;
+          const slot = this.getSlot(this.editingSlotId);
+          const clean = document.getElementById('slot-name-input').value.trim().slice(0, 6);
+          if (clean) {
+            slot.name = clean;
+            slot.userEditedName = true;
+          }
+          await StudioDB.saveMeta(this.meta);
+          await this.renderXunMiSlots();
+          this.closeSlotEditModal();
+          this.showToast(`已更新席位「${slot.name}」`);
+        });
+
+        // 人物页 4 枚古风控件
+        document.getElementById('btn-back-xunmi').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (window.XunMiHostBridge && typeof window.XunMiHostBridge.stopVoice === 'function') {
+            window.XunMiHostBridge.stopVoice();
+          }
+          this.returnToXunMi();
+        });
+        document.getElementById('btn-pure-view').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.setPureView(true);
+        });
+        document.getElementById('btn-set-featured').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!this.activeSlotId) return;
+          this.meta.featuredSlotId = this.activeSlotId;
+          await StudioDB.saveMeta(this.meta);
+          document.getElementById('btn-set-featured').classList.add('is-checked');
+          this.showToast(`已将「${this.getSlot(this.activeSlotId).name}」设为首位展示`);
+        });
+        document.getElementById('btn-open-editor').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this.isDrawerOpen) this.closeEditorDrawer();
+          else this.openEditorDrawer('dress');
+        });
+        document.getElementById('btn-open-companion').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this.isCompanionDrawerOpen) this.closeCompanionDrawer();
+          else this.openCompanionDrawer();
+        });
+        document.getElementById('btn-close-companion').addEventListener('click', () => this.closeCompanionDrawer());
+        document.getElementById('btn-hud-open').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.openCompanionDrawer();
+        });
+
+        // 相伴卡片 Step 1 交互绑定（任务快捷标签 / 时长 / 白噪音 / 音量）
+        document.querySelectorAll('#comp-task-presets .comp-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = btn.dataset.task;
+            this.companionDraft.task = val;
+            document.getElementById('comp-task-input').value = val;
+          });
+        });
+        document.getElementById('comp-task-input').addEventListener('input', (e) => {
+          this.companionDraft.task = e.target.value.trim() || '专心致志';
+        });
+
+        const setDraftMinutes = (mins) => {
+          const m = Math.max(1, Math.min(120, Number(mins) || 25));
+          this.companionDraft.minutes = m;
+          document.getElementById('comp-dur-range').value = m;
+          document.getElementById('comp-dur-val').textContent = `${m}分`;
+          document.querySelectorAll('#comp-dur-presets .comp-chip').forEach(c => {
+            c.classList.toggle('is-active', Number(c.dataset.min) === m);
+          });
+        };
+        document.querySelectorAll('#comp-dur-presets .comp-chip').forEach(btn => {
+          btn.addEventListener('click', () => setDraftMinutes(btn.dataset.min));
+        });
+        document.getElementById('comp-dur-range').addEventListener('input', (e) => setDraftMinutes(e.target.value));
+
+        document.querySelectorAll('#comp-noise-group .comp-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const noise = btn.dataset.noise;
+            this.companionDraft.noise = noise;
+            document.querySelectorAll('#comp-noise-group .comp-chip').forEach(c => {
+              c.classList.toggle('is-active', c.dataset.noise === noise);
+            });
+            if (typeof this.onNoiseSelectionChanged === 'function') {
+              this.onNoiseSelectionChanged(noise);
+            }
+          });
+        });
+
+        document.getElementById('comp-vol-range').addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          this.companionDraft.volume = v;
+          document.getElementById('comp-vol-val').textContent = `${v}%`;
+          if (typeof this.onNoiseVolumeChanged === 'function') {
+            this.onNoiseVolumeChanged(v / 100);
+          }
+        });
+
+        document.getElementById('btn-comp-start').addEventListener('click', () => {
+          if (typeof this.startCompanionSession === 'function') {
+            this.startCompanionSession();
+          } else {
+            this.showToast('计时与白噪音引擎将在 Step 2 & 3 接入');
+          }
+        });
+        document.getElementById('btn-comp-pause').addEventListener('click', () => {
+          if (typeof this.toggleCompanionPause === 'function') this.toggleCompanionPause();
+        });
+        document.getElementById('btn-hud-pause').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof this.toggleCompanionPause === 'function') this.toggleCompanionPause();
+        });
+        document.getElementById('btn-comp-stop').addEventListener('click', () => {
+          if (typeof this.stopCompanionSession === 'function') this.stopCompanionSession(false);
+        });
+        document.getElementById('portrait-empty-guide').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.openEditorDrawer('dress');
+        });
+
+        // 点击人物立绘：触发热区互动或退出纯净模式
+        document.getElementById('hotspot-layer').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.handlePortraitTap(e);
+        });
+        document.getElementById('char-stage').addEventListener('click', () => {
+          if (this.isPureView) this.setPureView(false);
+        });
+
+        // 底部抽屉 Tab 切换与关闭
+        document.querySelectorAll('.drawer-tab').forEach(btn => {
+          btn.addEventListener('click', () => this.switchDrawerTab(btn.dataset.edTab));
+        });
+        document.getElementById('btn-close-drawer').addEventListener('click', () => this.closeEditorDrawer());
+
+        // Tab 1：上传立绘 / 换背景 / 缩放位移 / 默认台词
+        document.getElementById('btn-upload-portrait').addEventListener('click', () => {
+          document.getElementById('input-portrait-file').click();
+        });
+        document.getElementById('input-portrait-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file || !this.activeSlotId) return;
+          try {
+            const slot = this.getSlot(this.activeSlotId);
+            const blob = await ImagePipeline.compressToBlob(file, 'portrait');
+            await StudioDB.saveBlob(`portrait_${slot.id}`, blob);
+            slot.hasPortrait = true;
+            await StudioDB.saveMeta(this.meta);
+            await this.renderCharacterPage();
+            this.showToast('人物立绘已上传并保存至 IndexedDB');
+          } catch (_) {
+            this.showToast('立绘处理失败，请重试');
+          }
+        });
+
+        document.getElementById('btn-upload-bg').addEventListener('click', () => {
+          document.getElementById('input-bg-file').click();
+        });
+        document.getElementById('input-bg-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file || !this.activeSlotId) return;
+          try {
+            const slot = this.getSlot(this.activeSlotId);
+            const blob = await ImagePipeline.compressToBlob(file, 'background');
+            await StudioDB.saveBlob(`bg_${slot.id}`, blob);
+            slot.hasCustomBg = true;
+            await StudioDB.saveMeta(this.meta);
+            await this.renderCharacterPage();
+            this.showToast('自定义背景已保存');
+          } catch (_) {
+            this.showToast('背景处理失败，请重试');
+          }
+        });
+
+        document.getElementById('btn-reset-bg').addEventListener('click', async () => {
+          if (!this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          await StudioDB.deleteBlob(`bg_${slot.id}`);
+          slot.hasCustomBg = false;
+          await StudioDB.saveMeta(this.meta);
+          await this.renderCharacterPage();
+          this.showToast('已恢复默认晚霞背景');
+        });
+
+        document.getElementById('btn-toggle-breathe').addEventListener('click', async () => {
+          if (!this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          slot.portraitTransform.breathe = !slot.portraitTransform.breathe;
+          this.applyPortraitTransform(slot);
+          this.syncDrawerUI();
+          await StudioDB.saveMeta(this.meta);
+        });
+
+        document.getElementById('btn-reset-transform').addEventListener('click', async () => {
+          if (!this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          slot.portraitTransform = { scale: 1.0, offsetX: 0, offsetY: 0, breathe: slot.portraitTransform.breathe };
+          this.applyPortraitTransform(slot);
+          this.syncDrawerUI();
+          await StudioDB.saveMeta(this.meta);
+        });
+
+        const bindRange = (id, key, valId, fmt) => {
+          const el = document.getElementById(id);
+          el.addEventListener('input', () => {
+            if (!this.activeSlotId) return;
+            const slot = this.getSlot(this.activeSlotId);
+            slot.portraitTransform[key] = Number(el.value);
+            document.getElementById(valId).textContent = fmt(Number(el.value));
+            this.applyPortraitTransform(slot);
+          });
+          el.addEventListener('change', () => StudioDB.saveMeta(this.meta));
+        };
+        bindRange('range-scale', 'scale', 'val-scale', v => `${Math.round(v * 100)}%`);
+        bindRange('range-offset-x', 'offsetX', 'val-offset-x', v => `${v}%`);
+        bindRange('range-offset-y', 'offsetY', 'val-offset-y', v => `${v}%`);
+
+        document.getElementById('input-default-lines').addEventListener('input', (e) => {
+          if (!this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          slot.defaultLines = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+          StudioDB.saveMeta(this.meta);
+        });
+
+        // Tab 2：热区新增 / 属性修改 / 差分立绘上传 / 删除
+        document.getElementById('btn-add-hotspot').addEventListener('click', async () => {
+          if (!this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          if (!slot.hasPortrait) {
+            this.showToast('请先在「装扮与背景」上传人物立绘');
+            return;
+          }
+          const idx = (slot.hotspots || []).length + 1;
+          const hs = {
+            id: `hs_${Date.now()}_${idx}`,
+            label: `热区${idx}`,
+            shape: 'ellipse',
+            x: 0.36,
+            y: 0.22 + ((idx - 1) % 3) * 0.14,
+            w: 0.28,
+            h: 0.16,
+            playMode: 'random',
+            effect: 'glow',
+            diffMediaKey: null,
+            lines: [`轻触了热区${idx}……`]
+          };
+          slot.hotspots.push(hs);
+          this.selectedHotspotId = hs.id;
+          await StudioDB.saveMeta(this.meta);
+          this.renderHotspotBoxes();
+          this.syncDrawerUI();
+          this.showToast(`已新增「${hs.label}」，可在立绘上直接拖动调整`);
+        });
+
+        const getSelectedHs = () => {
+          if (!this.activeSlotId || !this.selectedHotspotId) return null;
+          return (this.getSlot(this.activeSlotId).hotspots || []).find(h => h.id === this.selectedHotspotId) || null;
+        };
+
+        document.getElementById('hs-input-label').addEventListener('input', (e) => {
+          const hs = getSelectedHs();
+          if (!hs) return;
+          hs.label = e.target.value.trim() || '热区';
+          this.renderHotspotBoxes();
+          const chip = document.querySelector(`.hs-chip[data-hs-id="${hs.id}"]`);
+          if (chip) chip.textContent = hs.label;
+          StudioDB.saveMeta(this.meta);
+        });
+        document.getElementById('hs-select-shape').addEventListener('change', (e) => {
+          const hs = getSelectedHs();
+          if (!hs) return;
+          hs.shape = e.target.value;
+          this.renderHotspotBoxes();
+          StudioDB.saveMeta(this.meta);
+        });
+        document.getElementById('hs-select-effect').addEventListener('change', (e) => {
+          const hs = getSelectedHs();
+          if (!hs) return;
+          hs.effect = e.target.value;
+          StudioDB.saveMeta(this.meta);
+        });
+        document.getElementById('hs-select-playmode').addEventListener('change', (e) => {
+          const hs = getSelectedHs();
+          if (!hs) return;
+          hs.playMode = e.target.value;
+          StudioDB.saveMeta(this.meta);
+        });
+        document.getElementById('hs-input-lines').addEventListener('input', (e) => {
+          const hs = getSelectedHs();
+          if (!hs) return;
+          hs.lines = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+          StudioDB.saveMeta(this.meta);
+        });
+
+        document.getElementById('btn-upload-diff').addEventListener('click', () => {
+          if (!getSelectedHs()) return;
+          document.getElementById('input-diff-file').click();
+        });
+        document.getElementById('input-diff-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          const hs = getSelectedHs();
+          if (!file || !hs || !this.activeSlotId) return;
+          try {
+            const key = `diff_${this.activeSlotId}_${hs.id}`;
+            const blob = await ImagePipeline.compressToBlob(file, 'portrait');
+            await StudioDB.saveBlob(key, blob);
+            hs.diffMediaKey = key;
+            await StudioDB.saveMeta(this.meta);
+            this.syncDrawerUI();
+            this.showToast(`已为「${hs.label}」绑定表情差分立绘`);
+          } catch (_) {
+            this.showToast('差分立绘上传失败，请重试');
+          }
+        });
+
+        document.getElementById('btn-clear-diff').addEventListener('click', async () => {
+          const hs = getSelectedHs();
+          if (!hs || !hs.diffMediaKey) return;
+          await StudioDB.deleteBlob(hs.diffMediaKey);
+          hs.diffMediaKey = null;
+          await StudioDB.saveMeta(this.meta);
+          this.syncDrawerUI();
+          this.showToast('已清除该热区差分立绘');
+        });
+
+        document.getElementById('btn-test-hotspot').addEventListener('click', () => {
+          const hs = getSelectedHs();
+          if (hs) this.triggerHotspot(hs);
+        });
+
+        document.getElementById('btn-delete-hotspot').addEventListener('click', async () => {
+          const hs = getSelectedHs();
+          if (!hs || !this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          if (hs.diffMediaKey) await StudioDB.deleteBlob(hs.diffMediaKey);
+          slot.hotspots = slot.hotspots.filter(h => h.id !== hs.id);
+          this.selectedHotspotId = slot.hotspots[0] ? slot.hotspots[0].id : null;
+          await StudioDB.saveMeta(this.meta);
+          this.renderHotspotBoxes();
+          this.syncDrawerUI();
+          this.showToast('已删除该热区');
+        });
+
+        // Tab 3：导出 / 导入 / 清除立绘 / 重置席位
+        document.getElementById('btn-export-slot').addEventListener('click', () => this.exportCurrentSlot());
+        document.getElementById('btn-import-slot').addEventListener('click', () => {
+          document.getElementById('input-import-json').click();
+        });
+        document.getElementById('input-import-json').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (file) await this.importSlotFromFile(file);
+        });
+
+        document.getElementById('btn-clear-portrait').addEventListener('click', async () => {
+          if (!this.activeSlotId) return;
+          const slot = this.getSlot(this.activeSlotId);
+          await StudioDB.deleteBlob(`portrait_${slot.id}`);
+          slot.hasPortrait = false;
+          await StudioDB.saveMeta(this.meta);
+          await this.renderCharacterPage();
+          this.showToast('已清除当前人物立绘');
+        });
+
+        document.getElementById('btn-reset-slot').addEventListener('click', async () => {
+          if (!this.activeSlotId) return;
+          if (!confirm('确定清空当前席位的立绘、背景与全部热区吗？')) return;
+          const slot = this.getSlot(this.activeSlotId);
+          await StudioDB.deleteBlob(`portrait_${slot.id}`);
+          await StudioDB.deleteBlob(`bg_${slot.id}`);
+          for (const hs of (slot.hotspots || [])) {
+            if (hs.diffMediaKey) await StudioDB.deleteBlob(hs.diffMediaKey);
+          }
+          const anchor = XUNMI_SLOT_ANCHORS.find(a => a.id === slot.id);
+          slot.hasPortrait = false;
+          slot.hasCustomBg = false;
+          slot.portraitTransform = { scale: 1.0, offsetX: 0, offsetY: 0, breathe: true };
+          slot.defaultLines = anchor ? [anchor.defaultLine] : [];
+          slot.hotspots = [];
+          this.selectedHotspotId = null;
+          await StudioDB.saveMeta(this.meta);
+          await this.renderCharacterPage();
+          this.showToast('已重置本席全部数据');
+        });
+      },
+
+      showToast(msg) {
+        const bar = document.getElementById('toast-bar');
+        bar.textContent = msg;
+        bar.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => bar.classList.remove('show'), 2400);
+      }
+    };
+
+    const XunMiHostBridge = {
+      isInHost: Boolean(window.parent && window.parent !== window),
+      hasAutoFocusedPage: false,
+      post(msg) {
+        if (!this.isInHost) return;
+        try { window.parent.postMessage(msg, '*'); } catch (_) {}
+      },
+      notifyCompanionComplete(payload) {
+        if (!this.isInHost || !payload) return;
+        this.post({ type: 'XUNMI_COMPANION_COMPLETE', payload });
+      },
+      speakHotspotLine(payload) {
+        if (!this.isInHost || !payload || !payload.text) return;
+        this.post({ type: 'XUNMI_SPEAK_LINE', payload });
+      },
+      stopVoice() {
+        if (!this.isInHost) return;
+        this.post({ type: 'XUNMI_STOP_VOICE' });
+      },
+      async cleanupBeforeClose() {
+        try { AmbientNoiseEngine.stop(); } catch (_) {}
+        try {
+          if (XunMiApp.companionTickTimer) {
+            clearInterval(XunMiApp.companionTickTimer);
+            XunMiApp.companionTickTimer = null;
+          }
+        } catch (_) {}
+        try { await XunMiApp.releaseWakeLock(); } catch (_) {}
+        try {
+          if (XunMiApp.meta) await StudioDB.saveMeta(XunMiApp.meta);
+        } catch (_) {}
+        try {
+          if (StudioDB.urlCache && typeof StudioDB.urlCache.forEach === 'function') {
+            StudioDB.urlCache.forEach((url) => {
+              try { URL.revokeObjectURL(url); } catch (_) {}
+            });
+            StudioDB.urlCache.clear();
+          }
+        } catch (_) {}
+      },
+      init() {
+        if (!this.isInHost) return;
+        const backBtn = document.getElementById('btn-host-back-space');
+        if (backBtn) {
+          backBtn.style.display = '';
+          backBtn.addEventListener('click', () => {
+            this.post({ type: 'XUNMI_CLOSE' });
+          });
+        }
+        window.addEventListener('message', async (ev) => {
+          const data = ev.data;
+          if (!data || typeof data !== 'object' || !data.type) return;
+          if (data.type === 'XUNMI_FLUSH_AND_CLEANUP') {
+            await this.cleanupBeforeClose();
+            this.post({ type: 'XUNMI_CLEANUP_DONE' });
+            return;
+          }
+          if (data.type === 'XUNMI_HOST_SYNC') {
+            if (data.charAvatars && typeof data.charAvatars === 'object') {
+              window.__XUNMI_HOST_AVATARS__ = data.charAvatars;
+            }
+            if (Array.isArray(data.hostCharacters) && data.hostCharacters.length > 0 && XunMiApp.meta && Array.isArray(XunMiApp.meta.slots)) {
+              const hostChars = data.hostCharacters.filter(c => c && c.name);
+              const hostNameSet = new Set(hostChars.map(c => c.name));
+              const isUntouchedPlaceholder = (s) => {
+                if (!s) return false;
+                if (s.hostCharId) return false;
+                if (s.userEditedName || s.hasAvatar || s.hasPortrait || s.hasCustomBg) return false;
+                if (Array.isArray(s.hotspots) && s.hotspots.length > 0) return false;
+                if (s.totalFocusMinutes && s.totalFocusMinutes > 0) return false;
+                if (hostNameSet.has(s.name)) return false;
+                return true;
+              };
+
+              let changed = false;
+              for (const hc of hostChars) {
+                if (hc.avatar) {
+                  window.__XUNMI_HOST_AVATARS__ = window.__XUNMI_HOST_AVATARS__ || {};
+                  window.__XUNMI_HOST_AVATARS__[hc.name] = hc.avatar;
+                }
+                const existing = XunMiApp.meta.slots.find(s => s && ((hc.id && s.hostCharId === hc.id) || s.name === hc.name));
+                if (existing) {
+                  if (hc.id && existing.hostCharId !== hc.id) {
+                    existing.hostCharId = hc.id;
+                    changed = true;
+                  }
+                  if (!existing.userEditedName && existing.name !== hc.name) {
+                    existing.name = hc.name;
+                    changed = true;
+                  }
+                  continue;
+                }
+                let targetSlot = XunMiApp.meta.slots.find(isUntouchedPlaceholder);
+                if (!targetSlot) {
+                  const start = XunMiApp.meta.slots.length;
+                  for (let k = 0; k < 5; k++) {
+                    const idx = start + k;
+                    XunMiApp.meta.slots.push(XunMiApp.makeSlotRecord(idx, `故人${idx + 1}`, '水波微动，静候君来。'));
+                  }
+                  targetSlot = XunMiApp.meta.slots[start];
+                }
+                targetSlot.name = hc.name;
+                targetSlot.hostCharId = hc.id || hc.name;
+                if (!targetSlot.defaultLines || targetSlot.defaultLines.length === 0) {
+                  targetSlot.defaultLines = ['水波微动，终于等到你踏水而来。'];
+                }
+                changed = true;
+              }
+              if (changed) {
+                try { await StudioDB.saveMeta(XunMiApp.meta); } catch (_) {}
+              }
+            }
+            if (!this.hasAutoFocusedPage && data.focusCharName && XunMiApp.meta && Array.isArray(XunMiApp.meta.slots)) {
+              const targetIdx = XunMiApp.meta.slots.findIndex(s => s && s.name === data.focusCharName);
+              if (targetIdx >= 0) {
+                XunMiApp.xunmiPage = Math.floor(targetIdx / 5);
+                this.hasAutoFocusedPage = true;
+              }
+            }
+            if (XunMiApp.meta && Array.isArray(XunMiApp.meta.slots)) {
+              await XunMiApp.renderXunMiSlots();
+            }
+          }
+        });
+        this.post({ type: 'XUNMI_READY' });
+      }
+    };
+    window.XunMiHostBridge = XunMiHostBridge;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await XunMiApp.init();
+      XunMiHostBridge.init();
+    });
+  </script>
+</body>
+</html>
+
