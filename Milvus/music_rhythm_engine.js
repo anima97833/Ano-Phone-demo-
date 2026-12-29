@@ -668,7 +668,7 @@
           onClick: (e) => {
             e.stopPropagation();
             const cur = getPrefs();
-            const order = ["guqin", "xiao_ripple", "konghou_maple"];
+            const order = ["guqin", "xiao_ripple", "konghou_maple", "erhu_slide", "suona_drop", "ruan_arc"];
             const curIdx = order.indexOf(cur.sceneMode);
             const nextMode = order[(curIdx + 1) % order.length];
             if (global.MusicXiaoRippleSceneEngine && typeof global.MusicXiaoRippleSceneEngine.resetTransientState === "function") {
@@ -677,6 +677,15 @@
             if (global.MusicKonghouSceneEngine && typeof global.MusicKonghouSceneEngine.resetTransientState === "function") {
               global.MusicKonghouSceneEngine.resetTransientState();
             }
+            if (global.MusicErhuSlideSceneEngine && typeof global.MusicErhuSlideSceneEngine.resetTransientState === "function") {
+              global.MusicErhuSlideSceneEngine.resetTransientState();
+            }
+            if (global.MusicSuonaDropSceneEngine && typeof global.MusicSuonaDropSceneEngine.resetTransientState === "function") {
+              global.MusicSuonaDropSceneEngine.resetTransientState();
+            }
+            if (global.MusicRuanArcSceneEngine && typeof global.MusicRuanArcSceneEngine.resetTransientState === "function") {
+              global.MusicRuanArcSceneEngine.resetTransientState();
+            }
             const next = savePrefs({ sceneMode: nextMode });
             setPrefs(next);
           },
@@ -684,7 +693,13 @@
             prefs.sceneMode === "xiao_ripple"
               ? "当前：水榭玉箫（点击切换秋枫箜篌）"
               : prefs.sceneMode === "konghou_maple"
-              ? "当前：秋枫箜篌（点击切回古琴七弦）"
+              ? "当前：秋枫箜篌（点击切换秋枫二胡）"
+              : prefs.sceneMode === "erhu_slide"
+              ? "当前：秋枫二胡（点击切换秋枫唢呐）"
+              : prefs.sceneMode === "suona_drop"
+              ? "当前：秋枫唢呐（点击切换雪庭阮咸）"
+              : prefs.sceneMode === "ruan_arc"
+              ? "当前：雪庭阮咸（点击切回古琴七弦）"
               : "当前：古琴七弦（点击切换水榭玉箫）",
           style: {
             background:
@@ -692,6 +707,12 @@
                 ? "rgba(79, 109, 96, 0.92)"
                 : prefs.sceneMode === "konghou_maple"
                 ? "rgba(156, 86, 56, 0.92)"
+                : prefs.sceneMode === "erhu_slide"
+                ? "rgba(92, 126, 112, 0.94)"
+                : prefs.sceneMode === "suona_drop"
+                ? "rgba(186, 122, 54, 0.94)"
+                : prefs.sceneMode === "ruan_arc"
+                ? "rgba(76, 106, 138, 0.94)"
                 : "rgba(255, 250, 240, 0.92)",
             padding: "4px 8px",
             borderRadius: 20,
@@ -709,6 +730,12 @@
                 ? "1px solid rgba(235,206,152,0.55)"
                 : prefs.sceneMode === "konghou_maple"
                 ? "1px solid rgba(255,214,162,0.58)"
+                : prefs.sceneMode === "erhu_slide"
+                ? "1px solid rgba(226,238,214,0.62)"
+                : prefs.sceneMode === "suona_drop"
+                ? "1px solid rgba(255,232,184,0.65)"
+                : prefs.sceneMode === "ruan_arc"
+                ? "1px solid rgba(208,228,248,0.68)"
                 : "1px solid rgba(212,184,138,0.75)"
           }
         },
@@ -722,6 +749,30 @@
               h("line", { x1: 17, y1: 5, x2: 17, y2: 19 }),
               h("line", { x1: 5, y1: 19, x2: 20, y2: 19 })
             )
+          : prefs.sceneMode === "erhu_slide"
+          ? h(
+              "svg",
+              { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+              h("line", { x1: 12, y1: 3, x2: 12, y2: 16 }),
+              h("rect", { x: 8.5, y: 15.5, width: 7, height: 5, rx: 1.4 }),
+              h("path", { d: "M4 13.5 L20 11.5" }),
+              h("line", { x1: 12, y1: 5.5, x2: 15.5, y2: 5.5 })
+            )
+          : prefs.sceneMode === "suona_drop"
+          ? h(
+              "svg",
+              { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+              h("path", { d: "M3 7 L8 10 H20 V14 H8 L3 17 Z" }),
+              h("line", { x1: 20, y1: 12, x2: 22, y2: 12 })
+            )
+          : prefs.sceneMode === "ruan_arc"
+          ? h(
+              "svg",
+              { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+              h("line", { x1: 12, y1: 2.5, x2: 12, y2: 9.5 }),
+              h("circle", { cx: 12, cy: 15.5, r: 6 }),
+              h("circle", { cx: 12, cy: 15.5, r: 1.6 })
+            )
           : h(
               "svg",
               { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
@@ -729,7 +780,17 @@
               h("circle", { cx: 12, cy: 12, r: 4.5 }),
               h("line", { x1: 12, y1: 12, x2: 12, y2: 21 })
             ),
-        prefs.sceneMode === "xiao_ripple" ? "水榭" : prefs.sceneMode === "konghou_maple" ? "箜篌" : "古琴"
+        prefs.sceneMode === "xiao_ripple"
+          ? "水榭"
+          : prefs.sceneMode === "konghou_maple"
+          ? "箜篌"
+          : prefs.sceneMode === "erhu_slide"
+          ? "二胡"
+          : prefs.sceneMode === "suona_drop"
+          ? "唢呐"
+          : prefs.sceneMode === "ruan_arc"
+          ? "阮咸"
+          : "古琴"
       ),
       h(
         "div",
