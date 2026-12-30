@@ -1,33 +1,30 @@
 /**
- * 绒绒世界 · 严谨数学概率推算引擎 (Milvus/rongrong_world_math_engine.js)
+ * 绒绒世界 · 严谨两层数学概率推算引擎 (Milvus/rongrong_world_math_engine.js)
  *
- * 数学模型：带重复指数衰减（玻尔兹曼衰减）与未收录软/硬保底的加权逆变换采样
+ * 第一层（Outcome Gate，独立 CSPRNG u1）：
+ *   - 0 <= u1 < p_sp (2.2%)                  => 特殊异兽彩蛋 (绒绒/特殊/ 7只，跨池共享)
+ *   - p_sp <= u1 < p_sp + p_empty_eff (12%)  => 空罐子（常规池硬保底时 p_empty_eff = 0，十连上限 3 空罐）
+ *   - 其余 (85.8%)                           => 常规猫/犬招募池
  *
- * 1. 未归一化动态权重：
- *    W_i(c_i, t) = w_i^base * exp(-lambda * c_i) * (1 + alpha * I(c_i = 0) * max(0, t - t0))
- *    - w_i^base : 品阶基础权重 (SSR=0.35, SR=1.45, R=1.85)
- *    - c_i      : 第 i 只猫当前已拥有数量 (c_i >= 0)
- *    - lambda   : 重复衰减系数 (默认 0.35)，拥有越多单只权重平滑衰减，但始终 > 0，保证自然重复概率
- *    - t        : 当前连续抽到重复猫的次数 (dupStreak)
- *    - t0       : 软保底起效阈值 (默认 2)，连重超过 2 次后每多连重 1 次，所有未收录猫权重增益 +45%
- *    - tMax     : 硬保底阈值 (默认 8)，当连重达到 8 次且尚未全图鉴时，强制 W_i = 0 (i in O)
- *
- * 2. 归一化精确概率分布：
- *    P(X = i) = W_i(c_i, t) / sum_{j=1..N} W_j(c_j, t)
- *
- * 3. 采样器：
- *    采用密码学安全随机数 CSPRNG (crypto.getRandomValues) 生成严格均匀 u in [0, 1)，
- *    通过前缀累积分布函数 F(m) = sum_{i=1..m} P(X = i) 进行 O(log N) 二分查找定位唯一猫绒绒。
+ * 第二层（Conditional Sub-Pool，独立 CSPRNG u2）：
+ *   W_i(c_i, t) = w_i^base * exp(-lambda * c_i) * (1 + alpha * I(c_i = 0) * max(0, t - t0))
+ *   P(X = i)    = W_i(c_i, t) / sum_{j=1..N} W_j(c_j, t)
+ *   通过前缀累积分布函数 F(m) 进行 O(log N) 二分查找定位唯一目标。
  */
 (function (global) {
   'use strict';
 
   var PARAMS = {
-    lambda: 0.04,         // 极轻重复衰减，中后期高重复率、收集更有挑战与动力
+    lambda: 0.04,         // 常规池极轻重复衰减，中后期高重复率
     softPityStart: 7,     // 连续重复超过 7 次后轻微介入软保底
     softPityAlpha: 0.12,  // 每次超阈值连重的未收录权重增益 alpha
-    hardPityAt: 18,       // 硬保底连重阈值 tMax（防止极端卡死）
-    tenPullSsrPity: false // 严格保持 10-12% SSR 真实出率，十连不强塞 SSR
+    hardPityAt: 18,       // 硬保底连重阈值 tMax（触发时免空罐且必出新）
+    tenPullSsrPity: false,// 保持真实 SSR 出率
+    specialRate: 0.022,   // 特殊异兽概率 2.2%（1%–3% 区间）
+    specialLambda: 0.15,  // 特殊异兽内部弱重复衰减
+    emptyRate: 0.12,      // 空罐子基础概率 12%
+    emptyDust: 3,         // 空罐子安慰返还毛团
+    maxEmptyPerTen: 3     // 单次十连最多空罐数
   };
 
   function getPool(dataOverride) {
@@ -38,10 +35,10 @@
     return data.CAT_POOL;
   }
 
-  /**
-   * 生成严格均匀分布 u in [0, 1)
-   * 优先使用 Web Crypto API (CSPRNG)，兼容 Node crypto 与兜底 Math.random
-   */
+  function getSpecialData() {
+    return global.RongrongWorldSpecialData || null;
+  }
+
   function nextUniformRandom(entropySalt) {
     var rawUint32 = 0;
     if (typeof global.crypto !== 'undefined' && typeof global.crypto.getRandomValues === 'function') {
@@ -59,7 +56,6 @@
       rawUint32 = Math.floor(Math.random() * 4294967296) >>> 0;
     }
 
-    // 若传入罐位/批次盐值，使用 32 位 SplitMix/Murmur 终结混合后做模 2^32 无偏异或
     if (typeof entropySalt === 'number' && Number.isFinite(entropySalt)) {
       var s = (entropySalt >>> 0);
       s = Math.imul(s ^ (s >>> 16), 0x85ebca6b) >>> 0;
@@ -78,16 +74,13 @@
     return 0;
   }
 
-  /**
-   * 计算当前状态下的完整概率分布、前缀 CDF 与分析指标
-   * @param {Object} state { collection: { [id]: { count } | number }, dupStreak: number }
-   * @param {Object} [options] { filterRarity?: 'SSR'|'SR'|'R', forceUnowned?: boolean, pool?: Array }
-   */
   function computeDistribution(state, options) {
     var opts = options || {};
     var pool = opts.pool || getPool();
     var collection = (state && state.collection) || {};
     var dupStreak = Math.max(0, Math.floor((state && state.dupStreak) || 0));
+    var lambdaVal = typeof opts.lambda === 'number' ? opts.lambda : PARAMS.lambda;
+    var usePity = opts.disablePity !== true;
 
     var ownedUnique = 0;
     var unownedCount = 0;
@@ -96,8 +89,8 @@
       else unownedCount++;
     }
 
-    var hardPityTriggered = (opts.forceUnowned === true || dupStreak >= PARAMS.hardPityAt) && unownedCount > 0;
-    var softExtra = Math.max(0, dupStreak - PARAMS.softPityStart);
+    var hardPityTriggered = usePity && (opts.forceUnowned === true || dupStreak >= PARAMS.hardPityAt) && unownedCount > 0;
+    var softExtra = usePity ? Math.max(0, dupStreak - PARAMS.softPityStart) : 0;
     var softBoostFactor = 1 + PARAMS.softPityAlpha * softExtra;
 
     var weights = new Array(pool.length);
@@ -113,7 +106,7 @@
       } else if (hardPityTriggered && c_i > 0) {
         w = 0;
       } else {
-        var decay = Math.exp(-PARAMS.lambda * c_i);
+        var decay = Math.exp(-lambdaVal * c_i);
         var boost = (c_i === 0) ? softBoostFactor : 1;
         w = cat.baseWeight * decay * boost;
       }
@@ -122,14 +115,13 @@
       totalWeight += w;
     }
 
-    // 极端兜底：若过滤条件导致总权重为 0（例如指定 filterRarity + forceUnowned 但该品阶已满），退回到不限 unowned
     if (totalWeight <= 0) {
       for (var j = 0; j < pool.length; j++) {
         var cat2 = pool[j];
         var c2 = getOwnedCount(collection, cat2.id);
         var w2 = (opts.filterRarity && cat2.rarity !== opts.filterRarity)
           ? 0
-          : cat2.baseWeight * Math.exp(-PARAMS.lambda * c2);
+          : cat2.baseWeight * Math.exp(-lambdaVal * c2);
         weights[j] = w2;
         totalWeight += w2;
       }
@@ -140,7 +132,7 @@
     var acc = 0;
     var pNew = 0;
     var pDup = 0;
-    var tierProbs = { SSR: 0, SR: 0, R: 0 };
+    var tierProbs = { SSR: 0, SR: 0, R: 0, SP: 0 };
 
     for (var m = 0; m < pool.length; m++) {
       var p = totalWeight > 0 ? (weights[m] / totalWeight) : (1 / pool.length);
@@ -175,9 +167,6 @@
     };
   }
 
-  /**
-   * 二分查找 CDF 定位目标索引 O(log N)
-   */
   function binarySearchCdf(cdf, u) {
     var lo = 0;
     var hi = cdf.length - 1;
@@ -192,29 +181,132 @@
     return lo;
   }
 
-  /**
-   * 克隆轻量状态供顺序推演使用
-   */
-  function cloneSimState(state) {
+  function cloneCollection(src) {
     var nextCol = {};
-    var src = (state && state.collection) || {};
-    var keys = Object.keys(src);
+    var map = src || {};
+    var keys = Object.keys(map);
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
-      nextCol[k] = { count: getOwnedCount(src, k) };
+      nextCol[k] = { count: getOwnedCount(map, k) };
     }
+    return nextCol;
+  }
+
+  function cloneSimState(state) {
     return {
-      collection: nextCol,
+      collection: cloneCollection(state && state.collection),
       dupStreak: Math.max(0, Math.floor((state && state.dupStreak) || 0))
     };
   }
 
+  function resolveGateParams(options) {
+    var opts = options || {};
+    var spData = getSpecialData();
+    var spCfg = spData && spData.GATE_CONFIG;
+    var specialPool = opts.specialPool || (spData && spData.SPECIAL_POOL) || null;
+    var specialRate = (typeof opts.specialRate === 'number')
+      ? opts.specialRate
+      : (spCfg ? spCfg.specialRate : PARAMS.specialRate);
+    var emptyRate = (typeof opts.emptyRate === 'number')
+      ? opts.emptyRate
+      : (spCfg ? spCfg.emptyRate : PARAMS.emptyRate);
+    var emptyDust = (typeof opts.emptyDust === 'number')
+      ? opts.emptyDust
+      : (spCfg ? spCfg.emptyDust : PARAMS.emptyDust);
+    var specialLambda = spCfg ? spCfg.specialLambda : PARAMS.specialLambda;
+    var maxEmptyPerTen = (typeof opts.maxEmptyPerTen === 'number')
+      ? opts.maxEmptyPerTen
+      : (spCfg ? spCfg.maxEmptyPerTen : PARAMS.maxEmptyPerTen);
+
+    if (!specialPool || !specialPool.length) {
+      specialRate = 0;
+    }
+    return {
+      specialPool: specialPool,
+      specialRate: Math.max(0, specialRate),
+      specialLambda: specialLambda,
+      emptyRate: Math.max(0, emptyRate),
+      emptyDust: emptyDust,
+      maxEmptyPerTen: maxEmptyPerTen
+    };
+  }
+
   /**
-   * 单次敲击推算（不直接改写外部持久化对象，返回抽中结果与更新后的下一状态摘要）
+   * 单次敲击推算（两层条件概率门控 + 子池 CDF 二分查找）
    */
   function rollSingle(state, options) {
     var opts = options || {};
     var dist = computeDistribution(state, opts);
+    var gate = resolveGateParams(opts);
+    var enableGate = opts.enableGate !== false;
+
+    if (enableGate && (gate.specialRate > 0 || gate.emptyRate > 0)) {
+      var uGate = (typeof opts.fixedGateU === 'number')
+        ? Math.min(0.9999999999, Math.max(0, opts.fixedGateU))
+        : nextUniformRandom(typeof opts.entropySalt === 'number' ? (opts.entropySalt ^ 0x9e3779b9) : undefined);
+
+      // 硬保底触发或显式禁用空罐时，空罐概率归零，确保硬保底不被空罐吞掉
+      var effectiveEmptyRate = (opts.disableEmpty === true || dist.hardPityTriggered) ? 0 : gate.emptyRate;
+
+      // 1. 命中特殊异兽（2.2%）
+      if (gate.specialPool && uGate < gate.specialRate) {
+        var spCol = opts.specialCollection || {};
+        var spDist = computeDistribution(
+          { collection: spCol, dupStreak: 0 },
+          { pool: gate.specialPool, lambda: gate.specialLambda, disablePity: true }
+        );
+        var uSp = (typeof opts.fixedU === 'number')
+          ? Math.min(0.9999999999, Math.max(0, opts.fixedU))
+          : nextUniformRandom(typeof opts.entropySalt === 'number' ? (opts.entropySalt ^ 0x517cc1b7) : undefined);
+        var spIdx = binarySearchCdf(spDist.cdf, uSp);
+        var spPet = spDist.pool[spIdx];
+        var spPrev = getOwnedCount(spCol, spPet.id);
+        var spDup = spPrev > 0;
+
+        return {
+          outcome: 'special',
+          isSpecial: true,
+          isEmpty: false,
+          cat: spPet,
+          isDuplicate: spDup,
+          isNew: !spDup,
+          prevCount: spPrev,
+          newCount: spPrev + 1,
+          dupDustGained: spDup ? spPet.dupDust : 0,
+          probability: gate.specialRate * spDist.probs[spIdx],
+          pDupAtRoll: spDist.pDup,
+          pNewAtRoll: spDist.pNew,
+          hardPityTriggered: false,
+          u: uSp,
+          uGate: uGate,
+          nextDupStreak: dist.dupStreak
+        };
+      }
+
+      // 2. 命中空罐子（12%）
+      if (effectiveEmptyRate > 0 && uGate < (gate.specialRate + effectiveEmptyRate)) {
+        return {
+          outcome: 'empty',
+          isSpecial: false,
+          isEmpty: true,
+          cat: null,
+          isDuplicate: false,
+          isNew: false,
+          prevCount: 0,
+          newCount: 0,
+          dupDustGained: gate.emptyDust,
+          probability: effectiveEmptyRate,
+          pDupAtRoll: dist.pDup,
+          pNewAtRoll: dist.pNew,
+          hardPityTriggered: false,
+          u: uGate,
+          uGate: uGate,
+          nextDupStreak: dist.dupStreak
+        };
+      }
+    }
+
+    // 3. 常规猫/犬招募池采样
     var u = (typeof opts.fixedU === 'number')
       ? Math.min(0.9999999999, Math.max(0, opts.fixedU))
       : nextUniformRandom(opts.entropySalt);
@@ -226,6 +318,9 @@
     var nextDupStreak = isDuplicate ? (dist.dupStreak + 1) : 0;
 
     return {
+      outcome: 'normal',
+      isSpecial: false,
+      isEmpty: false,
       cat: cat,
       isDuplicate: isDuplicate,
       isNew: !isDuplicate,
@@ -243,52 +338,69 @@
 
   /**
    * 十连顺序条件推算：
-   * 按 d = 1..10 严格逐步更新 (c_i, t)，使同发十连内抽到相同猫时第 2 只起精准标记 isDuplicate = true。
-   * 同时具备双保底：
-   * - 若前 9 抽未出 SSR，第 10 抽保底出 SSR；
-   * - 若未全图鉴且前 9 抽全部重复，第 10 抽强制出未收录新猫。
+   * 逐抽递推常规池与特殊池状态，精准判定同发十连内重复；
+   * 同时严格限制单次十连空罐总数 <= maxEmptyPerTen (默认 3)。
    */
   function rollTen(state, options) {
     var opts = options || {};
     var simState = cloneSimState(state);
+    var simSpecialCol = cloneCollection(opts.specialCollection);
+    var gate = resolveGateParams(opts);
+    var pool = opts.pool || getPool();
     var results = [];
     var hasSsr = false;
-    var hasNew = false;
-    var pool = opts.pool || getPool();
+    var emptyCount = 0;
 
     for (var step = 0; step < 10; step++) {
       var stepOpts = {
         pool: pool,
+        specialPool: gate.specialPool,
+        specialCollection: simSpecialCol,
+        specialRate: opts.specialRate,
+        emptyRate: opts.emptyRate,
+        emptyDust: opts.emptyDust,
+        enableGate: opts.enableGate,
+        disableEmpty: (opts.disableEmpty === true) || (emptyCount >= gate.maxEmptyPerTen),
         entropySalt: typeof opts.entropySalt === 'number' ? (opts.entropySalt + step * 7919) : undefined
       };
 
       if (step === 9 && PARAMS.tenPullSsrPity && !hasSsr) {
         stepOpts.filterRarity = 'SSR';
+        stepOpts.disableEmpty = true;
       }
 
       var r = rollSingle(simState, stepOpts);
       results.push(r);
 
-      if (r.cat.rarity === 'SSR') hasSsr = true;
-      if (r.isNew) hasNew = true;
-
-      // 实时递推更新模拟状态，确保同发十连内部重复精准判定
-      if (!simState.collection[r.cat.id]) {
-        simState.collection[r.cat.id] = { count: 0 };
+      if (r.isEmpty) {
+        emptyCount++;
+      } else if (r.isSpecial && r.cat) {
+        if (!simSpecialCol[r.cat.id]) simSpecialCol[r.cat.id] = { count: 0 };
+        simSpecialCol[r.cat.id].count += 1;
+      } else if (r.cat) {
+        if (r.cat.rarity === 'SSR') hasSsr = true;
+        if (!simState.collection[r.cat.id]) simState.collection[r.cat.id] = { count: 0 };
+        simState.collection[r.cat.id].count += 1;
+        simState.dupStreak = r.nextDupStreak;
       }
-      simState.collection[r.cat.id].count += 1;
-      simState.dupStreak = r.nextDupStreak;
     }
 
     var newCount = 0;
     var dupCount = 0;
     var ssrCount = 0;
+    var specialCount = 0;
     var totalDust = 0;
     for (var d = 0; d < results.length; d++) {
-      if (results[d].isNew) newCount++;
+      var item = results[d];
+      if (item.isEmpty) {
+        totalDust += item.dupDustGained;
+        continue;
+      }
+      if (item.isSpecial) specialCount++;
+      if (item.isNew) newCount++;
       else dupCount++;
-      if (results[d].cat.rarity === 'SSR') ssrCount++;
-      totalDust += results[d].dupDustGained;
+      if (item.cat && item.cat.rarity === 'SSR') ssrCount++;
+      totalDust += item.dupDustGained;
     }
 
     return {
@@ -298,18 +410,16 @@
         newCount: newCount,
         dupCount: dupCount,
         ssrCount: ssrCount,
+        specialCount: specialCount,
+        emptyCount: emptyCount,
         totalDust: totalDust,
         finalDupStreak: simState.dupStreak
       }
     };
   }
 
-  /**
-   * 计算实时统计摘要（供「敲锤手札」与卷轴展示）
-   */
   function getAnalytics(state, options) {
     var dist = computeDistribution(state, options);
-    // 估算距下一只未收录新猫的瞬时期望抽数（几何近似 1 / P(new)，并受硬保底上界约束）
     var maxStepsToHardPity = Math.max(1, PARAMS.hardPityAt - dist.dupStreak + 1);
     var expectedToNextNew = dist.unownedCount === 0
       ? 0
@@ -332,7 +442,7 @@
   }
 
   var API = {
-    version: '1.0.0',
+    version: '2.0.0',
     PARAMS: PARAMS,
     nextUniformRandom: nextUniformRandom,
     computeDistribution: computeDistribution,
@@ -346,4 +456,3 @@
     module.exports = API;
   }
 })(typeof window !== 'undefined' ? window : globalThis);
-

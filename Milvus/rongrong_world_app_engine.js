@@ -1,11 +1,12 @@
 /**
- * 绒绒世界 · 独立视图与交互引擎 (Milvus/rongrong_world_app_engine.js)
- * 依赖：window.RongrongWorldData、window.RongrongWorldMathEngine
+ * 绒绒世界 · 独立双池视图与交互引擎 (Milvus/rongrong_world_app_engine.js)
+ * 依赖：window.RongrongWorldData、window.RongrongWorldDogData、window.RongrongWorldMathEngine
  * 职责：
- * 1. 坐标锁定舞台（猫-招募 1200x2238 / 单敲 1199x2345 / 十连 1103x2593），多端零偏移
- * 2. 10 罐 3-4-3 交错排布、锤子抬起-落下重击、罐子高亮-陶片碎裂-消失动画与 WebAudio 音效
- * 3. 单敲竖排金光名牌揭晓页 & 十连 4-4-2 阵型（精准标注「重复」与「NEW」）
- * 4. 敲锤手札（82猫图鉴 + 数学公式实时概率面板 + 历史记录）& 绒绒杂货铺（毛团/钱币兑换与补给）
+ * 1. 配置驱动双池舞台（猫-招募 1200x2238 / 犬-招募 980x1702 / 单敲 1199x2345 / 十连 1103x2593）
+ * 2. 路牌双向丝滑切换（猫池 <-> 犬池），共享敲锤券与绒绒毛团，独立维护图鉴、余罐与保底存档
+ * 3. 10 罐 3-4-3 交错排布、锤子抬起-落下重击、罐子高亮-陶片碎裂-消失动画与 WebAudio 音效
+ * 4. 单敲竖排金光名牌揭晓页 & 十连 4-4-2 阵型（精准标注「重复」与「NEW」）
+ * 5. 双池敲锤手札（82猫 / 85狗图鉴 + 敲击记录）& 绒绒杂货铺（毛团/钱币兑换与补给）
  */
 (function (global) {
   'use strict';
@@ -15,83 +16,382 @@
 
   var _isOpen = false;
   var _isAnimating = false;
+  var _currentView = 'home'; // 'home' | 'recruit'
   var _soundEnabled = true;
   var _audioCtx = null;
   var _save = null;
+  var _mainStageEl = null;
   var _resizeHandler = null;
   var _keyHandler = null;
   var _toastTimer = null;
 
-  function getData() {
+  function getCatData() {
     return global.RongrongWorldData;
+  }
+
+  function getDogData() {
+    return global.RongrongWorldDogData;
+  }
+
+  function getSpecialData() {
+    return global.RongrongWorldSpecialData || null;
+  }
+
+  function getRarityConfig(rarity) {
+    if (rarity === 'SP') {
+      var spData = getSpecialData();
+      if (spData && spData.SP_RARITY_CONFIG) return spData.SP_RARITY_CONFIG;
+    }
+    var catData = getCatData();
+    return (catData && catData.RARITY_CONFIG && catData.RARITY_CONFIG[rarity]) || catData.RARITY_CONFIG.R;
   }
 
   function getMath() {
     return global.RongrongWorldMathEngine;
   }
 
-  // ==================== 持久化存储 ====================
-  function createDefaultSave() {
-    var cfg = getData().DEFAULT_SAVE_CONFIG;
+  // ==================== 双池配置适配器 ====================
+  function getPoolConfig(poolKey) {
+    var catData = getCatData();
+    var dogData = getDogData();
+
+    if (poolKey === 'dog' && dogData) {
+      return {
+        key: 'dog',
+        label: '犬绒招募',
+        codexTitle: '犬绒绒录',
+        petNoun: '狗绒绒',
+        bgUrl: dogData.getAssetUrl('dogRecruitBg'),
+        jarUrl: dogData.getAssetUrl('dogJarSprite'),
+        hammerUrl: dogData.getAssetUrl('dogHammerSprite'),
+        stage: dogData.STAGE,
+        jarAspect: dogData.JAR_ASPECT,
+        jarRatioWH: 523 / 560,
+        jarSlots: dogData.JAR_SLOTS,
+        pool: dogData.DOG_POOL,
+        getById: dogData.getDogById,
+        ui: dogData.UI_LAYOUT
+      };
+    }
+
     return {
-      version: 1,
-      tokens: cfg.initialTokens,
-      fluffDust: 0,
+      key: 'cat',
+      label: '猫绒招募',
+      codexTitle: '猫绒绒录',
+      petNoun: '猫绒绒',
+      bgUrl: catData.getAssetUrl('catRecruitBg'),
+      jarUrl: catData.getAssetUrl('jarSprite'),
+      hammerUrl: catData.getAssetUrl('hammerSprite'),
+      stage: catData.STAGES.catRecruit,
+      jarAspect: '1168 / 1340',
+      jarRatioWH: 1168 / 1340,
+      jarSlots: catData.JAR_SLOTS,
+      pool: catData.CAT_POOL,
+      getById: catData.getCatById,
+      ui: {
+        tokenNum: { left: '32.8%', top: '2.75%', width: '12.6%', height: '2.9%' },
+        plusBtn: { left: '45.5%', top: '2.2%', width: '6.2%', height: '4.0%' },
+        switchSignBtn: { left: '71.5%', top: '22.0%', width: '16.5%', height: '6.0%', ariaLabel: '切换至犬绒招募池', targetPool: 'dog' },
+        scrollBoard: { left: '5.2%', top: '33.7%', width: '39.2%', height: '6.2%' },
+        refreshBtn: { left: '77.5%', top: '41.0%', width: '19.0%', height: '3.6%' },
+        handbookBtn: { left: '1.5%', top: '80.0%', width: '14.5%', height: '7.8%' },
+        shopBtn: { left: '2.0%', top: '88.2%', width: '23.0%', height: '10.6%' },
+        tenBtn: { left: '74.0%', top: '82.8%', width: '24.5%', height: '15.8%' },
+        showCostOneOverlay: true,
+        hammerOffsetX: 0.42,
+        hammerOffsetY: -5.2,
+        hammerWidth: 22,
+        tenHammerLeft: 40,
+        tenHammerTop: 44,
+        tenHammerWidth: 34
+      }
+    };
+  }
+
+  // ==================== 持久化存储（IndexedDB 主存储 + dbManager + localStorage 三重持久化） ====================
+  var IDB_NAME = 'RongrongWorldDB';
+  var IDB_STORE = 'saves';
+  var IDB_KEY = 'main_save_v2';
+  var _idbPromise = null;
+
+  function openRongrongIDB() {
+    if (_idbPromise) return _idbPromise;
+    _idbPromise = new Promise(function (resolve) {
+      if (typeof global.indexedDB === 'undefined') { resolve(null); return; }
+      try {
+        var req = global.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function (ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = function (ev) { resolve(ev.target.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) {
+        resolve(null);
+      }
+    });
+    return _idbPromise;
+  }
+
+  function idbWriteSave(saveObj) {
+    openRongrongIDB().then(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(saveObj, IDB_KEY);
+      } catch (e) { /* ignore */ }
+    });
+  }
+
+  function idbReadSave() {
+    return openRongrongIDB().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, 'readonly');
+          var req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    });
+  }
+
+  function normalizeSaveObject(parsed) {
+    var def = createDefaultSave();
+    if (!parsed || typeof parsed !== 'object') return def;
+    var save = {
+      version: 2,
+      updatedAt: Number(parsed.updatedAt) || 0,
+      activePool: (parsed.activePool === 'dog' && getDogData()) ? 'dog' : 'cat',
+      tokens: Math.max(0, Math.floor(Number(parsed.tokens) || 0)),
+      fluffDust: Math.max(0, Math.floor(Number(parsed.fluffDust) || 0)),
+      claimedTasks: (parsed.claimedTasks && typeof parsed.claimedTasks === 'object') ? parsed.claimedTasks : {},
+      courtyardPets: Array.isArray(parsed.courtyardPets) ? parsed.courtyardPets.slice(0, 10) : [],
+      petMeta: (parsed.petMeta && typeof parsed.petMeta === 'object') ? parsed.petMeta : {},
+      pools: {
+        cat: null,
+        dog: null,
+        special: null
+      }
+    };
+
+    if (parsed.pools && typeof parsed.pools === 'object') {
+      save.pools.cat = sanitizePoolState(parsed.pools.cat, 101);
+      save.pools.dog = sanitizePoolState(parsed.pools.dog, 202);
+      save.pools.special = sanitizePoolState(parsed.pools.special, 303);
+    } else {
+      save.pools.cat = sanitizePoolState({
+        totalPulls: parsed.totalPulls,
+        dupStreak: parsed.dupStreak,
+        batchSeed: parsed.batchSeed,
+        batchJars: parsed.batchJars,
+        collection: parsed.collection,
+        history: parsed.history
+      }, 101);
+      save.pools.dog = createEmptyPoolState(202);
+      save.pools.special = createEmptyPoolState(303);
+    }
+    return save;
+  }
+
+  function saveRichnessScore(s) {
+    if (!s || !s.pools) return 0;
+    var pulls = (s.pools.cat ? s.pools.cat.totalPulls : 0) +
+      (s.pools.dog ? s.pools.dog.totalPulls : 0) +
+      (s.pools.special ? s.pools.special.totalPulls : 0);
+    return pulls * 100 + (Array.isArray(s.courtyardPets) ? s.courtyardPets.length * 10 : 0);
+  }
+
+  function hydrateSaveFromIDB() {
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
+    var p1 = idbReadSave();
+    var p2 = (global.dbManager && typeof global.dbManager.get === 'function')
+      ? Promise.resolve(global.dbManager.get(cfg.storageKey)).then(function (v) {
+          if (!v) return null;
+          try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { return null; }
+        }).catch(function () { return null; })
+      : Promise.resolve(null);
+
+    Promise.all([p1, p2]).then(function (candidates) {
+      if (!_isOpen || !_save) return;
+      var best = _save;
+      candidates.forEach(function (raw) {
+        if (!raw || typeof raw !== 'object') return;
+        var norm = normalizeSaveObject(raw);
+        if (norm.updatedAt > (best.updatedAt || 0) ||
+            (norm.updatedAt === (best.updatedAt || 0) && saveRichnessScore(norm) > saveRichnessScore(best))) {
+          best = norm;
+        }
+      });
+      if (best !== _save) {
+        _save = best;
+        // 反向同步到 localStorage
+        try { global.localStorage.setItem(cfg.storageKey, JSON.stringify(_save)); } catch (e) {}
+        if (_currentView === 'home') {
+          renderHomeView();
+        } else {
+          renderMainStage(false);
+        }
+      } else if (_save.updatedAt > 0) {
+        // 确保旧 localStorage 存档也备份进 IndexedDB
+        idbWriteSave(_save);
+      }
+    });
+  }
+
+  function createEmptyPoolState(seedOffset) {
+    return {
       totalPulls: 0,
       dupStreak: 0,
-      batchSeed: Date.now() & 0xfffffff,
+      batchSeed: ((Date.now() + (seedOffset || 0)) & 0xfffffff) >>> 0,
       batchJars: [true, true, true, true, true, true, true, true, true, true],
       collection: {},
       history: []
     };
   }
 
+  function sanitizePoolState(raw, seedOffset) {
+    var def = createEmptyPoolState(seedOffset);
+    if (!raw || typeof raw !== 'object') return def;
+    var s = Object.assign(def, raw);
+    if (!Array.isArray(s.batchJars) || s.batchJars.length !== 10) {
+      s.batchJars = [true, true, true, true, true, true, true, true, true, true];
+    }
+    if (!s.collection || typeof s.collection !== 'object') s.collection = {};
+    if (!Array.isArray(s.history)) s.history = [];
+    s.dupStreak = Math.max(0, Math.floor(Number(s.dupStreak) || 0));
+    s.totalPulls = Math.max(0, Math.floor(Number(s.totalPulls) || 0));
+    return s;
+  }
+
+  function createDefaultSave() {
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
+    return {
+      version: 2,
+      updatedAt: 0,
+      activePool: 'cat',
+      tokens: cfg.initialTokens,
+      fluffDust: 0,
+      claimedTasks: {},
+      courtyardPets: [],
+      petMeta: {},
+      pools: {
+        cat: createEmptyPoolState(101),
+        dog: createEmptyPoolState(202),
+        special: createEmptyPoolState(303)
+      }
+    };
+  }
+
   function loadSave() {
-    var cfg = getData().DEFAULT_SAVE_CONFIG;
-    var def = createDefaultSave();
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
     try {
       var raw = global.localStorage.getItem(cfg.storageKey);
-      if (!raw) return def;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return def;
-      var merged = Object.assign(def, parsed);
-      if (!Array.isArray(merged.batchJars) || merged.batchJars.length !== 10) {
-        merged.batchJars = [true, true, true, true, true, true, true, true, true, true];
-      }
-      if (!merged.collection || typeof merged.collection !== 'object') merged.collection = {};
-      if (!Array.isArray(merged.history)) merged.history = [];
-      merged.tokens = Math.max(0, Math.floor(Number(merged.tokens) || 0));
-      merged.fluffDust = Math.max(0, Math.floor(Number(merged.fluffDust) || 0));
-      merged.dupStreak = Math.max(0, Math.floor(Number(merged.dupStreak) || 0));
-      merged.totalPulls = Math.max(0, Math.floor(Number(merged.totalPulls) || 0));
-      return merged;
+      if (!raw) return createDefaultSave();
+      return normalizeSaveObject(JSON.parse(raw));
     } catch (e) {
-      return def;
+      return createDefaultSave();
     }
   }
 
   function persistSave() {
     if (!_save) return;
+    _save.updatedAt = Date.now();
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
+    var jsonStr = '';
+    try { jsonStr = JSON.stringify(_save); } catch (e) { return; }
+    // 1. 主存储：独立 IndexedDB (RongrongWorldDB)
+    idbWriteSave(_save);
+    // 2. 联动备份：小手机全局 dbManager (t8_chat_db user_settings)
     try {
-      var cfg = getData().DEFAULT_SAVE_CONFIG;
-      global.localStorage.setItem(cfg.storageKey, JSON.stringify(_save));
+      if (global.dbManager && typeof global.dbManager.set === 'function') {
+        global.dbManager.set(cfg.storageKey, jsonStr);
+      }
+    } catch (e) { /* ignore */ }
+    // 3. 同步快读镜像：localStorage
+    try {
+      global.localStorage.setItem(cfg.storageKey, jsonStr);
     } catch (e) { /* ignore quota error */ }
   }
 
-  function applyRollToSave(rollResult) {
+  function getActivePoolKey() {
+    return (_save && _save.activePool === 'dog' && getDogData()) ? 'dog' : 'cat';
+  }
+
+  function getPoolState(poolKey) {
+    var k = poolKey || getActivePoolKey();
+    if (!_save.pools[k]) _save.pools[k] = createEmptyPoolState(k === 'dog' ? 202 : 101);
+    return _save.pools[k];
+  }
+
+  function applyRollToPool(poolKey, rollResult) {
+    var ps = getPoolState(poolKey);
     var now = Date.now();
-    var id = rollResult.cat.id;
-    if (!_save.collection[id]) {
-      _save.collection[id] = { count: 0, firstAt: now, lastAt: now };
+    ps.totalPulls += 1;
+
+    if (rollResult.isEmpty) {
+      if (rollResult.dupDustGained > 0) {
+        _save.fluffDust += rollResult.dupDustGained;
+      }
+      ps.history.unshift({
+        outcome: 'empty',
+        catId: null,
+        rarity: 'EMPTY',
+        isDuplicate: false,
+        dust: rollResult.dupDustGained,
+        prob: Number((rollResult.probability * 100).toFixed(2)),
+        at: now
+      });
+      if (ps.history.length > 200) ps.history.length = 200;
+      return;
     }
-    _save.collection[id].count += 1;
-    _save.collection[id].lastAt = now;
-    _save.dupStreak = rollResult.nextDupStreak;
-    _save.totalPulls += 1;
+
+    var id = rollResult.cat.id;
+    if (rollResult.isSpecial) {
+      var spPs = getPoolState('special');
+      if (!spPs.collection[id]) {
+        spPs.collection[id] = { count: 0, firstAt: now, lastAt: now };
+      }
+      spPs.collection[id].count += 1;
+      spPs.collection[id].lastAt = now;
+      spPs.totalPulls += 1;
+      if (rollResult.dupDustGained > 0) {
+        _save.fluffDust += rollResult.dupDustGained;
+      }
+      var spRec = {
+        outcome: 'special',
+        pool: 'special',
+        catId: id,
+        rarity: 'SP',
+        isDuplicate: rollResult.isDuplicate,
+        dust: rollResult.dupDustGained,
+        prob: Number((rollResult.probability * 100).toFixed(3)),
+        at: now
+      };
+      ps.history.unshift(spRec);
+      spPs.history.unshift(spRec);
+      if (ps.history.length > 200) ps.history.length = 200;
+      if (spPs.history.length > 200) spPs.history.length = 200;
+      return;
+    }
+
+    if (!ps.collection[id]) {
+      ps.collection[id] = { count: 0, firstAt: now, lastAt: now };
+    }
+    ps.collection[id].count += 1;
+    ps.collection[id].lastAt = now;
+    ps.dupStreak = rollResult.nextDupStreak;
     if (rollResult.dupDustGained > 0) {
       _save.fluffDust += rollResult.dupDustGained;
     }
-    _save.history.unshift({
+    ps.history.unshift({
+      outcome: 'normal',
+      pool: poolKey,
       catId: id,
       rarity: rollResult.cat.rarity,
       isDuplicate: rollResult.isDuplicate,
@@ -99,8 +399,8 @@
       prob: Number((rollResult.probability * 100).toFixed(3)),
       at: now
     });
-    if (_save.history.length > 200) {
-      _save.history.length = 200;
+    if (ps.history.length > 200) {
+      ps.history.length = 200;
     }
   }
 
@@ -126,7 +426,6 @@
     if (!ctx) return;
     try {
       var now = ctx.currentTime;
-      // 陶罐木锤敲击声
       var osc = ctx.createOscillator();
       var gain = ctx.createGain();
       osc.type = 'triangle';
@@ -139,7 +438,6 @@
       osc.start(now);
       osc.stop(now + 0.19);
 
-      // 陶罐脆裂高频短瞬
       var osc2 = ctx.createOscillator();
       var gain2 = ctx.createGain();
       osc2.type = 'sine';
@@ -159,23 +457,44 @@
     if (!ctx) return;
     try {
       var now = ctx.currentTime;
-      var notes = rarity === 'SSR'
-        ? [523.25, 659.25, 783.99, 1046.5]
-        : (rarity === 'SR' ? [440, 554.37, 659.25] : [392, 523.25]);
+      var notes = rarity === 'SP'
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : (rarity === 'SSR'
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : (rarity === 'SR' ? [440, 554.37, 659.25] : [392, 523.25]));
       notes.forEach(function (freq, i) {
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
         osc.type = 'sine';
-        var t = now + i * 0.065;
+        var t = now + i * 0.06;
         osc.frequency.setValueAtTime(freq, t);
         gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(rarity === 'SSR' ? 0.13 : 0.09, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        gain.gain.linearRampToValueAtTime(rarity === 'SP' ? 0.15 : (rarity === 'SSR' ? 0.13 : 0.09), t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(t);
-        osc.stop(t + 0.44);
+        osc.stop(t + 0.47);
       });
+    } catch (e) { /* ignore */ }
+  }
+
+  function playEmptySfx() {
+    var ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.22);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
     } catch (e) { /* ignore */ }
   }
 
@@ -200,7 +519,7 @@
     } catch (e) { /* ignore */ }
   }
 
-  // ==================== 图片预解码工具 ====================
+  // ==================== 图片预解码工具（含弱网超时兜底） ====================
   var _decodedCache = {};
   function preloadImage(url, timeoutMs) {
     if (!url) return Promise.resolve();
@@ -256,6 +575,7 @@
       '  background-repeat: no-repeat; background-size: 100% 100%; background-position: center;',
       '  transform-origin: center center;',
       '}',
+      '.rr-stage.rr-stage--switch { animation: rrFadeIn 0.22s ease-out; }',
       '.rr-stage.rr-shake { animation: rrStageShake 0.24s ease-out; }',
       '@keyframes rrStageShake {',
       '  0% { transform: translate(0, 0); }',
@@ -280,7 +600,7 @@
       '.rr-icon-btn:active { transform: scale(0.93); }',
       '.rr-icon-btn--sq { width: 30px; padding: 0; }',
       '.rr-token-num {',
-      '  position: absolute; left: 32.8%; top: 2.75%; width: 12.6%; height: 2.9%; z-index: 50;',
+      '  position: absolute; z-index: 50;',
       '  display: flex; align-items: center; justify-content: center;',
       '  color: #FFF4D4; font-size: clamp(12px, 3.6cqw, 17px); font-weight: 700;',
       '  text-shadow: 0 1px 3px rgba(0,0,0,0.85); pointer-events: none; letter-spacing: 0.5px;',
@@ -291,7 +611,7 @@
       '  -webkit-tap-highlight-color: transparent;',
       '}',
       '.rr-scroll-board {',
-      '  position: absolute; left: 5.2%; top: 33.7%; width: 39.2%; height: 6.2%; z-index: 45;',
+      '  position: absolute; z-index: 45;',
       '  display: flex; flex-direction: column; justify-content: center; gap: 3px;',
       '  padding: 2px 8px; box-sizing: border-box; color: #543B28;',
       '  pointer-events: none;',
@@ -319,7 +639,7 @@
       '  text-shadow: 0 1px 4px rgba(0,0,0,0.85); pointer-events: none;',
       '}',
       '.rr-jar {',
-      '  position: absolute; aspect-ratio: 1168 / 1340; cursor: pointer;',
+      '  position: absolute; cursor: pointer;',
       '  transform-origin: 50% 78%;',
       '  transition: transform 0.16s ease, filter 0.16s ease;',
       '  -webkit-tap-highlight-color: transparent;',
@@ -368,7 +688,7 @@
       '  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }',
       '  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.3); }',
       '}',
-      /* 单敲 & 十连覆盖层（避免使用 -overlay 后缀，同时显式加 .open 防止被全局 style.css 误伤） */
+      /* 单敲 & 十连覆盖层（避开全局 style.css 的 [class*="-overlay"] 规则） */
       '.rr-reveal-layer {',
       '  position: fixed; inset: 0; z-index: 9600;',
       '  background: rgba(12, 9, 8, 0.86);',
@@ -390,7 +710,7 @@
       '  animation: rrNameSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;',
       '}',
       '.rr-single-name-vert--long {',
-      '  font-size: clamp(10px, 2.85cqw, 14px); letter-spacing: 0.5px;',
+      '  font-size: clamp(9.5px, 2.7cqw, 13.5px); letter-spacing: 0.4px;',
       '}',
       '@keyframes rrNameSlide {',
       '  0% { opacity: 0; transform: translateY(-14px); }',
@@ -462,6 +782,13 @@
       '  display: flex; align-items: center; justify-content: center;',
       '}',
       '.rr-ten-card-img-box img { width: 96%; height: 96%; object-fit: contain; }',
+      '.rr-ten-card--empty {',
+      '  background: rgba(34, 28, 25, 0.56); border-color: rgba(196, 174, 144, 0.34) !important;',
+      '  box-shadow: none !important;',
+      '}',
+      '.rr-ten-card--empty .rr-ten-card-img-box svg { width: 78%; height: 78%; opacity: 0.85; }',
+      '.rr-single-empty-svg { width: 58%; max-width: 190px; aspect-ratio: 1; animation: rrPetBounce 0.42s cubic-bezier(0.2, 1.25, 0.36, 1) both; }',
+      '.rr-single-empty-svg svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.45)); }',
       '.rr-ten-card-name {',
       '  color: #FFF4DD; font-size: clamp(9px, 2.7cqw, 12px); font-weight: 700;',
       '  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
@@ -548,11 +875,6 @@
       '  background: rgba(255, 252, 246, 0.9); border: 1px solid rgba(176, 144, 102, 0.35);',
       '  border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.6;',
       '}',
-      '.rr-formula-box {',
-      '  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px;',
-      '  background: #2C2119; color: #FCEBC8; padding: 8px 10px; border-radius: 8px;',
-      '  overflow-x: auto; margin: 6px 0; line-height: 1.5;',
-      '}',
       '.rr-shop-row {',
       '  display: flex; align-items: center; justify-content: space-between; gap: 10px;',
       '  padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;',
@@ -570,6 +892,52 @@
       '  background: rgba(34, 24, 18, 0.9); border: 1px solid rgba(242, 206, 142, 0.55);',
       '  color: #FFF4DC; font-size: 12.5px; font-weight: 600; pointer-events: none;',
       '  box-shadow: 0 8px 24px rgba(0,0,0,0.45); white-space: nowrap;',
+      '}',
+      /* 主页面全景庭院与底部招募/任务图标 */
+      '.rr-home-shell {',
+      '  position: relative; width: 100%; height: 100%; overflow: hidden;',
+      '  background: #231D1A;',
+      '}',
+      '.rr-home-pano {',
+      '  position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden;',
+      '  -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: grab;',
+      '}',
+      '.rr-home-pano::-webkit-scrollbar { display: none; }',
+      '.rr-home-pano.dragging { cursor: grabbing; }',
+      '.rr-home-pano-inner {',
+      '  position: relative; height: 100%; width: max(100vw, calc(100dvh * 2342 / 1728));',
+      '  background-repeat: no-repeat; background-size: 100% 100%; background-position: center;',
+      '}',
+      '.rr-home-dock {',
+      '  position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom, 14px));',
+      '  transform: translateX(-50%); z-index: 65;',
+      '  display: flex; align-items: flex-end; justify-content: center; gap: 18px;',
+      '}',
+      '.rr-home-dock-btn {',
+      '  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;',
+      '  background: none; border: none; padding: 0; cursor: pointer;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '  transition: transform 0.16s cubic-bezier(0.22, 1.25, 0.36, 1);',
+      '}',
+      '.rr-home-dock-btn:hover { transform: translateY(-2px) scale(1.04); }',
+      '.rr-home-dock-btn:active { transform: scale(0.93); }',
+      '.rr-home-dock-icon {',
+      '  width: 58px; height: 58px; border-radius: 50%;',
+      '  background-repeat: no-repeat; background-size: 200% 100%;',
+      '  filter: drop-shadow(0 5px 10px rgba(34, 20, 12, 0.34));',
+      '}',
+      '.rr-home-dock-icon--recruit { background-position: 0% 50%; }',
+      '.rr-home-dock-icon--task { background-position: 100% 50%; }',
+      '.rr-home-dock-icon--bag { background-size: 100% 100%; background-position: center; }',
+      '.rr-home-dock-label {',
+      '  padding: 1px 9px; border-radius: 999px;',
+      '  background: rgba(58, 39, 25, 0.82); border: 1px solid rgba(246, 224, 182, 0.65);',
+      '  color: #FFF6E3; font-size: 11px; font-weight: 800; letter-spacing: 1.5px;',
+      '  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);',
+      '}',
+      '.rr-dock-dot {',
+      '  position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%;',
+      '  background: #DF483B; border: 1.5px solid #FFF7E8; box-shadow: 0 2px 5px rgba(0,0,0,0.4);',
       '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -592,6 +960,14 @@
     el.style.containerType = 'inline-size';
   }
 
+  function applyBoxRect(el, rect) {
+    if (!el || !rect) return;
+    if (rect.left !== undefined) el.style.left = rect.left;
+    if (rect.top !== undefined) el.style.top = rect.top;
+    if (rect.width !== undefined) el.style.width = rect.width;
+    if (rect.height !== undefined) el.style.height = rect.height;
+  }
+
   function showToast(msg) {
     var old = document.getElementById('rr-toast-el');
     if (old) old.remove();
@@ -607,9 +983,10 @@
   }
 
   // ==================== 陶片碎裂粒子 ====================
-  function spawnShatterParticles(stageEl, jarSlot) {
+  function spawnShatterParticles(stageEl, jarSlot, poolCfg) {
     var cx = jarSlot.left + jarSlot.width * 0.5;
-    var cy = jarSlot.top + (jarSlot.width * (1340 / 1168) * (1200 / 2238)) * 0.45;
+    var jarHeightPct = (jarSlot.width / poolCfg.jarRatioWH) * poolCfg.stage.aspect;
+    var cy = jarSlot.top + jarHeightPct * 0.45;
     var colors = ['#F7E6BE', '#E8C589', '#FFF7DF', '#D9A557', '#FBE29D'];
     for (var i = 0; i < 14; i++) {
       var p = document.createElement('div');
@@ -635,15 +1012,14 @@
   }
 
   // ==================== 锤子落下动画 ====================
-  function spawnHammerStrike(stageEl, leftPct, topPct, widthPct) {
-    var data = getData();
+  function spawnHammerStrike(stageEl, hammerUrl, leftPct, topPct, widthPct) {
     var wrap = document.createElement('div');
     wrap.className = 'rr-hammer rr-hammer--strike';
     wrap.style.left = leftPct + '%';
     wrap.style.top = topPct + '%';
     wrap.style.width = widthPct + '%';
     var img = document.createElement('img');
-    img.src = data.getAssetUrl('hammerSprite');
+    img.src = hammerUrl;
     img.alt = '';
     wrap.appendChild(img);
     stageEl.appendChild(wrap);
@@ -656,11 +1032,15 @@
   function refreshMainHud() {
     var root = document.getElementById(ROOT_ID);
     if (!root) return;
+    var poolKey = getActivePoolKey();
+    var poolCfg = getPoolConfig(poolKey);
+    var ps = getPoolState(poolKey);
+
     var numEl = root.querySelector('.rr-token-num');
     if (numEl) numEl.textContent = String(_save.tokens);
 
-    var analytics = getMath().getAnalytics(_save);
-    var intactCount = _save.batchJars.filter(Boolean).length;
+    var analytics = getMath().getAnalytics(ps, { pool: poolCfg.pool });
+    var intactCount = ps.batchJars.filter(Boolean).length;
     var scrollEl = root.querySelector('.rr-scroll-board');
     if (scrollEl) {
       var pct = Math.round((analytics.ownedUnique / analytics.totalPoolSize) * 100);
@@ -671,65 +1051,80 @@
         '</div>' +
         '<div class="rr-scroll-bar"><div class="rr-scroll-bar-fill" style="width:' + pct + '%"></div></div>' +
         '<div class="rr-scroll-sub">' +
-          '<span>累计敲击 ' + _save.totalPulls + ' 次</span>' +
+          '<span>累计敲击 ' + ps.totalPulls + ' 次</span>' +
           '<span>毛团 ' + _save.fluffDust + '</span>' +
         '</div>';
     }
   }
 
-  function renderJars(stageEl, withPopIn) {
-    var data = getData();
+  function renderJars(stageEl, poolKey, withPopIn) {
+    var poolCfg = getPoolConfig(poolKey);
+    var ps = getPoolState(poolKey);
     var oldJars = stageEl.querySelectorAll('.rr-jar');
     oldJars.forEach(function (n) { n.remove(); });
-    var jarUrl = data.getAssetUrl('jarSprite');
 
-    data.JAR_SLOTS.forEach(function (slot) {
-      var intact = !!_save.batchJars[slot.index];
+    poolCfg.jarSlots.forEach(function (slot) {
+      var intact = !!ps.batchJars[slot.index];
       var btn = document.createElement('div');
       btn.className = 'rr-jar' + (intact ? (withPopIn ? ' rr-jar--popin' : '') : ' rr-jar--gone');
       btn.dataset.slotIndex = String(slot.index);
       btn.style.left = slot.left + '%';
       btn.style.top = slot.top + '%';
       btn.style.width = slot.width + '%';
+      btn.style.aspectRatio = poolCfg.jarAspect;
       btn.style.zIndex = String(slot.zIndex);
       if (withPopIn) {
         btn.style.animationDelay = (slot.index * 28) + 'ms';
       }
       var img = document.createElement('img');
-      img.src = jarUrl;
-      img.alt = '绒绒罐';
+      img.src = poolCfg.jarUrl;
+      img.alt = poolCfg.petNoun + '罐';
       btn.appendChild(img);
       btn.addEventListener('click', function () {
-        handleSingleKnock(slot, btn, stageEl);
+        handleSingleKnock(poolKey, slot, btn, stageEl);
       });
       stageEl.appendChild(btn);
     });
   }
 
   // ==================== 单次敲击流程 ====================
-  function handleSingleKnock(slot, jarEl, stageEl) {
-    if (_isAnimating || !_save.batchJars[slot.index]) return;
-    var cfg = getData().DEFAULT_SAVE_CONFIG;
+  function handleSingleKnock(poolKey, slot, jarEl, stageEl) {
+    var ps = getPoolState(poolKey);
+    if (_isAnimating || !ps.batchJars[slot.index]) return;
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
     if (_save.tokens < cfg.singleCost) {
       showToast('敲锤券不足，可在杂货铺兑换或领取补给');
       openShopSheet();
       return;
     }
 
+    var poolCfg = getPoolConfig(poolKey);
+    var spData = getSpecialData();
     _isAnimating = true;
     _save.tokens -= cfg.singleCost;
-    var salt = (_save.batchSeed ^ ((slot.index + 1) * 2654435761) ^ (_save.totalPulls * 1013904223)) >>> 0;
-    var result = getMath().rollSingle(_save, { entropySalt: salt });
-    _save.batchJars[slot.index] = false;
-    applyRollToSave(result);
+    var salt = (ps.batchSeed ^ ((slot.index + 1) * 2654435761) ^ (ps.totalPulls * 1013904223)) >>> 0;
+    var result = getMath().rollSingle(ps, {
+      pool: poolCfg.pool,
+      specialPool: spData ? spData.SPECIAL_POOL : null,
+      specialCollection: getPoolState('special').collection,
+      entropySalt: salt
+    });
+    ps.batchJars[slot.index] = false;
+    applyRollToPool(poolKey, result);
     persistSave();
     refreshMainHud();
 
-    // 动效期间同步预解码目标猫绒绒 PNG（最多等待 450ms 防弱网阻塞）
-    var imgPromise = preloadImage(result.cat.imageUrl, 450);
+    // 动效期间同步预解码目标绒绒 PNG（空罐无需解码，最多等待 450ms 防弱网阻塞）
+    var imgPromise = (result.cat && result.cat.imageUrl) ? preloadImage(result.cat.imageUrl, 450) : Promise.resolve();
 
     // 1. 锤子出现在目标罐右上方并落下
-    spawnHammerStrike(stageEl, slot.left + slot.width * 0.42, slot.top - 5.2, 22);
+    spawnHammerStrike(
+      stageEl,
+      poolCfg.hammerUrl,
+      slot.left + slot.width * poolCfg.ui.hammerOffsetX,
+      slot.top + poolCfg.ui.hammerOffsetY,
+      poolCfg.ui.hammerWidth
+    );
 
     // 2. 撞击瞬间：音效 + 震屏 + 罐子高亮破碎消失
     setTimeout(function () {
@@ -738,73 +1133,83 @@
       void stageEl.offsetWidth;
       stageEl.classList.add('rr-shake');
       jarEl.classList.add('rr-jar--smashing');
-      spawnShatterParticles(stageEl, slot);
+      spawnShatterParticles(stageEl, slot, poolCfg);
     }, 185);
 
-    // 3. 560ms 后进入单敲揭晓页
+    // 3. 540ms 后进入单敲揭晓页
     setTimeout(function () {
       jarEl.classList.remove('rr-jar--smashing');
       jarEl.classList.add('rr-jar--gone');
       imgPromise.then(function () {
         _isAnimating = false;
-        openSingleResultOverlay(result);
+        openSingleResultOverlay(result, poolKey);
       });
     }, 540);
   }
 
   // ==================== 大锤十连流程 ====================
-  function handleTenKnock(stageEl) {
+  function handleTenKnock(poolKey, stageEl) {
     if (_isAnimating) return;
-    var cfg = getData().DEFAULT_SAVE_CONFIG;
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
     if (_save.tokens < cfg.tenCost) {
       showToast('敲锤券不足 10 枚，请前往杂货铺补给');
       openShopSheet();
       return;
     }
 
+    var poolCfg = getPoolConfig(poolKey);
+    var ps = getPoolState(poolKey);
+    var spData = getSpecialData();
     _isAnimating = true;
     _save.tokens -= cfg.tenCost;
-    var salt = (_save.batchSeed ^ Date.now() ^ (_save.totalPulls * 1664525)) >>> 0;
-    var tenPack = getMath().rollTen(_save, { entropySalt: salt });
+    var salt = (ps.batchSeed ^ Date.now() ^ (ps.totalPulls * 1664525)) >>> 0;
+    var tenPack = getMath().rollTen(ps, {
+      pool: poolCfg.pool,
+      specialPool: spData ? spData.SPECIAL_POOL : null,
+      specialCollection: getPoolState('special').collection,
+      entropySalt: salt
+    });
     tenPack.results.forEach(function (r) {
-      applyRollToSave(r);
+      applyRollToPool(poolKey, r);
     });
 
-    // 若台面不足 10 罐，先视觉补满再齐碎
-    var hadMissing = _save.batchJars.some(function (v) { return !v; });
+    var hadMissing = ps.batchJars.some(function (v) { return !v; });
     if (hadMissing) {
-      _save.batchJars = [true, true, true, true, true, true, true, true, true, true];
-      renderJars(stageEl, true);
+      ps.batchJars = [true, true, true, true, true, true, true, true, true, true];
+      renderJars(stageEl, poolKey, true);
     }
 
-    // 后台并发预解码 10 只猫绒绒图（最多等待 550ms 防弱网阻塞）
+    // 后台并发预解码非空绒绒图（最多等待 550ms 防弱网阻塞）
     var decodePromises = tenPack.results.map(function (r) {
-      return preloadImage(r.cat.imageUrl, 550);
+      return (r.cat && r.cat.imageUrl) ? preloadImage(r.cat.imageUrl, 550) : Promise.resolve();
     });
 
     var startDelay = hadMissing ? 180 : 0;
     setTimeout(function () {
-      // 中央大锤重击
-      spawnHammerStrike(stageEl, 40, 44, 34);
+      spawnHammerStrike(
+        stageEl,
+        poolCfg.hammerUrl,
+        poolCfg.ui.tenHammerLeft,
+        poolCfg.ui.tenHammerTop,
+        poolCfg.ui.tenHammerWidth
+      );
       setTimeout(function () {
         playKnockSfx(true);
         stageEl.classList.remove('rr-shake');
         void stageEl.offsetWidth;
         stageEl.classList.add('rr-shake');
 
-        var slots = getData().JAR_SLOTS;
         var jarNodes = stageEl.querySelectorAll('.rr-jar');
         jarNodes.forEach(function (node, idx) {
           setTimeout(function () {
             node.classList.add('rr-jar--smashing');
-            if (slots[idx]) spawnShatterParticles(stageEl, slots[idx]);
+            if (poolCfg.jarSlots[idx]) spawnShatterParticles(stageEl, poolCfg.jarSlots[idx], poolCfg);
           }, idx * 28);
         });
       }, 175);
 
       setTimeout(function () {
-        // 十连敲完台面清空，持久化
-        _save.batchJars = [false, false, false, false, false, false, false, false, false, false];
+        ps.batchJars = [false, false, false, false, false, false, false, false, false, false];
         persistSave();
         refreshMainHud();
         var jarNodes = stageEl.querySelectorAll('.rr-jar');
@@ -814,61 +1219,95 @@
         });
         Promise.all(decodePromises).then(function () {
           _isAnimating = false;
-          openTenResultOverlay(tenPack, stageEl);
+          openTenResultOverlay(poolKey, tenPack, stageEl);
         });
       }, 660);
     }, startDelay);
   }
 
   // ==================== 换一批 ====================
-  function handleRefreshBatch(stageEl) {
+  function handleRefreshBatch(poolKey, stageEl) {
     if (_isAnimating) return;
-    _save.batchSeed = (Date.now() ^ Math.floor(Math.random() * 0xfffffff)) >>> 0;
-    _save.batchJars = [true, true, true, true, true, true, true, true, true, true];
+    var ps = getPoolState(poolKey);
+    ps.batchSeed = (Date.now() ^ Math.floor(Math.random() * 0xfffffff)) >>> 0;
+    ps.batchJars = [true, true, true, true, true, true, true, true, true, true];
     persistSave();
     playRefreshSfx();
-    renderJars(stageEl, true);
+    renderJars(stageEl, poolKey, true);
     refreshMainHud();
     showToast('已换上一批崭新绒绒罐');
   }
 
-  // ==================== 单敲揭晓页 (单敲.jpg) ====================
-  function openSingleResultOverlay(result) {
-    var data = getData();
-    var rCfg = data.RARITY_CONFIG[result.cat.rarity] || data.RARITY_CONFIG.R;
-    playRevealSfx(result.cat.rarity);
+  // ==================== 猫/犬招募池无缝切换 ====================
+  function switchPool(targetPoolKey) {
+    if (_isAnimating) return;
+    if (targetPoolKey === 'dog' && !getDogData()) {
+      showToast('犬绒招募池数据未加载');
+      return;
+    }
+    var nextKey = targetPoolKey === 'dog' ? 'dog' : 'cat';
+    if (_save.activePool === nextKey) return;
+    _save.activePool = nextKey;
+    persistSave();
+    playRefreshSfx();
+
+    var poolCfg = getPoolConfig(nextKey);
+    preloadImage(poolCfg.bgUrl);
+    preloadImage(poolCfg.jarUrl);
+    preloadImage(poolCfg.hammerUrl);
+
+    renderMainStage(true);
+    showToast('已切换至' + poolCfg.label + '池');
+  }
+
+  // ==================== 单敲揭晓页 (单敲.jpg，兼容普通/特殊异兽/空罐子) ====================
+  function openSingleResultOverlay(result, poolKey) {
+    var catData = getCatData();
+    var spData = getSpecialData();
 
     var overlay = document.createElement('div');
     overlay.className = 'rr-reveal-layer open';
 
     var stage = document.createElement('div');
     stage.className = 'rr-stage';
-    stage.style.backgroundImage = 'url("' + data.getAssetUrl('singleResultBg') + '")';
-    applyStageGeometry(stage, data.STAGES.singleResult);
+    stage.style.backgroundImage = 'url("' + catData.getAssetUrl('singleResultBg') + '")';
+    applyStageGeometry(stage, catData.STAGES.singleResult);
 
-    // 左侧金光竖排宠物名（保证单列不换行）
     var ribbon = document.createElement('div');
     ribbon.className = 'rr-single-ribbon';
-    var nameCls = 'rr-single-name-vert' + (result.cat.fullName.length >= 7 ? ' rr-single-name-vert--long' : '');
-    ribbon.innerHTML = '<div class="' + nameCls + '">' + result.cat.fullName + '</div>';
-
-    // 居中宠物立绘 + 品阶光晕
     var petWrap = document.createElement('div');
     petWrap.className = 'rr-single-pet-wrap';
-    petWrap.innerHTML =
-      '<div class="rr-single-aura" style="background: radial-gradient(circle, ' + rCfg.glow + ' 0%, transparent 72%);"></div>' +
-      '<img class="rr-single-pet-img" src="' + result.cat.imageUrl + '" alt="' + result.cat.fullName + '" />';
-
-    // 品阶 & NEW/重复徽章
     var meta = document.createElement('div');
     meta.className = 'rr-single-meta';
-    meta.innerHTML =
-      '<span class="rr-pill-badge" style="background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' +
-        rCfg.code + ' · ' + rCfg.label +
-      '</span>' +
-      (result.isDuplicate
-        ? '<span class="rr-pill-badge rr-pill-dup">重复 · 毛团 +' + result.dupDustGained + '</span>'
-        : '<span class="rr-pill-badge rr-pill-new">NEW 新收录</span>');
+
+    if (result.isEmpty || !result.cat) {
+      playEmptySfx();
+      ribbon.innerHTML = '<div class="rr-single-name-vert">空空如也</div>';
+      petWrap.innerHTML =
+        '<div class="rr-single-aura" style="background: radial-gradient(circle, rgba(226, 206, 174, 0.32) 0%, transparent 72%);"></div>' +
+        '<div class="rr-single-empty-svg">' + (spData ? spData.EMPTY_JAR_SVG : '') + '</div>';
+      meta.innerHTML =
+        '<span class="rr-pill-badge rr-pill-dup">空罐子</span>' +
+        '<span class="rr-pill-badge rr-pill-dup">拾得碎毛团 +' + (result.dupDustGained || 3) + '</span>';
+    } else {
+      var rCfg = getRarityConfig(result.cat.rarity);
+      playRevealSfx(result.cat.rarity);
+
+      var nameCls = 'rr-single-name-vert' + (result.cat.fullName.length >= 7 ? ' rr-single-name-vert--long' : '');
+      ribbon.innerHTML = '<div class="' + nameCls + '">' + result.cat.fullName + '</div>';
+
+      petWrap.innerHTML =
+        '<div class="rr-single-aura" style="background: radial-gradient(circle, ' + rCfg.glow + ' 0%, transparent 72%);"></div>' +
+        '<img class="rr-single-pet-img" src="' + result.cat.imageUrl + '" alt="' + result.cat.fullName + '" />';
+
+      meta.innerHTML =
+        '<span class="rr-pill-badge" style="background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' +
+          rCfg.code + ' · ' + rCfg.label +
+        '</span>' +
+        (result.isDuplicate
+          ? '<span class="rr-pill-badge rr-pill-dup">重复 · 毛团 +' + result.dupDustGained + '</span>'
+          : '<span class="rr-pill-badge rr-pill-new">NEW 新收录</span>');
+    }
 
     var hint = document.createElement('div');
     hint.className = 'rr-single-hint';
@@ -885,28 +1324,28 @@
     overlay.addEventListener('click', function () {
       if (Date.now() - openedAt < 320) return;
       overlay.remove();
-      // 若全部 10 罐敲空，提示可点换一批
-      if (_save.batchJars.every(function (v) { return !v; })) {
+      var ps = getPoolState(poolKey || getActivePoolKey());
+      if (ps.batchJars.every(function (v) { return !v; })) {
         showToast('本批 10 罐已敲空，点击「换一批」补满新罐');
       }
     });
   }
 
-  // ==================== 十连揭晓页 (十连.jpg) ====================
-  function openTenResultOverlay(tenPack, mainStageEl) {
-    var data = getData();
-    var hasSsr = tenPack.summary.ssrCount > 0;
-    playRevealSfx(hasSsr ? 'SSR' : 'SR');
+  // ==================== 十连揭晓页 (十连.jpg，含 SP 异兽与空罐子) ====================
+  function openTenResultOverlay(poolKey, tenPack, mainStageEl) {
+    var catData = getCatData();
+    var spData = getSpecialData();
+    var sfxTier = tenPack.summary.specialCount > 0 ? 'SP' : (tenPack.summary.ssrCount > 0 ? 'SSR' : 'SR');
+    playRevealSfx(sfxTier);
 
     var overlay = document.createElement('div');
     overlay.className = 'rr-reveal-layer open';
 
     var stage = document.createElement('div');
     stage.className = 'rr-stage';
-    stage.style.backgroundImage = 'url("' + data.getAssetUrl('tenResultBg') + '")';
-    applyStageGeometry(stage, data.STAGES.tenResult);
+    stage.style.backgroundImage = 'url("' + catData.getAssetUrl('tenResultBg') + '")';
+    applyStageGeometry(stage, catData.STAGES.tenResult);
 
-    // 4 - 4 - 2 阵型
     var grid = document.createElement('div');
     grid.className = 'rr-ten-grid';
     var rowSlices = [
@@ -921,39 +1360,56 @@
       rowEl.className = 'rr-ten-row';
       rowItems.forEach(function (item) {
         var idxCopy = cardIdx++;
-        var rCfg = data.RARITY_CONFIG[item.cat.rarity] || data.RARITY_CONFIG.R;
         var card = document.createElement('div');
-        card.className = 'rr-ten-card';
-        card.style.borderColor = rCfg.accent;
-        card.style.boxShadow = '0 0 12px ' + rCfg.glow;
         card.style.animationDelay = (idxCopy * 45) + 'ms';
 
-        card.innerHTML =
-          '<span class="rr-ten-rarity" style="background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' + rCfg.code + '</span>' +
-          (item.isDuplicate
-            ? '<span class="rr-ten-tag rr-ten-tag--dup">重复</span>'
-            : '<span class="rr-ten-tag rr-ten-tag--new">NEW</span>') +
-          '<div class="rr-ten-card-img-box"><img src="' + item.cat.imageUrl + '" alt="' + item.cat.shortName + '" /></div>' +
-          '<div class="rr-ten-card-name">' + item.cat.shortName + '</div>';
+        if (item.isEmpty || !item.cat) {
+          card.className = 'rr-ten-card rr-ten-card--empty';
+          card.innerHTML =
+            '<span class="rr-ten-tag rr-ten-tag--dup" style="background:rgba(92,76,62,0.92);border-color:rgba(218,196,162,0.55);">+' + (item.dupDustGained || 3) + '</span>' +
+            '<div class="rr-ten-card-img-box">' + (spData ? spData.EMPTY_JAR_SVG : '') + '</div>' +
+            '<div class="rr-ten-card-name" style="color:#D8C7AE;">空罐</div>';
+          card.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            showToast('这只罐子空空如也，拾得碎毛团 +' + (item.dupDustGained || 3));
+          });
+        } else {
+          var rCfg = getRarityConfig(item.cat.rarity);
+          card.className = 'rr-ten-card';
+          card.style.borderColor = rCfg.accent;
+          card.style.boxShadow = '0 0 12px ' + rCfg.glow;
 
-        card.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          openSingleResultOverlay(item);
-        });
+          card.innerHTML =
+            '<span class="rr-ten-rarity" style="background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' + rCfg.code + '</span>' +
+            (item.isDuplicate
+              ? '<span class="rr-ten-tag rr-ten-tag--dup">重复</span>'
+              : '<span class="rr-ten-tag rr-ten-tag--new">NEW</span>') +
+            '<div class="rr-ten-card-img-box"><img src="' + item.cat.imageUrl + '" alt="' + item.cat.shortName + '" /></div>' +
+            '<div class="rr-ten-card-name">' + item.cat.shortName + '</div>';
+
+          card.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            openSingleResultOverlay(item, poolKey);
+          });
+        }
         rowEl.appendChild(card);
       });
       grid.appendChild(rowEl);
     });
 
+    var summaryParts = [
+      '新收录 ' + tenPack.summary.newCount,
+      '重复 ' + tenPack.summary.dupCount
+    ];
+    if (tenPack.summary.specialCount > 0) summaryParts.push('异兽 ' + tenPack.summary.specialCount);
+    if (tenPack.summary.ssrCount > 0) summaryParts.push('绝密 ' + tenPack.summary.ssrCount);
+    if (tenPack.summary.emptyCount > 0) summaryParts.push('空罐 ' + tenPack.summary.emptyCount);
+    if (tenPack.summary.totalDust > 0) summaryParts.push('毛团 +' + tenPack.summary.totalDust);
+
     var summary = document.createElement('div');
     summary.className = 'rr-ten-summary';
-    summary.textContent =
-      '新收录 ' + tenPack.summary.newCount +
-      ' · 重复 ' + tenPack.summary.dupCount +
-      ' · 绝密 ' + tenPack.summary.ssrCount +
-      (tenPack.summary.totalDust > 0 ? (' · 毛团 +' + tenPack.summary.totalDust) : '');
+    summary.textContent = summaryParts.join(' · ');
 
-    // 「确定」热区（严格贴合 十连.jpg 左下按钮）
     var btnConfirm = document.createElement('button');
     btnConfirm.type = 'button';
     btnConfirm.className = 'rr-hotspot';
@@ -966,7 +1422,6 @@
       overlay.remove();
     });
 
-    // 「再招十次」热区（严格贴合 十连.jpg 右下按钮）
     var btnAgain = document.createElement('button');
     btnAgain.type = 'button';
     btnAgain.className = 'rr-hotspot';
@@ -976,14 +1431,14 @@
     btnAgain.style.width = '36.2%';
     btnAgain.style.height = '5.6%';
     btnAgain.addEventListener('click', function () {
-      var cfg = data.DEFAULT_SAVE_CONFIG;
+      var cfg = catData.DEFAULT_SAVE_CONFIG;
       if (_save.tokens < cfg.tenCost) {
         showToast('敲锤券不足 10 枚，请前往杂货铺补给');
         openShopSheet();
         return;
       }
       overlay.remove();
-      handleTenKnock(mainStageEl);
+      handleTenKnock(poolKey, mainStageEl);
     });
 
     stage.appendChild(grid);
@@ -994,9 +1449,10 @@
     document.body.appendChild(overlay);
   }
 
-  // ==================== 敲锤手札（图鉴 + 概率公式 + 历史） ====================
+  // ==================== 敲锤手札（三池图鉴：猫 / 狗 / 特殊异兽 + 敲击记录） ====================
   function openHandbookSheet() {
-    var data = getData();
+    var catData = getCatData();
+    var spData = getSpecialData();
     var backdrop = document.createElement('div');
     backdrop.className = 'rr-sheet-backdrop';
     backdrop.addEventListener('click', function (ev) {
@@ -1006,65 +1462,115 @@
     var sheet = document.createElement('div');
     sheet.className = 'rr-sheet';
 
+    var viewPoolKey = getActivePoolKey();
     var activeTab = 'codex';
     var rarityFilter = 'ALL';
 
+    function countOwned(psObj) {
+      return Object.keys(psObj.collection || {}).filter(function (k) {
+        return psObj.collection[k] && psObj.collection[k].count > 0;
+      }).length;
+    }
+
     function renderSheet() {
-      var analytics = getMath().getAnalytics(_save);
+      var isSpecialView = viewPoolKey === 'special' && !!spData;
+      var poolCfg = isSpecialView
+        ? {
+          key: 'special',
+          codexTitle: '特殊异兽录',
+          petNoun: '特殊异兽',
+          pool: spData.SPECIAL_POOL,
+          getById: spData.getSpecialById
+        }
+        : getPoolConfig(viewPoolKey);
+
+      var ps = getPoolState(isSpecialView ? 'special' : viewPoolKey);
+      var catOwned = countOwned(getPoolState('cat'));
+      var dogCfg = getPoolConfig('dog');
+      var dogOwned = countOwned(getPoolState('dog'));
+      var spOwned = spData ? countOwned(getPoolState('special')) : 0;
+
+      var ownedInView = countOwned(ps);
+      var totalInView = poolCfg.pool.length;
+
+      var poolSwitchHtml =
+        '<div style="display:flex;gap:6px;padding:8px 12px 0;">' +
+          '<button type="button" class="rr-tab ' + (viewPoolKey === 'cat' ? 'active' : '') + '" data-vpool="cat">猫绒绒 (' + catOwned + '/' + catData.CAT_POOL.length + ')</button>' +
+          (getDogData() ? '<button type="button" class="rr-tab ' + (viewPoolKey === 'dog' ? 'active' : '') + '" data-vpool="dog">狗绒绒 (' + dogOwned + '/' + dogCfg.pool.length + ')</button>' : '') +
+          (spData ? '<button type="button" class="rr-tab ' + (viewPoolKey === 'special' ? 'active' : '') + '" data-vpool="special">特殊异兽 (' + spOwned + '/' + spData.SPECIAL_POOL.length + ')</button>' : '') +
+        '</div>';
+
       var headerHtml =
         '<div class="rr-sheet-head">' +
-          '<div class="rr-sheet-title">敲锤手札 · 猫绒绒录</div>' +
+          '<div class="rr-sheet-title">敲锤手札 · ' + poolCfg.codexTitle + '</div>' +
           '<button type="button" class="rr-sheet-close" id="rr-hb-close">' + ICONS.close + '</button>' +
         '</div>' +
+        poolSwitchHtml +
         '<div class="rr-tabs">' +
-          '<button type="button" class="rr-tab ' + (activeTab === 'codex' ? 'active' : '') + '" data-tab="codex">绒绒图鉴 (' + analytics.ownedUnique + '/' + analytics.totalPoolSize + ')</button>' +
+          '<button type="button" class="rr-tab ' + (activeTab === 'codex' ? 'active' : '') + '" data-tab="codex">绒绒图鉴 (' + ownedInView + '/' + totalInView + ')</button>' +
           '<button type="button" class="rr-tab ' + (activeTab === 'history' ? 'active' : '') + '" data-tab="history">敲击记录</button>' +
         '</div>';
 
       var bodyHtml = '';
       if (activeTab === 'codex') {
-        var filters = ['ALL', 'SSR', 'SR', 'R'];
-        var filterBar = '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
-          filters.map(function (f) {
-            var lbl = f === 'ALL' ? '全部' : (f + ' ' + data.RARITY_CONFIG[f].label);
-            var activeStyle = rarityFilter === f
-              ? 'background:#5C402B;color:#FFF5E2;'
-              : 'background:rgba(140,108,72,0.14);color:#5C402B;';
-            return '<button type="button" class="rr-filter-btn" data-rf="' + f + '" style="flex:1;padding:4px 6px;border:none;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;' + activeStyle + '">' + lbl + '</button>';
-          }).join('') +
-        '</div>';
+        var filterBar = '';
+        if (!isSpecialView) {
+          var filters = ['ALL', 'SSR', 'SR', 'R'];
+          filterBar = '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+            filters.map(function (f) {
+              var lbl = f === 'ALL' ? '全部' : (f + ' ' + catData.RARITY_CONFIG[f].label);
+              var activeStyle = rarityFilter === f
+                ? 'background:#5C402B;color:#FFF5E2;'
+                : 'background:rgba(140,108,72,0.14);color:#5C402B;';
+              return '<button type="button" class="rr-filter-btn" data-rf="' + f + '" style="flex:1;padding:4px 6px;border:none;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;' + activeStyle + '">' + lbl + '</button>';
+            }).join('') +
+          '</div>';
+        }
 
-        var list = data.CAT_POOL.filter(function (c) {
-          return rarityFilter === 'ALL' || c.rarity === rarityFilter;
+        var list = poolCfg.pool.filter(function (c) {
+          return isSpecialView || rarityFilter === 'ALL' || c.rarity === rarityFilter;
         });
 
-        var itemsHtml = list.map(function (cat) {
-          var rec = _save.collection[cat.id];
+        var itemsHtml = list.map(function (pet) {
+          var rec = ps.collection[pet.id];
           var cnt = rec ? rec.count : 0;
-          var rCfg = data.RARITY_CONFIG[cat.rarity];
-          return '<div class="rr-codex-item ' + (cnt > 0 ? '' : 'locked') + '" data-cat-id="' + cat.id + '">' +
+          var rCfg = getRarityConfig(pet.rarity);
+          return '<div class="rr-codex-item ' + (cnt > 0 ? '' : 'locked') + '" data-pet-id="' + pet.id + '">' +
             '<span class="rr-codex-r" style="background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' + rCfg.code + '</span>' +
             (cnt > 0 ? '<span class="rr-codex-cnt">×' + cnt + '</span>' : '') +
-            '<img loading="lazy" decoding="async" src="' + cat.imageUrl + '" alt="' + cat.shortName + '" />' +
-            '<div class="rr-codex-name">' + cat.shortName + '</div>' +
+            '<img loading="lazy" decoding="async" src="' + pet.imageUrl + '" alt="' + pet.shortName + '" />' +
+            '<div class="rr-codex-name">' + (isSpecialView ? pet.fullName : pet.shortName) + '</div>' +
           '</div>';
         }).join('');
 
         bodyHtml = filterBar + '<div class="rr-codex-grid">' + itemsHtml + '</div>';
       } else {
-        if (!_save.history.length) {
-          bodyHtml = '<div style="text-align:center;padding:30px 0;color:#8B6E52;font-size:13px;">尚未敲击过绒绒罐，快去试试手气吧。</div>';
+        if (!ps.history.length) {
+          bodyHtml = '<div style="text-align:center;padding:30px 0;color:#8B6E52;font-size:13px;">尚未在该卡池留下敲击记录，快去试试手气吧。</div>';
         } else {
-          bodyHtml = _save.history.slice(0, 60).map(function (h, i) {
-            var cat = data.getCatById(h.catId);
-            if (!cat) return '';
-            var rCfg = data.RARITY_CONFIG[cat.rarity];
+          bodyHtml = ps.history.slice(0, 60).map(function (h, i) {
             var timeStr = new Date(h.at).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            if (h.outcome === 'empty' || h.rarity === 'EMPTY') {
+              return '<div class="rr-shop-row" style="padding:7px 10px;margin-bottom:6px;opacity:0.82;">' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<span style="font-size:11px;color:#8B6E52;min-width:22px;">#' + (ps.totalPulls - i) + '</span>' +
+                  '<span style="padding:1px 5px;border-radius:5px;font-size:10px;font-weight:800;background:#8A7968;color:#FFF8EE;">空罐</span>' +
+                  '<span style="font-size:13px;font-weight:700;color:#6E5A47;">空空如也 · 毛团 +' + (h.dust || 3) + '</span>' +
+                '</div>' +
+                '<div style="font-size:10.5px;color:#7C5C42;">' + timeStr + '</div>' +
+              '</div>';
+            }
+
+            var pet = (h.outcome === 'special' || h.pool === 'special')
+              ? (spData && spData.getSpecialById(h.catId))
+              : poolCfg.getById(h.catId);
+            if (!pet) return '';
+            var rCfg = getRarityConfig(pet.rarity);
             return '<div class="rr-shop-row" style="padding:7px 10px;margin-bottom:6px;">' +
               '<div style="display:flex;align-items:center;gap:8px;">' +
-                '<span style="font-size:11px;color:#8B6E52;min-width:22px;">#' + (_save.totalPulls - i) + '</span>' +
+                '<span style="font-size:11px;color:#8B6E52;min-width:22px;">#' + (ps.totalPulls - i) + '</span>' +
                 '<span style="padding:1px 5px;border-radius:5px;font-size:10px;font-weight:800;background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' + rCfg.code + '</span>' +
-                '<span style="font-size:13px;font-weight:700;">' + cat.fullName + '</span>' +
+                '<span style="font-size:13px;font-weight:700;">' + pet.fullName + '</span>' +
                 (h.isDuplicate
                   ? '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#B84231;color:#FFF5E8;">重复</span>'
                   : '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#D99B38;color:#2E1904;">NEW</span>') +
@@ -1080,7 +1586,14 @@
       sheet.querySelector('#rr-hb-close').addEventListener('click', function () {
         backdrop.remove();
       });
-      sheet.querySelectorAll('.rr-tab').forEach(function (btn) {
+      sheet.querySelectorAll('[data-vpool]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          viewPoolKey = btn.dataset.vpool;
+          rarityFilter = 'ALL';
+          renderSheet();
+        });
+      });
+      sheet.querySelectorAll('.rr-tab[data-tab]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           activeTab = btn.dataset.tab;
           renderSheet();
@@ -1094,18 +1607,21 @@
       });
       sheet.querySelectorAll('.rr-codex-item').forEach(function (card) {
         card.addEventListener('click', function () {
-          var cat = data.getCatById(card.dataset.catId);
-          var rec = cat && _save.collection[cat.id];
-          if (!cat || !rec || rec.count <= 0) {
-            showToast('该猫绒绒尚未收录，继续敲罐解锁');
+          var pet = poolCfg.getById(card.dataset.petId);
+          var rec = pet && ps.collection[pet.id];
+          if (!pet || !rec || rec.count <= 0) {
+            showToast('该' + poolCfg.petNoun + '尚未收录，继续敲罐解锁');
             return;
           }
           openSingleResultOverlay({
-            cat: cat,
+            outcome: isSpecialView ? 'special' : 'normal',
+            isSpecial: isSpecialView,
+            isEmpty: false,
+            cat: pet,
             isDuplicate: rec.count > 1,
             isNew: rec.count === 1,
             dupDustGained: 0
-          });
+          }, isSpecialView ? getActivePoolKey() : viewPoolKey);
         });
       });
     }
@@ -1137,7 +1653,17 @@
   }
 
   function openShopSheet() {
-    var cfg = getData().DEFAULT_SAVE_CONFIG;
+    if (global.RongrongWorldShopEngine && typeof global.RongrongWorldShopEngine.open === 'function') {
+      global.RongrongWorldShopEngine.open({
+        getSave: function () { return _save; },
+        onPersist: persistSave,
+        onAfterBuy: refreshMainHud,
+        playSfx: playRevealSfx,
+        showToast: showToast
+      });
+      return;
+    }
+    var cfg = getCatData().DEFAULT_SAVE_CONFIG;
     var backdrop = document.createElement('div');
     backdrop.className = 'rr-sheet-backdrop';
     backdrop.addEventListener('click', function (ev) {
@@ -1228,38 +1754,23 @@
     document.body.appendChild(backdrop);
   }
 
-  // ==================== 打开 / 关闭主应用 ====================
-  function open() {
-    if (_isOpen) return;
-    var data = getData();
-    var math = getMath();
-    if (!data || !math) {
-      console.error('[RongrongWorld] Missing data or math engine');
-      return;
-    }
+  // ==================== 主舞台渲染（支持猫/犬配置驱动切换） ====================
+  function renderMainStage(withSwitchFade) {
+    var root = document.getElementById(ROOT_ID);
+    if (!root) return;
+    var poolKey = getActivePoolKey();
+    var poolCfg = getPoolConfig(poolKey);
+    var ui = poolCfg.ui;
 
-    ensureStyles();
-    _save = loadSave();
-    _isOpen = true;
-    _isAnimating = false;
-
-    // 预加载 5 张核心 UI 素材（不预加载 82 张大图，防内存暴涨）
-    Object.keys(data.ASSETS).forEach(function (k) {
-      preloadImage(data.getAssetUrl(k));
-    });
-
-    var existing = document.getElementById(ROOT_ID);
-    if (existing) existing.remove();
-
-    var root = document.createElement('div');
-    root.id = ROOT_ID;
+    root.innerHTML = '';
 
     var stage = document.createElement('div');
-    stage.className = 'rr-stage';
-    stage.style.backgroundImage = 'url("' + data.getAssetUrl('catRecruitBg') + '")';
-    applyStageGeometry(stage, data.STAGES.catRecruit);
+    stage.className = 'rr-stage' + (withSwitchFade ? ' rr-stage--switch' : '');
+    stage.style.backgroundImage = 'url("' + poolCfg.bgUrl + '")';
+    applyStageGeometry(stage, poolCfg.stage);
+    _mainStageEl = stage;
 
-    // 左上角控制栏：返回主屏 + 音效开关
+    // 右上角控制栏：返回主屏 + 音效开关
     var topbar = document.createElement('div');
     topbar.className = 'rr-topbar-ctrl';
     topbar.innerHTML =
@@ -1269,46 +1780,39 @@
     // 顶部敲锤券数量 + 右侧「+」热区
     var tokenNum = document.createElement('div');
     tokenNum.className = 'rr-token-num';
+    applyBoxRect(tokenNum, ui.tokenNum);
     tokenNum.textContent = String(_save.tokens);
 
     var plusBtn = document.createElement('button');
     plusBtn.type = 'button';
     plusBtn.className = 'rr-hotspot';
     plusBtn.setAttribute('aria-label', '补充敲锤券');
-    plusBtn.style.left = '45.5%';
-    plusBtn.style.top = '2.2%';
-    plusBtn.style.width = '6.2%';
-    plusBtn.style.height = '4.0%';
+    applyBoxRect(plusBtn, ui.plusBtn);
     plusBtn.addEventListener('click', openShopSheet);
 
-    // 路牌右侧「狗」预留热区
-    var dogSignBtn = document.createElement('button');
-    dogSignBtn.type = 'button';
-    dogSignBtn.className = 'rr-hotspot';
-    dogSignBtn.setAttribute('aria-label', '犬绒招募池');
-    dogSignBtn.style.left = '71.5%';
-    dogSignBtn.style.top = '22.0%';
-    dogSignBtn.style.width = '16.5%';
-    dogSignBtn.style.height = '6.0%';
-    dogSignBtn.addEventListener('click', function () {
-      showToast('犬绒招募池筹备中，敬请期待');
+    // 路牌双向切换热区（猫 <-> 犬）
+    var switchSignBtn = document.createElement('button');
+    switchSignBtn.type = 'button';
+    switchSignBtn.className = 'rr-hotspot';
+    switchSignBtn.setAttribute('aria-label', ui.switchSignBtn.ariaLabel);
+    applyBoxRect(switchSignBtn, ui.switchSignBtn);
+    switchSignBtn.addEventListener('click', function () {
+      switchPool(ui.switchSignBtn.targetPool);
     });
 
     // 左侧留白卷轴进度板
     var scrollBoard = document.createElement('div');
     scrollBoard.className = 'rr-scroll-board';
+    applyBoxRect(scrollBoard, ui.scrollBoard);
 
     // 右侧「换一批」热区
     var refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
     refreshBtn.className = 'rr-hotspot';
     refreshBtn.setAttribute('aria-label', '换一批');
-    refreshBtn.style.left = '77.5%';
-    refreshBtn.style.top = '41.0%';
-    refreshBtn.style.width = '19.0%';
-    refreshBtn.style.height = '3.6%';
+    applyBoxRect(refreshBtn, ui.refreshBtn);
     refreshBtn.addEventListener('click', function () {
-      handleRefreshBatch(stage);
+      handleRefreshBatch(poolKey, stage);
     });
 
     // 左下「敲锤手札」热区
@@ -1316,10 +1820,7 @@
     handbookBtn.type = 'button';
     handbookBtn.className = 'rr-hotspot';
     handbookBtn.setAttribute('aria-label', '敲锤手札');
-    handbookBtn.style.left = '1.5%';
-    handbookBtn.style.top = '80.0%';
-    handbookBtn.style.width = '14.5%';
-    handbookBtn.style.height = '7.8%';
+    applyBoxRect(handbookBtn, ui.handbookBtn);
     handbookBtn.addEventListener('click', openHandbookSheet);
 
     // 左下「绒绒杂货铺」热区
@@ -1327,68 +1828,490 @@
     shopBtn.type = 'button';
     shopBtn.className = 'rr-hotspot';
     shopBtn.setAttribute('aria-label', '绒绒杂货铺');
-    shopBtn.style.left = '2.0%';
-    shopBtn.style.top = '88.2%';
-    shopBtn.style.width = '23.0%';
-    shopBtn.style.height = '10.6%';
+    applyBoxRect(shopBtn, ui.shopBtn);
     shopBtn.addEventListener('click', openShopSheet);
-
-    // 中下消耗数字「1」
-    var costOne = document.createElement('div');
-    costOne.className = 'rr-cost-one';
-    costOne.textContent = '1';
 
     // 右下「大锤十连」热区
     var tenBtn = document.createElement('button');
     tenBtn.type = 'button';
     tenBtn.className = 'rr-hotspot';
     tenBtn.setAttribute('aria-label', '大锤十连');
-    tenBtn.style.left = '74.0%';
-    tenBtn.style.top = '82.8%';
-    tenBtn.style.width = '24.5%';
-    tenBtn.style.height = '15.8%';
+    applyBoxRect(tenBtn, ui.tenBtn);
     tenBtn.addEventListener('click', function () {
-      handleTenKnock(stage);
+      handleTenKnock(poolKey, stage);
     });
 
     stage.appendChild(topbar);
     stage.appendChild(tokenNum);
     stage.appendChild(plusBtn);
-    stage.appendChild(dogSignBtn);
+    stage.appendChild(switchSignBtn);
     stage.appendChild(scrollBoard);
     stage.appendChild(refreshBtn);
     stage.appendChild(handbookBtn);
     stage.appendChild(shopBtn);
-    stage.appendChild(costOne);
+    if (ui.showCostOneOverlay) {
+      var costOne = document.createElement('div');
+      costOne.className = 'rr-cost-one';
+      costOne.textContent = '1';
+      stage.appendChild(costOne);
+    }
     stage.appendChild(tenBtn);
 
-    renderJars(stage, true);
+    renderJars(stage, poolKey, true);
     root.appendChild(stage);
-    document.body.appendChild(root);
     refreshMainHud();
 
-    topbar.querySelector('#rr-btn-exit').addEventListener('click', close);
+    topbar.querySelector('#rr-btn-exit').addEventListener('click', function () {
+      if (_isAnimating) return;
+      _currentView = 'home';
+      renderHomeView();
+    });
     topbar.querySelector('#rr-btn-sound').addEventListener('click', function (ev) {
       _soundEnabled = !_soundEnabled;
       ev.currentTarget.innerHTML = _soundEnabled ? ICONS.soundOn : ICONS.soundOff;
       showToast(_soundEnabled ? '音效已开启' : '音效已静音');
     });
+  }
+
+  // ==================== 绒绒任务系统 ====================
+  function getTaskDefinitions() {
+    var catPs = getPoolState('cat');
+    var dogPs = getPoolState('dog');
+    var spPs = getPoolState('special');
+    var countCol = function (c) {
+      return Object.keys(c || {}).filter(function (k) { return c[k] && c[k].count > 0; }).length;
+    };
+    var totalPulls = (catPs.totalPulls || 0) + (dogPs.totalPulls || 0);
+    var totalOwned = countCol(catPs.collection) + countCol(dogPs.collection) + countCol(spPs.collection);
+    var dogPulls = dogPs.totalPulls || 0;
+    var spOwned = countCol(spPs.collection);
+
+    return [
+      { id: 'pull_1', title: '初次敲罐', desc: '在任意招募池累计敲罐 1 次', progress: totalPulls, target: 1, reward: 5 },
+      { id: 'pull_10', title: '大锤试手', desc: '在任意招募池累计敲罐 10 次', progress: totalPulls, target: 10, reward: 10 },
+      { id: 'dog_1', title: '探访犬池', desc: '前往犬绒招募池敲罐 1 次', progress: dogPulls, target: 1, reward: 5 },
+      { id: 'own_10', title: '绒绒初聚', desc: '累计收录 10 只不同绒绒', progress: totalOwned, target: 10, reward: 10 },
+      { id: 'own_30', title: '满院绒声', desc: '累计收录 30 只不同绒绒', progress: totalOwned, target: 30, reward: 20 },
+      { id: 'sp_1', title: '奇遇异兽', desc: '邂逅任意 1 只特殊异兽', progress: spOwned, target: 1, reward: 15 }
+    ];
+  }
+
+  function hasClaimableTasks() {
+    if (global.RongrongWorldTaskEngine && typeof global.RongrongWorldTaskEngine.hasClaimable === 'function') {
+      return global.RongrongWorldTaskEngine.hasClaimable(_save);
+    }
+    var claimed = (_save && _save.claimedTasks) || {};
+    return getTaskDefinitions().some(function (t) {
+      return !claimed[t.id] && t.progress >= t.target;
+    });
+  }
+
+  function openTaskSheet() {
+    if (global.RongrongWorldTaskEngine && typeof global.RongrongWorldTaskEngine.open === 'function') {
+      global.RongrongWorldTaskEngine.open({
+        getSave: function () { return _save; },
+        onPersist: persistSave,
+        playSfx: playRevealSfx,
+        showToast: showToast,
+        onAfterClaim: function () {
+          if (_currentView === 'home') renderHomeView();
+          else refreshMainHud();
+        }
+      });
+      return;
+    }
+    var backdrop = document.createElement('div');
+    backdrop.className = 'rr-sheet-backdrop';
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) backdrop.remove();
+    });
+
+    var sheet = document.createElement('div');
+    sheet.className = 'rr-sheet';
+
+    function renderTasks() {
+      var tasks = getTaskDefinitions();
+      var claimed = _save.claimedTasks || {};
+      var rowsHtml = tasks.map(function (t) {
+        var isClaimed = !!claimed[t.id];
+        var done = Math.min(t.progress, t.target);
+        var canClaim = !isClaimed && t.progress >= t.target;
+        var btnLabel = isClaimed ? '已领取' : (canClaim ? ('领 +' + t.reward + ' 券') : (done + '/' + t.target));
+        return '<div class="rr-shop-row">' +
+          '<div>' +
+            '<div style="font-weight:700;font-size:13px;">' + t.title + '</div>' +
+            '<div style="font-size:11px;color:#7C5C42;">' + t.desc + '（奖励 ' + t.reward + ' 敲锤券）</div>' +
+          '</div>' +
+          '<button type="button" class="rr-shop-btn" data-task-id="' + t.id + '" ' + (canClaim ? '' : 'disabled') + '>' + btnLabel + '</button>' +
+        '</div>';
+      }).join('');
+
+      sheet.innerHTML =
+        '<div class="rr-sheet-head">' +
+          '<div class="rr-sheet-title">绒绒任务 · 赏券手记</div>' +
+          '<button type="button" class="rr-sheet-close" id="rr-task-close">' + ICONS.close + '</button>' +
+        '</div>' +
+        '<div class="rr-sheet-body">' +
+          '<div class="rr-math-card" style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<span>当前敲锤券：<b>' + _save.tokens + '</b> 枚</span>' +
+            '<span>完成招募即可领赏</span>' +
+          '</div>' +
+          rowsHtml +
+        '</div>';
+
+      sheet.querySelector('#rr-task-close').addEventListener('click', function () {
+        backdrop.remove();
+      });
+      sheet.querySelectorAll('[data-task-id]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tid = btn.dataset.taskId;
+          var def = getTaskDefinitions().find(function (x) { return x.id === tid; });
+          if (!def || _save.claimedTasks[tid] || def.progress < def.target) return;
+          _save.claimedTasks[tid] = true;
+          _save.tokens += def.reward;
+          persistSave();
+          playRevealSfx('SR');
+          showToast('任务达成！获得 ' + def.reward + ' 枚敲锤券');
+          renderTasks();
+          if (_currentView === 'home') renderHomeView();
+        });
+      });
+    }
+
+    renderTasks();
+    backdrop.appendChild(sheet);
+    document.body.appendChild(backdrop);
+  }
+
+  // ==================== 绒绒背包（道具与已拥有绒绒） ====================
+  function openBagSheet() {
+    var catData = getCatData();
+    var dogData = getDogData();
+    var spData = getSpecialData();
+
+    var backdrop = document.createElement('div');
+    backdrop.className = 'rr-sheet-backdrop';
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) backdrop.remove();
+    });
+
+    var sheet = document.createElement('div');
+    sheet.className = 'rr-sheet';
+    var filterCat = 'ALL';
+
+    function collectOwnedItems() {
+      var list = [];
+      var pushFrom = function (poolArr, ps, poolKey) {
+        if (!poolArr || !ps || !ps.collection) return;
+        poolArr.forEach(function (pet) {
+          var rec = ps.collection[pet.id];
+          if (rec && rec.count > 0) {
+            list.push({ pet: pet, count: rec.count, poolKey: poolKey, lastAt: rec.lastAt || 0 });
+          }
+        });
+      };
+      pushFrom(spData && spData.SPECIAL_POOL, getPoolState('special'), 'special');
+      pushFrom(catData && catData.CAT_POOL, getPoolState('cat'), 'cat');
+      pushFrom(dogData && dogData.DOG_POOL, getPoolState('dog'), 'dog');
+      var order = { SP: 0, SSR: 1, SR: 2, R: 3 };
+      list.sort(function (a, b) {
+        var oa = order[a.pet.rarity] !== undefined ? order[a.pet.rarity] : 9;
+        var ob = order[b.pet.rarity] !== undefined ? order[b.pet.rarity] : 9;
+        if (oa !== ob) return oa - ob;
+        return b.count - a.count;
+      });
+      return list;
+    }
+
+    function renderBag() {
+      var allOwned = collectOwnedItems();
+      var filtered = allOwned.filter(function (x) {
+        return filterCat === 'ALL' || x.poolKey === filterCat;
+      });
+      var tabs = [
+        { k: 'ALL', l: '全部 (' + allOwned.length + ')' },
+        { k: 'cat', l: '猫绒绒' },
+        { k: 'dog', l: '狗绒绒' },
+        { k: 'special', l: '异兽' }
+      ];
+      var tabHtml = '<div class="rr-tabs">' + tabs.map(function (t) {
+        return '<button type="button" class="rr-tab ' + (filterCat === t.k ? 'active' : '') + '" data-bf="' + t.k + '">' + t.l + '</button>';
+      }).join('') + '</div>';
+
+      var gridHtml = filtered.length
+        ? '<div class="rr-codex-grid">' + filtered.map(function (entry) {
+            var rCfg = getRarityConfig(entry.pet.rarity);
+            return '<div class="rr-codex-item" data-bag-pool="' + entry.poolKey + '" data-bag-id="' + entry.pet.id + '">' +
+              '<span class="rr-codex-r" style="background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' + rCfg.code + '</span>' +
+              '<span class="rr-codex-cnt">×' + entry.count + '</span>' +
+              '<img loading="lazy" decoding="async" src="' + entry.pet.imageUrl + '" alt="' + entry.pet.shortName + '" />' +
+              '<div class="rr-codex-name">' + (entry.poolKey === 'special' ? entry.pet.fullName : entry.pet.shortName) + '</div>' +
+            '</div>';
+          }).join('') + '</div>'
+        : '<div style="text-align:center;padding:30px 0;color:#8B6E52;font-size:13px;">背包里还没有这类绒绒，快去招募敲罐吧。</div>';
+
+      sheet.innerHTML =
+        '<div class="rr-sheet-head">' +
+          '<div class="rr-sheet-title">绒绒背包 · 随身行囊</div>' +
+          '<button type="button" class="rr-sheet-close" id="rr-bag-close">' + ICONS.close + '</button>' +
+        '</div>' +
+        tabHtml +
+        '<div class="rr-sheet-body">' +
+          '<div class="rr-math-card" style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<span>敲锤券：<b>' + _save.tokens + '</b> 枚 · 毛团：<b>' + _save.fluffDust + '</b> 团</span>' +
+            '<button type="button" class="rr-shop-btn" id="rr-bag-shop" style="padding:4px 10px;font-size:11px;">杂货铺</button>' +
+          '</div>' +
+          gridHtml +
+        '</div>';
+
+      sheet.querySelector('#rr-bag-close').addEventListener('click', function () {
+        backdrop.remove();
+      });
+      sheet.querySelector('#rr-bag-shop').addEventListener('click', function () {
+        backdrop.remove();
+        openShopSheet();
+      });
+      sheet.querySelectorAll('[data-bf]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          filterCat = btn.dataset.bf;
+          renderBag();
+        });
+      });
+      sheet.querySelectorAll('[data-bag-id]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var pk = card.dataset.bagPool;
+          var pid = card.dataset.bagId;
+          var found = allOwned.find(function (x) { return x.poolKey === pk && x.pet.id === pid; });
+          if (!found) return;
+          openSingleResultOverlay({
+            outcome: pk === 'special' ? 'special' : 'normal',
+            isSpecial: pk === 'special',
+            isEmpty: false,
+            cat: found.pet,
+            isDuplicate: found.count > 1,
+            isNew: found.count === 1,
+            dupDustGained: 0
+          }, pk === 'special' ? getActivePoolKey() : pk);
+        });
+      });
+    }
+
+    renderBag();
+    backdrop.appendChild(sheet);
+    document.body.appendChild(backdrop);
+  }
+
+  // ==================== 主页面全景庭院 (主页面-新.jpg + 招募/任务/背包底部图标) ====================
+  function enterRecruit(poolKey) {
+    if (_isAnimating) return;
+    if (global.RongrongWorldCourtyardEngine && typeof global.RongrongWorldCourtyardEngine.unmount === 'function') {
+      global.RongrongWorldCourtyardEngine.unmount();
+    }
+    _save.activePool = (poolKey === 'dog' && getDogData()) ? 'dog' : 'cat';
+    _currentView = 'recruit';
+    persistSave();
+    playRefreshSfx();
+    renderMainStage(true);
+  }
+
+  function renderHomeView() {
+    var root = document.getElementById(ROOT_ID);
+    if (!root) return;
+    var catData = getCatData();
+    _currentView = 'home';
+    _mainStageEl = null;
+
+    var homeBgUrl = catData.getAssetUrl('homeBg');
+    var dockSpriteUrl = catData.getAssetUrl('homeDockSprite');
+    var bagIconUrl = catData.getAssetUrl('homeBagIcon');
+    var showTaskDot = hasClaimableTasks();
+
+    root.innerHTML = '';
+
+    var shell = document.createElement('div');
+    shell.className = 'rr-home-shell';
+
+    var pano = document.createElement('div');
+    pano.className = 'rr-home-pano';
+    var panoInner = document.createElement('div');
+    panoInner.className = 'rr-home-pano-inner';
+    panoInner.style.backgroundImage = 'url("' + homeBgUrl + '")';
+    pano.appendChild(panoInner);
+
+    // 桌面端鼠标拖拽横向漫游庭院
+    var dragActive = false;
+    var dragStartX = 0;
+    var dragStartScroll = 0;
+    pano.addEventListener('mousedown', function (ev) {
+      dragActive = true;
+      dragStartX = ev.clientX;
+      dragStartScroll = pano.scrollLeft;
+      pano.classList.add('dragging');
+    });
+    pano.addEventListener('mousemove', function (ev) {
+      if (!dragActive) return;
+      pano.scrollLeft = dragStartScroll - (ev.clientX - dragStartX);
+    });
+    var endDrag = function () {
+      dragActive = false;
+      pano.classList.remove('dragging');
+    };
+    pano.addEventListener('mouseup', endDrag);
+    pano.addEventListener('mouseleave', endDrag);
+
+    // 右上角返回主屏 + 音效
+    var topbar = document.createElement('div');
+    topbar.className = 'rr-topbar-ctrl';
+    topbar.innerHTML =
+      '<button type="button" class="rr-icon-btn" id="rr-home-exit">' + ICONS.back + '<span>返回</span></button>' +
+      '<button type="button" class="rr-icon-btn rr-icon-btn--sq" id="rr-home-sound" title="音效开关">' + (_soundEnabled ? ICONS.soundOn : ICONS.soundOff) + '</button>';
+
+    // 底部三图标：招募 / 任务 / 背包
+    var dock = document.createElement('div');
+    dock.className = 'rr-home-dock';
+    dock.innerHTML =
+      '<button type="button" class="rr-home-dock-btn" id="rr-dock-recruit" aria-label="招募">' +
+        '<div class="rr-home-dock-icon rr-home-dock-icon--recruit" style="background-image:url(\'' + dockSpriteUrl + '\');"></div>' +
+        '<span class="rr-home-dock-label">招募</span>' +
+      '</button>' +
+      '<button type="button" class="rr-home-dock-btn" id="rr-dock-task" aria-label="任务">' +
+        (showTaskDot ? '<span class="rr-dock-dot"></span>' : '') +
+        '<div class="rr-home-dock-icon rr-home-dock-icon--task" style="background-image:url(\'' + dockSpriteUrl + '\');"></div>' +
+        '<span class="rr-home-dock-label">任务</span>' +
+      '</button>' +
+      '<button type="button" class="rr-home-dock-btn" id="rr-dock-bag" aria-label="背包">' +
+        '<div class="rr-home-dock-icon rr-home-dock-icon--bag" style="background-image:url(\'' + bagIconUrl + '\');"></div>' +
+        '<span class="rr-home-dock-label">背包</span>' +
+      '</button>';
+
+    shell.appendChild(pano);
+    shell.appendChild(topbar);
+    shell.appendChild(dock);
+    root.appendChild(shell);
+
+    // 挂载主页面庭院绒绒（最多 10 只：自主漫步 + 拎起自由摆放）
+    if (global.RongrongWorldCourtyardEngine && typeof global.RongrongWorldCourtyardEngine.mount === 'function') {
+      global.RongrongWorldCourtyardEngine.mount({
+        panoEl: pano,
+        panoInnerEl: panoInner,
+        save: _save,
+        onPersist: persistSave
+      });
+    }
+
+    // 默认将全景庭院居中对准正堂（用户可左右滑动看茶楼与小桥山洞）
+    requestAnimationFrame(function () {
+      var maxScroll = pano.scrollWidth - pano.clientWidth;
+      if (maxScroll > 0) pano.scrollLeft = Math.floor(maxScroll * 0.5);
+    });
+
+    topbar.querySelector('#rr-home-exit').addEventListener('click', close);
+    topbar.querySelector('#rr-home-sound').addEventListener('click', function (ev) {
+      _soundEnabled = !_soundEnabled;
+      ev.currentTarget.innerHTML = _soundEnabled ? ICONS.soundOn : ICONS.soundOff;
+      showToast(_soundEnabled ? '音效已开启' : '音效已静音');
+    });
+    dock.querySelector('#rr-dock-recruit').addEventListener('click', function () {
+      enterRecruit('cat');
+    });
+    dock.querySelector('#rr-dock-task').addEventListener('click', openTaskSheet);
+    dock.querySelector('#rr-dock-bag').addEventListener('click', function () {
+      if (global.RongrongWorldTreehouseEngine && typeof global.RongrongWorldTreehouseEngine.open === 'function') {
+        global.RongrongWorldTreehouseEngine.open({
+          getSave: function () { return _save; },
+          onPersist: persistSave,
+          onGoRecruit: function () { enterRecruit('cat'); },
+          onGoCourtyard: function () { renderHomeView(); },
+          onClose: function () { if (_currentView === 'home') renderHomeView(); }
+        });
+      } else {
+        openBagSheet();
+      }
+    });
+  }
+
+  // ==================== 打开 / 关闭主应用 ====================
+  function open(initialPool) {
+    if (_isOpen) {
+      if (initialPool === 'cat' || initialPool === 'dog') {
+        enterRecruit(initialPool);
+      }
+      return;
+    }
+    var catData = getCatData();
+    var math = getMath();
+    if (!catData || !math) {
+      console.error('[RongrongWorld] Missing data or math engine');
+      return;
+    }
+
+    ensureStyles();
+    _save = loadSave();
+    _isOpen = true;
+    _isAnimating = false;
+    hydrateSaveFromIDB();
+
+    // 预加载核心 UI 素材（不预加载 174 张宠物大图，防内存暴涨）
+    Object.keys(catData.ASSETS).forEach(function (k) {
+      preloadImage(catData.getAssetUrl(k));
+    });
+    var dogData = getDogData();
+    if (dogData) {
+      Object.keys(dogData.ASSETS).forEach(function (k) {
+        preloadImage(dogData.getAssetUrl(k));
+      });
+    }
+
+    var existing = document.getElementById(ROOT_ID);
+    if (existing) existing.remove();
+
+    var root = document.createElement('div');
+    root.id = ROOT_ID;
+    document.body.appendChild(root);
+
+    if (initialPool === 'cat' || initialPool === 'dog') {
+      _save.activePool = (initialPool === 'dog' && dogData) ? 'dog' : 'cat';
+      _currentView = 'recruit';
+      renderMainStage(false);
+    } else {
+      _currentView = 'home';
+      renderHomeView();
+    }
 
     _resizeHandler = function () {
-      applyStageGeometry(stage, data.STAGES.catRecruit);
+      if (_currentView === 'recruit' && _mainStageEl) {
+        var curCfg = getPoolConfig(getActivePoolKey());
+        applyStageGeometry(_mainStageEl, curCfg.stage);
+      }
       document.querySelectorAll('.rr-reveal-layer .rr-stage').forEach(function (ovStage) {
         var isTen = ovStage.querySelector('.rr-ten-grid');
-        applyStageGeometry(ovStage, isTen ? data.STAGES.tenResult : data.STAGES.singleResult);
+        applyStageGeometry(ovStage, isTen ? catData.STAGES.tenResult : catData.STAGES.singleResult);
       });
     };
     global.addEventListener('resize', _resizeHandler);
 
     _keyHandler = function (ev) {
       if (ev.key === 'Escape') {
+        if (global.RongrongWorldTaskEngine && global.RongrongWorldTaskEngine.isOpen && global.RongrongWorldTaskEngine.isOpen()) {
+          return;
+        }
+        if (global.RongrongWorldShopEngine && global.RongrongWorldShopEngine.isOpen && global.RongrongWorldShopEngine.isOpen()) {
+          return;
+        }
+        if (global.RongrongWorldPetDetailEngine && global.RongrongWorldPetDetailEngine.isOpen && global.RongrongWorldPetDetailEngine.isOpen()) {
+          return;
+        }
+        if (global.RongrongWorldTreehouseEngine && global.RongrongWorldTreehouseEngine.isOpen && global.RongrongWorldTreehouseEngine.isOpen()) {
+          return;
+        }
         var topSheet = document.querySelector('.rr-sheet-backdrop');
         if (topSheet) { topSheet.remove(); return; }
         var topOverlay = document.querySelector('.rr-reveal-layer');
         if (topOverlay) { topOverlay.remove(); return; }
+        if (_currentView === 'recruit') {
+          if (!_isAnimating) renderHomeView();
+          return;
+        }
         close();
       }
     };
@@ -1396,8 +2319,24 @@
   }
 
   function close() {
+    if (global.RongrongWorldTaskEngine && global.RongrongWorldTaskEngine.isOpen && global.RongrongWorldTaskEngine.isOpen()) {
+      global.RongrongWorldTaskEngine.close();
+    }
+    if (global.RongrongWorldShopEngine && global.RongrongWorldShopEngine.isOpen && global.RongrongWorldShopEngine.isOpen()) {
+      global.RongrongWorldShopEngine.close();
+    }
+    if (global.RongrongWorldCourtyardEngine && typeof global.RongrongWorldCourtyardEngine.unmount === 'function') {
+      global.RongrongWorldCourtyardEngine.unmount();
+    }
+    if (global.RongrongWorldPetDetailEngine && global.RongrongWorldPetDetailEngine.isOpen && global.RongrongWorldPetDetailEngine.isOpen()) {
+      global.RongrongWorldPetDetailEngine.close();
+    }
+    if (global.RongrongWorldTreehouseEngine && global.RongrongWorldTreehouseEngine.isOpen && global.RongrongWorldTreehouseEngine.isOpen()) {
+      global.RongrongWorldTreehouseEngine.close();
+    }
     _isOpen = false;
     _isAnimating = false;
+    _mainStageEl = null;
     var root = document.getElementById(ROOT_ID);
     if (root) root.remove();
     document.querySelectorAll('.rr-reveal-layer, .rr-sheet-backdrop').forEach(function (n) { n.remove(); });
@@ -1412,10 +2351,10 @@
   }
 
   global.RongrongWorldAppEngine = {
-    version: '1.0.0',
+    version: '2.0.0',
     open: open,
     close: close,
+    switchPool: switchPool,
     isOpen: function () { return _isOpen; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
-

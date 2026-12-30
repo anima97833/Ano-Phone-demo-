@@ -18,6 +18,9 @@
   }
 
   var ASSETS = {
+    homeBg: '绒绒/图片文件/主页面-新.jpg',
+    homeDockSprite: '绒绒/图片文件/招募和任务.png',
+    homeBagIcon: '绒绒/图片文件/背包.png',
     catRecruitBg: '绒绒/图片文件/猫-招募.jpg',
     singleResultBg: '绒绒/图片文件/单敲.jpg',
     tenResultBg: '绒绒/图片文件/十连.jpg',
