@@ -99,11 +99,11 @@
       '  filter: drop-shadow(0 2px 4px rgba(20, 14, 6, 0.5));',
       '}',
       '.rr-pd-seal {',
-      '  position: absolute; left: 20.2%; top: 19.3%; width: 4.9%; height: 9.0%; z-index: 30;',
+      '  position: absolute; left: 20.2%; top: 19.2%; width: 4.9%; height: 9.2%; z-index: 30;',
       '  display: flex; align-items: center; justify-content: center;',
       '  writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;',
-      '  color: #FFF7E4; font-size: clamp(10px, 3.0cqw, 14px); font-weight: 800;',
-      '  letter-spacing: 2px; pointer-events: none;',
+      '  color: #FFF7E4; font-size: clamp(8px, 2.4cqw, 11.5px); font-weight: 800;',
+      '  letter-spacing: 0.4px; line-height: 1.02; pointer-events: none;',
       '  text-shadow: 0 1px 3px rgba(72, 24, 12, 0.8);',
       '}',
       /* 木台居中立绘 */
@@ -143,6 +143,15 @@
       '.rr-pd-circle-icon:active { transform: scale(0.92); }',
       '.rr-pd-circle-icon--feed { left: 42.6%; background-position: 12.07% 43.08%; }',
       '.rr-pd-circle-icon--pet { left: 55.1%; background-position: 54.40% 43.08%; }',
+      '.rr-pd-circle-pers {',
+      '  position: absolute; left: 67.6%; top: 70.65%; width: 10.6%; aspect-ratio: 1; z-index: 48;',
+      '  border-radius: 50%; border: 1.5px solid rgba(255, 245, 224, 0.82); padding: 0; cursor: pointer;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  color: #FFFDF7; font-size: clamp(9.5px, 2.9cqw, 13px); font-weight: 800; letter-spacing: 0.5px;',
+      '  box-shadow: 0 2px 6px rgba(34, 24, 18, 0.28);',
+      '  transition: transform 0.14s ease; -webkit-tap-highlight-color: transparent;',
+      '}',
+      '.rr-pd-circle-pers:active { transform: scale(0.92); }',
       /* 数值占位区 */
       '.rr-pd-stat-num {',
       '  position: absolute; z-index: 35; pointer-events: none; font-weight: 800;',
@@ -234,13 +243,24 @@
   function getPetMeta(save, uid) {
     var metaMap = save && save.petMeta && typeof save.petMeta === 'object' ? save.petMeta : {};
     var m = metaMap[uid] || {};
+    var lv = m.level || 1;
+    var stage = (global.RongrongWorldFoodData && typeof global.RongrongWorldFoodData.getStageForLevel === 'function')
+      ? global.RongrongWorldFoodData.getStageForLevel(lv)
+      : (m.stage || 1);
+    var likeText = m.likeText || '待解锁';
+    if (Array.isArray(m.likedFoods) && m.likedFoods.length > 0 &&
+        global.RongrongWorldFoodData && typeof global.RongrongWorldFoodData.formatLikedText === 'function') {
+      likeText = global.RongrongWorldFoodData.formatLikedText(m.likedFoods);
+    }
     return {
-      stage: m.stage || 1,
-      level: m.level || 1,
+      stage: stage,
+      level: lv,
       stars: m.stars || 1,
       affection: typeof m.affection === 'number' ? m.affection : 10,
       mood: typeof m.mood === 'number' ? m.mood : 100,
-      likeText: m.likeText || '待解锁'
+      likeText: likeText,
+      sootheCount: Math.max(0, Math.floor(Number(m.sootheCount) || 0)),
+      lastSoothedAt: Number(m.lastSoothedAt) || 0
     };
   }
 
@@ -304,9 +324,13 @@
     }
     starsEl.innerHTML = starsHtml;
 
+    var persInfo = (global.RongrongWorldPersonalityEngine && typeof global.RongrongWorldPersonalityEngine.resolvePetPersonality === 'function')
+      ? global.RongrongWorldPersonalityEngine.resolvePetPersonality(save, entry.uid)
+      : { shortBadge: '性格', typeName: entry.pet.rarityLabel || '隐秘', badgeBg: 'linear-gradient(135deg, #6E6A7C, #8E899E)' };
+
     var sealEl = document.createElement('div');
     sealEl.className = 'rr-pd-dyn rr-pd-seal';
-    sealEl.textContent = entry.pet.rarityLabel || '隐秘';
+    sealEl.textContent = persInfo.typeName;
 
     // 2. 木台居中立绘
     var petWrap = document.createElement('div');
@@ -340,6 +364,9 @@
     moodEl.textContent = String(meta.mood);
 
     // 4. 中部信息摘要
+    var sootheInfoHtml = meta.sootheCount > 0
+      ? (' · 安抚回满 ' + meta.sootheCount + ' 次')
+      : '';
     var infoBox = document.createElement('div');
     infoBox.className = 'rr-pd-dyn rr-pd-info-box';
     infoBox.innerHTML =
@@ -350,9 +377,32 @@
         '</span>' +
       '</div>' +
       '<div class="rr-pd-info-row" style="color:#675B68;">' +
-        '<span>已拥有 ×' + entry.count + ' · 初遇 ' + dateStr + '</span>' +
+        '<span>已拥有 ×' + entry.count + ' · 初遇 ' + dateStr + sootheInfoHtml + '</span>' +
         '<span>庭院 ' + deployedArr.length + '/' + MAX_COURTYARD_PETS + '</span>' +
       '</div>';
+
+    // 4.5 性格圆形印记按钮（展示当前性格族简称，点击打开友聚式 16 型性格调整页）
+    var persBtn = document.createElement('button');
+    persBtn.type = 'button';
+    persBtn.className = 'rr-pd-dyn rr-pd-circle-pers';
+    persBtn.style.background = persInfo.badgeBg;
+    persBtn.setAttribute('aria-label', '调整性格：' + persInfo.typeName);
+    persBtn.textContent = persInfo.shortBadge;
+    persBtn.addEventListener('click', function () {
+      if (global.RongrongWorldPersonalityEngine && typeof global.RongrongWorldPersonalityEngine.open === 'function') {
+        global.RongrongWorldPersonalityEngine.open({
+          entry: entry,
+          getSave: getSave,
+          onSave: function (res) {
+            if (_opts && typeof _opts.onPersist === 'function') _opts.onPersist();
+            showToast(entry.pet.shortName + ' 的性格已设为「' + res.typeName + '」');
+            renderContent();
+          }
+        });
+      } else {
+        showToast('性格引擎未加载');
+      }
+    });
 
     // 5. 左下「放入 / 收回」按钮 & 右下「去庭院」按钮
     var btnDeploy = document.createElement('button');
@@ -382,6 +432,7 @@
     _stageEl.appendChild(affEl);
     _stageEl.appendChild(moodEl);
     _stageEl.appendChild(infoBox);
+    _stageEl.appendChild(persBtn);
     _stageEl.appendChild(btnDeploy);
     _stageEl.appendChild(btnGoHome);
   }
@@ -458,9 +509,8 @@
     petBtn.addEventListener('click', function () { showToast('哄哄互动筹备中，敬请期待'); });
     stage.appendChild(petBtn);
 
-    // 预留互动热区（性格 / 详情）
+    // 预留互动热区（详情）
     var placeholderZones = [
-      { left: '67.0%', top: '70.5%', width: '11.5%', height: '7.0%', msg: '性格系统筹备中，敬请期待' },
       { left: '78.5%', top: '57.0%', width: '19.0%', height: '3.2%', msg: '详录档案将在后续版本开放' }
     ];
     placeholderZones.forEach(function (z) {
@@ -487,6 +537,9 @@
     global.addEventListener('resize', _resizeHandler);
 
     _keyHandler = function (ev) {
+      if (global.RongrongWorldPersonalityEngine && global.RongrongWorldPersonalityEngine.isOpen && global.RongrongWorldPersonalityEngine.isOpen()) {
+        return;
+      }
       if (ev.key === 'Escape') {
         close();
       } else if (ev.key === 'ArrowLeft') {
@@ -499,6 +552,9 @@
   }
 
   function close() {
+    if (global.RongrongWorldPersonalityEngine && global.RongrongWorldPersonalityEngine.isOpen && global.RongrongWorldPersonalityEngine.isOpen()) {
+      global.RongrongWorldPersonalityEngine.close();
+    }
     _isOpen = false;
     _stageEl = null;
     var root = document.getElementById(ROOT_ID);

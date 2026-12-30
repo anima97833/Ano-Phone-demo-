@@ -173,6 +173,10 @@
       claimedTasks: (parsed.claimedTasks && typeof parsed.claimedTasks === 'object') ? parsed.claimedTasks : {},
       courtyardPets: Array.isArray(parsed.courtyardPets) ? parsed.courtyardPets.slice(0, 10) : [],
       petMeta: (parsed.petMeta && typeof parsed.petMeta === 'object') ? parsed.petMeta : {},
+      foodInventory: (global.RongrongWorldFoodData && typeof global.RongrongWorldFoodData.sanitizeInventory === 'function')
+        ? global.RongrongWorldFoodData.sanitizeInventory(parsed.foodInventory)
+        : ((parsed.foodInventory && typeof parsed.foodInventory === 'object') ? parsed.foodInventory : {}),
+      workState: (parsed.workState && typeof parsed.workState === 'object') ? parsed.workState : null,
       pools: {
         cat: null,
         dog: null,
@@ -280,6 +284,12 @@
       claimedTasks: {},
       courtyardPets: [],
       petMeta: {},
+      foodInventory: (global.RongrongWorldFoodData && typeof global.RongrongWorldFoodData.createInitialInventory === 'function')
+        ? global.RongrongWorldFoodData.createInitialInventory()
+        : {},
+      workState: (global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.createDefaultWorkState === 'function')
+        ? global.RongrongWorldWorkData.createDefaultWorkState()
+        : null,
       pools: {
         cat: createEmptyPoolState(101),
         dog: createEmptyPoolState(202),
@@ -818,6 +828,49 @@
       '  background: rgba(16, 12, 10, 0.72); backdrop-filter: blur(4px);',
       '  display: flex; align-items: center; justify-content: center; padding: 14px;',
       '}',
+      /* 敲锤手札.png (1406x2048) 专属可视化弹窗舞台 */
+      '.rr-hb-stage {',
+      '  position: relative; overflow: hidden; background-color: transparent;',
+      '  background-repeat: no-repeat; background-size: 100% 100%; background-position: center;',
+      '  width: min(430px, 94vw, calc(88dvh * 1406 / 2048));',
+      '  aspect-ratio: 1406 / 2048; max-height: 90dvh;',
+      '  filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.58));',
+      '  color: #3C2B1E; container-type: inline-size;',
+      '}',
+      '.rr-hb-close-hit {',
+      '  position: absolute; right: 0.8%; top: 1.6%; width: 8.4%; height: 5.6%; z-index: 30;',
+      '  background: transparent; border: none; padding: 0; cursor: pointer;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '.rr-hb-main-tabs {',
+      '  position: absolute; left: 4.5%; top: 9.8%; width: 91.0%; height: 5.4%; z-index: 25;',
+      '  display: grid; grid-template-columns: 1fr 1fr;',
+      '}',
+      '.rr-hb-main-tab {',
+      '  position: relative; background: transparent; border: none; padding: 0; cursor: pointer;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '.rr-hb-main-tab.active::after {',
+      '  content: ""; position: absolute; left: 16%; right: 16%; bottom: 4%; height: 3px;',
+      '  border-radius: 999px; background: linear-gradient(90deg, #C87F32, #E6B254);',
+      '}',
+      '.rr-hb-body {',
+      '  position: absolute; left: 6.4%; top: 17.2%; width: 87.2%; height: 74.2%; z-index: 20;',
+      '  display: flex; flex-direction: column; overflow: hidden;',
+      '  padding: 8px 8px 6px; box-sizing: border-box;',
+      '}',
+      '.rr-hb-scroll {',
+      '  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px;',
+      '  scrollbar-width: none;',
+      '}',
+      '.rr-hb-scroll::-webkit-scrollbar { display: none; }',
+      '.rr-hb-footer {',
+      '  position: absolute; left: 16%; bottom: 1.8%; width: 68%; height: 5.2%; z-index: 22;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  color: #6B523B; font-size: clamp(10px, 3.0cqw, 12.5px); font-weight: 700;',
+      '  pointer-events: none; white-space: nowrap;',
+      '}',
       '.rr-sheet {',
       '  width: min(440px, 100%); max-height: 86dvh;',
       '  background: linear-gradient(180deg, #FAF4E8 0%, #F1E6D3 100%);',
@@ -938,6 +991,26 @@
       '.rr-dock-dot {',
       '  position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%;',
       '  background: #DF483B; border: 1.5px solid #FFF7E8; box-shadow: 0 2px 5px rgba(0,0,0,0.4);',
+      '}',
+      /* 主页面建筑热区：美绒苑 */
+      '.rr-bldg-hotspot {',
+      '  position: absolute; z-index: 22; background: transparent; border: none; padding: 0;',
+      '  cursor: pointer; -webkit-tap-highlight-color: transparent;',
+      '  display: flex; align-items: flex-start; justify-content: center;',
+      '}',
+      '.rr-bldg-meirong { left: 35.8%; top: 23.5%; width: 23.4%; height: 18.8%; }',
+      '.rr-bldg-plaque {',
+      '  position: relative; margin-top: 17.5%; padding: 2px 10px; border-radius: 999px;',
+      '  background: rgba(58, 39, 25, 0.78); border: 1px solid rgba(246, 224, 182, 0.68);',
+      '  color: #FFF6E3; font-size: 11px; font-weight: 800; letter-spacing: 1.8px;',
+      '  box-shadow: 0 3px 10px rgba(24, 16, 10, 0.35);',
+      '  transition: transform 0.16s ease, background 0.16s ease;',
+      '}',
+      '.rr-bldg-hotspot:hover .rr-bldg-plaque { transform: translateY(-2px) scale(1.04); background: rgba(78, 52, 32, 0.9); }',
+      '.rr-bldg-hotspot:active .rr-bldg-plaque { transform: scale(0.95); }',
+      '.rr-bldg-dot {',
+      '  position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;',
+      '  background: #E04A38; border: 1.5px solid #FFF7E8; box-shadow: 0 2px 5px rgba(0,0,0,0.4);',
       '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -1449,21 +1522,24 @@
     document.body.appendChild(overlay);
   }
 
-  // ==================== 敲锤手札（三池图鉴：猫 / 狗 / 特殊异兽 + 敲击记录） ====================
+  // ==================== 敲锤手札（套用 敲锤手札.png 外观，保留三池图鉴 + 敲击记录逻辑） ====================
   function openHandbookSheet() {
     var catData = getCatData();
     var spData = getSpecialData();
+    var hbBgUrl = catData.encodeAssetPath('绒绒/图片文件/敲锤手札.png');
+
     var backdrop = document.createElement('div');
     backdrop.className = 'rr-sheet-backdrop';
     backdrop.addEventListener('click', function (ev) {
       if (ev.target === backdrop) backdrop.remove();
     });
 
-    var sheet = document.createElement('div');
-    sheet.className = 'rr-sheet';
+    var stage = document.createElement('div');
+    stage.className = 'rr-hb-stage';
+    stage.style.backgroundImage = 'url("' + hbBgUrl + '")';
 
     var viewPoolKey = getActivePoolKey();
-    var activeTab = 'codex';
+    var activeTab = 'codex'; // 'codex' (绒罐一览) | 'history' (敲锤手札)
     var rarityFilter = 'ALL';
 
     function countOwned(psObj) {
@@ -1494,21 +1570,10 @@
       var totalInView = poolCfg.pool.length;
 
       var poolSwitchHtml =
-        '<div style="display:flex;gap:6px;padding:8px 12px 0;">' +
-          '<button type="button" class="rr-tab ' + (viewPoolKey === 'cat' ? 'active' : '') + '" data-vpool="cat">猫绒绒 (' + catOwned + '/' + catData.CAT_POOL.length + ')</button>' +
-          (getDogData() ? '<button type="button" class="rr-tab ' + (viewPoolKey === 'dog' ? 'active' : '') + '" data-vpool="dog">狗绒绒 (' + dogOwned + '/' + dogCfg.pool.length + ')</button>' : '') +
-          (spData ? '<button type="button" class="rr-tab ' + (viewPoolKey === 'special' ? 'active' : '') + '" data-vpool="special">特殊异兽 (' + spOwned + '/' + spData.SPECIAL_POOL.length + ')</button>' : '') +
-        '</div>';
-
-      var headerHtml =
-        '<div class="rr-sheet-head">' +
-          '<div class="rr-sheet-title">敲锤手札 · ' + poolCfg.codexTitle + '</div>' +
-          '<button type="button" class="rr-sheet-close" id="rr-hb-close">' + ICONS.close + '</button>' +
-        '</div>' +
-        poolSwitchHtml +
-        '<div class="rr-tabs">' +
-          '<button type="button" class="rr-tab ' + (activeTab === 'codex' ? 'active' : '') + '" data-tab="codex">绒绒图鉴 (' + ownedInView + '/' + totalInView + ')</button>' +
-          '<button type="button" class="rr-tab ' + (activeTab === 'history' ? 'active' : '') + '" data-tab="history">敲击记录</button>' +
+        '<div style="display:flex;gap:5px;margin-bottom:7px;flex-shrink:0;">' +
+          '<button type="button" class="rr-tab ' + (viewPoolKey === 'cat' ? 'active' : '') + '" data-vpool="cat" style="padding:5px 4px;font-size:11px;">猫绒绒 (' + catOwned + '/' + catData.CAT_POOL.length + ')</button>' +
+          (getDogData() ? '<button type="button" class="rr-tab ' + (viewPoolKey === 'dog' ? 'active' : '') + '" data-vpool="dog" style="padding:5px 4px;font-size:11px;">狗绒绒 (' + dogOwned + '/' + dogCfg.pool.length + ')</button>' : '') +
+          (spData ? '<button type="button" class="rr-tab ' + (viewPoolKey === 'special' ? 'active' : '') + '" data-vpool="special" style="padding:5px 4px;font-size:11px;">异兽 (' + spOwned + '/' + spData.SPECIAL_POOL.length + ')</button>' : '') +
         '</div>';
 
       var bodyHtml = '';
@@ -1516,13 +1581,13 @@
         var filterBar = '';
         if (!isSpecialView) {
           var filters = ['ALL', 'SSR', 'SR', 'R'];
-          filterBar = '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+          filterBar = '<div style="display:flex;gap:5px;margin-bottom:8px;flex-shrink:0;">' +
             filters.map(function (f) {
               var lbl = f === 'ALL' ? '全部' : (f + ' ' + catData.RARITY_CONFIG[f].label);
               var activeStyle = rarityFilter === f
                 ? 'background:#5C402B;color:#FFF5E2;'
                 : 'background:rgba(140,108,72,0.14);color:#5C402B;';
-              return '<button type="button" class="rr-filter-btn" data-rf="' + f + '" style="flex:1;padding:4px 6px;border:none;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;' + activeStyle + '">' + lbl + '</button>';
+              return '<button type="button" class="rr-filter-btn" data-rf="' + f + '" style="flex:1;padding:4px 4px;border:none;border-radius:8px;font-size:10.5px;font-weight:700;cursor:pointer;' + activeStyle + '">' + lbl + '</button>';
             }).join('') +
           '</div>';
         }
@@ -1543,19 +1608,20 @@
           '</div>';
         }).join('');
 
-        bodyHtml = filterBar + '<div class="rr-codex-grid">' + itemsHtml + '</div>';
+        bodyHtml = poolSwitchHtml + filterBar + '<div class="rr-hb-scroll"><div class="rr-codex-grid">' + itemsHtml + '</div></div>';
       } else {
+        var histInner = '';
         if (!ps.history.length) {
-          bodyHtml = '<div style="text-align:center;padding:30px 0;color:#8B6E52;font-size:13px;">尚未在该卡池留下敲击记录，快去试试手气吧。</div>';
+          histInner = '<div style="text-align:center;padding:36px 0;color:#8B6E52;font-size:13px;">尚未在该卡池留下敲击记录，快去试试手气吧。</div>';
         } else {
-          bodyHtml = ps.history.slice(0, 60).map(function (h, i) {
+          histInner = ps.history.slice(0, 60).map(function (h, i) {
             var timeStr = new Date(h.at).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (h.outcome === 'empty' || h.rarity === 'EMPTY') {
               return '<div class="rr-shop-row" style="padding:7px 10px;margin-bottom:6px;opacity:0.82;">' +
                 '<div style="display:flex;align-items:center;gap:8px;">' +
                   '<span style="font-size:11px;color:#8B6E52;min-width:22px;">#' + (ps.totalPulls - i) + '</span>' +
                   '<span style="padding:1px 5px;border-radius:5px;font-size:10px;font-weight:800;background:#8A7968;color:#FFF8EE;">空罐</span>' +
-                  '<span style="font-size:13px;font-weight:700;color:#6E5A47;">空空如也 · 毛团 +' + (h.dust || 3) + '</span>' +
+                  '<span style="font-size:12.5px;font-weight:700;color:#6E5A47;">空空如也 · 毛团 +' + (h.dust || 3) + '</span>' +
                 '</div>' +
                 '<div style="font-size:10.5px;color:#7C5C42;">' + timeStr + '</div>' +
               '</div>';
@@ -1570,7 +1636,7 @@
               '<div style="display:flex;align-items:center;gap:8px;">' +
                 '<span style="font-size:11px;color:#8B6E52;min-width:22px;">#' + (ps.totalPulls - i) + '</span>' +
                 '<span style="padding:1px 5px;border-radius:5px;font-size:10px;font-weight:800;background:' + rCfg.badgeBg + ';color:' + rCfg.badgeText + ';">' + rCfg.code + '</span>' +
-                '<span style="font-size:13px;font-weight:700;">' + pet.fullName + '</span>' +
+                '<span style="font-size:12.5px;font-weight:700;">' + pet.fullName + '</span>' +
                 (h.isDuplicate
                   ? '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#B84231;color:#FFF5E8;">重复</span>'
                   : '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#D99B38;color:#2E1904;">NEW</span>') +
@@ -1579,33 +1645,41 @@
             '</div>';
           }).join('');
         }
+        bodyHtml = poolSwitchHtml + '<div class="rr-hb-scroll">' + histInner + '</div>';
       }
 
-      sheet.innerHTML = headerHtml + '<div class="rr-sheet-body">' + bodyHtml + '</div>';
+      stage.innerHTML =
+        '<button type="button" class="rr-hb-close-hit" id="rr-hb-close" aria-label="关闭敲锤手札"></button>' +
+        '<div class="rr-hb-main-tabs">' +
+          '<button type="button" class="rr-hb-main-tab ' + (activeTab === 'codex' ? 'active' : '') + '" data-tab="codex" aria-label="绒罐一览"></button>' +
+          '<button type="button" class="rr-hb-main-tab ' + (activeTab === 'history' ? 'active' : '') + '" data-tab="history" aria-label="敲锤手札"></button>' +
+        '</div>' +
+        '<div class="rr-hb-body">' + bodyHtml + '</div>' +
+        '<div class="rr-hb-footer">' + poolCfg.codexTitle + ' · 已收录 ' + ownedInView + '/' + totalInView + ' · 累计敲击 ' + (ps.totalPulls || 0) + ' 次</div>';
 
-      sheet.querySelector('#rr-hb-close').addEventListener('click', function () {
+      stage.querySelector('#rr-hb-close').addEventListener('click', function () {
         backdrop.remove();
       });
-      sheet.querySelectorAll('[data-vpool]').forEach(function (btn) {
+      stage.querySelectorAll('[data-vpool]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           viewPoolKey = btn.dataset.vpool;
           rarityFilter = 'ALL';
           renderSheet();
         });
       });
-      sheet.querySelectorAll('.rr-tab[data-tab]').forEach(function (btn) {
+      stage.querySelectorAll('.rr-hb-main-tab[data-tab]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           activeTab = btn.dataset.tab;
           renderSheet();
         });
       });
-      sheet.querySelectorAll('.rr-filter-btn').forEach(function (btn) {
+      stage.querySelectorAll('.rr-filter-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
           rarityFilter = btn.dataset.rf;
           renderSheet();
         });
       });
-      sheet.querySelectorAll('.rr-codex-item').forEach(function (card) {
+      stage.querySelectorAll('.rr-codex-item').forEach(function (card) {
         card.addEventListener('click', function () {
           var pet = poolCfg.getById(card.dataset.petId);
           var rec = pet && ps.collection[pet.id];
@@ -1627,7 +1701,7 @@
     }
 
     renderSheet();
-    backdrop.appendChild(sheet);
+    backdrop.appendChild(stage);
     document.body.appendChild(backdrop);
   }
 
@@ -2140,16 +2214,19 @@
 
     // 桌面端鼠标拖拽横向漫游庭院
     var dragActive = false;
+    var dragMoved = false;
     var dragStartX = 0;
     var dragStartScroll = 0;
     pano.addEventListener('mousedown', function (ev) {
       dragActive = true;
+      dragMoved = false;
       dragStartX = ev.clientX;
       dragStartScroll = pano.scrollLeft;
       pano.classList.add('dragging');
     });
     pano.addEventListener('mousemove', function (ev) {
       if (!dragActive) return;
+      if (Math.abs(ev.clientX - dragStartX) > 6) dragMoved = true;
       pano.scrollLeft = dragStartScroll - (ev.clientX - dragStartX);
     });
     var endDrag = function () {
@@ -2158,6 +2235,34 @@
     };
     pano.addEventListener('mouseup', endDrag);
     pano.addEventListener('mouseleave', endDrag);
+
+    // 主页面建筑入口：美绒苑（点击展开迎宾待客 / 按摩推拿 / 美毛护肤）
+    var meirongBtn = document.createElement('button');
+    meirongBtn.type = 'button';
+    meirongBtn.className = 'rr-bldg-hotspot rr-bldg-meirong';
+    meirongBtn.setAttribute('aria-label', '美绒苑');
+    var updateMeirongBadge = function () {
+      var hasReady = global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.hasAnyCompletedJob === 'function'
+        ? global.RongrongWorldWorkData.hasAnyCompletedJob(_save)
+        : false;
+      meirongBtn.innerHTML =
+        '<span class="rr-bldg-plaque">美绒苑' + (hasReady ? '<span class="rr-bldg-dot"></span>' : '') + '</span>';
+    };
+    updateMeirongBadge();
+    meirongBtn.addEventListener('click', function (ev) {
+      if (dragMoved) { dragMoved = false; return; }
+      ev.stopPropagation();
+      if (global.RongrongWorldWorkEngine && typeof global.RongrongWorldWorkEngine.open === 'function') {
+        global.RongrongWorldWorkEngine.open({
+          getSave: function () { return _save; },
+          onPersist: persistSave,
+          onToast: showToast,
+          onRefreshBadge: updateMeirongBadge,
+          onClose: updateMeirongBadge
+        });
+      }
+    });
+    panoInner.appendChild(meirongBtn);
 
     // 右上角返回主屏 + 音效
     var topbar = document.createElement('div');
@@ -2189,13 +2294,86 @@
     shell.appendChild(dock);
     root.appendChild(shell);
 
-    // 挂载主页面庭院绒绒（最多 10 只：自主漫步 + 拎起自由摆放）
+    // 挂载主页面庭院绒绒（最多 10 只：自主漫步 + 拎起自由摆放 + 主页面喂食模式）
     if (global.RongrongWorldCourtyardEngine && typeof global.RongrongWorldCourtyardEngine.mount === 'function') {
       global.RongrongWorldCourtyardEngine.mount({
         panoEl: pano,
         panoInnerEl: panoInner,
         save: _save,
-        onPersist: persistSave
+        onPersist: persistSave,
+        onFeedPet: function (info) {
+          if (!info || !global.RongrongWorldFeedingEngine) return;
+          if (typeof global.RongrongWorldCourtyardEngine.setFeedingMode === 'function') {
+            global.RongrongWorldCourtyardEngine.setFeedingMode(true, info.uid);
+          }
+          dock.style.transition = 'opacity 0.22s ease, transform 0.22s ease';
+          dock.style.opacity = '0';
+          dock.style.pointerEvents = 'none';
+          topbar.style.transition = 'opacity 0.22s ease';
+          topbar.style.opacity = '0';
+          topbar.style.pointerEvents = 'none';
+
+          global.RongrongWorldFeedingEngine.open({
+            uid: info.uid,
+            species: info.species,
+            pet: info.pet,
+            getSave: function () { return _save; },
+            onPersist: persistSave,
+            getPetRect: function () {
+              return global.RongrongWorldCourtyardEngine.getFocusedPetRect();
+            },
+            onPetReaction: function (tier) {
+              global.RongrongWorldCourtyardEngine.playPetFeedReaction(tier);
+            },
+            onClose: function () {
+              if (global.RongrongWorldCourtyardEngine && typeof global.RongrongWorldCourtyardEngine.setFeedingMode === 'function') {
+                global.RongrongWorldCourtyardEngine.setFeedingMode(false);
+              }
+              dock.style.opacity = '';
+              dock.style.pointerEvents = '';
+              topbar.style.opacity = '';
+              topbar.style.pointerEvents = '';
+            }
+          });
+        },
+        onPetSooth: function (info) {
+          if (!info || !global.RongrongWorldSoothingEngine) return;
+          if (typeof global.RongrongWorldCourtyardEngine.setFeedingMode === 'function') {
+            global.RongrongWorldCourtyardEngine.setFeedingMode(true, info.uid);
+          }
+          dock.style.transition = 'opacity 0.22s ease, transform 0.22s ease';
+          dock.style.opacity = '0';
+          dock.style.pointerEvents = 'none';
+          topbar.style.transition = 'opacity 0.22s ease';
+          topbar.style.opacity = '0';
+          topbar.style.pointerEvents = 'none';
+
+          global.RongrongWorldSoothingEngine.open({
+            uid: info.uid,
+            species: info.species,
+            pet: info.pet,
+            getSave: function () { return _save; },
+            onPersist: persistSave,
+            getPetRect: function () {
+              return global.RongrongWorldCourtyardEngine.getFocusedPetRect();
+            },
+            onPetSway: function (active) {
+              global.RongrongWorldCourtyardEngine.setPetSoothingSway(active);
+            },
+            onPetComplete: function () {
+              global.RongrongWorldCourtyardEngine.playPetSoothComplete();
+            },
+            onClose: function () {
+              if (global.RongrongWorldCourtyardEngine && typeof global.RongrongWorldCourtyardEngine.setFeedingMode === 'function') {
+                global.RongrongWorldCourtyardEngine.setFeedingMode(false);
+              }
+              dock.style.opacity = '';
+              dock.style.pointerEvents = '';
+              topbar.style.opacity = '';
+              topbar.style.pointerEvents = '';
+            }
+          });
+        }
       });
     }
 
@@ -2298,6 +2476,15 @@
         if (global.RongrongWorldShopEngine && global.RongrongWorldShopEngine.isOpen && global.RongrongWorldShopEngine.isOpen()) {
           return;
         }
+        if (global.RongrongWorldWorkEngine && global.RongrongWorldWorkEngine.isOpen && global.RongrongWorldWorkEngine.isOpen()) {
+          return;
+        }
+        if (global.RongrongWorldSoothingEngine && global.RongrongWorldSoothingEngine.isOpen && global.RongrongWorldSoothingEngine.isOpen()) {
+          return;
+        }
+        if (global.RongrongWorldFeedingEngine && global.RongrongWorldFeedingEngine.isOpen && global.RongrongWorldFeedingEngine.isOpen()) {
+          return;
+        }
         if (global.RongrongWorldPetDetailEngine && global.RongrongWorldPetDetailEngine.isOpen && global.RongrongWorldPetDetailEngine.isOpen()) {
           return;
         }
@@ -2319,6 +2506,15 @@
   }
 
   function close() {
+    if (global.RongrongWorldWorkEngine && global.RongrongWorldWorkEngine.isOpen && global.RongrongWorldWorkEngine.isOpen()) {
+      global.RongrongWorldWorkEngine.close(true);
+    }
+    if (global.RongrongWorldSoothingEngine && global.RongrongWorldSoothingEngine.isOpen && global.RongrongWorldSoothingEngine.isOpen()) {
+      global.RongrongWorldSoothingEngine.close(true);
+    }
+    if (global.RongrongWorldFeedingEngine && global.RongrongWorldFeedingEngine.isOpen && global.RongrongWorldFeedingEngine.isOpen()) {
+      global.RongrongWorldFeedingEngine.close(true);
+    }
     if (global.RongrongWorldTaskEngine && global.RongrongWorldTaskEngine.isOpen && global.RongrongWorldTaskEngine.isOpen()) {
       global.RongrongWorldTaskEngine.close();
     }

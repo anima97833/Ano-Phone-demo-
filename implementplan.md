@@ -1,123 +1,134 @@
-# 传讯 · 平行支线「增量合流 / 转正覆盖主线」&「跨应用定向转发至支线」实施策划案
+# 绒绒世界 · 主页面「美绒苑打工与食物产出」独立模块实施策划案 (`implementplan.md`)
 
-> **核心理念**：把「主线 / 支线」做成**零后悔成本的平行时间线系统**——在支线里聊出更好的感觉时，可随时无损合流或安全转正为主线；同时当某条支线剧情需要看到绣衣楼公告、捡手机、星屿书信/漂流瓶或另一段合并聊天记录时，转发时可精准投递到该支线时间线，不污染主线。
->
-> **架构原则**：严格保持 `Milvus/app.min.js` 整洁不膨胀，采用 **「1 个独立模块化引擎（`Milvus/chat_branch_timeline_engine.js`）+ `app.min.js` 1 处 ≤10 行埋点 + 3 个独立转发引擎 3 行接入」** 架构。全程 **零 Emoji**、**零数据库版本升级**。
+> **架构原则**：严格遵守「**独立模块化引擎 + 轻量埋点接入**」架构，**零修改 `Milvus/app.min.js`**，不膨胀核心主程序。
+> **核心闭环价值**：打通「**主页面哄哄（心情回满） → 美绒苑打工（产出食物） → 主页面喂食（解锁喜好/升级）**」完整资源循环，食物收益直接入库 `save.foodInventory` 与喂食引擎无缝衔接。
 
 ---
 
-## 一、 总体架构与工作流
+## 一、交互流程与界面流转总览
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│ 场景 1：支线聊得更有感觉 → 在「支线抽屉」点该支线的「合流」按钮             │
-│   ├─ 模式 A：增量合流到主线（自动剥离分叉前的重复历史，仅追加新增对话）      │
-│   └─ 模式 B：转正覆盖主线（强制先自动备份旧主线为新支线，再将本支线升为主线） │
-└───────────────────────────────────┬─────────────────────────────────────┘
-                                    ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│           新建独立引擎：Milvus/chat_branch_timeline_engine.js            │
-│  1. mergeBranchIntoMain({ charId, branch, mode: "append"|"promote" })   │
-│  2. openBranchMergeModal(...) —— 可视化预览（新增条数 / 自动备份提示）      │
-│  3. getBranchesForChar(charId) —— 读取某名士全部平行支线                   │
-│  4. pickTimelineForChar(charItem) —— 零打扰智能时间线选择器                │
-│     • 若该名士无支线 → 零弹窗直接走主线                                    │
-│     • 若该名士有支线 → 弹出极简浮层选「主线」或任一「支线」                 │
-│  5. saveMessageToTimeline(target, msgs) —— 写入对应主线/支线并刷新预览     │
-└───────────────────────────────────▲─────────────────────────────────────┘
-                                    │ 独立模块内各加 3 行调用（0 改 app.min.js）
-┌───────────────────────────────────┴─────────────────────────────────────┐
-│ 场景 2：跨应用转发需要给某条支线看（自动支线感知）                          │
-│  • 绣衣楼公告 & 捡手机转发（Milvus/xiuyi_forward_engine.js）               │
-│  • 传讯多选合并转发（Milvus/chat_merge_forward_engine.js）                 │
-│  • 星屿信匣书信 & 星海漂流瓶转发（Milvus/star_isle_letter_forward_engine.js）│
-└─────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  A["主页面庭院\n点击中央「美绒苑」建筑"] --> B["美绒苑项目菜单\n3枚 按钮UI.png\n迎宾待客 / 按摩推拿 / 美毛护肤"]
+  B -- "空闲中" --> C["打工页面.png\n工作名 / 适配性格 / 剩余时间\n3个 + 槽位"]
+  C -- "点击 + 槽位" --> D["选密探页面.png\n仅心情满值可选 · 适配在前\n10~240分钟滑块"]
+  D -- "点击「开始打工」" --> E["美绒苑打工loading.png\n全屏播放 3 秒"]
+  E --> B
+  B -- "打工中" --> F["打工页面.png (进行态)\n实时倒计时 + 参与绒绒"]
+  B -- "已完成" --> G["打工页面.png (收益态)\n展示本次收获食物清单 + 领取按钮"]
+  G -- "领取入库 foodInventory" --> B
 ```
 
 ---
 
-## 二、 模块一详细设计：支线合流回主线（增量合流 / 转正覆盖）
+## 二、模块架构与轻量埋点方案
 
-### 2.1 模式 A：增量合流到主线（Smart Delta Append）
-- **适用场景**：用户新开了一条空白支线（或从主线分叉出一段甜蜜番外），聊完觉得「这段剧情太好了，想接在主线后面让主线记住」。
-- **核心算法（智能去重，杜绝重复消息）**：
-  1. 分别从 `chatHistoryStore.getMessages` 读取主线 `mainMsgs` 与该支线 `branchMsgs`；
-  2. 构建主线已有消息集合：`mainIdSet`（按 `String(m.id)`）+ 末尾内容指纹（防止分叉克隆时被重新生成了新 `id` 的旧消息被重复追加！）；
-  3. 仅提取支线中 **不属于主线已有历史的新增消息 `deltaMsgs`**；
-  4. 若 `deltaMsgs.length === 0`，友好提示「该支线相比主线暂无新增对话，无需合流」；
-  5. 在主线末尾插入 1 条淡灰居中时间线标记消息（`{ id, type: "system", tap: true, text: "— 以下 " + deltaMsgs.length + " 条对话自支线「" + branch.title + "」合流 —" }`），随后拼接 `deltaMsgs` 并写入主线 `chatHistoryStore.saveMessages(charId, mergedMain)`；
-  6. 同步更新 `t8_chat_list` / `chatCharacterStore` 的主线最新预览，并派发 `reloadChats` + `chatHistoryUpdated`。
+### 2.1 新增独立模块（零膨胀 `Milvus/app.min.js`）
 
-### 2.2 模式 B：以本支线转正覆盖主线（Promote with Mandatory Auto-Backup）
-- **适用场景**：用户从主线某个节点分叉出去后，新支线走向比原主线满意得多，想直接让这条支线**取代原主线**继续往下聊。
-- **零后悔安全机制（强制自动归档旧主线）**：
-  1. 先把当前原主线 `mainMsgs`（若非空）完整复制保存为一条全新的归档支线：
-     - `backupBranchId = "b_main_bak_" + Date.now()`
-     - 存储键：`${charId}__branch_${backupBranchId}`
-     - 标题：`原主线归档 · MM/DD HH:mm`
-     - 追加进 `USER_SETTINGS -> chat_branches_${charId}` 列表顶部；
-  2. 再将当前支线 `branchMsgs` 写入主线 `chatHistoryStore.saveMessages(charId, branchMsgs)`；
-  3. 可选勾选「转正后移除原支线副本」（默认保留，方便随时对照）；
-  4. 回调通知 `ChatDetail` 刷新支线列表、自动切回主线并重新加载最新主线消息！
-  - **结果**：旧主线永远不会丢，随时可在支线抽屉里切回去查看或再次转正！
+| 新增文件 | 职责说明 | 预估体积 |
+| :--- | :--- | :--- |
+| `Milvus/rongrong_world_work_data.js` | 美绒苑 3 大打工项目配置（迎宾待客 / 按摩推拿 / 美毛护肤）、16 型性格精准匹配算法、每日 240 分钟额度重置逻辑、时长×性格食物掉落概率模型与离线结业判定纯函数。 | ~10 KB |
+| `Milvus/rongrong_world_work_engine.js` | 美绒苑完整 UI 与交互状态机：3 枚 `按钮UI.png` 项目选择弹层、`打工页面.png`（配置态 / 进行态 / 收益结算态三合一复用）、`选密探页面.png`（4 列宠物筛选网格 + 猫爪时长滑块）、`美绒苑打工loading.png` 3 秒过渡页（自动裁除原图顶部状态栏残影）与 WebAudio 音效。 | ~32 KB |
 
-### 2.3 「合流主线」可视化弹窗（零 Emoji）
-- 展示当前支线名、主线现有条数、本支线总条数与**精确计算出的可增量新增条数**；
-- 清晰列出两张可选卡片：
-  - **增量合流至主线**：保留主线全部旧对话，仅把本支线新增的 N 条对话顺延接入主线末尾；
-  - **转正覆盖主线（自动备份旧主线）**：自动把当前主线归档为「原主线归档」支线，再将本支线设为新主线；
-- 底部提供「确认执行」按钮，执行完成后自动刷新视图并弹出清晰 Toast。
+### 2.2 现有文件极轻量埋点（共 3 处，总改动 < 35 行）
+
+1. **`Milvus/rongrong_world_app_engine.js`（~28 行）**
+   - `createDefaultSave()` & `normalizeSaveObject()`：新增 `workState` 存档字段（记录每日剩余分钟数 `dailyDate / remainingMin` 与 3 个项目的进行中/待领奖槽位 `jobs`），三端持久化自动生效。
+   - `renderHomeView()`：在全景图容器 `panoInner` 内，精准定位中央单层青瓦建筑（`left: 35.8%, top: 23.5%, width: 23.4%, height: 18.8%`）挂载透明建筑热区 + 轻量牌匾微光标签「美绒苑」（若有已完成待领奖项目自动亮起小红点）。点击后打开 `RongrongWorldWorkEngine.open({ getSave, onPersist, onToast, onRefreshBadge })`。
+   - `Esc` 键与 `close()` 联动安全关闭 `RongrongWorldWorkEngine`。
+2. **`Milvus/rongrong_world_pet_detail_engine.js`（0 改动）**
+   - 无需改动详情页，打工消耗心情后详情页自动同步最新 `mood` 值。
+3. **`index.html`（2 行）**
+   - 在 `rongrong_world_app_engine.js` 之前引入 `Milvus/rongrong_world_work_data.js` 与 `Milvus/rongrong_world_work_engine.js`，并更新 `?v=` 版本号。
 
 ---
 
-## 三、 模块二详细设计：跨应用转发支持「定向投递至指定支线」
+## 三、美绒苑 3 大项目 × 16 型性格精准适配设计
 
-### 3.1 零打扰智能选择器 `pickTimelineForChar(charItem)`
-为了既能精准转发给支线，又不给绝大多数「没开支线」的名士增加哪怕一次多余点击：
-1. 在用户于转发弹窗点击某位名士「发送」时，引擎静默调用 `getBranchesForChar(charItem.rawId)` 读取 `USER_SETTINGS -> chat_branches_${charId}`；
-2. **若该名士没有支线（0 条）**：**零弹窗打扰**，立即返回 `{ storageId: charItem.rawId, branchId: "main", timelineLabel: "主线" }` 直接发送；
-3. **若该名士有 ≥1 条支线**：瞬间弹出极简的「选择投递时间线」小浮层：
-   - 第 1 项：**`主线对话`**（默认推荐）
-   - 后续项：逐条列出该名士的全部平行支线（展示支线名 + 情景摘要/最近预览）；
-   - 点击任意一项立即将卡片投递到对应的 `storageId`（主线为 `charId`，支线为 `${charId}__branch_${branchId}`）：
-     - 若投递到主线：照常更新 `t8_chat_list` & `chatCharacterStore` 预览；
-     - 若投递到支线：**不污染主线列表预览**，改为更新 `chat_branches_${charId}` 中对应支线的 `lastPreview` 与 `updatedAt`，并派发 `chatHistoryUpdated`（如果用户此刻正好停留在那条支线里，页面立即刷新显示新卡片！）。
+依托现有 `RongrongWorldPersonalityEngine`（4 大性格族 × 16 型性格），为美绒苑 3 个岗位分配清晰的性格定位，让每一只宠物都能找到擅长的工作：
 
-### 3.2 全站三大转发引擎一键接入（零改动 `app.min.js`）
-- `Milvus/xiuyi_forward_engine.js`（绣衣楼公告 & 捡手机转发）
-- `Milvus/chat_merge_forward_engine.js`（传讯多选合并转发）
-- `Milvus/star_isle_letter_forward_engine.js`（星屿信匣书信 & 星海漂流瓶转发）
-- 三个引擎在落盘前统一调用 `window.ChatBranchTimelineEngine.pickTimelineForChar(charItem)` 即可全部自动获得「有支线时选时间线、无支线时直发主线」的能力！
+| 项目 ID | 项目名称 | 推荐性格族 | 精准本命适配 16 型（双倍适配权重） | 角色场景定位 |
+| :--- | :--- | :--- | :--- | :--- |
+| `meirong_welcome` | **迎宾待客** | `元气活宝派` (`outgoing`) | `迷人万人迷`、`气氛制造机`、`潮流引领者`、`天马行空派` | 热情活泼、笑容吸睛，门口招揽客流 |
+| `meirong_massage` | **按摩推拿** | `随和治愈派` (`easygoing`) | `温柔守护者`、`慢热小甜心`、`乐观小太阳`、`白日梦诗人` | 掌心软糯、耐心温和，帮客人舒缓疲惫 |
+| `meirong_grooming` | **美毛护肤** | `孤高独立派` (`independent`) & `自信主导派` (`confident`) | `奇思妙想家`、`脑洞发明家`、`孤高思辨家`、`天生领袖` | 严谨细致、审美独到，打理精致毛发 |
+
+- **匹配度分级**：
+  - **精准适配（带标签高亮）**：命中该岗位的精准 16 型或所属推荐性格族 → 在选密探页置顶排序，卡片左侧竖排标注亮色标签（如「适配」），提供高额收益倍率。
+  - **普通参与（无适配标签）**：未命中推荐性格 → 仍可派遣，但排在适配宠之后，且单宠收益贡献显著偏低。
 
 ---
 
-## 四、 潜在技术问题与针对性解决方案
+## 四、数值策划：食物掉落、时长阶梯与心情闭环
 
-| 潜在问题 | 针对性解决方案 |
+### 4.1 每日时间预算与可选时长
+- 美绒苑每日共享可打工总额度：**240 分钟**（按本地日期 `YYYY-MM-DD` 零点自动刷新）。
+- 单次派遣时长滑块范围：**`10 分钟 ~ min(240, 今日剩余分钟)`**，步长 `10 分钟`。
+- 选密探人数：**`1 ~ 3 只`**（同一只宠物不可同时兼任多个岗位）。
+
+### 4.2 严密食物掉落算法（对接 `RongrongWorldFoodData` 全部 18 种食物）
+
+#### 1) 产出总份数 $N$（受「时长」+「适配标签数量」驱动）
+- **基础份数 `BaseCount(min)`**：
+  - `10 ~ 50 分钟`：`1 份`
+  - `60 ~ 110 分钟`：`2 份`
+  - `120 ~ 170 分钟`：`3 份`
+  - `180 ~ 240 分钟`：`4 份`
+- **性格适配倍率 `MatchMult`**（严格体现「有标签收益多、无标签收益少」）：
+  - 每派 1 只**有适配标签**的宠物：`+0.45×`
+  - 每派 1 只**无适配标签**的宠物：`+0.10×`（仅微弱帮工加成）
+  - 公式：$\text{MatchMult} = 0.85 + 0.45 \times k_{\text{match}} + 0.10 \times k_{\text{normal}}$
+- **最终食物总份数**：
+  $$N = \max\Big(1,\; \text{round}\big(\text{BaseCount} \times \text{MatchMult}\big)\Big)$$
+
+| 派遣时长 | 1 只无标签宠 (`0.95×`) | 3 只无标签宠 (`1.15×`) | 1 只适配宠 (`1.30×`) | 3 只全适配宠 (`2.20×`) |
+| :---: | :---: | :---: | :---: | :---: |
+| **10~50 分钟** | 1 份 | 1 份 | 1~2 份 | **2 份** |
+| **60~110 分钟** | 2 份 | 2 份 | 3 份 | **4 份** |
+| **120~170 分钟** | 3 份 | 3 份 | 4 份 | **7 份** |
+| **180~240 分钟** | 4 份 | 5 份 | 5 份 | **9 份** |
+
+#### 2) 食物品质档位权重（时间越长，高档食物概率越高）
+每次抽取均从 `RongrongWorldFoodData.FOODS` 按 `Tier 1 (6种) / Tier 2 (7种) / Tier 3 (5种)` 加权随机，并合并同名食物计数：
+
+| 派遣时长档位 | Tier 1（寻常小食） | Tier 2（精制佳肴） | Tier 3（珍馐御膳） | 保底机制 |
+| :--- | :---: | :---: | :---: | :--- |
+| **10 ~ 50 分钟** | **82%** | 16% | 2% | 无 |
+| **60 ~ 110 分钟** | 52% | **38%** | 10% | 至少 1 份 Tier 2+（若适配宠 ≥ 1） |
+| **120 ~ 170 分钟** | 26% | **49%** | 25% | 至少 1 份 Tier 2+ |
+| **180 ~ 240 分钟** | 12% | 43% | **45%** | **若适配宠 ≥ 1，必保底 ≥ 1 份 Tier 3 珍馐** |
+
+### 4.3 心情值准入与消费闭环（串联「哄哄」系统）
+- **准入门槛（对照 `选密探-参考.jpg`）**：**仅 `mood >= 100` 的宠物可被选中打工**；心情未满的宠物在列表中置灰并标示当前心情（如 `心情 80/100`），点击提示「需先在庭院哄哄至心情满值」。
+- **结业心情消耗**：打工完成领取收益时，参与宠物扣除适量心情（`10~50min: -15`、`60~110min: -20`、`120~170min: -25`、`180~240min: -30`），引导玩家回到庭院用「哄哄」抚摸回满心情再派下一班。
+
+---
+
+## 五、资产与视觉细节排雷（关键技术解决方案）
+
+| 潜在问题 | 具体解决方案 |
 | :--- | :--- |
-| **1. 分叉支线克隆时若重新生成了消息 ID，增量合流会把主线旧消息重复写一遍** | 双重去重校验：先按 `String(m.id)` 匹配；再对时间戳+文本前 40 字+`isMe` 建立内容指纹比对，100% 剔除分叉点前的共享祖先消息，只取真正的新增支线对话。 |
-| **2. 合流/转正后，如果用户当前正停留在 `ChatDetail`，界面上的 `messages` 没立刻更新** | 弹窗回调支持 `onMerged({ nextBranches, switchToMain: true })`，自动调用 `ChatDetail` 的 `setChatBranches`、重置 `loadedChatIdRef.current = null` 并切换到 `"main"` 触发重新拉取主线，所见即所得。 |
-| **3. 支线合并进主线时，支线看门狗（`__MILVUS_ACTIVE_CHAT_STORAGE__`）会不会误拦截？** | 绝对注意！在 `mergeBranchIntoMain` 执行主线写入前，显式设置 `window.__MILVUS_ALLOW_MAINLINE_MERGE__ = true`（`try / finally` 立即复位），让 `BranchMainlineGuard` 精准放行合法的显式合流/转正写入，同时继续拦截意外的隐式串写！ |
-| **4. 转发给某条支线时，如何让主线列表不被支线卡片预览覆盖？** | 投递目标为支线时，只更新 `chat_branches_${charId}` 中该支线的 `lastPreview` 与 `updatedAt`，不覆盖 `t8_chat_list` 主线预览，保持主线/支线彻底隔离。 |
+| **`美绒苑打工loading.png` 顶部含手机状态栏截图残影**（`13:00`、电量、挖孔摄像头位于顶部 0~14% 区域） | Loading 层全屏纯白底（`#FFFFFF`），中间以精准裁切窗口展示 `美绒苑打工loading.png` 下半主体（`object-position: center 62%` + 顶部白色渐变遮罩覆盖顶部 16%），彻底隐藏状态栏残影，只露出可爱的猫咪洗护插画与 `美绒苑打工中...`，配合轻微浮动呼吸动效播放 **3 秒** 后自动返回上一级页面。 |
+| **`打工页面.png`（1200×1560）与 `选密探页面.png`（1200×1544）透明底居中适配** | 使用等比舞台容器（`aspect-ratio: 1200/1560` 与 `1200/1544`，`container-type: inline-size`）悬浮于半透明暗色背景上；所有文字、3 个 `+` 圆形槽位、宠物列表、滑块轨道均以百分比坐标严格对齐原图预留区，兼容所有手机与桌面窗口尺寸。 |
+| **真实倒计时与联调体验平衡** | 打工采用真实时间戳 `endAt = startAt + durationMin * 60000`（支持关闭页面离线倒计时，到期自动变为「已完成」）；同时在「打工中」查看详情时，于角落提供一个克制的小巧「立即结业」体验按钮（方便你无需苦等 10 分钟即可当场验证收益结算与食物入库全流程）。 |
+| **全局 `Milvus/style.css:11268` `-overlay` 强制隐藏陷阱** | 严禁使用 `-overlay` 类名，所有容器统一命名为 `#rongrong-work-root` / `.rr-work-menu-wrap` / `.rr-work-stage` / `.rr-work-loading` 并显式声明 `display` 与 `visibility`。 |
+| **食物收获页复刻 `打工页面.png` 且复用精准精灵** | 收获结算态直接复用 `打工页面.png` 底板：上方保持工作名/性格/剩余时间，中部用精美食物卡片栏替换 3 个 `+` 槽位（按 `RongrongWorldFoodData` 精准单格裁切显示收获的食物图标、名称、`×N` 与档位徽章），底部金色按钮显示「领取食物」（覆盖原图文字区），领取后直接累加进 `save.foodInventory` 并弹窗提示。 |
 
 ---
 
-## 五、 分阶段实施计划
+## 六、分阶段实施计划
 
-### 阶段一：新建独立引擎 `Milvus/chat_branch_timeline_engine.js` + 看门狗协同（零改动 `app.min.js`）
-1. 创建 `Milvus/chat_branch_timeline_engine.js`，实现：
-   - `computeBranchDelta(mainMsgs, branchMsgs)`（双重去重增量计算）
-   - `mergeBranchIntoMain({ charId, branch, mode, removeSourceBranch })`（增量合流 + 强制自动备份转正覆盖）
-   - `openBranchMergeModal(opts)`（可视化合流弹窗）
-   - `getBranchesForChar(charId)` & `pickTimelineForChar(charItem)` & `updateBranchPreviewAfterForward(...)`
-2. 在 `Milvus/auto_moment_scheduler_engine.js` 的 `BranchMainlineGuard` 中增加 1 行 `if (global.__MILVUS_ALLOW_MAINLINE_MERGE__)` 白名单放行合法合流；
-3. 在 `index.html` 引入 `Milvus/chat_branch_timeline_engine.js`，运行 `node --check` 与 Node 沙箱测试（验证分叉去重、增量合流、转正覆盖自动备份旧主线、以及无支线直发主线/有支线选支线路由）。
+### 阶段一：美绒苑数据与算法内核（`Milvus/rongrong_world_work_data.js`）
+- 定义美绒苑 3 大项目（迎宾待客 / 按摩推拿 / 美毛护肤）与 16 型性格适配矩阵。
+- 实现每日 240 分钟额度管理、宠物资格校验（满心情 + 未在岗）与适配优先排序算法。
+- 实现时长 × 性格适配食物掉落算法、预计收益预览函数与结业结算/入库函数，并通过 Node 离线数值校验。
 
-### 阶段二：`app.min.js` 1 处 ≤12 行埋点 + 3 大转发引擎接入 + 全链路验收
-1. `Milvus/app.min.js` 支线抽屉（约 `118120` 行）：每条支线行增加 1 个「合流」按钮，调用 `window.ChatBranchTimelineEngine.openBranchMergeModal(...)`；
-2. 在 `xiuyi_forward_engine.js`、`chat_merge_forward_engine.js`、`star_isle_letter_forward_engine.js` 3 个独立模块中接入 `pickTimelineForChar`（有支线时自动弹出时间线选择）；
-3. 更新 `index.html` 缓存版本号，运行 `node --check` 与端到端验收。
+### 阶段二：美绒苑全流程 UI 交互引擎（`Milvus/rongrong_world_work_engine.js`）
+- 实现 3 枚 `按钮UI.png` 项目菜单（动态显示 `空闲中` / `打工中 MM:SS` / `已完成`）。
+- 实现 `打工页面.png` 三态合一舞台（空闲配置态 / 打工进行态 / 食物收益结算态）与左右箭头快速切换项目。
+- 实现 `选密探页面.png` 4 列筛选网格（仅满心情可选、适配在前、竖排性格标签、绿勾选中态）+ 猫爪 10~240 分钟滑块。
+- 实现 `美绒苑打工loading.png` 3 秒过渡动画（无状态栏残影）与 WebAudio 轻音效。
 
----
-
-> 请审阅本策划案。确认后回复 **「开始阶段一」** 我即刻构建独立引擎并完成阶段一沙箱验收。
+### 阶段三：主页面「美绒苑」建筑热区轻量埋点与全链路验收
+- 在 `Milvus/rongrong_world_app_engine.js` 主页面中央青瓦建筑挂载「美绒苑」热区与待领奖红点、接入 `workState` 三端持久化。
+- 更新 `index.html` 注册新脚本并更新 `?v=` 版本号，全量 `node --check` 校验且确认 `Milvus/app.min.js` 零改动。

@@ -12,6 +12,12 @@
   var LAYER_CLASS = 'rr-cy-layer';
   var MAX_PETS = 10;
 
+  var ARC_ACTIONS = [
+    { key: 'feed', label: '喂食', file: '绒绒/图片文件/喂食图标.png', posX: '12.07%', angleDeg: -42 },
+    { key: 'pet',  label: '哄哄', file: '绒绒/图片文件/哄哄图标.png', posX: '54.40%', angleDeg: 0 },
+    { key: 'chat', label: '聊天', file: '绒绒/图片文件/聊天图标.png', posX: '96.73%', angleDeg: 42 }
+  ];
+
   // 主页面-新.jpg (2342x1728) 开放石砖广场可行走百分比边界
   var WALK_BOUNDS = {
     minX: 5.5,
@@ -26,9 +32,22 @@
   var _panoEl = null;
   var _panoInnerEl = null;
   var _guideEl = null;
+  var _dimEl = null;
   var _actors = [];
   var _draggingActor = null;
+  var _focusedActor = null;
+  var _feedingMode = false;
   var _onPersist = null;
+  var _onFeedPet = null;
+  var _onPetSooth = null;
+  var _bgClickHandler = null;
+
+  function encodeAssetPath(rawPath) {
+    return String(rawPath || '')
+      .split('/')
+      .map(function (seg) { return encodeURIComponent(seg); })
+      .join('/');
+  }
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
@@ -133,7 +152,92 @@
       '  color: #FFF7E8; font-size: 10.5px; font-weight: 700;',
       '  opacity: 0; transition: opacity 0.18s ease;',
       '}',
-      '.rr-cy-tag.show { opacity: 1; }'
+      '.rr-cy-tag.show { opacity: 1; }',
+      /* 镜头聚焦暗角与右半弧三选项（小巧纯图标，无文字） */
+      '.rr-cy-focus-dim {',
+      '  position: absolute; inset: 0; pointer-events: none; z-index: 4500;',
+      '  background: radial-gradient(circle at var(--fx, 50%) var(--fy, 60%), rgba(12, 10, 9, 0) 9%, rgba(12, 10, 9, 0.36) 46%);',
+      '  opacity: 0; transition: opacity 0.34s ease;',
+      '}',
+      '.rr-cy-focus-dim.active { opacity: 1; }',
+      '.rr-cy-pet.is-focused { z-index: 6000 !important; }',
+      '.rr-cy-arc-menu {',
+      '  position: absolute; left: 50%; top: 44%; width: 0; height: 0; z-index: 30;',
+      '  pointer-events: none;',
+      '}',
+      '.rr-cy-arc-track {',
+      '  position: absolute; left: -10px; top: -52px; width: 76px; height: 104px;',
+      '  pointer-events: none; opacity: 0; transform: scale(0.65);',
+      '  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.25, 0.36, 1);',
+      '}',
+      '.rr-cy-arc-menu.open .rr-cy-arc-track { opacity: 1; transform: scale(1); }',
+      '.rr-cy-arc-btn {',
+      '  position: absolute; left: 0; top: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px;',
+      '  border: none; padding: 0; background: transparent; cursor: pointer;',
+      '  pointer-events: none; opacity: 0;',
+      '  transform: translate(0px, 0px) scale(0.25);',
+      '  transition: transform 0.36s cubic-bezier(0.22, 1.32, 0.36, 1), opacity 0.22s ease;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.rr-cy-arc-menu.open .rr-cy-arc-btn {',
+      '  pointer-events: auto; opacity: 1;',
+      '  transform: translate(var(--ax), var(--ay)) scale(1);',
+      '}',
+      '.rr-cy-arc-menu.open .rr-cy-arc-btn:active {',
+      '  transform: translate(var(--ax), var(--ay)) scale(0.9);',
+      '}',
+      '.rr-cy-arc-icon {',
+      '  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;',
+      '  background-color: #FAF4E8; background-repeat: no-repeat; background-size: 367.2% 206.6%;',
+      '  box-shadow: 0 3px 9px rgba(28, 18, 12, 0.34), 0 0 0 1.2px rgba(255, 245, 224, 0.88);',
+      '}',
+      /* 喂食受食互动动画 */
+      '.rr-cy-pet.is-feed-fav .rr-cy-img-wrap { animation: rrCyFeedFav 0.62s cubic-bezier(0.22, 1.4, 0.36, 1); }',
+      '@keyframes rrCyFeedFav {',
+      '  0% { transform: translateY(0) scale(1); filter: drop-shadow(0 4px 6px rgba(38,26,18,0.24)); }',
+      '  28% { transform: translateY(-18px) scale(0.92, 1.12); filter: drop-shadow(0 0 16px rgba(253,224,71,0.92)); }',
+      '  55% { transform: translateY(0) scale(1.12, 0.88); }',
+      '  78% { transform: translateY(-10px) scale(0.96, 1.06); filter: drop-shadow(0 0 12px rgba(253,224,71,0.75)); }',
+      '  100% { transform: translateY(0) scale(1); }',
+      '}',
+      '.rr-cy-pet.is-feed-liked .rr-cy-img-wrap { animation: rrCyFeedLiked 0.44s cubic-bezier(0.22, 1.35, 0.36, 1); }',
+      '@keyframes rrCyFeedLiked {',
+      '  0% { transform: translateY(0) scale(1); }',
+      '  40% { transform: translateY(-12px) scale(0.95, 1.08); }',
+      '  72% { transform: translateY(0) scale(1.06, 0.94); }',
+      '  100% { transform: translateY(0) scale(1); }',
+      '}',
+      '.rr-cy-pet.is-feed-neutral .rr-cy-img-wrap { animation: rrCyFeedNeutral 0.36s ease-in-out; }',
+      '@keyframes rrCyFeedNeutral {',
+      '  0%, 100% { transform: scale(1, 1); }',
+      '  45% { transform: scale(1.07, 0.93); }',
+      '}',
+      '.rr-cy-pet.is-feed-disliked .rr-cy-img-wrap { animation: rrCyFeedDisliked 0.42s ease-in-out; }',
+      '@keyframes rrCyFeedDisliked {',
+      '  0%, 100% { transform: translateX(0) rotate(0deg); }',
+      '  25% { transform: translateX(-5px) rotate(-6deg); }',
+      '  60% { transform: translateX(5px) rotate(6deg); }',
+      '}',
+      /* 哄哄安抚享受摇晃与满心轻跳动效 */
+      '.rr-cy-pet.is-sooth-sway .rr-cy-img-wrap {',
+      '  transform-origin: 50% 88%;',
+      '  animation: rrCySoothSway 0.85s ease-in-out infinite alternate;',
+      '}',
+      '@keyframes rrCySoothSway {',
+      '  0% { transform: rotate(-4.5deg) scale(1.02, 0.98); }',
+      '  50% { transform: rotate(0deg) scale(1.035, 0.965); }',
+      '  100% { transform: rotate(4.5deg) scale(1.02, 0.98); }',
+      '}',
+      '.rr-cy-pet.is-sooth-complete .rr-cy-img-wrap {',
+      '  animation: rrCySoothComplete 0.65s cubic-bezier(0.22, 1.38, 0.36, 1);',
+      '}',
+      '@keyframes rrCySoothComplete {',
+      '  0% { transform: translateY(0) scale(1); filter: drop-shadow(0 4px 6px rgba(38,26,18,0.24)); }',
+      '  35% { transform: translateY(-14px) scale(0.95, 1.09); filter: drop-shadow(0 0 16px rgba(215,169,166,0.92)); }',
+      '  70% { transform: translateY(0) scale(1.06, 0.94); }',
+      '  100% { transform: translateY(0) scale(1); }',
+      '}'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -198,6 +302,129 @@
     }, durationMs || 1500);
   }
 
+  function clearFocus() {
+    if (!_focusedActor) return;
+    var actor = _focusedActor;
+    _focusedActor = null;
+    actor.focused = false;
+    actor.el.classList.remove('is-focused');
+    actor.tagEl.classList.remove('show');
+    if (actor.arcMenuEl) {
+      actor.arcMenuEl.classList.remove('open');
+      var menuRef = actor.arcMenuEl;
+      actor.arcMenuEl = null;
+      setTimeout(function () {
+        if (menuRef && menuRef.parentNode) menuRef.remove();
+      }, 260);
+    }
+    if (_dimEl) _dimEl.classList.remove('active');
+    if (_panoInnerEl) {
+      _panoInnerEl.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
+      _panoInnerEl.style.transform = 'scale(1)';
+    }
+    actor.state = 'idle';
+    actor.idleTimer = 1.6 + Math.random() * 2.0;
+    actor.el.classList.add('is-idle');
+    applyActorTransform(actor);
+  }
+
+  function focusActor(actor) {
+    if (_focusedActor === actor) {
+      clearFocus();
+      return;
+    }
+    if (_focusedActor) {
+      clearFocus();
+    }
+
+    _focusedActor = actor;
+    actor.focused = true;
+    actor.state = 'idle';
+    actor.el.classList.add('is-focused', 'is-idle');
+    actor.tagEl.classList.add('show');
+    applyActorTransform(actor);
+
+    if (_panoEl && _panoInnerEl) {
+      var innerW = _panoInnerEl.offsetWidth || 1000;
+      var viewW = _panoEl.clientWidth || 390;
+      var petPxX = (actor.x / 100) * innerW;
+      var targetScroll = clamp(petPxX - viewW * 0.40, 0, Math.max(0, innerW - viewW));
+      try {
+        _panoEl.scrollTo({ left: targetScroll, behavior: 'smooth' });
+      } catch (e) {
+        _panoEl.scrollLeft = targetScroll;
+      }
+
+      _panoInnerEl.style.transformOrigin = actor.x.toFixed(2) + '% ' + actor.y.toFixed(2) + '%';
+      _panoInnerEl.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+      _panoInnerEl.style.transform = 'scale(1.42)';
+    }
+
+    if (_dimEl) {
+      _dimEl.style.setProperty('--fx', actor.x.toFixed(2) + '%');
+      _dimEl.style.setProperty('--fy', actor.y.toFixed(2) + '%');
+      _dimEl.classList.add('active');
+    }
+
+    var menu = document.createElement('div');
+    menu.className = 'rr-cy-arc-menu';
+
+    var trackSvg =
+      '<svg class="rr-cy-arc-track" viewBox="0 0 76 104" fill="none" aria-hidden="true">' +
+        '<path d="M18 12 A 52 52 0 0 1 18 92" stroke="rgba(255,244,216,0.72)" stroke-width="1.6" stroke-dasharray="3.5 3.5" stroke-linecap="round"/>' +
+      '</svg>';
+    menu.innerHTML = trackSvg;
+
+    var radius = 50;
+    ARC_ACTIONS.forEach(function (act, idx) {
+      var rad = (act.angleDeg * Math.PI) / 180;
+      var ax = Math.round(Math.cos(rad) * radius) + 6;
+      var ay = Math.round(Math.sin(rad) * radius);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rr-cy-arc-btn';
+      btn.dataset.cyAction = act.key;
+      btn.setAttribute('aria-label', act.label);
+      btn.style.setProperty('--ax', ax + 'px');
+      btn.style.setProperty('--ay', ay + 'px');
+      btn.style.transitionDelay = (idx * 45) + 'ms';
+      btn.innerHTML =
+        '<div class="rr-cy-arc-icon" style="background-image:url(\'' + encodeAssetPath(act.file) + '\');background-position:' + act.posX + ' 43.08%;"></div>';
+
+      btn.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      btn.addEventListener('pointerup', function (ev) { ev.stopPropagation(); });
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (act.key === 'feed' && typeof _onFeedPet === 'function') {
+          _onFeedPet({
+            uid: actor.uid,
+            species: actor.dataRef && actor.dataRef.species,
+            pet: actor.pet,
+            actor: actor
+          });
+        } else if (act.key === 'pet' && typeof _onPetSooth === 'function') {
+          _onPetSooth({
+            uid: actor.uid,
+            species: actor.dataRef && actor.dataRef.species,
+            pet: actor.pet,
+            actor: actor
+          });
+        }
+      });
+
+      menu.appendChild(btn);
+    });
+
+    actor.el.appendChild(menu);
+    actor.arcMenuEl = menu;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (actor.arcMenuEl === menu) menu.classList.add('open');
+      });
+    });
+  }
+
   function bindActorPointerEvents(actor) {
     var el = actor.el;
     var pointerId = null;
@@ -207,6 +434,7 @@
     var lastClientX = 0;
 
     el.addEventListener('pointerdown', function (ev) {
+      if (_feedingMode) return;
       ev.stopPropagation();
       ev.preventDefault();
       pointerId = ev.pointerId;
@@ -223,6 +451,7 @@
       var dist = Math.hypot(ev.clientX - downClientX, ev.clientY - downClientY);
       if (!hasMoved && dist >= 6) {
         hasMoved = true;
+        if (_focusedActor) clearFocus();
         actor.dragging = true;
         actor.state = 'drag';
         _draggingActor = actor;
@@ -287,12 +516,12 @@
         flashNameTag(actor, 1200);
         if (typeof _onPersist === 'function') _onPersist();
       } else {
-        // 轻点互动：原地开心蹦跳并浮现名字气泡
+        // 短按点击：聚焦该宠物并展开/收回右侧半弧三选项（小巧纯图标，无文字）
         el.classList.remove('is-hop');
         void el.offsetWidth;
         el.classList.add('is-hop');
-        setTimeout(function () { el.classList.remove('is-hop'); }, 400);
-        flashNameTag(actor, 1800);
+        setTimeout(function () { el.classList.remove('is-hop'); }, 380);
+        focusActor(actor);
       }
     }
 
@@ -308,7 +537,7 @@
 
     for (var i = 0; i < _actors.length; i++) {
       var a = _actors[i];
-      if (a.dragging) continue;
+      if (a.dragging || a.focused) continue;
 
       if (a.state === 'idle') {
         a.idleTimer -= dt;
@@ -325,7 +554,7 @@
           a.dataRef.x = Number(a.x.toFixed(1));
           a.dataRef.y = Number(a.y.toFixed(1));
           a.state = 'idle';
-          a.idleTimer = 2.2 + Math.random() * 3.2;
+          a.idleTimer = a.idleBase + Math.random() * 2.2;
           a.el.classList.add('is-idle');
         } else {
           var step = a.speed * dt;
@@ -348,6 +577,9 @@
     _panoEl = opts.panoEl || null;
     _panoInnerEl = opts.panoInnerEl || null;
     _onPersist = opts.onPersist || null;
+    _onFeedPet = opts.onFeedPet || null;
+    _onPetSooth = opts.onPetSooth || null;
+    _feedingMode = false;
     var save = opts.save;
     if (!_panoInnerEl || !save) return;
 
@@ -361,6 +593,20 @@
     guide.className = 'rr-cy-guide';
     layer.appendChild(guide);
     _guideEl = guide;
+
+    var dim = document.createElement('div');
+    dim.className = 'rr-cy-focus-dim';
+    layer.appendChild(dim);
+    _dimEl = dim;
+
+    if (_panoEl) {
+      _bgClickHandler = function (ev) {
+        if (!_focusedActor || _feedingMode) return;
+        if (ev.target && ev.target.closest && ev.target.closest('.rr-cy-pet')) return;
+        clearFocus();
+      };
+      _panoEl.addEventListener('click', _bgClickHandler);
+    }
 
     _actors = [];
     deployed.forEach(function (item, idx) {
@@ -379,6 +625,12 @@
         '<div class="rr-cy-tag">' + (item.species === 'special' ? pet.fullName : pet.shortName) + '</div>' +
         '<div class="rr-cy-body"><div class="rr-cy-img-wrap"><img decoding="async" src="' + pet.imageUrl + '" alt="' + pet.fullName + '" /></div></div>';
 
+      var pers = (global.RongrongWorldPersonalityEngine && typeof global.RongrongWorldPersonalityEngine.resolvePetPersonality === 'function')
+        ? global.RongrongWorldPersonalityEngine.resolvePetPersonality(save, item.uid)
+        : null;
+      var moveSpeed = pers ? (2.6 + ((pers.m - 1) / 7) * 3.6) : (3.6 + Math.random() * 1.6);
+      var idleBase = pers ? (3.6 - ((pers.e - 1) / 7) * 2.3) : 2.2;
+
       var actor = {
         uid: item.uid,
         pet: pet,
@@ -392,9 +644,10 @@
         tx: initX,
         ty: initY,
         facing: Math.random() < 0.5 ? 1 : -1,
-        speed: 3.6 + Math.random() * 1.6,
+        speed: moveSpeed,
+        idleBase: idleBase,
         state: 'idle',
-        idleTimer: 1.0 + Math.random() * 2.8,
+        idleTimer: 0.8 + Math.random() * idleBase,
         walkPhase: 0,
         dragging: false
       };
@@ -419,25 +672,120 @@
       global.cancelAnimationFrame(_rafId);
       _rafId = 0;
     }
+    if (_panoEl && _bgClickHandler) {
+      _panoEl.removeEventListener('click', _bgClickHandler);
+      _bgClickHandler = null;
+    }
+    if (_panoInnerEl) {
+      _panoInnerEl.style.transition = '';
+      _panoInnerEl.style.transform = '';
+      _panoInnerEl.style.transformOrigin = '';
+    }
     _actors.forEach(function (a) {
       if (a.tagTimer) clearTimeout(a.tagTimer);
     });
     _actors = [];
     _draggingActor = null;
+    _focusedActor = null;
+    _feedingMode = false;
     if (_layerEl && _layerEl.parentNode) _layerEl.remove();
     _layerEl = null;
     _guideEl = null;
+    _dimEl = null;
     _panoEl = null;
     _panoInnerEl = null;
     _onPersist = null;
+    _onFeedPet = null;
+    _onPetSooth = null;
+  }
+
+  function setFeedingMode(active, uid) {
+    if (active) {
+      var target = _focusedActor;
+      if (uid && (!target || target.uid !== uid)) {
+        for (var i = 0; i < _actors.length; i++) {
+          if (_actors[i].uid === uid) { target = _actors[i]; break; }
+        }
+        if (target && _focusedActor !== target) focusActor(target);
+      }
+      if (!target) return;
+      _feedingMode = true;
+      if (target.arcMenuEl) {
+        target.arcMenuEl.classList.remove('open');
+        var mRef = target.arcMenuEl;
+        target.arcMenuEl = null;
+        setTimeout(function () { if (mRef && mRef.parentNode) mRef.remove(); }, 220);
+      }
+      target.tagEl.classList.remove('show');
+      if (_panoEl && _panoInnerEl) {
+        var innerW = _panoInnerEl.offsetWidth || 1000;
+        var viewW = _panoEl.clientWidth || 390;
+        var petPxX = (target.x / 100) * innerW;
+        var targetScroll = clamp(petPxX - viewW * 0.50, 0, Math.max(0, innerW - viewW));
+        try {
+          _panoEl.scrollTo({ left: targetScroll, behavior: 'smooth' });
+        } catch (e) {
+          _panoEl.scrollLeft = targetScroll;
+        }
+        // 镜头略微抬升聚焦主体，避让底部食物栏
+        var originY = clamp(target.y + 8, 40, 96);
+        _panoInnerEl.style.transformOrigin = target.x.toFixed(2) + '% ' + originY.toFixed(2) + '%';
+        _panoInnerEl.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
+        _panoInnerEl.style.transform = 'scale(1.52) translateY(-4%)';
+      }
+    } else {
+      _feedingMode = false;
+      clearFocus();
+    }
+  }
+
+  function getFocusedPetRect() {
+    if (!_focusedActor) return null;
+    var el = _focusedActor.bodyEl || _focusedActor.el;
+    return el ? el.getBoundingClientRect() : null;
+  }
+
+  function playPetFeedReaction(tier) {
+    if (!_focusedActor || !_focusedActor.el) return;
+    var el = _focusedActor.el;
+    var cls = tier === 'favorite'
+      ? 'is-feed-fav'
+      : (tier === 'liked' ? 'is-feed-liked' : (tier === 'disliked' ? 'is-feed-disliked' : 'is-feed-neutral'));
+    el.classList.remove('is-feed-fav', 'is-feed-liked', 'is-feed-neutral', 'is-feed-disliked');
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(function () {
+      if (el) el.classList.remove(cls);
+    }, 660);
+  }
+
+  function setPetSoothingSway(active) {
+    if (!_focusedActor || !_focusedActor.el) return;
+    _focusedActor.el.classList.toggle('is-sooth-sway', !!active);
+  }
+
+  function playPetSoothComplete() {
+    if (!_focusedActor || !_focusedActor.el) return;
+    var el = _focusedActor.el;
+    el.classList.remove('is-sooth-sway', 'is-sooth-complete');
+    void el.offsetWidth;
+    el.classList.add('is-sooth-complete');
+    setTimeout(function () {
+      if (el) el.classList.remove('is-sooth-complete');
+    }, 680);
   }
 
   var API = {
-    version: '1.0.0',
+    version: '1.2.0',
     MAX_PETS: MAX_PETS,
     WALK_BOUNDS: WALK_BOUNDS,
     mount: mount,
-    unmount: unmount
+    unmount: unmount,
+    setFeedingMode: setFeedingMode,
+    getFocusedPetRect: getFocusedPetRect,
+    playPetFeedReaction: playPetFeedReaction,
+    setPetSoothingSway: setPetSoothingSway,
+    playPetSoothComplete: playPetSoothComplete
   };
 
   global.RongrongWorldCourtyardEngine = API;
