@@ -1007,6 +1007,14 @@
       '  position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%;',
       '  background: #DF483B; border: 1.5px solid #FFF7E8; box-shadow: 0 2px 5px rgba(0,0,0,0.4);',
       '}',
+      '.rr-back-img-btn {',
+      '  width: 34px; height: 34px; padding: 0; border: none; background: transparent;',
+      '  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;',
+      '  -webkit-tap-highlight-color: transparent; transition: transform 0.14s ease;',
+      '  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.36));',
+      '}',
+      '.rr-back-img-btn:active { transform: scale(0.91); }',
+      '.rr-back-img-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }',
       /* 主页面建筑热区：美绒苑 */
       '.rr-bldg-hotspot {',
       '  position: absolute; z-index: 22; background: transparent; border: none; padding: 0;',
@@ -1862,10 +1870,11 @@
     _mainStageEl = stage;
 
     // 右上角控制栏：返回主屏 + 音效开关
+    var backBtnUrl = getCatData().encodeAssetPath('通用图标/返回按钮.png');
     var topbar = document.createElement('div');
     topbar.className = 'rr-topbar-ctrl';
     topbar.innerHTML =
-      '<button type="button" class="rr-icon-btn" id="rr-btn-exit">' + ICONS.back + '<span>返回</span></button>' +
+      '<button type="button" class="rr-back-img-btn" id="rr-btn-exit" aria-label="返回"><img src="' + backBtnUrl + '" alt="返回" /></button>' +
       '<button type="button" class="rr-icon-btn rr-icon-btn--sq" id="rr-btn-sound" title="音效开关">' + (_soundEnabled ? ICONS.soundOn : ICONS.soundOff) + '</button>';
 
     // 顶部敲锤券数量 + 右侧「+」热区
@@ -2308,10 +2317,11 @@
     panoInner.appendChild(yizhanBtn);
 
     // 右上角返回主屏 + 音效
+    var homeBackBtnUrl = catData.encodeAssetPath('通用图标/返回按钮.png');
     var topbar = document.createElement('div');
     topbar.className = 'rr-topbar-ctrl';
     topbar.innerHTML =
-      '<button type="button" class="rr-icon-btn" id="rr-home-exit">' + ICONS.back + '<span>返回</span></button>' +
+      '<button type="button" class="rr-back-img-btn" id="rr-home-exit" aria-label="返回"><img src="' + homeBackBtnUrl + '" alt="返回" /></button>' +
       '<button type="button" class="rr-icon-btn rr-icon-btn--sq" id="rr-home-sound" title="音效开关">' + (_soundEnabled ? ICONS.soundOn : ICONS.soundOff) + '</button>';
 
     // 底部四图标：招募 / 任务 / 背包 / 冒险

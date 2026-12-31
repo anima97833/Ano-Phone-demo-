@@ -75,14 +75,13 @@
       '}',
       '.rr-pd-back {',
       '  position: absolute; right: 3.0%; top: 2.0%; z-index: 70;',
-      '  display: inline-flex; align-items: center; gap: 3px;',
-      '  height: 28px; padding: 0 10px; border-radius: 999px;',
-      '  border: 1px solid rgba(255, 244, 224, 0.5);',
-      '  background: rgba(32, 38, 52, 0.68); color: #FAF4E8;',
-      '  font-size: 12px; font-weight: 700; cursor: pointer;',
-      '  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);',
+      '  width: 34px; height: 34px; padding: 0; border: none; background: transparent;',
+      '  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;',
+      '  -webkit-tap-highlight-color: transparent; transition: transform 0.14s ease;',
+      '  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.36));',
       '}',
-      '.rr-pd-back:active { transform: scale(0.94); }',
+      '.rr-pd-back:active { transform: scale(0.91); }',
+      '.rr-pd-back img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }',
       /* 左侧竖排名字 + 初始1星 + 橙红竖签品阶 */
       '.rr-pd-name-vert {',
       '  position: absolute; left: 10.6%; top: 14.8%; width: 7.8%; z-index: 30;',
@@ -468,7 +467,8 @@
     var backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'rr-pd-back';
-    backBtn.innerHTML = ICONS.back + '<span>返回</span>';
+    backBtn.setAttribute('aria-label', '返回');
+    backBtn.innerHTML = '<img src="' + encodeAssetPath('通用图标/返回按钮.png') + '" alt="返回" />';
     backBtn.addEventListener('click', close);
 
     // 左右切换箭头热区（贴合底图 < >）

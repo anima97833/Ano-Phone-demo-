@@ -165,14 +165,13 @@
       '}',
       '.rr-tree-back-btn {',
       '  position: absolute; right: 3.0%; top: 2.0%; z-index: 70;',
-      '  display: inline-flex; align-items: center; gap: 3px;',
-      '  height: 28px; padding: 0 10px; border-radius: 999px;',
-      '  border: 1px solid rgba(255, 244, 224, 0.5);',
-      '  background: rgba(42, 46, 56, 0.66); color: #FAF4E8;',
-      '  font-size: 12px; font-weight: 700; cursor: pointer;',
-      '  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);',
+      '  width: 34px; height: 34px; padding: 0; border: none; background: transparent;',
+      '  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;',
+      '  -webkit-tap-highlight-color: transparent; transition: transform 0.14s ease;',
+      '  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.36));',
       '}',
-      '.rr-tree-back-btn:active { transform: scale(0.94); }',
+      '.rr-tree-back-btn:active { transform: scale(0.91); }',
+      '.rr-tree-back-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }',
       /* 左上搜索框：严丝合缝嵌在底图搜索胶囊中 */
       '.rr-tree-search-wrap {',
       '  position: absolute; left: 6.4%; top: 10.1%; width: 17.8%; height: 2.65%; z-index: 60;',
@@ -598,7 +597,8 @@
     var backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'rr-tree-back-btn';
-    backBtn.innerHTML = ICONS.back + '<span>返回</span>';
+    backBtn.setAttribute('aria-label', '返回');
+    backBtn.innerHTML = '<img src="' + encodeAssetPath('通用图标/返回按钮.png') + '" alt="返回" />';
     backBtn.addEventListener('click', close);
 
     // 左上搜索输入框（贴合底图搜索槽）

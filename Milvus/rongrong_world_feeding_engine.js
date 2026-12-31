@@ -287,15 +287,14 @@
       '}',
       '@keyframes rrFeedSlideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }',
       '.rr-feed-back-btn {',
-      '  pointer-events: auto; height: 34px; padding: 0 11px 0 8px;',
-      '  border-radius: 999px; border: 1.5px solid rgba(248, 224, 180, 0.72);',
-      '  background: rgba(38, 26, 18, 0.78); color: #FFF5E2;',
-      '  display: inline-flex; align-items: center; gap: 3px; cursor: pointer;',
-      '  font-size: 12px; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);',
-      '  backdrop-filter: blur(4px); -webkit-tap-highlight-color: transparent;',
-      '  transition: transform 0.14s ease;',
+      '  pointer-events: auto; width: 36px; height: 36px; padding: 0;',
+      '  border: none; background: transparent; cursor: pointer;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.36));',
+      '  -webkit-tap-highlight-color: transparent; transition: transform 0.14s ease;',
       '}',
-      '.rr-feed-back-btn:active { transform: scale(0.94); }',
+      '.rr-feed-back-btn:active { transform: scale(0.91); }',
+      '.rr-feed-back-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }',
       /* 角色头顶轻量等级标志 */
       '.rr-feed-head-lv {',
       '  position: fixed; z-index: 9555; pointer-events: none;',
@@ -956,7 +955,7 @@
     root.id = ROOT_ID;
     root.innerHTML =
       '<div class="rr-feed-hud">' +
-        '<button type="button" class="rr-feed-back-btn" id="rr-feed-exit-btn">' + BACK_SVG + '<span>返回</span></button>' +
+        '<button type="button" class="rr-feed-back-btn" id="rr-feed-exit-btn" aria-label="返回"><img src="' + encodeURIComponent('通用图标') + '/' + encodeURIComponent('返回按钮.png') + '" alt="返回" /></button>' +
       '</div>' +
       '<div class="rr-feed-head-lv">' +
         '<span class="rr-feed-lv-badge">Lv.1</span>' +

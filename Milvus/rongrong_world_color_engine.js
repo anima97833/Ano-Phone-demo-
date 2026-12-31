@@ -181,15 +181,13 @@
       '}',
       '.rr-clr-back-btn {',
       '  position: absolute; left: 3.6%; top: max(2.2%, env(safe-area-inset-top)); z-index: 50;',
-      '  height: 32px; padding: 0 11px 0 7px; border-radius: 999px;',
-      '  border: 1.2px solid rgba(112, 82, 54, 0.45);',
-      '  background: rgba(255, 250, 238, 0.78); color: #4A321E;',
-      '  display: inline-flex; align-items: center; gap: 2px; cursor: pointer;',
-      '  font-size: 12px; font-weight: 800; backdrop-filter: blur(4px);',
-      '  box-shadow: 0 3px 10px rgba(48, 32, 16, 0.16);',
-      '  -webkit-tap-highlight-color: transparent;',
+      '  width: 34px; height: 34px; padding: 0; border: none; background: transparent;',
+      '  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;',
+      '  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32));',
+      '  -webkit-tap-highlight-color: transparent; transition: transform 0.14s ease;',
       '}',
-      '.rr-clr-back-btn:active { transform: scale(0.94); }',
+      '.rr-clr-back-btn:active { transform: scale(0.91); }',
+      '.rr-clr-back-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }',
       '.rr-clr-reroll-btn {',
       '  position: absolute; right: 3.6%; top: max(2.2%, env(safe-area-inset-top)); z-index: 50;',
       '  height: 32px; padding: 0 11px 0 9px; border-radius: 999px;',
@@ -648,7 +646,7 @@
     applyStageGeometry(stage);
 
     stage.innerHTML =
-      '<button type="button" class="rr-clr-back-btn" id="rr-clr-exit">' + BACK_SVG + '<span>返回</span></button>' +
+      '<button type="button" class="rr-clr-back-btn" id="rr-clr-exit" aria-label="返回"><img src="' + encodeURIComponent('通用图标') + '/' + encodeURIComponent('返回按钮.png') + '" alt="返回" /></button>' +
       '<button type="button" class="rr-clr-reroll-btn" id="rr-clr-reroll">' + REROLL_SVG + '<span>换宠/部位</span></button>' +
       '<div class="rr-clr-level-title">第一关</div>' +
       '<div class="rr-clr-ref-swatch">' +

@@ -119,19 +119,6 @@
       });
     }
 
-    items.push({
-      id: 'free_10',
-      name: '试玩补给',
-      stockText: '不限',
-      qtyText: '×10',
-      costType: 'free',
-      costAmount: 0,
-      costText: '免费',
-      grantTokens: 10,
-      iconType: 'svg',
-      iconSvg: GIFT_POUCH_SVG
-    });
-
     return items;
   }
 
