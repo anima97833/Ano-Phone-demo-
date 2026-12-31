@@ -33,7 +33,9 @@
       imageUrl: encodeAssetPath(BASE_DIR + '手.png'),
       tier: 1,
       speed: 1.0,
-      speedLabel: '温和慢抚',
+      moodGain: 25,
+      affectionGain: 5,
+      speedLabel: '温和慢抚 · 心情+25',
       crop: { x: 240, y: 400, w: 960, h: 768 }
     },
     {
@@ -43,8 +45,10 @@
       rawPath: BASE_DIR + '手绢.png',
       imageUrl: encodeAssetPath(BASE_DIR + '手绢.png'),
       tier: 2,
-      speed: 1.75,
-      speedLabel: '软绒快抚',
+      speed: 1.85,
+      moodGain: 45,
+      affectionGain: 10,
+      speedLabel: '软绒快抚 · 心情+45',
       crop: { x: 1488, y: 352, w: 944, h: 872 }
     }
   ];
@@ -125,6 +129,17 @@
   function getSave() {
     if (_opts && typeof _opts.getSave === 'function') return _opts.getSave();
     return (_opts && _opts.save) || null;
+  }
+
+  function ensureSootheInventory(save) {
+    if (!save) return { sooth_hand: 0, sooth_kerchief: 0 };
+    if (global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.ensureSootheInventory === 'function') {
+      return global.RongrongWorldWorkData.ensureSootheInventory(save);
+    }
+    if (!save.sootheInventory || typeof save.sootheInventory !== 'object') {
+      save.sootheInventory = { sooth_hand: 5, sooth_kerchief: 2 };
+    }
+    return save.sootheInventory;
   }
 
   // ==================== 离屏 Canvas 精准裁切（带 2688x1512 CSS 回退） ====================
@@ -390,6 +405,7 @@
       '  transition: transform 0.14s ease;',
       '}',
       '.rr-sooth-card:active { transform: scale(0.95); }',
+      '.rr-sooth-card.is-empty { opacity: 0.42; filter: grayscale(0.75); cursor: not-allowed; }',
       '.rr-sooth-card-icon-wrap {',
       '  position: relative; width: 64px; height: 64px; margin-bottom: 2px;',
       '  border-radius: 12px;',
@@ -461,6 +477,7 @@
       '  background: rgba(255, 244, 224, 0.09); border: 1px solid rgba(245, 204, 142, 0.28);',
       '  display: flex; align-items: center; gap: 10px; cursor: grab; touch-action: none;',
       '}',
+      '.rr-sooth-drawer-item.is-empty { opacity: 0.42; filter: grayscale(0.75); cursor: not-allowed; }',
       '.rr-sooth-drawer-item .rr-sooth-sprite { width: 48px; height: 48px; flex-shrink: 0; }',
       '.rr-sooth-drawer-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }',
       '.rr-sooth-drawer-sub { font-size: 10.5px; color: rgba(255, 232, 198, 0.78); }',
@@ -574,6 +591,10 @@
   function recordSootheCompletion(tool) {
     var save = getSave();
     if (!save || !_opts || !_opts.uid) return;
+    var inv = ensureSootheInventory(save);
+    if (tool && tool.id) {
+      inv[tool.id] = Math.max(0, Math.floor(Number(inv[tool.id]) || 0) - 1);
+    }
     if (!save.petMeta || typeof save.petMeta !== 'object') save.petMeta = {};
     var uid = _opts.uid;
     var cur = save.petMeta[uid];
@@ -581,14 +602,18 @@
       cur = { stage: 1, level: 1, exp: 0, stars: 1, affection: 10, mood: 100, likeText: '待解锁' };
       save.petMeta[uid] = cur;
     }
+    var affGain = (tool && tool.affectionGain) || 5;
+    var moodGain = (tool && tool.moodGain) || 25;
     cur.sootheCount = Math.max(0, Math.floor(Number(cur.sootheCount) || 0)) + 1;
     cur.lastSoothedAt = Date.now();
-    cur.affection = Math.min(999, (typeof cur.affection === 'number' ? cur.affection : 10) + 5);
-    cur.mood = Math.min(100, (typeof cur.mood === 'number' ? cur.mood : 80) + 20);
+    cur.affection = Math.min(999, (typeof cur.affection === 'number' ? cur.affection : 10) + affGain);
+    cur.mood = Math.min(100, (typeof cur.mood === 'number' ? cur.mood : 80) + moodGain);
     if (!Array.isArray(cur.soothedTools)) cur.soothedTools = [];
     if (tool && cur.soothedTools.indexOf(tool.name) < 0) cur.soothedTools.push(tool.name);
 
     if (typeof _opts.onPersist === 'function') _opts.onPersist();
+    renderTray();
+    if (_drawerOpen) renderDrawer();
   }
 
   function triggerHeartFull(tool) {
@@ -616,12 +641,20 @@
     if (_opts && typeof _opts.onPetComplete === 'function') _opts.onPetComplete();
     playHeartFullSfx();
     recordSootheCompletion(tool);
-    showBanner('安抚完成 · 已记入背包档案');
+    var mGain = (tool && tool.moodGain) || 25;
+    var aGain = (tool && tool.affectionGain) || 5;
+    showBanner('安抚完成 · 心情+' + mGain + ' 好感+' + aGain);
   }
 
   // ==================== 拖拽连续抚摸手势 ====================
   function bindToolDrag(cardEl, tool, fromDrawer) {
     cardEl.addEventListener('pointerdown', function (ev) {
+      var save = getSave();
+      var inv = ensureSootheInventory(save);
+      if ((inv[tool.id] || 0) <= 0) {
+        showBanner('「' + tool.name + '」已用完，可前往美绒苑打工获取');
+        return;
+      }
       if (_dragState) return;
       ev.preventDefault();
 
@@ -732,16 +765,18 @@
     if (!_rootEl) return;
     var scrollEl = _rootEl.querySelector('.rr-sooth-scroll');
     if (!scrollEl) return;
+    var inv = ensureSootheInventory(getSave());
     scrollEl.innerHTML = '';
 
     SOOTH_TOOLS.forEach(function (tool) {
+      var qty = inv[tool.id] || 0;
       var card = document.createElement('div');
-      card.className = 'rr-sooth-card';
+      card.className = 'rr-sooth-card' + (qty <= 0 ? ' is-empty' : '');
       card.dataset.toolId = tool.id;
       card.innerHTML =
         '<div class="rr-sooth-card-icon-wrap">' +
           '<div class="rr-sooth-sprite"></div>' +
-          '<div class="rr-sooth-qty">∞</div>' +
+          '<div class="rr-sooth-qty">×' + qty + '</div>' +
           '<div class="rr-sooth-hex-wrap">' + hexTierSvg(tool.tier) + '</div>' +
         '</div>' +
         '<div class="rr-sooth-name">' + tool.name + '</div>';
@@ -756,16 +791,18 @@
     if (!_rootEl) return;
     var grid = _rootEl.querySelector('.rr-sooth-drawer-grid');
     if (!grid) return;
+    var inv = ensureSootheInventory(getSave());
     grid.innerHTML = '';
 
     SOOTH_TOOLS.forEach(function (tool) {
+      var qty = inv[tool.id] || 0;
       var item = document.createElement('div');
-      item.className = 'rr-sooth-drawer-item';
+      item.className = 'rr-sooth-drawer-item' + (qty <= 0 ? ' is-empty' : '');
       item.innerHTML =
         '<div class="rr-sooth-sprite"></div>' +
         '<div class="rr-sooth-drawer-meta">' +
-          '<div class="rr-sooth-name">' + tool.name + '（∞）</div>' +
-          '<div class="rr-sooth-drawer-sub">' + tool.speedLabel + ' · ' + tool.speed + 'x</div>' +
+          '<div class="rr-sooth-name">' + tool.name + '（×' + qty + '）</div>' +
+          '<div class="rr-sooth-drawer-sub">' + tool.speedLabel + '</div>' +
         '</div>';
 
       applyToolSpriteToEl(item.querySelector('.rr-sooth-sprite'), tool);

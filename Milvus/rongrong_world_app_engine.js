@@ -176,7 +176,12 @@
       foodInventory: (global.RongrongWorldFoodData && typeof global.RongrongWorldFoodData.sanitizeInventory === 'function')
         ? global.RongrongWorldFoodData.sanitizeInventory(parsed.foodInventory)
         : ((parsed.foodInventory && typeof parsed.foodInventory === 'object') ? parsed.foodInventory : {}),
+      sootheInventory: (global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.sanitizeSootheInventory === 'function')
+        ? global.RongrongWorldWorkData.sanitizeSootheInventory(parsed.sootheInventory)
+        : ((parsed.sootheInventory && typeof parsed.sootheInventory === 'object') ? parsed.sootheInventory : { sooth_hand: 5, sooth_kerchief: 2 }),
+      sootheDailyDate: typeof parsed.sootheDailyDate === 'string' ? parsed.sootheDailyDate : '',
       workState: (parsed.workState && typeof parsed.workState === 'object') ? parsed.workState : null,
+      adventureState: (parsed.adventureState && typeof parsed.adventureState === 'object') ? parsed.adventureState : { level: 1, bestLevel: 0, totalClears: 0 },
       pools: {
         cat: null,
         dog: null,
@@ -287,9 +292,18 @@
       foodInventory: (global.RongrongWorldFoodData && typeof global.RongrongWorldFoodData.createInitialInventory === 'function')
         ? global.RongrongWorldFoodData.createInitialInventory()
         : {},
+      sootheInventory: (global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.createInitialSootheInventory === 'function')
+        ? global.RongrongWorldWorkData.createInitialSootheInventory()
+        : { sooth_hand: 5, sooth_kerchief: 2 },
+      sootheDailyDate: (global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.getTodayKey === 'function')
+        ? global.RongrongWorldWorkData.getTodayKey()
+        : '',
       workState: (global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.createDefaultWorkState === 'function')
         ? global.RongrongWorldWorkData.createDefaultWorkState()
         : null,
+      adventureState: (global.RongrongWorldColorData && typeof global.RongrongWorldColorData.createDefaultAdventureState === 'function')
+        ? global.RongrongWorldColorData.createDefaultAdventureState()
+        : { level: 1, bestLevel: 0, totalClears: 0 },
       pools: {
         cat: createEmptyPoolState(101),
         dog: createEmptyPoolState(202),
@@ -964,7 +978,7 @@
       '.rr-home-dock {',
       '  position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom, 14px));',
       '  transform: translateX(-50%); z-index: 65;',
-      '  display: flex; align-items: flex-end; justify-content: center; gap: 18px;',
+      '  display: flex; align-items: flex-end; justify-content: center; gap: 13px;',
       '}',
       '.rr-home-dock-btn {',
       '  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;',
@@ -975,13 +989,14 @@
       '.rr-home-dock-btn:hover { transform: translateY(-2px) scale(1.04); }',
       '.rr-home-dock-btn:active { transform: scale(0.93); }',
       '.rr-home-dock-icon {',
-      '  width: 58px; height: 58px; border-radius: 50%;',
+      '  width: 54px; height: 54px; border-radius: 50%;',
       '  background-repeat: no-repeat; background-size: 200% 100%;',
       '  filter: drop-shadow(0 5px 10px rgba(34, 20, 12, 0.34));',
       '}',
       '.rr-home-dock-icon--recruit { background-position: 0% 50%; }',
       '.rr-home-dock-icon--task { background-position: 100% 50%; }',
       '.rr-home-dock-icon--bag { background-size: 100% 100%; background-position: center; }',
+      '.rr-home-dock-icon--adventure { background-size: 100% 100%; background-position: center; }',
       '.rr-home-dock-label {',
       '  padding: 1px 9px; border-radius: 999px;',
       '  background: rgba(58, 39, 25, 0.82); border: 1px solid rgba(246, 224, 182, 0.65);',
@@ -999,6 +1014,8 @@
       '  display: flex; align-items: flex-start; justify-content: center;',
       '}',
       '.rr-bldg-meirong { left: 35.8%; top: 23.5%; width: 23.4%; height: 18.8%; }',
+      '.rr-bldg-yizhan { left: 6.2%; top: 18.0%; width: 23.6%; height: 24.8%; }',
+      '.rr-bldg-yizhan .rr-bldg-plaque { margin-top: 26%; }',
       '.rr-bldg-plaque {',
       '  position: relative; margin-top: 17.5%; padding: 2px 10px; border-radius: 999px;',
       '  background: rgba(58, 39, 25, 0.78); border: 1px solid rgba(246, 224, 182, 0.68);',
@@ -2198,6 +2215,7 @@
     var homeBgUrl = catData.getAssetUrl('homeBg');
     var dockSpriteUrl = catData.getAssetUrl('homeDockSprite');
     var bagIconUrl = catData.getAssetUrl('homeBagIcon');
+    var adventureIconUrl = catData.getAssetUrl('homeAdventureIcon');
     var showTaskDot = hasClaimableTasks();
 
     root.innerHTML = '';
@@ -2236,33 +2254,58 @@
     pano.addEventListener('mouseup', endDrag);
     pano.addEventListener('mouseleave', endDrag);
 
-    // 主页面建筑入口：美绒苑（点击展开迎宾待客 / 按摩推拿 / 美毛护肤）
+    // 主页面建筑入口：美绒苑（中央单层屋） & 驿站（左侧二层青瓦木楼）
     var meirongBtn = document.createElement('button');
     meirongBtn.type = 'button';
     meirongBtn.className = 'rr-bldg-hotspot rr-bldg-meirong';
     meirongBtn.setAttribute('aria-label', '美绒苑');
-    var updateMeirongBadge = function () {
-      var hasReady = global.RongrongWorldWorkData && typeof global.RongrongWorldWorkData.hasAnyCompletedJob === 'function'
-        ? global.RongrongWorldWorkData.hasAnyCompletedJob(_save)
+
+    var yizhanBtn = document.createElement('button');
+    yizhanBtn.type = 'button';
+    yizhanBtn.className = 'rr-bldg-hotspot rr-bldg-yizhan';
+    yizhanBtn.setAttribute('aria-label', '驿站');
+
+    var updateWorkBadges = function () {
+      var wd = global.RongrongWorldWorkData;
+      var hasMeirong = wd && typeof wd.hasAnyCompletedJob === 'function'
+        ? wd.hasAnyCompletedJob(_save, 'meirong')
+        : false;
+      var hasYizhan = wd && typeof wd.hasAnyCompletedJob === 'function'
+        ? wd.hasAnyCompletedJob(_save, 'yizhan')
         : false;
       meirongBtn.innerHTML =
-        '<span class="rr-bldg-plaque">美绒苑' + (hasReady ? '<span class="rr-bldg-dot"></span>' : '') + '</span>';
+        '<span class="rr-bldg-plaque">美绒苑' + (hasMeirong ? '<span class="rr-bldg-dot"></span>' : '') + '</span>';
+      yizhanBtn.innerHTML =
+        '<span class="rr-bldg-plaque">驿站' + (hasYizhan ? '<span class="rr-bldg-dot"></span>' : '') + '</span>';
     };
-    updateMeirongBadge();
-    meirongBtn.addEventListener('click', function (ev) {
-      if (dragMoved) { dragMoved = false; return; }
-      ev.stopPropagation();
+    updateWorkBadges();
+
+    var openVenue = function (venueId) {
       if (global.RongrongWorldWorkEngine && typeof global.RongrongWorldWorkEngine.open === 'function') {
         global.RongrongWorldWorkEngine.open({
+          venueId: venueId,
           getSave: function () { return _save; },
           onPersist: persistSave,
           onToast: showToast,
-          onRefreshBadge: updateMeirongBadge,
-          onClose: updateMeirongBadge
+          onRefreshBadge: updateWorkBadges,
+          onClose: updateWorkBadges
         });
       }
+    };
+
+    meirongBtn.addEventListener('click', function (ev) {
+      if (dragMoved) { dragMoved = false; return; }
+      ev.stopPropagation();
+      openVenue('meirong');
     });
+    yizhanBtn.addEventListener('click', function (ev) {
+      if (dragMoved) { dragMoved = false; return; }
+      ev.stopPropagation();
+      openVenue('yizhan');
+    });
+
     panoInner.appendChild(meirongBtn);
+    panoInner.appendChild(yizhanBtn);
 
     // 右上角返回主屏 + 音效
     var topbar = document.createElement('div');
@@ -2271,7 +2314,7 @@
       '<button type="button" class="rr-icon-btn" id="rr-home-exit">' + ICONS.back + '<span>返回</span></button>' +
       '<button type="button" class="rr-icon-btn rr-icon-btn--sq" id="rr-home-sound" title="音效开关">' + (_soundEnabled ? ICONS.soundOn : ICONS.soundOff) + '</button>';
 
-    // 底部三图标：招募 / 任务 / 背包
+    // 底部四图标：招募 / 任务 / 背包 / 冒险
     var dock = document.createElement('div');
     dock.className = 'rr-home-dock';
     dock.innerHTML =
@@ -2287,6 +2330,10 @@
       '<button type="button" class="rr-home-dock-btn" id="rr-dock-bag" aria-label="背包">' +
         '<div class="rr-home-dock-icon rr-home-dock-icon--bag" style="background-image:url(\'' + bagIconUrl + '\');"></div>' +
         '<span class="rr-home-dock-label">背包</span>' +
+      '</button>' +
+      '<button type="button" class="rr-home-dock-btn" id="rr-dock-adventure" aria-label="冒险">' +
+        '<div class="rr-home-dock-icon rr-home-dock-icon--adventure" style="background-image:url(\'' + adventureIconUrl + '\');"></div>' +
+        '<span class="rr-home-dock-label">冒险</span>' +
       '</button>';
 
     shell.appendChild(pano);
@@ -2406,6 +2453,15 @@
         openBagSheet();
       }
     });
+    dock.querySelector('#rr-dock-adventure').addEventListener('click', function () {
+      if (global.RongrongWorldColorEngine && typeof global.RongrongWorldColorEngine.open === 'function') {
+        global.RongrongWorldColorEngine.open({
+          getSave: function () { return _save; },
+          onPersist: persistSave,
+          onToast: showToast
+        });
+      }
+    });
   }
 
   // ==================== 打开 / 关闭主应用 ====================
@@ -2476,6 +2532,9 @@
         if (global.RongrongWorldShopEngine && global.RongrongWorldShopEngine.isOpen && global.RongrongWorldShopEngine.isOpen()) {
           return;
         }
+        if (global.RongrongWorldColorEngine && global.RongrongWorldColorEngine.isOpen && global.RongrongWorldColorEngine.isOpen()) {
+          return;
+        }
         if (global.RongrongWorldWorkEngine && global.RongrongWorldWorkEngine.isOpen && global.RongrongWorldWorkEngine.isOpen()) {
           return;
         }
@@ -2506,6 +2565,9 @@
   }
 
   function close() {
+    if (global.RongrongWorldColorEngine && global.RongrongWorldColorEngine.isOpen && global.RongrongWorldColorEngine.isOpen()) {
+      global.RongrongWorldColorEngine.close(true);
+    }
     if (global.RongrongWorldWorkEngine && global.RongrongWorldWorkEngine.isOpen && global.RongrongWorldWorkEngine.isOpen()) {
       global.RongrongWorldWorkEngine.close(true);
     }

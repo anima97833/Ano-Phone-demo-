@@ -22,6 +22,7 @@
   var _opts = null;
   var _rootEl = null;
   var _view = 'menu'; // 'menu' | 'job' | 'select' | 'loading'
+  var _venueId = 'meirong';
   var _activeJobIndex = 0;
   var _draftUids = [];
   var _draftDuration = 60;
@@ -51,6 +52,17 @@
 
   function getWorkData() {
     return global.RongrongWorldWorkData || null;
+  }
+
+  function getActiveVenue() {
+    var wd = getWorkData();
+    if (!wd) return null;
+    return typeof wd.getVenueById === 'function' ? wd.getVenueById(_venueId) : { id: 'meirong', name: '美绒苑', jobs: wd.JOBS || [], loadingImg: wd.ASSETS.loadingImg, loadingAlt: '美绒苑打工中' };
+  }
+
+  function getActiveJobs() {
+    var v = getActiveVenue();
+    return (v && Array.isArray(v.jobs)) ? v.jobs : [];
   }
 
   function getFoodData() {
@@ -125,8 +137,37 @@
     );
   }
 
+  function computeSootheCropStyle(item) {
+    if (!item) return '';
+    var sw = item.srcW || 2688;
+    var sh = item.srcH || 1512;
+    var c = item.crop || { x: 0, y: 0, w: sw, h: sh };
+    var box = Math.max(c.w, c.h) * 1.08;
+    var cx = c.x + c.w / 2;
+    var cy = c.y + c.h / 2;
+    var sizeW = (sw / box) * 100;
+    var sizeH = (sh / box) * 100;
+    var denomX = Math.max(1, sw - box);
+    var denomY = Math.max(1, sh - box);
+    var posX = Math.max(0, Math.min(100, ((cx - box / 2) / denomX) * 100));
+    var posY = Math.max(0, Math.min(100, ((cy - box / 2) / denomY) * 100));
+    return (
+      'background-image:url(\'' + item.imageUrl + '\');' +
+      'background-size:' + sizeW.toFixed(1) + '% ' + sizeH.toFixed(1) + '%;' +
+      'background-position:' + posX.toFixed(2) + '% ' + posY.toFixed(2) + '%;'
+    );
+  }
+
   function resolvePetByUid(uid) {
     if (!uid) return null;
+    var sepIdx = uid.indexOf(':');
+    if (sepIdx > 0) {
+      var sp = uid.slice(0, sepIdx);
+      var pid = uid.slice(sepIdx + 1);
+      if (sp === 'special' && global.RongrongWorldSpecialData) return global.RongrongWorldSpecialData.getSpecialById(pid);
+      if (sp === 'dog' && global.RongrongWorldDogData) return global.RongrongWorldDogData.getDogById(pid);
+      if (sp === 'cat' && global.RongrongWorldData) return global.RongrongWorldData.getCatById(pid);
+    }
     if (uid.indexOf('special_') === 0 && global.RongrongWorldSpecialData) {
       return global.RongrongWorldSpecialData.getSpecialById(uid.slice(8));
     }
@@ -448,8 +489,10 @@
   function renderMenuView() {
     var wd = getWorkData();
     var save = getSave();
-    if (!wd || !save) return;
-    var ws = wd.ensureWorkState(save);
+    var venue = getActiveVenue();
+    if (!wd || !save || !venue) return;
+    var remMin = wd.getVenueRemainingMin(save, venue.id);
+    var jobs = venue.jobs || [];
 
     _rootEl.innerHTML = '';
     var wrap = document.createElement('div');
@@ -457,8 +500,8 @@
     wrap.innerHTML =
       '<div class="rr-work-menu-head">' +
         '<div>' +
-          '<div class="rr-work-menu-title">美绒苑</div>' +
-          '<div class="rr-work-menu-sub">今日剩余可打工：' + ws.remainingMin + ' 分钟</div>' +
+          '<div class="rr-work-menu-title">' + venue.name + '</div>' +
+          '<div class="rr-work-menu-sub">今日剩余可打工：' + remMin + ' 分钟</div>' +
         '</div>' +
         '<button type="button" class="rr-work-close-btn" aria-label="关闭">' + CLOSE_SVG + '</button>' +
       '</div>' +
@@ -467,13 +510,13 @@
     wrap.querySelector('.rr-work-close-btn').addEventListener('click', function () { close(); });
 
     var listEl = wrap.querySelector('.rr-work-btn-list');
-    wd.JOBS.forEach(function (job, idx) {
+    jobs.forEach(function (job, idx) {
       var st = wd.getJobRuntimeStatus(save, job.id);
       var statusCls = st.status === 'completed'
         ? 'rr-work-ui-status--completed'
         : (st.status === 'working' ? 'rr-work-ui-status--working' : 'rr-work-ui-status--idle');
       var statusText = st.status === 'completed'
-        ? '已完成 · 领食物'
+        ? ('已完成 · 领' + (venue.rewardType === 'soothe' ? '道具' : '食物'))
         : (st.status === 'working' ? ('打工中 ' + wd.formatCountdown(st.remainingMs)) : '空闲中');
 
       var btn = document.createElement('button');
@@ -488,7 +531,7 @@
       btn.addEventListener('click', function () {
         _activeJobIndex = idx;
         _draftUids = [];
-        _draftDuration = Math.min(60, Math.max(wd.MIN_DURATION_MINUTES, ws.remainingMin));
+        _draftDuration = Math.min(60, Math.max(wd.MIN_DURATION_MINUTES, remMin));
         _view = 'job';
         renderCurrentView();
       });
@@ -502,9 +545,11 @@
     var wd = getWorkData();
     var fd = getFoodData();
     var save = getSave();
-    if (!wd || !save) return;
-    var ws = wd.ensureWorkState(save);
-    var job = wd.JOBS[_activeJobIndex] || wd.JOBS[0];
+    var venue = getActiveVenue();
+    if (!wd || !save || !venue) return;
+    var jobs = venue.jobs || [];
+    var remMin = wd.getVenueRemainingMin(save, venue.id);
+    var job = jobs[_activeJobIndex] || jobs[0];
     var st = wd.getJobRuntimeStatus(save, job.id);
 
     _rootEl.innerHTML = '';
@@ -524,7 +569,7 @@
 
     var remEl = document.createElement('div');
     remEl.className = 'rr-work-job-rem';
-    remEl.textContent = String(ws.remainingMin);
+    remEl.textContent = String(remMin);
 
     stage.appendChild(titleEl);
     stage.appendChild(recEl);
@@ -547,7 +592,7 @@
     prevHot.style.cssText = 'left:1.0%;top:50.5%;width:8.5%;height:9.5%;';
     prevHot.setAttribute('aria-label', '上一个项目');
     prevHot.addEventListener('click', function () {
-      _activeJobIndex = (_activeJobIndex - 1 + wd.JOBS.length) % wd.JOBS.length;
+      _activeJobIndex = (_activeJobIndex - 1 + jobs.length) % jobs.length;
       _draftUids = [];
       renderCurrentView();
     });
@@ -558,7 +603,7 @@
     nextHot.style.cssText = 'left:90.5%;top:50.5%;width:8.5%;height:9.5%;';
     nextHot.setAttribute('aria-label', '下一个项目');
     nextHot.addEventListener('click', function () {
-      _activeJobIndex = (_activeJobIndex + 1) % wd.JOBS.length;
+      _activeJobIndex = (_activeJobIndex + 1) % jobs.length;
       _draftUids = [];
       renderCurrentView();
     });
@@ -574,10 +619,13 @@
       if (ex) { ex.remove(); return; }
       var pop = document.createElement('div');
       pop.className = 'rr-work-help-pop';
+      var isSootheV = venue.rewardType === 'soothe';
       pop.innerHTML =
         '<b>' + job.name + '</b> · ' + job.shortDesc + '<br/>' +
         '适配性格：' + job.recommendDetail + '<br/>' +
-        '仅心情满值绒绒可打工；带适配标签收益更高，时长越长食物越珍贵。';
+        (isSootheV
+          ? '心情 ≥ 60 即可打工，产出「手 / 手绢」；带适配标签收益更高，时长越长「手绢」概率越高。'
+          : '仅心情满值绒绒可打工，产出食物；带适配标签收益更高，时长越长食物越珍贵。');
       pop.addEventListener('click', function () { pop.remove(); });
       stage.appendChild(pop);
     });
@@ -589,23 +637,34 @@
 
     // 2. 按状态渲染中部与底部按钮
     if (st.status === 'completed' && st.record) {
-      // === 收益结算态（复用打工页面.png，展示收获了哪些食物） ===
+      // === 收益结算态（复用打工页面.png，按场馆展示收获的安抚道具或食物） ===
+      var rewards = st.record.rewards || [];
+      var isSootheRes = st.record.rewardType === 'soothe' || (rewards[0] && rewards[0].itemType === 'soothe');
       var rwPanel = document.createElement('div');
       rwPanel.className = 'rr-work-reward-panel';
       rwPanel.innerHTML =
-        '<div class="rr-work-reward-title">本次打工收获食物</div>' +
+        '<div class="rr-work-reward-title">' + (isSootheRes ? '本次打工收获安抚道具' : '本次打工收获食物') + '</div>' +
         '<div class="rr-work-reward-grid"></div>';
 
       var gridEl = rwPanel.querySelector('.rr-work-reward-grid');
-      var rewards = st.record.rewards || [];
       rewards.forEach(function (r) {
-        var food = fd ? fd.getFoodById(r.foodId) : null;
         var chip = document.createElement('div');
         chip.className = 'rr-work-reward-chip';
+        var spriteStyle = '';
+        var displayName = r.name || '';
+        if (isSootheRes) {
+          var sItem = wd.getSootheItemById(r.itemId || r.foodId);
+          spriteStyle = computeSootheCropStyle(sItem);
+          displayName = displayName || (sItem && sItem.name) || '安抚道具';
+        } else {
+          var food = fd ? fd.getFoodById(r.foodId) : null;
+          spriteStyle = computeFoodCropStyle(food);
+          displayName = displayName || (food && food.name) || '食物';
+        }
         chip.innerHTML =
-          '<div class="rr-work-reward-sprite" style="' + computeFoodCropStyle(food) + '"></div>' +
+          '<div class="rr-work-reward-sprite" style="' + spriteStyle + '"></div>' +
           '<div class="rr-work-reward-qty">×' + r.qty + '</div>' +
-          '<div class="rr-work-reward-name">' + (r.name || (food && food.name) || '食物') + '</div>';
+          '<div class="rr-work-reward-name">' + displayName + '</div>';
         gridEl.appendChild(chip);
       });
       stage.appendChild(rwPanel);
@@ -613,14 +672,14 @@
       var claimBtn = document.createElement('button');
       claimBtn.type = 'button';
       claimBtn.className = 'rr-work-main-btn';
-      claimBtn.textContent = '领取食物';
+      claimBtn.textContent = isSootheRes ? '领取道具' : '领取食物';
       claimBtn.addEventListener('click', function () {
         var res = wd.claimJobRewards(save, job.id);
         if (res.ok) {
           notifyPersist();
           playChimeSfx(true);
           var names = res.rewards.map(function (x) { return x.name + '×' + x.qty; }).join('、');
-          showToast('收获食物：' + names);
+          showToast((res.rewardType === 'soothe' ? '收获安抚道具：' : '收获食物：') + names);
           _view = 'menu';
           renderCurrentView();
         }
@@ -645,11 +704,21 @@
       midInfo.className = 'rr-work-job-mid-info';
       midInfo.innerHTML =
         '<div class="rr-work-cd-text">正在打工中 · 剩余 ' + wd.formatCountdown(st.remainingMs) + '</div>' +
-        '<button type="button" class="rr-work-early-btn">立即结业</button>';
-      midInfo.querySelector('.rr-work-early-btn').addEventListener('click', function () {
-        wd.finishJobEarly(save, job.id);
+        '<button type="button" class="rr-work-early-btn">中途离场</button>';
+      var confirmCancel = false;
+      var earlyBtn = midInfo.querySelector('.rr-work-early-btn');
+      earlyBtn.addEventListener('click', function () {
+        if (!confirmCancel) {
+          confirmCancel = true;
+          earlyBtn.textContent = '再点一次确认离场（无食物收益）';
+          earlyBtn.style.borderColor = '#FCA5A5';
+          earlyBtn.style.color = '#FECACA';
+          return;
+        }
+        wd.cancelJobEarly(save, job.id);
         notifyPersist();
-        playChimeSfx(false);
+        showToast('已中途离场，本次未获得食物收益');
+        _view = 'menu';
         renderCurrentView();
       });
       stage.appendChild(midInfo);
@@ -720,15 +789,17 @@
   function renderSelectView() {
     var wd = getWorkData();
     var save = getSave();
-    if (!wd || !save) return;
-    var ws = wd.ensureWorkState(save);
-    var job = wd.JOBS[_activeJobIndex] || wd.JOBS[0];
+    var venue = getActiveVenue();
+    if (!wd || !save || !venue) return;
+    var jobs = venue.jobs || [];
+    var remMin = wd.getVenueRemainingMin(save, venue.id);
+    var job = jobs[_activeJobIndex] || jobs[0];
     var candidates = wd.buildCandidateList(save, job.id);
     var candMap = {};
     candidates.forEach(function (c) { candMap[c.uid] = c; });
 
     _draftUids = _draftUids.filter(function (u) { return candMap[u] && candMap[u].eligible; });
-    var maxDur = Math.max(wd.MIN_DURATION_MINUTES, Math.min(wd.DAILY_LIMIT_MINUTES, ws.remainingMin));
+    var maxDur = Math.max(wd.MIN_DURATION_MINUTES, Math.min(wd.DAILY_LIMIT_MINUTES, remMin));
     _draftDuration = Math.max(wd.MIN_DURATION_MINUTES, Math.min(maxDur, _draftDuration));
 
     _rootEl.innerHTML = '';
@@ -772,9 +843,10 @@
         card.className = 'rr-work-pet-card' + (isSel ? ' is-selected' : '') + (!c.eligible ? ' is-disabled' : '');
 
         var tagText = c.matched ? '适配' : (c.tagText || '普通');
+        var minReqMood = typeof c.minMood === 'number' ? c.minMood : 100;
         var moodHtml = c.busyJobId
           ? '<span class="rr-work-pet-mood-low">打工中</span>'
-          : (c.mood >= 100
+          : (c.mood >= minReqMood
             ? SMILE_SVG
             : ('<span class="rr-work-pet-mood-low">心' + c.mood + '</span>'));
 
@@ -789,11 +861,11 @@
 
         card.addEventListener('click', function () {
           if (c.busyJobId) {
-            showToast(c.name + ' 正在其他岗位打工中');
+            showToast(c.name + ' 正在' + (c.busyVenueName || '其他岗位') + '打工中');
             return;
           }
-          if (c.mood < 100) {
-            showToast(c.name + ' 心情未满（' + c.mood + '/100），请先在庭院哄哄');
+          if (c.mood < minReqMood) {
+            showToast(c.name + ' 心情不足（' + c.mood + '/' + minReqMood + '），请先在庭院哄哄');
             return;
           }
           var idx = _draftUids.indexOf(c.uid);
@@ -825,9 +897,10 @@
     yieldEl.className = 'rr-work-sel-yield';
     yieldEl.textContent = '预计：' + preview.summaryText;
 
+    var isSootheTip = venue.rewardType === 'soothe';
     var tierTipEl = document.createElement('div');
     tierTipEl.className = 'rr-work-sel-tier-tip';
-    tierTipEl.textContent = '时长越长食物越珍贵（当前：' + preview.tierHint + '）';
+    tierTipEl.textContent = (isSootheTip ? '时长越长「手绢」概率越高（' : '时长越长食物越珍贵（') + preview.tierHint + '）';
 
     var sliderWrap = document.createElement('div');
     sliderWrap.className = 'rr-work-slider-wrap';
@@ -838,14 +911,14 @@
     slider.max = String(maxDur);
     slider.step = String(wd.STEP_MINUTES);
     slider.value = String(_draftDuration);
-    if (ws.remainingMin < wd.MIN_DURATION_MINUTES) slider.disabled = true;
+    if (remMin < wd.MIN_DURATION_MINUTES) slider.disabled = true;
 
     slider.addEventListener('input', function () {
       _draftDuration = Math.max(wd.MIN_DURATION_MINUTES, Math.min(maxDur, Number(slider.value) || 10));
       durValEl.textContent = String(_draftDuration);
       var pNow = wd.previewFoodYield(job.id, pickedCands, _draftDuration);
       yieldEl.textContent = '预计：' + pNow.summaryText;
-      tierTipEl.textContent = '时长越长食物越珍贵（当前：' + pNow.tierHint + '）';
+      tierTipEl.textContent = (isSootheTip ? '时长越长「手绢」概率越高（' : '时长越长食物越珍贵（') + pNow.tierHint + '）';
     });
     sliderWrap.appendChild(slider);
 
@@ -885,14 +958,14 @@
   }
 
   function renderLoadingView() {
-    var wd = getWorkData();
-    if (!wd || !_rootEl) return;
+    var venue = getActiveVenue();
+    if (!venue || !_rootEl) return;
     if (_loadingTimer) clearTimeout(_loadingTimer);
 
     _rootEl.innerHTML =
       '<div class="rr-work-loading-layer">' +
         '<div class="rr-work-loading-frame">' +
-          '<img class="rr-work-loading-img" src="' + wd.ASSETS.loadingImg + '" alt="美绒苑打工中" />' +
+          '<img class="rr-work-loading-img" src="' + venue.loadingImg + '" alt="' + venue.loadingAlt + '" />' +
         '</div>' +
       '</div>';
 
@@ -901,7 +974,7 @@
       if (!_isOpen) return;
       _view = 'menu';
       renderCurrentView();
-      showToast('已开始美绒苑打工，完成后可领取食物');
+      showToast('已开始' + venue.name + '打工，完成后可领取' + (venue.rewardLabel || '收益'));
     }, LOADING_DURATION_MS);
   }
 
@@ -912,11 +985,12 @@
       if (!_isOpen || !_rootEl) return;
       var wd = getWorkData();
       var save = getSave();
-      if (!wd || !save) return;
+      var jobs = getActiveJobs();
+      if (!wd || !save || !jobs.length) return;
 
       if (_view === 'menu') {
         var needsFullRender = false;
-        wd.JOBS.forEach(function (job) {
+        jobs.forEach(function (job) {
           var btn = _rootEl.querySelector('.rr-work-ui-btn[data-job-id="' + job.id + '"]');
           if (!btn) return;
           var st = wd.getJobRuntimeStatus(save, job.id);
@@ -933,7 +1007,7 @@
           renderMenuView();
         }
       } else if (_view === 'job') {
-        var job = wd.JOBS[_activeJobIndex];
+        var job = jobs[_activeJobIndex];
         if (!job) return;
         var stJob = wd.getJobRuntimeStatus(save, job.id);
         var cdEl = _rootEl.querySelector('.rr-work-cd-text');
@@ -958,6 +1032,7 @@
 
     ensureStyles();
     _opts = options || {};
+    _venueId = (_opts.venueId && typeof _opts.venueId === 'string') ? _opts.venueId : 'meirong';
     _isOpen = true;
     _view = 'menu';
     _activeJobIndex = 0;

@@ -1,9 +1,9 @@
 /**
- * 绒绒世界 · 美绒苑打工数据与性格适配/食物产出算法内核
+ * 绒绒世界 · 多场馆打工数据与性格适配/食物产出算法内核
  * (Milvus/rongrong_world_work_data.js)
  * 职责：
- * 1. 定义美绒苑 3 大打工项目（迎宾待客 / 按摩推拿 / 美毛护肤）与 16 型性格精准适配规则
- * 2. 管理每日 240 分钟可打工总额度、宠物满心情准入校验与「适配优先」排序算法
+ * 1. 统一注册多场馆（美绒苑 meirong / 驿站 yizhan）及各馆 3 大打工项目与 16 型性格精准适配规则
+ * 2. 管理分场馆每日 240 分钟可打工总额度（无感兼容旧存档）、跨场馆宠物互斥校验与「适配优先」排序
  * 3. 实现时长 × 性格适配食物掉落概率模型（有标签收益多、无标签收益少、时长越长高档食物概率越高）
  * 4. 负责开班、离线倒计时结业判定、食物入库 foodInventory 与打工心情消耗闭环
  */
@@ -27,50 +27,202 @@
     buttonUi: encodeAssetPath(WORK_ASSET_DIR + '按钮UI.png'),
     workPageBg: encodeAssetPath(WORK_ASSET_DIR + '打工页面.png'),
     selectPetBg: encodeAssetPath(WORK_ASSET_DIR + '选密探页面.png'),
-    loadingImg: encodeAssetPath(WORK_ASSET_DIR + '美绒苑打工loading.png')
+    loadingImg: encodeAssetPath(WORK_ASSET_DIR + '美绒苑打工loading.png'),
+    meirongLoadingImg: encodeAssetPath(WORK_ASSET_DIR + '美绒苑打工loading.png'),
+    yizhanLoadingImg: encodeAssetPath(WORK_ASSET_DIR + '驿站打工loading.png')
   };
 
   /**
-   * 美绒苑 3 大打工项目
+   * 安抚道具定义（美绒苑产出，供主页面「哄哄」有限消耗）
    */
-  var JOBS = [
+  var SOOTHE_ITEMS = [
     {
-      id: 'meirong_welcome',
-      name: '迎宾待客',
-      shortDesc: '笑眼迎客、招揽坊间贵宾',
-      recommendLabel: '元气活宝派',
-      recommendDetail: '迷人万人迷 / 气氛制造机 / 潮流引领者 / 天马行空派',
-      recommendedGroups: ['outgoing'],
-      recommendedTypes: ['out_charmer', 'out_entertain', 'out_trend', 'out_energetic'],
-      badgeColor: '#D95C4C'
+      id: 'sooth_hand',
+      name: '手',
+      tier: 1,
+      imageUrl: encodeAssetPath('绒绒/图片文件/安抚/手.png'),
+      srcW: 2688,
+      srcH: 1512,
+      crop: { x: 240, y: 400, w: 960, h: 768 },
+      initialQty: 5,
+      dailyFloor: 2,
+      moodGain: 25,
+      affectionGain: 5
     },
     {
-      id: 'meirong_massage',
-      name: '按摩推拿',
-      shortDesc: '软爪轻揉、舒缓倦意解乏',
-      recommendLabel: '随和治愈派',
-      recommendDetail: '温柔守护者 / 慢热小甜心 / 乐观小太阳 / 白日梦诗人',
-      recommendedGroups: ['easygoing'],
-      recommendedTypes: ['eas_buddy', 'eas_softie', 'eas_optimist', 'eas_dreamer'],
-      badgeColor: '#4E8E72'
-    },
-    {
-      id: 'meirong_grooming',
-      name: '美毛护肤',
-      shortDesc: '细梳绒毛、打理光泽仪容',
-      recommendLabel: '孤高独立 / 自信主导',
-      recommendDetail: '奇思妙想家 / 脑洞发明家 / 孤高思辨家 / 天生领袖',
-      recommendedGroups: ['independent', 'confident'],
-      recommendedTypes: ['ind_artist', 'con_designer', 'ind_thinker', 'con_leader'],
-      badgeColor: '#4F6D9A'
+      id: 'sooth_kerchief',
+      name: '手绢',
+      tier: 2,
+      imageUrl: encodeAssetPath('绒绒/图片文件/安抚/手绢.png'),
+      srcW: 2688,
+      srcH: 1512,
+      crop: { x: 1488, y: 352, w: 944, h: 872 },
+      initialQty: 2,
+      dailyFloor: 0,
+      moodGain: 45,
+      affectionGain: 10
     }
   ];
 
+  var SOOTHE_ITEM_MAP = {};
+  SOOTHE_ITEMS.forEach(function (it) { SOOTHE_ITEM_MAP[it.id] = it; });
+
+  function getSootheItemById(id) {
+    return SOOTHE_ITEM_MAP[id] || null;
+  }
+
+  function createInitialSootheInventory() {
+    var inv = {};
+    SOOTHE_ITEMS.forEach(function (it) { inv[it.id] = it.initialQty; });
+    return inv;
+  }
+
+  function sanitizeSootheInventory(raw) {
+    if (!raw || typeof raw !== 'object') return createInitialSootheInventory();
+    var inv = {};
+    SOOTHE_ITEMS.forEach(function (it) {
+      if (Object.prototype.hasOwnProperty.call(raw, it.id)) {
+        var n = Math.floor(Number(raw[it.id]));
+        inv[it.id] = Number.isFinite(n) && n >= 0 ? n : 0;
+      } else {
+        inv[it.id] = it.initialQty;
+      }
+    });
+    return inv;
+  }
+
+  function ensureSootheInventory(save, nowMs) {
+    if (!save || typeof save !== 'object') return createInitialSootheInventory();
+    save.sootheInventory = sanitizeSootheInventory(save.sootheInventory);
+    var today = getTodayKey(nowMs);
+    if (save.sootheDailyDate !== today) {
+      save.sootheDailyDate = today;
+      SOOTHE_ITEMS.forEach(function (it) {
+        if (it.dailyFloor > 0 && (save.sootheInventory[it.id] || 0) < it.dailyFloor) {
+          save.sootheInventory[it.id] = it.dailyFloor;
+        }
+      });
+    }
+    return save.sootheInventory;
+  }
+
+  /**
+   * 多场馆注册表（美绒苑：安抚道具产线 / 驿站：食物产线）
+   */
+  var VENUES = {
+    meirong: {
+      id: 'meirong',
+      name: '美绒苑',
+      rewardType: 'soothe',
+      rewardLabel: '安抚道具',
+      minMood: 60,
+      dailyLimitMin: DAILY_LIMIT_MINUTES,
+      loadingImg: ASSETS.meirongLoadingImg,
+      loadingAlt: '美绒苑打工中',
+      jobs: [
+        {
+          id: 'meirong_welcome',
+          venueId: 'meirong',
+          name: '迎宾待客',
+          shortDesc: '笑眼迎客、招揽坊间贵宾',
+          recommendLabel: '元气活宝派',
+          recommendDetail: '迷人万人迷 / 气氛制造机 / 潮流引领者 / 天马行空派',
+          recommendedGroups: ['outgoing'],
+          recommendedTypes: ['out_charmer', 'out_entertain', 'out_trend', 'out_energetic'],
+          badgeColor: '#D95C4C'
+        },
+        {
+          id: 'meirong_massage',
+          venueId: 'meirong',
+          name: '按摩推拿',
+          shortDesc: '软爪轻揉、舒缓倦意解乏',
+          recommendLabel: '随和治愈派',
+          recommendDetail: '温柔守护者 / 慢热小甜心 / 乐观小太阳 / 白日梦诗人',
+          recommendedGroups: ['easygoing'],
+          recommendedTypes: ['eas_buddy', 'eas_softie', 'eas_optimist', 'eas_dreamer'],
+          badgeColor: '#4E8E72'
+        },
+        {
+          id: 'meirong_grooming',
+          venueId: 'meirong',
+          name: '美毛护肤',
+          shortDesc: '细梳绒毛、打理光泽仪容',
+          recommendLabel: '孤高独立 / 自信主导',
+          recommendDetail: '奇思妙想家 / 脑洞发明家 / 孤高思辨家 / 天生领袖',
+          recommendedGroups: ['independent', 'confident'],
+          recommendedTypes: ['ind_artist', 'con_designer', 'ind_thinker', 'con_leader'],
+          badgeColor: '#4F6D9A'
+        }
+      ]
+    },
+    yizhan: {
+      id: 'yizhan',
+      name: '驿站',
+      rewardType: 'food',
+      rewardLabel: '食物',
+      minMood: 100,
+      dailyLimitMin: DAILY_LIMIT_MINUTES,
+      loadingImg: ASSETS.yizhanLoadingImg,
+      loadingAlt: '驿站打工中',
+      jobs: [
+        {
+          id: 'yizhan_guide',
+          venueId: 'yizhan',
+          name: '接引指路',
+          shortDesc: '热情迎送往来驿客、指引坊间去处',
+          recommendLabel: '元气活宝 / 随和治愈',
+          recommendDetail: '迷人万人迷 / 温柔守护者 / 潮流引领者 / 乐观小太阳',
+          recommendedGroups: ['outgoing', 'easygoing'],
+          recommendedTypes: ['out_charmer', 'eas_buddy', 'out_trend', 'eas_optimist'],
+          badgeColor: '#D95C4C'
+        },
+        {
+          id: 'yizhan_clean',
+          venueId: 'yizhan',
+          name: '洒扫出尘',
+          shortDesc: '拂拭驿馆梁柱尘埃、整理行囊厢房',
+          recommendLabel: '随和治愈 / 孤高独立',
+          recommendDetail: '慢热小甜心 / 奇思妙想家 / 孤高思辨家 / 洒脱自由人',
+          recommendedGroups: ['easygoing', 'independent'],
+          recommendedTypes: ['eas_softie', 'ind_artist', 'ind_thinker', 'ind_freespirit'],
+          badgeColor: '#4E8E72'
+        },
+        {
+          id: 'yizhan_guard',
+          venueId: 'yizhan',
+          name: '守宅护院',
+          shortDesc: '巡视门庭夜灯、守护驿站车马货箱',
+          recommendLabel: '自信主导 / 孤高独立',
+          recommendDetail: '天生领袖 / 冒险开拓者 / 犀利直肠子 / 独行实干家',
+          recommendedGroups: ['confident', 'independent'],
+          recommendedTypes: ['con_leader', 'con_adventurer', 'con_gogetter', 'ind_lonewolf'],
+          badgeColor: '#C9812C'
+        }
+      ]
+    }
+  };
+
+  var VENUE_IDS = Object.keys(VENUES);
+  var ALL_JOBS = [];
   var JOB_MAP = {};
-  JOBS.forEach(function (j) { JOB_MAP[j.id] = j; });
+
+  VENUE_IDS.forEach(function (vId) {
+    VENUES[vId].jobs.forEach(function (j) {
+      ALL_JOBS.push(j);
+      JOB_MAP[j.id] = j;
+    });
+  });
+
+  function getVenueById(venueId) {
+    return VENUES[venueId] || VENUES.meirong;
+  }
+
+  function getVenueJobs(venueId) {
+    return getVenueById(venueId).jobs;
+  }
 
   function getJobById(jobId) {
-    return JOB_MAP[jobId] || JOBS[0];
+    return JOB_MAP[jobId] || ALL_JOBS[0];
   }
 
   function getTodayKey(nowMs) {
@@ -81,10 +233,19 @@
     return y + '-' + m + '-' + day;
   }
 
+  function createDefaultVenueRemaining() {
+    var map = {};
+    VENUE_IDS.forEach(function (vId) {
+      map[vId] = VENUES[vId].dailyLimitMin || DAILY_LIMIT_MINUTES;
+    });
+    return map;
+  }
+
   function createDefaultWorkState(nowMs) {
     return {
       dailyDate: getTodayKey(nowMs),
       remainingMin: DAILY_LIMIT_MINUTES,
+      venueRemaining: createDefaultVenueRemaining(),
       totalCompleted: 0,
       jobs: {}
     };
@@ -99,15 +260,48 @@
     }
     var ws = save.workState;
     if (!ws.jobs || typeof ws.jobs !== 'object') ws.jobs = {};
+    // 兼容迁移旧版下划线 uid（如 cat_xxx -> cat:xxx），统一与背包/性格/庭院一致的冒号格式
+    Object.keys(ws.jobs).forEach(function (jKey) {
+      var rec = ws.jobs[jKey];
+      if (rec && Array.isArray(rec.petUids)) {
+        rec.petUids = rec.petUids.map(function (u) {
+          if (typeof u !== 'string' || u.indexOf(':') >= 0) return u;
+          if (u.indexOf('special_') === 0) return 'special:' + u.slice(8);
+          if (u.indexOf('dog_') === 0) return 'dog:' + u.slice(4);
+          if (u.indexOf('cat_') === 0) return 'cat:' + u.slice(4);
+          return u;
+        });
+      }
+    });
+
     if (ws.dailyDate !== today) {
       ws.dailyDate = today;
       ws.remainingMin = DAILY_LIMIT_MINUTES;
+      ws.venueRemaining = createDefaultVenueRemaining();
     } else {
-      var rem = Math.floor(Number(ws.remainingMin));
-      ws.remainingMin = Number.isFinite(rem) ? Math.max(0, Math.min(DAILY_LIMIT_MINUTES, rem)) : DAILY_LIMIT_MINUTES;
+      if (!ws.venueRemaining || typeof ws.venueRemaining !== 'object') {
+        ws.venueRemaining = createDefaultVenueRemaining();
+        // 无感迁移旧存档美绒苑剩余时长
+        var legacyRem = Math.floor(Number(ws.remainingMin));
+        if (Number.isFinite(legacyRem)) {
+          ws.venueRemaining.meirong = Math.max(0, Math.min(DAILY_LIMIT_MINUTES, legacyRem));
+        }
+      }
+      VENUE_IDS.forEach(function (vId) {
+        var limit = VENUES[vId].dailyLimitMin || DAILY_LIMIT_MINUTES;
+        var val = Math.floor(Number(ws.venueRemaining[vId]));
+        ws.venueRemaining[vId] = Number.isFinite(val) ? Math.max(0, Math.min(limit, val)) : limit;
+      });
+      ws.remainingMin = ws.venueRemaining.meirong;
     }
     ws.totalCompleted = Math.max(0, Math.floor(Number(ws.totalCompleted) || 0));
     return ws;
+  }
+
+  function getVenueRemainingMin(save, venueId, nowMs) {
+    var ws = ensureWorkState(save, nowMs);
+    var v = getVenueById(venueId);
+    return ws.venueRemaining[v.id];
   }
 
   /**
@@ -132,17 +326,23 @@
   }
 
   /**
-   * 收集玩家全部已拥有不重复宠物，附带心情值、在岗状态与性格适配度并按规则排序
+   * 收集玩家全部已拥有不重复宠物，附带心情值、跨场馆在岗状态与性格适配度并排序
    * 规则：性格适配且满心情在前 -> 普通满心情 -> 正在打工中 -> 心情未满（不可选）
    */
   function buildCandidateList(save, jobId) {
     var job = getJobById(jobId);
+    var venue = getVenueById(job.venueId);
+    var minMood = typeof venue.minMood === 'number' ? venue.minMood : 100;
     var ws = ensureWorkState(save);
     var busyMap = {};
     Object.keys(ws.jobs).forEach(function (jKey) {
       var rec = ws.jobs[jKey];
       if (rec && Array.isArray(rec.petUids)) {
-        rec.petUids.forEach(function (u) { busyMap[u] = jKey; });
+        var jInfo = JOB_MAP[jKey];
+        var vName = jInfo ? getVenueById(jInfo.venueId).name : '其他岗位';
+        rec.petUids.forEach(function (u) {
+          busyMap[u] = { jobId: jKey, venueName: vName };
+        });
       }
     });
 
@@ -156,7 +356,7 @@
         if (!col || (col.count || 0) <= 0) return;
         var pet = dataMod[getterName](rawId);
         if (!pet) return;
-        var uid = species + '_' + pet.id;
+        var uid = species + ':' + pet.id;
         if (seen[uid]) return;
         seen[uid] = true;
 
@@ -168,8 +368,10 @@
           : { typeId: 'eas_buddy', typeName: '温柔守护者', groupKey: 'easygoing', shortBadge: '治愈', color: '#4E8E72' };
 
         var matchInfo = evaluateJobMatch(job, pers);
-        var busyJobId = busyMap[uid] || null;
-        var eligible = mood >= 100 && !busyJobId;
+        var busyInfo = busyMap[uid] || null;
+        var busyJobId = busyInfo ? busyInfo.jobId : null;
+        var busyVenueName = busyInfo ? busyInfo.venueName : '';
+        var eligible = mood >= minMood && !busyJobId;
 
         list.push({
           uid: uid,
@@ -177,12 +379,14 @@
           pet: pet,
           name: species === 'special' ? pet.fullName : pet.shortName,
           mood: mood,
+          minMood: minMood,
           level: level,
           personality: pers,
           matched: matchInfo.matched,
           exactMatch: matchInfo.exact,
           tagText: matchInfo.tagText,
           busyJobId: busyJobId,
+          busyVenueName: busyVenueName,
           eligible: eligible
         });
       });
@@ -222,21 +426,34 @@
   }
 
   /**
-   * 预计收益计算（用于选密探页实时显示）
+   * 预计收益计算（自动按场馆区分安抚道具 vs 食物）
    */
   function previewFoodYield(jobId, selectedCandidates, durationMin) {
+    var job = getJobById(jobId);
+    var venue = getVenueById(job.venueId);
+    var isSoothe = venue.rewardType === 'soothe';
     var arr = Array.isArray(selectedCandidates) ? selectedCandidates : [];
     var matchedCount = arr.filter(function (c) { return c && c.matched; }).length;
     var normalCount = Math.max(0, arr.length - matchedCount);
     var prof = getDurationProfile(durationMin);
+    var m = Math.round(Number(durationMin) || 10);
+
+    var tierHint = prof.tierHint;
+    if (isSoothe) {
+      if (m >= 180) tierHint = '高概率手绢(75%) · 保底手绢';
+      else if (m >= 120) tierHint = '手绢为主(55%) · 保底手绢';
+      else if (m >= 60) tierHint = '手/手绢混产(35%手绢)';
+      else tierHint = '以「手」为主(15%手绢)';
+    }
 
     if (arr.length === 0) {
       return {
+        rewardType: venue.rewardType,
         totalCount: 0,
         matchedCount: 0,
         normalCount: 0,
         tierWeights: prof.weights,
-        tierHint: prof.tierHint,
+        tierHint: tierHint,
         moodCost: prof.moodCost,
         summaryText: '请选择宠物'
       };
@@ -245,17 +462,54 @@
     var matchMult = 0.85 + 0.45 * matchedCount + 0.10 * normalCount;
     var totalCount = Math.max(1, Math.round(prof.baseCount * matchMult));
     var bonusNote = matchedCount > 0 ? ('（适配+' + matchedCount + '）') : '（无适配）';
+    var unitLabel = isSoothe ? '份安抚道具' : '份食物';
 
     return {
+      rewardType: venue.rewardType,
       totalCount: totalCount,
       matchedCount: matchedCount,
       normalCount: normalCount,
       matchMult: Number(matchMult.toFixed(2)),
       tierWeights: prof.weights,
-      tierHint: prof.tierHint,
+      tierHint: tierHint,
       moodCost: prof.moodCost,
-      summaryText: '约 ' + totalCount + ' 份食物 ' + bonusNote
+      summaryText: '约 ' + totalCount + ' ' + unitLabel + ' ' + bonusNote
     };
+  }
+
+  /**
+   * 抽取美绒苑安抚道具收益（手 / 手绢）
+   */
+  function rollSootheRewards(jobId, selectedCandidates, durationMin) {
+    var preview = previewFoodYield(jobId, selectedCandidates, durationMin);
+    var count = Math.max(1, preview.totalCount);
+    var m = Math.round(Number(durationMin) || 10);
+    var kerchiefProb = m >= 180 ? 0.75 : (m >= 120 ? 0.55 : (m >= 60 ? 0.35 : 0.15));
+
+    var handQty = 0;
+    var kerchiefQty = 0;
+    for (var i = 0; i < count; i++) {
+      if (i === 0 && m >= 120) {
+        kerchiefQty += 1;
+      } else if (i === 0 && m >= 60 && preview.matchedCount >= 1) {
+        kerchiefQty += 1;
+      } else if (i === 1 && m >= 180 && preview.matchedCount >= 1) {
+        kerchiefQty += 1;
+      } else if (Math.random() < kerchiefProb) {
+        kerchiefQty += 1;
+      } else {
+        handQty += 1;
+      }
+    }
+
+    var res = [];
+    if (kerchiefQty > 0) {
+      res.push({ itemType: 'soothe', itemId: 'sooth_kerchief', name: '手绢', tier: 2, qty: kerchiefQty });
+    }
+    if (handQty > 0) {
+      res.push({ itemType: 'soothe', itemId: 'sooth_hand', name: '手', tier: 1, qty: handQty });
+    }
+    return res;
   }
 
   function pickTierByWeights(weights) {
@@ -286,7 +540,6 @@
     var picks = [];
     for (var i = 0; i < count; i++) {
       var tier = pickTierByWeights(weights);
-      // 阶梯保底：超长时且有适配宠，第 1 份必出 3 档珍馐；长时/中时有适配宠保底 2 档+
       if (i === 0 && m >= 180 && preview.matchedCount >= 1) {
         tier = 3;
       } else if (i === 0 && m >= 120 && tier < 2) {
@@ -299,7 +552,6 @@
       picks.push(picked);
     }
 
-    // 合并同名食物计数并按档位降序排列
     var map = {};
     picks.forEach(function (f) {
       if (!map[f.id]) {
@@ -333,19 +585,26 @@
     return { status: 'working', remainingMs: rem, record: rec };
   }
 
-  function hasAnyCompletedJob(save, nowMs) {
-    for (var i = 0; i < JOBS.length; i++) {
-      if (getJobRuntimeStatus(save, JOBS[i].id, nowMs).status === 'completed') return true;
+  /**
+   * 检查指定场馆（或全部场馆）是否存在已完成待领奖的打工项目
+   */
+  function hasAnyCompletedJob(save, venueId, nowMs) {
+    var list = (typeof venueId === 'string' && VENUES[venueId]) ? VENUES[venueId].jobs : ALL_JOBS;
+    var ts = typeof venueId === 'number' ? venueId : nowMs;
+    for (var i = 0; i < list.length; i++) {
+      if (getJobRuntimeStatus(save, list[i].id, ts).status === 'completed') return true;
     }
     return false;
   }
 
   /**
-   * 开始打工：校验并锁定宠物、扣除今日剩余时间、预生成食物收益
+   * 开始打工：校验并锁定宠物、扣除对应场馆今日剩余时间、预生成食物收益
    */
   function startJob(save, jobId, selectedUids, durationMin, nowMs) {
+    var job = getJobById(jobId);
+    var venueId = job.venueId || 'meirong';
     var ws = ensureWorkState(save, nowMs);
-    var st = getJobRuntimeStatus(save, jobId, nowMs);
+    var st = getJobRuntimeStatus(save, job.id, nowMs);
     if (st.status !== 'idle') {
       return { ok: false, reason: '该项目正在进行或待领奖' };
     }
@@ -353,12 +612,13 @@
     if (uids.length === 0) {
       return { ok: false, reason: '请至少选择 1 只绒绒' };
     }
-    var dur = Math.max(MIN_DURATION_MINUTES, Math.min(ws.remainingMin, Math.round(Number(durationMin) / STEP_MINUTES) * STEP_MINUTES));
-    if (ws.remainingMin < MIN_DURATION_MINUTES || dur < MIN_DURATION_MINUTES) {
-      return { ok: false, reason: '今日剩余可打工时间不足' };
+    var venueRem = ws.venueRemaining[venueId];
+    var dur = Math.max(MIN_DURATION_MINUTES, Math.min(venueRem, Math.round(Number(durationMin) / STEP_MINUTES) * STEP_MINUTES));
+    if (venueRem < MIN_DURATION_MINUTES || dur < MIN_DURATION_MINUTES) {
+      return { ok: false, reason: getVenueById(venueId).name + '今日剩余可打工时间不足' };
     }
 
-    var candidates = buildCandidateList(save, jobId);
+    var candidates = buildCandidateList(save, job.id);
     var candMap = {};
     candidates.forEach(function (c) { candMap[c.uid] = c; });
 
@@ -372,12 +632,19 @@
     }
 
     var now = nowMs || Date.now();
-    var rewards = rollFoodRewards(jobId, pickedCands, dur);
+    var venue = getVenueById(venueId);
+    var rewards = venue.rewardType === 'soothe'
+      ? rollSootheRewards(job.id, pickedCands, dur)
+      : rollFoodRewards(job.id, pickedCands, dur);
     var prof = getDurationProfile(dur);
 
-    ws.remainingMin = Math.max(0, ws.remainingMin - dur);
-    ws.jobs[jobId] = {
-      jobId: jobId,
+    ws.venueRemaining[venueId] = Math.max(0, venueRem - dur);
+    if (venueId === 'meirong') ws.remainingMin = ws.venueRemaining.meirong;
+
+    ws.jobs[job.id] = {
+      jobId: job.id,
+      venueId: venueId,
+      rewardType: venue.rewardType,
       petUids: pickedCands.map(function (c) { return c.uid; }),
       matchedCount: pickedCands.filter(function (c) { return c.matched; }).length,
       durationMin: dur,
@@ -387,12 +654,9 @@
       rewards: rewards
     };
 
-    return { ok: true, record: ws.jobs[jobId] };
+    return { ok: true, record: ws.jobs[job.id] };
   }
 
-  /**
-   * 立即结业（供玩家体验/测试完整结算流）
-   */
   function finishJobEarly(save, jobId, nowMs) {
     var ws = ensureWorkState(save, nowMs);
     var rec = ws.jobs[jobId];
@@ -402,8 +666,15 @@
   }
 
   /**
-   * 领取已完成打工的食物收益并结算宠物心情消耗
+   * 中途离场：立即释放参与绒绒并恢复岗位空闲，不发放任何食物收益
    */
+  function cancelJobEarly(save, jobId, nowMs) {
+    var ws = ensureWorkState(save, nowMs);
+    if (!ws.jobs || !ws.jobs[jobId]) return false;
+    delete ws.jobs[jobId];
+    return true;
+  }
+
   function claimJobRewards(save, jobId, nowMs) {
     var ws = ensureWorkState(save, nowMs);
     var st = getJobRuntimeStatus(save, jobId, nowMs);
@@ -411,22 +682,32 @@
       return { ok: false, reason: '尚未完成打工' };
     }
     var rec = st.record;
-    var fd = global.RongrongWorldFoodData;
-    if (!save.foodInventory || typeof save.foodInventory !== 'object') {
-      save.foodInventory = (fd && typeof fd.createInitialInventory === 'function')
-        ? fd.createInitialInventory()
-        : {};
+    var rewards = Array.isArray(rec.rewards) ? rec.rewards : [];
+    var isSootheReward = rec.rewardType === 'soothe' || (rewards[0] && rewards[0].itemType === 'soothe');
+    var totalItems = 0;
+
+    if (isSootheReward) {
+      var sinv = ensureSootheInventory(save, nowMs);
+      rewards.forEach(function (r) {
+        var key = r && (r.itemId || r.foodId);
+        if (!key || !r.qty) return;
+        sinv[key] = Math.max(0, Math.floor(Number(sinv[key]) || 0)) + r.qty;
+        totalItems += r.qty;
+      });
+    } else {
+      var fd = global.RongrongWorldFoodData;
+      if (!save.foodInventory || typeof save.foodInventory !== 'object') {
+        save.foodInventory = (fd && typeof fd.createInitialInventory === 'function')
+          ? fd.createInitialInventory()
+          : {};
+      }
+      rewards.forEach(function (r) {
+        if (!r || !r.foodId || !r.qty) return;
+        save.foodInventory[r.foodId] = Math.max(0, Math.floor(Number(save.foodInventory[r.foodId]) || 0)) + r.qty;
+        totalItems += r.qty;
+      });
     }
 
-    var rewards = Array.isArray(rec.rewards) ? rec.rewards : [];
-    var totalItems = 0;
-    rewards.forEach(function (r) {
-      if (!r || !r.foodId || !r.qty) return;
-      save.foodInventory[r.foodId] = Math.max(0, Math.floor(Number(save.foodInventory[r.foodId]) || 0)) + r.qty;
-      totalItems += r.qty;
-    });
-
-    // 结算参与宠物的心情消耗（闭环引导去庭院「哄哄」）
     var moodCost = Math.max(10, Math.floor(Number(rec.moodCost) || 15));
     if (!save.petMeta || typeof save.petMeta !== 'object') save.petMeta = {};
     (rec.petUids || []).forEach(function (uid) {
@@ -444,6 +725,7 @@
 
     return {
       ok: true,
+      rewardType: isSootheReward ? 'soothe' : 'food',
       rewards: rewards,
       totalItems: totalItems,
       moodCost: moodCost
@@ -462,26 +744,38 @@
   }
 
   var API = {
-    version: '1.0.0',
+    version: '2.0.0',
     DAILY_LIMIT_MINUTES: DAILY_LIMIT_MINUTES,
     MIN_DURATION_MINUTES: MIN_DURATION_MINUTES,
     STEP_MINUTES: STEP_MINUTES,
     MAX_DISPATCH_PETS: MAX_DISPATCH_PETS,
     ASSETS: ASSETS,
-    JOBS: JOBS,
+    SOOTHE_ITEMS: SOOTHE_ITEMS,
+    VENUES: VENUES,
+    JOBS: VENUES.meirong.jobs,
+    ALL_JOBS: ALL_JOBS,
+    getSootheItemById: getSootheItemById,
+    createInitialSootheInventory: createInitialSootheInventory,
+    sanitizeSootheInventory: sanitizeSootheInventory,
+    ensureSootheInventory: ensureSootheInventory,
+    getVenueById: getVenueById,
+    getVenueJobs: getVenueJobs,
     getJobById: getJobById,
     getTodayKey: getTodayKey,
     createDefaultWorkState: createDefaultWorkState,
     ensureWorkState: ensureWorkState,
+    getVenueRemainingMin: getVenueRemainingMin,
     evaluateJobMatch: evaluateJobMatch,
     buildCandidateList: buildCandidateList,
     getDurationProfile: getDurationProfile,
     previewFoodYield: previewFoodYield,
     rollFoodRewards: rollFoodRewards,
+    rollSootheRewards: rollSootheRewards,
     getJobRuntimeStatus: getJobRuntimeStatus,
     hasAnyCompletedJob: hasAnyCompletedJob,
     startJob: startJob,
     finishJobEarly: finishJobEarly,
+    cancelJobEarly: cancelJobEarly,
     claimJobRewards: claimJobRewards,
     formatCountdown: formatCountdown
   };
@@ -491,4 +785,3 @@
     module.exports = API;
   }
 })(typeof window !== 'undefined' ? window : globalThis);
-
