@@ -434,15 +434,15 @@
       });
     }
 
-    // 2. 右上角定向诱饵印章（完整保留原有功能）
+    // 2. 右上角营养液定向滴灌按钮
     var lureBtn = _stageEl.querySelector('.mg-dex-lure-btn');
     if (lureBtn) {
       var isLureActive = state.activeLure && state.activeLure.speciesId === sp.id;
-      var lureCost = spGot > 0 ? 80 : 120;
+      var activePct = isLureActive ? Math.round(((typeof state.activeLure.rate === 'number') ? state.activeLure.rate : 0.8) * 100) : 0;
       lureBtn.classList.toggle('is-active', !!isLureActive);
       lureBtn.textContent = isLureActive
-        ? ('诱饵中(' + state.activeLure.remaining + ')')
-        : ((state.lureTickets || 0) > 0 ? ('诱饵券(' + state.lureTickets + ')') : ('放置诱饵 ' + lureCost + '币'));
+        ? ('营养液' + activePct + '%(' + state.activeLure.remaining + ')')
+        : '使用营养液';
     }
 
     // 3. 宣纸 3 页主体内容

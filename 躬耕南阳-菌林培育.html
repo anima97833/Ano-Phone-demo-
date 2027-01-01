@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>躬耕南阳 · 菌林培育录</title>
-  <script src="Milvus/mushroom_dex_ui_engine.js?v=1795720000599"></script>
+  <script src="Milvus/mushroom_props_engine.js?v=1795720000615"></script>
+  <script src="Milvus/mushroom_dex_ui_engine.js?v=1795720000615"></script>
+  <script src="Milvus/mushroom_shop_recycle_engine.js?v=1795720000612"></script>
+  <script src="Milvus/mushroom_shop_ui_engine.js?v=1795720000612"></script>
+  <script src="Milvus/mushroom_basket_ui_engine.js?v=1795720000615"></script>
+  <script src="Milvus/mushroom_compost_ui_engine.js?v=1795720000611"></script>
+  <script src="Milvus/mushroom_dragon_data.js?v=1795720000615"></script>
+  <script src="Milvus/mushroom_dragon_engine.js?v=1795720000615"></script>
   <style>
     :root {
       --paper-bg: rgba(250, 246, 238, 0.92);
@@ -534,10 +541,54 @@
     .bottom-art-btn:active { transform: scale(0.92); }
     .bottom-art-btn--bailong {
       width: 68px;
-      cursor: default;
+      cursor: pointer;
       filter: brightness(1.22) contrast(1.04) saturate(1.12) drop-shadow(0 5px 10px rgba(28, 24, 18, 0.30));
     }
     .bottom-art-btn--dex { width: 70px; }
+    .bottom-right-art-cluster {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .bottom-art-btn--shop {
+      position: absolute;
+      right: -17px;
+      bottom: 60px;
+      width: 30px;
+      z-index: 3;
+    }
+    .compost-card-qty {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(94, 72, 52, 0.86);
+      color: #FAF3E3;
+      font-size: 10px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .compost-thumb-wrap {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .compost-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .compost-thumb-wrap img.stage-s { transform: scale(1.9); }
+    .compost-thumb-wrap img.stage-m { transform: scale(1.42); }
+    .compost-thumb-wrap img.stage-l { transform: scale(1.15); }
+    .compost-thumb-wrap img.stage-stunted { transform: scale(1.7); }
     .bottom-art-btn img {
       width: 100%;
       height: auto;
@@ -1392,7 +1443,7 @@
       transform: translateX(-50%) translateY(-8px);
       opacity: 0;
       pointer-events: none;
-      z-index: 160;
+      z-index: 320;
       padding: 6px 14px;
       border-radius: 999px;
       background: rgba(34, 42, 34, 0.9);
@@ -1695,7 +1746,7 @@
               </span>
               <span class="settings-row-val" id="label-map-name">青苔森庭</span>
             </button>
-            <div class="settings-compost-box" id="compost-basket">
+            <div class="settings-compost-box" id="compost-basket" role="button" tabindex="0" title="点击查看堆肥竹篓内的废弃蘑菇" style="cursor:pointer;">
               <div class="settings-compost-top">
                 <span class="settings-row-left">
                   <svg viewBox="0 0 24 24">
@@ -1704,6 +1755,7 @@
                   </svg>
                   <span id="compost-label">堆肥竹篓 · 0%</span>
                 </span>
+                <span class="settings-row-val" id="compost-view-hint">查看 ›</span>
               </div>
               <div class="compost-meter"><div class="compost-fill" id="compost-fill"></div></div>
             </div>
@@ -1798,10 +1850,15 @@
         <img src="躬耕南阳-背景/白龙-图标.png" alt="白龙" />
       </button>
 
-      <button class="bottom-art-btn bottom-art-btn--dex" id="btn-grimoire" type="button" title="菌子图鉴" aria-label="菌子图鉴">
-        <img src="躬耕南阳-背景/菌子图鉴-图标.png" alt="菌子图鉴" />
-        <span class="bottom-dex-badge num-mono" id="hud-dex">0/286</span>
-      </button>
+      <div class="bottom-right-art-cluster">
+        <button class="bottom-art-btn bottom-art-btn--shop" id="btn-shop" type="button" title="南阳商店" aria-label="南阳商店">
+          <img src="躬耕南阳-背景/商店系统/商店.png" alt="商店" />
+        </button>
+
+        <button class="bottom-art-btn bottom-art-btn--dex" id="btn-grimoire" type="button" title="菌子图鉴" aria-label="菌子图鉴">
+          <img src="躬耕南阳-背景/菌子图鉴-图标.png" alt="菌子图鉴" />
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1818,6 +1875,22 @@
         </button>
       </div>
       <div class="dex-body" id="basket-body"></div>
+    </div>
+  </div>
+
+  <!-- 堆肥竹篓（废弃蘑菇）查看弹窗 -->
+  <div class="modal-backdrop" id="compost-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">堆肥竹篓</div>
+          <div class="modal-sub" id="compost-summary">废弃菌子可用于商店「交换」页以物换物</div>
+        </div>
+        <button class="pill pill-paper pill-icon-only" id="btn-close-compost" type="button" title="关闭堆肥竹篓">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="dex-body" id="compost-body"></div>
     </div>
   </div>
 
@@ -2569,6 +2642,10 @@
         seq: 0,
         unlockedFiles: [],      // 已解锁文件名（286 图鉴去重统计）
         basket: [],             // 采菌收纳篮库存
+        compostBag: [],         // 堆肥竹篓内的废弃蘑菇（商店「交换」页唯一消耗来源）
+        shopState: { shopBag: { sweetPotato: 0, bullet: 0 }, recycleSlots: [], freeRefreshLeft: 4, refreshDate: '', exchangeSchemaVersion: 2 },
+        dragonState: { energy: 40, loadedAmmo: 0, starterGifted: false },
+        cultivationProps: { fert_common: 2, fert_epic: 0, nutr_common: 1, nutr_epic: 0 },
         mushrooms: [],
         lastSaveTime: Date.now()
       },
@@ -2709,6 +2786,10 @@
           seq: this.state.seq,
           unlockedFiles: this.state.unlockedFiles,
           basket: this.state.basket,
+          compostBag: this.state.compostBag,
+          shopState: this.state.shopState,
+          dragonState: this.state.dragonState,
+          cultivationProps: this.state.cultivationProps,
           cameraFrac: Camera.wrap(Camera.x) / Camera.periodW,
           lastSaveTime: Date.now(),
           mushrooms: this.state.mushrooms.map(m => ({
@@ -2776,6 +2857,16 @@
           this.state.seq = data.seq || 0;
           this.state.unlockedFiles = Array.isArray(data.unlockedFiles) ? data.unlockedFiles : [];
           this.state.basket = Array.isArray(data.basket) ? data.basket : [];
+          this.state.compostBag = Array.isArray(data.compostBag) ? data.compostBag : [];
+          this.state.shopState = (data.shopState && typeof data.shopState === 'object')
+            ? data.shopState
+            : { shopBag: { sweetPotato: 0, bullet: 0 }, recycleSlots: [], freeRefreshLeft: 4, refreshDate: '', exchangeSchemaVersion: 2 };
+          this.state.dragonState = (data.dragonState && typeof data.dragonState === 'object')
+            ? data.dragonState
+            : { energy: 40, loadedAmmo: 0, starterGifted: false };
+          this.state.cultivationProps = (window.MushroomPropsEngine && typeof window.MushroomPropsEngine.normalizeProps === 'function')
+            ? window.MushroomPropsEngine.normalizeProps(data.cultivationProps)
+            : (data.cultivationProps || { fert_common: 2, fert_epic: 0, nutr_common: 1, nutr_epic: 0 });
           this.state.lastSaveTime = data.lastSaveTime || Date.now();
           this.state.mushrooms = data.mushrooms;
           this._savedCameraFrac = typeof data.cameraFrac === 'number' ? data.cameraFrac : 0.1;
@@ -2976,7 +3067,7 @@
         const growMs = customGrowMs || this.calcSproutGrowMs(Boolean(forcedSpeciesId));
 
         let displayName = '幼菌';
-        let subtitle = `预计 ${Math.round(growMs / 1000)}s 破土 · 轻点浇水 -4s`;
+        let subtitle = `预计 ${Math.round(growMs / 1000)}s 破土 · 轻点施用化肥催熟`;
         if (forcedSpeciesId) {
           const sp = this.getSpeciesById(forcedSpeciesId);
           displayName = `${sp.name}杂交幼菌`;
@@ -3091,15 +3182,16 @@
       pickSpecies(forcedSpeciesId) {
         if (forcedSpeciesId) return this.getSpeciesById(forcedSpeciesId);
 
-        // 若有生效中的定向菌种诱饵：消耗 1 次，80% 概率定向分化为目标菌种
+        // 若有生效中的营养液定向：消耗 1 次，按低级 30% / 高级 80% 概率定向分化为目标菌种
         if (this.state.activeLure && this.state.activeLure.remaining > 0) {
           const lureSpId = this.state.activeLure.speciesId;
+          const lureRate = (typeof this.state.activeLure.rate === 'number') ? this.state.activeLure.rate : 0.80;
           this.state.activeLure.remaining--;
           if (this.state.activeLure.remaining <= 0) {
             this.state.activeLure = null;
           }
           this.updateHUD();
-          if (Math.random() < 0.80) {
+          if (Math.random() < lureRate) {
             return this.getSpeciesById(lureSpId);
           }
         }
@@ -3373,21 +3465,41 @@
       waterSprout(sprout) {
         const now = Date.now();
         this.focusMushroom(sprout.id);
-        if (sprout.lastWaterAt && now - sprout.lastWaterAt < WATER_COOLDOWN_MS) {
-          const sx = Camera.worldToScreenX(sprout.worldX);
-          const sy = Camera.worldToScreenY(sprout.normY) - 62 * Camera.zoom;
-          this.spawnFloatingFX(sx, sy, '吸收水分中...', '#6B7280');
+        const remainSec = Math.max(1, Math.ceil((sprout.matureAt - now) / 1000));
+        if (!window.MushroomPropsEngine || typeof window.MushroomPropsEngine.openFertilizePicker !== 'function') {
+          this.showToast('培育道具模块加载中，请稍候');
           return;
         }
-        sprout.lastWaterAt = now;
-        sprout.matureAt -= WATER_REDUCE_MS;
-        SoundFX.water();
-        const sx = Camera.worldToScreenX(sprout.worldX);
-        const sy = Camera.worldToScreenY(sprout.normY) - 62 * Camera.zoom;
-        this.spawnFloatingFX(sx, sy, '浇水加速 -4s', '#047857');
-        if (now >= sprout.matureAt) {
-          this.differentiateSprout(sprout);
+        if (!this.state.cultivationProps) {
+          this.state.cultivationProps = window.MushroomPropsEngine.createDefaultProps();
         }
+        window.MushroomPropsEngine.openFertilizePicker({
+          remainSec,
+          props: this.state.cultivationProps,
+          onSelect: (propId, propMeta) => {
+            const liveSprout = this.state.mushrooms.find(x => x.id === sprout.id && x.type === 'sprout');
+            if (!liveSprout || !propMeta) return;
+            const curCnt = this.state.cultivationProps[propId] || 0;
+            if (curCnt <= 0) {
+              this.showToast(`「${propMeta.name}」不足，请前往左下角「白龙」星空狩猎获取`);
+              return;
+            }
+            this.state.cultivationProps[propId] = curCnt - 1;
+            liveSprout.matureAt -= (propMeta.reduceMs || 8000);
+            SoundFX.water();
+            const sx = Camera.worldToScreenX(liveSprout.worldX);
+            const sy = Camera.worldToScreenY(liveSprout.normY) - 62 * Camera.zoom;
+            const fxLabel = propMeta.tier === 'epic' ? `${propMeta.name} 瞬间催熟！` : `${propMeta.name} -${Math.round(propMeta.reduceMs / 1000)}s`;
+            this.spawnFloatingFX(sx, sy, fxLabel, propMeta.tier === 'epic' ? '#B45309' : '#047857');
+            this.scheduleSave();
+            if (window.MushroomBasketUIEngine && window.MushroomBasketUIEngine.isOpen && window.MushroomBasketUIEngine.isOpen()) {
+              window.MushroomBasketUIEngine.render();
+            }
+            if (Date.now() >= liveSprout.matureAt) {
+              this.differentiateSprout(liveSprout);
+            }
+          }
+        });
       },
 
       executeMerge(a, b) {
@@ -3461,8 +3573,25 @@
       compostMushroom(m) {
         const energyGain = m.stage === 'stunted' ? 35 : (m.stage === 'l' ? 50 : 25);
         const name = m.displayName;
+        const sp = m.speciesId ? this.getSpeciesById(m.speciesId) : null;
 
         this.removeMushroomById(m.id);
+        if (!Array.isArray(this.state.compostBag)) this.state.compostBag = [];
+        if (m.file && m.stage !== 'sprout') {
+          this.state.seq++;
+          this.state.compostBag.push({
+            id: `cmp_${Date.now()}_${this.state.seq}`,
+            speciesId: m.speciesId || (sp ? sp.id : ''),
+            speciesName: sp ? sp.name : (m.speciesName || ''),
+            variantId: m.variantId || '',
+            rarity: m.rarity || 'common',
+            stage: m.stage || 's',
+            file: m.file,
+            displayName: name || m.file.replace(/\.png$/, ''),
+            subtitle: m.subtitle || '',
+            compostedAt: Date.now()
+          });
+        }
         SoundFX.compost();
 
         if (!this.state.fertileReady) {
@@ -3473,7 +3602,7 @@
           }
         }
 
-        this.spawnFloatingFX(Camera.viewportW * 0.5, Camera.viewportH - 96, `堆肥 ${name} +${energyGain}% 养分`, '#5E9E46');
+        this.spawnFloatingFX(Camera.viewportW * 0.5, Camera.viewportH - 96, `收入堆肥竹篓 · +${energyGain}% 养分`, '#5E9E46');
         this.updateHUD();
         this.updateCompostUI();
         this.renderMinimapDots();
@@ -3570,7 +3699,7 @@
             const remain = Math.max(1, Math.ceil((m.matureAt - now) / 1000));
             const densityPct = Math.round((this.state.mushrooms.length / Math.max(1, this.state.maxCapacity)) * 100);
             document.getElementById('focus-sub').textContent =
-              `剩余 ${remain}s 破土 · 菌林密度 ${densityPct}% · 轻点浇水 -4s`;
+              `剩余 ${remain}s 破土 · 菌林密度 ${densityPct}% · 轻点施用化肥催熟`;
           }
         }
 
@@ -3829,6 +3958,20 @@
           SoundFX.click();
           this.openGrimoire();
         });
+        const shopBtn = document.getElementById('btn-shop');
+        if (shopBtn) {
+          shopBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openShop('grocery');
+          });
+        }
+        const bailongBtn = document.getElementById('btn-bailong');
+        if (bailongBtn) {
+          bailongBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openDragonMode();
+          });
+        }
         document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
           e.stopPropagation();
           SoundFX.toggleMute();
@@ -3869,6 +4012,29 @@
           SoundFX.click();
           this.openBasketModal();
         });
+        const compostBox = document.getElementById('compost-basket');
+        if (compostBox) {
+          compostBox.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const spop = document.getElementById('settings-popover');
+            if (spop) spop.classList.remove('is-open');
+            SoundFX.click();
+            this.openCompostModal();
+          });
+        }
+        const closeCompostBtn = document.getElementById('btn-close-compost');
+        if (closeCompostBtn) {
+          closeCompostBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.closeCompostModal();
+          });
+        }
+        const compostModalEl = document.getElementById('compost-modal');
+        if (compostModalEl) {
+          compostModalEl.addEventListener('click', (e) => {
+            if (e.target.id === 'compost-modal') this.closeCompostModal();
+          });
+        }
         document.getElementById('btn-close-basket').addEventListener('click', (e) => {
           e.stopPropagation();
           this.closeBasketModal();
@@ -3914,15 +4080,18 @@
       updateHUD() {
         document.getElementById('hud-count').textContent = `${this.state.mushrooms.length}/${this.state.maxCapacity}`;
         document.getElementById('hud-coins').textContent = this.state.coins;
-        document.getElementById('hud-dex').textContent = `${this.state.unlockedFiles.length}/${MUSHROOM_MANIFEST.totalAssets}`;
+        const dexEl = document.getElementById('hud-dex');
+        if (dexEl) dexEl.textContent = `${this.state.unlockedFiles.length}/${MUSHROOM_MANIFEST.totalAssets}`;
         document.getElementById('harvest-count').textContent = this.state.basket.length;
 
         const lureRow = document.getElementById('hud-lure-row');
         const lureText = document.getElementById('hud-lure-text');
         if (this.state.activeLure && this.state.activeLure.remaining > 0) {
           const sp = this.getSpeciesById(this.state.activeLure.speciesId);
+          const ratePct = Math.round(((typeof this.state.activeLure.rate === 'number') ? this.state.activeLure.rate : 0.8) * 100);
+          const lureLabel = this.state.activeLure.name || (ratePct >= 80 ? '珍品营养液' : '凡品营养液');
           lureRow.style.display = 'flex';
-          lureText.textContent = `${sp.name}定向诱饵 · 剩余 ${this.state.activeLure.remaining} 株`;
+          lureText.textContent = `${sp.name} · ${lureLabel}(${ratePct}%) · 剩 ${this.state.activeLure.remaining} 株`;
         } else {
           lureRow.style.display = 'none';
         }
@@ -4426,6 +4595,253 @@
         };
       },
 
+      openDragonMode() {
+        if (!window.MushroomDragonEngine || typeof window.MushroomDragonEngine.open !== 'function') {
+          this.showToast('白龙系统加载中，请稍候');
+          return;
+        }
+        const ensureShopBag = () => {
+          if (!this.state.shopState || typeof this.state.shopState !== 'object') {
+            this.state.shopState = { shopBag: { sweetPotato: 0, bullet: 0 }, recycleSlots: [], freeRefreshLeft: 4, refreshDate: '', exchangeSchemaVersion: 2 };
+          }
+          if (!this.state.shopState.shopBag || typeof this.state.shopState.shopBag !== 'object') {
+            this.state.shopState.shopBag = { sweetPotato: 0, bullet: 0 };
+          }
+          return this.state.shopState.shopBag;
+        };
+        window.MushroomDragonEngine.open({
+          getDragonState: () => {
+            if (!this.state.dragonState || typeof this.state.dragonState !== 'object') {
+              this.state.dragonState = { energy: 40, loadedAmmo: 0, starterGifted: false };
+            }
+            return this.state.dragonState;
+          },
+          getShopBag: () => ensureShopBag(),
+          consumeSweetPotato: (n) => {
+            const bag = ensureShopBag();
+            const need = Math.max(1, Number(n) || 1);
+            if ((bag.sweetPotato || 0) < need) return false;
+            bag.sweetPotato -= need;
+            this.scheduleSave();
+            return true;
+          },
+          consumeBullet: (n) => {
+            const bag = ensureShopBag();
+            const need = Math.max(1, Number(n) || 1);
+            if ((bag.bullet || 0) < need) return false;
+            bag.bullet -= need;
+            this.scheduleSave();
+            return true;
+          },
+          addCultivationProp: (propId, qty) => {
+            const add = Math.max(0, Math.round(Number(qty) || 0));
+            if (add <= 0 || !propId) return;
+            if (!this.state.cultivationProps) {
+              this.state.cultivationProps = (window.MushroomPropsEngine && window.MushroomPropsEngine.createDefaultProps)
+                ? window.MushroomPropsEngine.createDefaultProps()
+                : { fert_common: 0, fert_epic: 0, nutr_common: 0, nutr_epic: 0 };
+            }
+            this.state.cultivationProps[propId] = (this.state.cultivationProps[propId] || 0) + add;
+            this.scheduleSave();
+            if (window.MushroomBasketUIEngine && window.MushroomBasketUIEngine.isOpen && window.MushroomBasketUIEngine.isOpen()) {
+              window.MushroomBasketUIEngine.render();
+            }
+          },
+          getSpeciesList: () => MUSHROOM_MANIFEST.species,
+          getAssetUrl: (file) => this.getAssetUrl(file),
+          playClick: () => SoundFX.click(),
+          playPop: (isBig) => SoundFX.pop(Boolean(isBig)),
+          playSuccess: () => SoundFX.merge(false),
+          showToast: (msg) => this.showToast(msg),
+          save: () => this.scheduleSave()
+        });
+      },
+
+      openShop(defaultTab = 'grocery') {
+        if (!window.MushroomShopUIEngine || typeof window.MushroomShopUIEngine.open !== 'function') {
+          this.showToast('商店模块加载中，请稍候');
+          return;
+        }
+        if (!this._shopEngineInited) {
+          this._shopEngineInited = true;
+          window.MushroomShopUIEngine.init({
+            getShopState: () => {
+              if (!this.state.shopState || typeof this.state.shopState !== 'object') {
+                this.state.shopState = { shopBag: { sweetPotato: 0, bullet: 0 }, recycleSlots: [], freeRefreshLeft: 4, refreshDate: '' };
+              }
+              return this.state.shopState;
+            },
+            getCoins: () => this.state.coins,
+            spendCoins: (amount) => {
+              if (this.state.coins < amount) return false;
+              this.state.coins -= amount;
+              this.updateHUD();
+              this.scheduleSave();
+              return true;
+            },
+            addCoins: (amount) => {
+              const add = Math.max(0, Math.round(Number(amount) || 0));
+              if (add <= 0) return;
+              this.state.coins += add;
+              this.updateHUD();
+              this.scheduleSave();
+            },
+            getRecyclableStockList: () => {
+              const map = new Map();
+              const addEntry = (item) => {
+                if (!item || !item.file || item.stage === 'sprout') return;
+                const existing = map.get(item.file);
+                if (existing) {
+                  existing.count++;
+                } else {
+                  const sp = item.speciesId ? this.getSpeciesById(item.speciesId) : null;
+                  map.set(item.file, {
+                    speciesId: item.speciesId || (sp ? sp.id : ''),
+                    speciesName: item.speciesName || (sp ? sp.name : ''),
+                    variantId: item.variantId || '',
+                    rarity: item.rarity || 'common',
+                    stage: item.stage || 's',
+                    file: item.file,
+                    displayName: item.displayName || item.file.replace(/\.png$/, ''),
+                    count: 1
+                  });
+                }
+              };
+              (this.state.compostBag || []).forEach(addEntry);
+              (this.state.basket || []).forEach(addEntry);
+              return Array.from(map.values());
+            },
+            consumeRecyclableMushroom: (file, qty) => {
+              const need = Math.max(1, Number(qty) || 1);
+              const compost = Array.isArray(this.state.compostBag) ? this.state.compostBag : [];
+              const basket = Array.isArray(this.state.basket) ? this.state.basket : [];
+              let total = 0;
+              for (const it of compost) { if (it && it.file === file) total++; }
+              for (const it of basket) { if (it && it.file === file) total++; }
+              if (total < need) return false;
+
+              let remain = need;
+              // 优先扣堆肥竹篓，不足再扣收纳篮
+              for (let i = compost.length - 1; i >= 0 && remain > 0; i--) {
+                if (compost[i] && compost[i].file === file) {
+                  compost.splice(i, 1);
+                  remain--;
+                }
+              }
+              for (let i = basket.length - 1; i >= 0 && remain > 0; i--) {
+                if (basket[i] && basket[i].file === file) {
+                  basket.splice(i, 1);
+                  remain--;
+                }
+              }
+              this.updateHUD();
+              this.updateCompostUI();
+              if (window.MushroomCompostUIEngine && window.MushroomCompostUIEngine.isOpen && window.MushroomCompostUIEngine.isOpen()) {
+                window.MushroomCompostUIEngine.render();
+              }
+              if (window.MushroomBasketUIEngine && window.MushroomBasketUIEngine.isOpen && window.MushroomBasketUIEngine.isOpen()) {
+                window.MushroomBasketUIEngine.render();
+              }
+              this.scheduleSave();
+              return true;
+            },
+            getSpeciesList: () => MUSHROOM_MANIFEST.species,
+            getUnlockedFiles: () => this.state.unlockedFiles,
+            getAssetUrl: (file) => this.getAssetUrl(file),
+            getActiveOrderFiles: () => {
+              const out = [];
+              (this.state.orders || []).forEach(o => {
+                if (o && Array.isArray(o.items)) {
+                  o.items.forEach(it => { if (it && it.file) out.push(it.file); });
+                }
+              });
+              return out;
+            },
+            getCompostStock: (file) => {
+              const bag = Array.isArray(this.state.compostBag) ? this.state.compostBag : [];
+              let n = 0;
+              for (const it of bag) {
+                if (it && it.file === file) n++;
+              }
+              return n;
+            },
+            getCompostStockList: () => {
+              const bag = Array.isArray(this.state.compostBag) ? this.state.compostBag : [];
+              const map = new Map();
+              bag.forEach((item) => {
+                if (!item || !item.file || item.stage === 'sprout') return;
+                const existing = map.get(item.file);
+                if (existing) {
+                  existing.count++;
+                } else {
+                  const sp = item.speciesId ? this.getSpeciesById(item.speciesId) : null;
+                  map.set(item.file, {
+                    speciesId: item.speciesId || (sp ? sp.id : ''),
+                    speciesName: item.speciesName || (sp ? sp.name : ''),
+                    variantId: item.variantId || '',
+                    rarity: item.rarity || 'common',
+                    stage: item.stage || 's',
+                    file: item.file,
+                    displayName: item.displayName || item.file.replace(/\.png$/, ''),
+                    count: 1
+                  });
+                }
+              });
+              return Array.from(map.values());
+            },
+            consumeCompostMushroom: (file, qty) => {
+              if (!Array.isArray(this.state.compostBag)) return false;
+              let available = 0;
+              for (const it of this.state.compostBag) {
+                if (it && it.file === file) available++;
+              }
+              if (available < qty) return false;
+              let remain = qty;
+              for (let i = this.state.compostBag.length - 1; i >= 0 && remain > 0; i--) {
+                if (this.state.compostBag[i] && this.state.compostBag[i].file === file) {
+                  this.state.compostBag.splice(i, 1);
+                  remain--;
+                }
+              }
+              this.updateCompostUI();
+              if (window.MushroomCompostUIEngine && window.MushroomCompostUIEngine.isOpen && window.MushroomCompostUIEngine.isOpen()) {
+                window.MushroomCompostUIEngine.render();
+              }
+              if (document.getElementById('compost-modal')?.classList.contains('is-open')) {
+                this.renderCompostModal();
+              }
+              this.scheduleSave();
+              return true;
+            },
+            grantMushroom: (item, qty) => {
+              const count = Math.max(1, Number(qty) || 1);
+              for (let i = 0; i < count; i++) {
+                this.state.seq++;
+                this.state.basket.push({
+                  id: `bsk_shop_${Date.now()}_${this.state.seq}`,
+                  speciesId: item.speciesId,
+                  variantId: item.variantId,
+                  rarity: item.rarity || 'common',
+                  stage: item.stage || 's',
+                  file: item.file,
+                  displayName: item.displayName || item.file.replace(/\.png$/, ''),
+                  subtitle: `${item.speciesName || ''} · ${RARITY_LABEL[item.rarity] || '凡品'} · ${STAGE_LABEL[item.stage] || ''}`,
+                  collectedAt: Date.now()
+                });
+              }
+              this.recordUnlock(item.file, item.rarity || 'common', item.stage || 's');
+              this.updateHUD();
+              this.scheduleSave();
+            },
+            playClick: () => SoundFX.click(),
+            playSuccess: () => SoundFX.merge(false),
+            showToast: (msg) => this.showToast(msg),
+            save: () => this.scheduleSave()
+          });
+        }
+        window.MushroomShopUIEngine.open(defaultTab);
+      },
+
       openGrimoire() {
         if (window.MushroomDexUIEngine && typeof window.MushroomDexUIEngine.open === 'function') {
           window.MushroomDexUIEngine.open(this.getDexEngineContext());
@@ -4450,27 +4866,40 @@
 
       activateLure(spId) {
         const sp = this.getSpeciesById(spId);
-        const discovered = this.countSpeciesUnlocked(sp) > 0;
-        const hasTicket = (this.state.lureTickets || 0) > 0;
-        const cost = discovered ? 80 : 120;
-
-        if (hasTicket) {
-          this.state.lureTickets--;
-        } else {
-          if (this.state.coins < cost) {
-            this.showToast(`放置「${sp.name}」诱饵需要 ${cost} 孢子币`);
-            return;
-          }
-          this.state.coins -= cost;
+        if (!sp) return;
+        if (!window.MushroomPropsEngine || typeof window.MushroomPropsEngine.openNutrientPicker !== 'function') {
+          this.showToast('培育道具模块加载中，请稍候');
+          return;
         }
-        this.state.activeLure = { speciesId: sp.id, remaining: 3 };
-        SoundFX.upgrade();
-        this.updateHUD();
-        this.renderGrimoire();
-        this.scheduleSave();
-        this.showToast(hasTicket
-          ? `已使用免费诱饵券放置「${sp.name}」诱饵（余 ${this.state.lureTickets} 张）`
-          : `已放置「${sp.name}」定向诱饵（后续 3 株幼菌 80% 归属该菌种）`);
+        if (!this.state.cultivationProps) {
+          this.state.cultivationProps = window.MushroomPropsEngine.createDefaultProps();
+        }
+        window.MushroomPropsEngine.openNutrientPicker({
+          speciesName: sp.name,
+          props: this.state.cultivationProps,
+          onSelect: (propId, propMeta) => {
+            if (!propMeta) return;
+            const curCnt = this.state.cultivationProps[propId] || 0;
+            if (curCnt <= 0) {
+              this.showToast(`「${propMeta.name}」不足，请前往左下角「白龙」星空狩猎获取`);
+              return;
+            }
+            this.state.cultivationProps[propId] = curCnt - 1;
+            const rate = typeof propMeta.rate === 'number' ? propMeta.rate : 0.3;
+            this.state.activeLure = {
+              speciesId: sp.id,
+              remaining: propMeta.charges || 3,
+              rate,
+              tier: propMeta.tier || 'common',
+              name: propMeta.name
+            };
+            SoundFX.upgrade();
+            this.updateHUD();
+            this.renderGrimoire();
+            this.scheduleSave();
+            this.showToast(`已对「${sp.name}」滴灌${propMeta.name}（后续 3 株 ${Math.round(rate * 100)}% 归属该菌种）`);
+          }
+        });
       },
 
       renderGrimoire() {
@@ -4759,12 +5188,56 @@
         requestAnimationFrame(step);
       },
 
+      ensureBasketUIEngine() {
+        if (!window.MushroomBasketUIEngine || typeof window.MushroomBasketUIEngine.init !== 'function') return false;
+        if (!this._basketEngineInited) {
+          this._basketEngineInited = true;
+          window.MushroomBasketUIEngine.init({
+            getBasketItems: () => this.state.basket || [],
+            getCultivationProps: () => this.state.cultivationProps || { fert_common: 0, fert_epic: 0, nutr_common: 0, nutr_epic: 0 },
+            onGoDex: () => this.openGrimoire(),
+            onGoDragon: () => this.openDragonMode(),
+            getActiveOrderFiles: () => {
+              const out = [];
+              (this.state.orders || []).forEach(o => {
+                if (o && Array.isArray(o.items)) {
+                  o.items.forEach(it => { if (it && it.file) out.push(it.file); });
+                }
+              });
+              return out;
+            },
+            getAssetUrl: (file) => this.getAssetUrl(file),
+            getRarityLabel: (r) => RARITY_LABEL[r] || '凡品',
+            getStageLabel: (s) => STAGE_LABEL[s] || '',
+            isInHost: () => Boolean(window.parent && window.parent !== window),
+            playClick: () => SoundFX.click(),
+            onPlaceBack: (id) => this.placeBackFromBasket(id),
+            onCompost: (id) => this.compostFromBasket(id),
+            onPoster: (id) => this.openPosterForBasketItem(id),
+            onBackpack: (item) => {
+              if (item && window.MushroomGardenHostBridge) window.MushroomGardenHostBridge.saveToBackpack(item);
+            },
+            onForward: (item) => {
+              if (item && window.MushroomGardenHostBridge) window.MushroomGardenHostBridge.forwardToChat(item);
+            }
+          });
+        }
+        return true;
+      },
+
       openBasketModal() {
+        if (this.ensureBasketUIEngine()) {
+          window.MushroomBasketUIEngine.open('mushrooms');
+          return;
+        }
         document.getElementById('basket-modal').classList.add('is-open');
         this.renderBasketModal();
       },
 
       closeBasketModal() {
+        if (window.MushroomBasketUIEngine && window.MushroomBasketUIEngine.isOpen && window.MushroomBasketUIEngine.isOpen()) {
+          window.MushroomBasketUIEngine.close();
+        }
         document.getElementById('basket-modal').classList.remove('is-open');
       },
 
@@ -4826,7 +5299,144 @@
         this.renderPosterCanvas(item);
       },
 
+      compostFromBasket(basketItemId) {
+        const idx = this.state.basket.findIndex(x => x.id === basketItemId);
+        if (idx === -1) return;
+        const [item] = this.state.basket.splice(idx, 1);
+        const energyGain = item.stage === 'stunted' ? 35 : (item.stage === 'l' ? 50 : 25);
+        if (!Array.isArray(this.state.compostBag)) this.state.compostBag = [];
+        this.state.seq++;
+        const sp = item.speciesId ? this.getSpeciesById(item.speciesId) : null;
+        this.state.compostBag.push({
+          id: `cmp_${Date.now()}_${this.state.seq}`,
+          speciesId: item.speciesId || (sp ? sp.id : ''),
+          speciesName: sp ? sp.name : (item.speciesName || ''),
+          variantId: item.variantId || '',
+          rarity: item.rarity || 'common',
+          stage: item.stage || 's',
+          file: item.file,
+          displayName: item.displayName || item.file.replace(/\.png$/, ''),
+          subtitle: item.subtitle || '',
+          compostedAt: Date.now()
+        });
+        if (!this.state.fertileReady) {
+          this.state.compostEnergy = Math.min(100, this.state.compostEnergy + energyGain);
+          if (this.state.compostEnergy >= 100) {
+            this.state.fertileReady = true;
+          }
+        }
+        SoundFX.compost();
+        this.updateHUD();
+        this.updateCompostUI();
+        this.renderBasketModal();
+        this.scheduleSave();
+        this.showToast(`已将「${item.displayName}」投入堆肥竹篓`);
+      },
+
+      ensureCompostUIEngine() {
+        if (!window.MushroomCompostUIEngine || typeof window.MushroomCompostUIEngine.init !== 'function') return false;
+        if (!this._compostEngineInited) {
+          this._compostEngineInited = true;
+          window.MushroomCompostUIEngine.init({
+            getCompostItems: () => Array.isArray(this.state.compostBag) ? this.state.compostBag : [],
+            getCompostEnergyInfo: () => ({
+              energy: this.state.compostEnergy || 0,
+              fertileReady: Boolean(this.state.fertileReady)
+            }),
+            getShopExchangeFiles: () => {
+              const slots = (this.state.shopState && Array.isArray(this.state.shopState.recycleSlots))
+                ? this.state.shopState.recycleSlots
+                : [];
+              return slots.filter(s => s && !s.traded && s.cost && s.cost.file).map(s => s.cost.file);
+            },
+            getAssetUrl: (file) => this.getAssetUrl(file),
+            getRarityLabel: (r) => RARITY_LABEL[r] || '凡品',
+            getStageLabel: (s) => STAGE_LABEL[s] || '',
+            playClick: () => SoundFX.click(),
+            onGoExchange: () => {
+              this.closeCompostModal();
+              this.openShop('exchange');
+            },
+            onDiscardOne: (file) => this.discardFromCompost(file)
+          });
+        }
+        return true;
+      },
+
+      discardFromCompost(file) {
+        if (!Array.isArray(this.state.compostBag) || !file) return;
+        for (let i = this.state.compostBag.length - 1; i >= 0; i--) {
+          if (this.state.compostBag[i] && this.state.compostBag[i].file === file) {
+            const [removed] = this.state.compostBag.splice(i, 1);
+            SoundFX.compost();
+            this.updateCompostUI();
+            this.scheduleSave();
+            this.showToast(`已从堆肥竹篓清理 1 株「${removed.displayName || file.replace(/\.png$/, '')}」`);
+            return;
+          }
+        }
+      },
+
+      openCompostModal() {
+        if (this.ensureCompostUIEngine()) {
+          window.MushroomCompostUIEngine.open('all');
+          return;
+        }
+        document.getElementById('compost-modal').classList.add('is-open');
+        this.renderCompostModal();
+      },
+
+      closeCompostModal() {
+        if (window.MushroomCompostUIEngine && window.MushroomCompostUIEngine.isOpen && window.MushroomCompostUIEngine.isOpen()) {
+          window.MushroomCompostUIEngine.close();
+        }
+        document.getElementById('compost-modal').classList.remove('is-open');
+      },
+
+      renderCompostModal() {
+        if (window.MushroomCompostUIEngine && window.MushroomCompostUIEngine.isOpen && window.MushroomCompostUIEngine.isOpen()) {
+          window.MushroomCompostUIEngine.render();
+        }
+        const bag = Array.isArray(this.state.compostBag) ? this.state.compostBag : [];
+        const summaryEl = document.getElementById('compost-summary');
+        const body = document.getElementById('compost-body');
+        if (summaryEl) {
+          summaryEl.textContent = bag.length > 0
+            ? `已存放 ${bag.length} 株废弃菌子 · 可在商店「交换」页以物换物`
+            : '废弃菌子可用于商店「交换」页以物换物';
+        }
+        if (!body) return;
+        if (bag.length === 0) {
+          body.innerHTML = `<div class="basket-empty">堆肥竹篓空空如也。<br/>将草地或收纳篮中多余、畸形的菌子投入堆肥，即可在此查看并前往商店「交换」页换取新菌子。</div>`;
+          return;
+        }
+        const grouped = new Map();
+        bag.forEach((it) => {
+          if (!it || !it.file) return;
+          const prev = grouped.get(it.file);
+          if (prev) prev.count++;
+          else grouped.set(it.file, { ...it, count: 1 });
+        });
+        body.innerHTML = `<div class="basket-grid">${Array.from(grouped.values()).map(item => {
+          const stageTxt = item.stage === 'stunted' ? '发育不良' : (STAGE_LABEL[item.stage] || '');
+          const rarityTxt = item.stage === 'stunted' ? '畸形' : (RARITY_LABEL[item.rarity] || '凡品');
+          return `
+            <div class="basket-item-card" style="position:relative;">
+              <span class="compost-card-qty">×${item.count}</span>
+              <div class="compost-thumb-wrap">
+                <img class="stage-${item.stage || 's'}" src="${this.getAssetUrl(item.file)}" loading="lazy" alt="${item.displayName}" />
+              </div>
+              <div class="basket-item-name">${item.displayName}</div>
+              <div class="basket-item-meta">${rarityTxt} · ${stageTxt}</div>
+            </div>
+          `;
+        }).join('')}</div>`;
+      },
+
       renderBasketModal() {
+        if (window.MushroomBasketUIEngine && window.MushroomBasketUIEngine.isOpen && window.MushroomBasketUIEngine.isOpen()) {
+          window.MushroomBasketUIEngine.render();
+        }
         const count = this.state.basket.length;
         document.getElementById('basket-summary').textContent =
           count > 0 ? `已采摘 ${count} 株菌子 · 可随时放回草地合成或导出海报` : '点击草地上的成熟菌子即可自动跳入篮中';
@@ -4846,6 +5456,7 @@
               <div class="basket-item-meta">${RARITY_LABEL[item.rarity] || '凡品'} · ${STAGE_LABEL[item.stage] || ''}</div>
               <div class="basket-item-actions" style="flex-wrap:wrap;">
                 <button type="button" class="basket-mini-btn primary" data-act="place" data-id="${item.id}">放回</button>
+                <button type="button" class="basket-mini-btn" data-act="compost" data-id="${item.id}">堆肥</button>
                 <button type="button" class="basket-mini-btn" data-act="poster" data-id="${item.id}">海报</button>
                 ${inHost ? `<button type="button" class="basket-mini-btn" data-act="backpack" data-id="${item.id}">行囊</button><button type="button" class="basket-mini-btn" data-act="forward" data-id="${item.id}">转发</button>` : ''}
               </div>
@@ -4858,6 +5469,7 @@
             const act = btn.dataset.act;
             const id = btn.dataset.id;
             if (act === 'place') this.placeBackFromBasket(id);
+            else if (act === 'compost') this.compostFromBasket(id);
             else if (act === 'poster') this.openPosterForBasketItem(id);
             else if (act === 'sell') this.sellFromBasket(id);
             else if (act === 'backpack') {
@@ -4875,13 +5487,15 @@
         const basket = document.getElementById('compost-basket');
         const label = document.getElementById('compost-label');
         const fill = document.getElementById('compost-fill');
+        const cnt = Array.isArray(this.state.compostBag) ? this.state.compostBag.length : 0;
+        const cntTxt = cnt > 0 ? `(${cnt})` : '';
         if (this.state.fertileReady) {
           basket.classList.add('is-fertile');
-          label.textContent = '丰沃时刻就绪';
+          label.textContent = `丰沃时刻就绪${cntTxt}`;
           fill.style.width = '100%';
         } else {
           basket.classList.remove('is-fertile');
-          label.textContent = `堆肥竹篓 · ${this.state.compostEnergy}%`;
+          label.textContent = `堆肥竹篓${cntTxt} · ${this.state.compostEnergy}%`;
           fill.style.width = `${this.state.compostEnergy}%`;
         }
       },
