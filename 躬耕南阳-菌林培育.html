@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>躬耕南阳 · 菌林培育录</title>
   <script src="Milvus/mushroom_props_engine.js?v=1795720000615"></script>
-  <script src="Milvus/mushroom_dex_ui_engine.js?v=1795720000615"></script>
+  <script src="Milvus/mushroom_dex_ui_engine.js?v=1795720000618"></script>
   <script src="Milvus/mushroom_shop_recycle_engine.js?v=1795720000612"></script>
   <script src="Milvus/mushroom_shop_ui_engine.js?v=1795720000612"></script>
   <script src="Milvus/mushroom_basket_ui_engine.js?v=1795720000615"></script>
   <script src="Milvus/mushroom_compost_ui_engine.js?v=1795720000611"></script>
   <script src="Milvus/mushroom_dragon_data.js?v=1795720000615"></script>
   <script src="Milvus/mushroom_dragon_engine.js?v=1795720000615"></script>
+  <script src="Milvus/mushroom_diary_ai_engine.js?v=1795720000618"></script>
+  <script src="Milvus/mushroom_diary_ui_engine.js?v=1795720000618"></script>
   <style>
     :root {
       --paper-bg: rgba(250, 246, 238, 0.92);
@@ -557,6 +559,79 @@
       bottom: 60px;
       width: 30px;
       z-index: 3;
+    }
+    .shop-drawer-anchor {
+      position: absolute;
+      right: -17px;
+      bottom: 97px;
+      width: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .shop-drawer-tray {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 7px;
+      opacity: 0;
+      transform: translateY(8px) scale(0.84);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+    .shop-drawer-anchor.is-open .shop-drawer-tray {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .shop-drawer-icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 7px rgba(28, 22, 14, 0.38));
+      transition: transform 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shop-drawer-icon-btn:active { transform: scale(0.9); }
+    .shop-drawer-icon-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+    }
+    .shop-drawer-toggle {
+      width: 24px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 4px rgba(24, 18, 12, 0.45));
+      transition: transform 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shop-drawer-toggle:active { transform: scale(0.88); }
+    .shop-drawer-anchor.is-open .shop-drawer-toggle {
+      transform: rotate(180deg);
+    }
+    .shop-drawer-toggle svg {
+      width: 16px;
+      height: 12px;
+      display: block;
     }
     .compost-card-qty {
       position: absolute;
@@ -1851,6 +1926,19 @@
       </button>
 
       <div class="bottom-right-art-cluster">
+        <div class="shop-drawer-anchor" id="shop-drawer-anchor">
+          <div class="shop-drawer-tray" id="shop-drawer-tray">
+            <button class="shop-drawer-icon-btn" id="btn-diary" type="button" title="菌子日记" aria-label="菌子日记">
+              <img src="躬耕南阳-背景/日记图标.png" alt="菌子日记" />
+            </button>
+          </div>
+          <button class="shop-drawer-toggle" id="btn-shop-drawer-toggle" type="button" title="展开更多功能" aria-label="展开更多功能">
+            <svg viewBox="0 0 20 14">
+              <polygon points="10,2 18,12 2,12" fill="#FAF4E4" stroke="#5A4532" stroke-width="1.6" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
         <button class="bottom-art-btn bottom-art-btn--shop" id="btn-shop" type="button" title="南阳商店" aria-label="南阳商店">
           <img src="躬耕南阳-背景/商店系统/商店.png" alt="商店" />
         </button>
@@ -3962,7 +4050,32 @@
         if (shopBtn) {
           shopBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            const drawer = document.getElementById('shop-drawer-anchor');
+            if (drawer) drawer.classList.remove('is-open');
             this.openShop('grocery');
+          });
+        }
+        const shopDrawerAnchor = document.getElementById('shop-drawer-anchor');
+        const shopDrawerToggle = document.getElementById('btn-shop-drawer-toggle');
+        if (shopDrawerAnchor && shopDrawerToggle) {
+          shopDrawerToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            SoundFX.click();
+            shopDrawerAnchor.classList.toggle('is-open');
+          });
+          document.addEventListener('pointerdown', (e) => {
+            if (!shopDrawerAnchor.classList.contains('is-open')) return;
+            if (!e.target.closest('#shop-drawer-anchor')) {
+              shopDrawerAnchor.classList.remove('is-open');
+            }
+          });
+        }
+        const diaryBtn = document.getElementById('btn-diary');
+        if (diaryBtn) {
+          diaryBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (shopDrawerAnchor) shopDrawerAnchor.classList.remove('is-open');
+            this.openDiaryModal();
           });
         }
         const bailongBtn = document.getElementById('btn-bailong');
@@ -4593,6 +4706,20 @@
           onActivateLure: (spId) => this.activateLure(spId),
           onClickSfx: () => SoundFX.click()
         };
+      },
+
+      openDiaryModal() {
+        if (!window.MushroomDiaryUIEngine || typeof window.MushroomDiaryUIEngine.open !== 'function') {
+          this.showToast('菌子日记模块加载中，请稍候');
+          return;
+        }
+        window.MushroomDiaryUIEngine.open({
+          species: MUSHROOM_MANIFEST.species,
+          unlockedFiles: this.state.unlockedFiles || [],
+          getAssetUrl: (file) => this.getAssetUrl(file),
+          playClick: () => SoundFX.click(),
+          showToast: (msg) => this.showToast(msg)
+        });
       },
 
       openDragonMode() {

@@ -25,7 +25,7 @@
   var MODAL_ID = "milvus-mushroom-garden-forward-modal";
   var TOAST_ID = "milvus-mushroom-garden-toast";
   var IFRAME_SRC = "./躬耕南阳-菌林培育.html";
-  var IFRAME_VERSION = "20261231v21";
+  var IFRAME_VERSION = "20261231v24";
   var REWARD_DEDUP_KEY = "milvus_mushroom_order_reward_ids_v1";
   var DEFAULT_ORDER_REWARD_COINS = 15;
 

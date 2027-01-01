@@ -712,6 +712,7 @@
     open: open,
     refresh: refresh,
     close: close,
+    resolveMushroomLore: resolveMushroomLore,
     isOpen: function () { return _isOpen; }
   };
 
