@@ -65,9 +65,9 @@
     return {
       stage: lv,
       targetKills: 18 + (lv - 1) * 6,
-      spawnIntervalMs: Math.max(460, 1080 - (lv - 1) * 95),
-      minSpeed: 74 + (lv - 1) * 14,
-      maxSpeed: 122 + (lv - 1) * 20,
+      spawnIntervalMs: Math.max(360, 860 - (lv - 1) * 85),
+      minSpeed: 135 + (lv - 1) * 22,
+      maxSpeed: 205 + (lv - 1) * 30,
       twinChance: Math.min(0.45, 0.12 + (lv - 1) * 0.07),
       swayChance: Math.min(0.55, 0.22 + (lv - 1) * 0.08),
       baseReward: 8 + (lv - 1) * 4

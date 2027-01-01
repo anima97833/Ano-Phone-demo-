@@ -126,7 +126,7 @@
       "  position: fixed; inset: 0; z-index: 270; display: none;",
       "  background: #080A14; overflow: hidden; touch-action: manipulation;",
       "  user-select: none; -webkit-user-select: none;",
-      "  font-family: 'MingKeWanSong', 'PingFang SC', 'Noto Serif SC', sans-serif;",
+      "  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;",
       "}",
       "#mg-drg-screen.is-open { display: block; }",
       ".mg-drg-sky-wrap { position: absolute; inset: 0; overflow: hidden; }",
@@ -714,6 +714,7 @@
     var cfg = getCfg();
     var st = getDragonState();
     _sessionKills++;
+    if (_host && typeof _host.onDragonKill === "function") _host.onDragonKill();
 
     var drop = (D && typeof D.rollPropDrop === "function") ? D.rollPropDrop(m.spec, st.energy) : { propId: "fert_common", qty: 1 };
     if (st.energy > 0) {

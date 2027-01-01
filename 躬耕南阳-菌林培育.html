@@ -1,19 +1,27 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>躬耕南阳 · 菌林培育录</title>
-  <script src="Milvus/mushroom_props_engine.js?v=1795720000615"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700;800&display=swap" />
+  <script src="Milvus/mushroom_props_engine.js?v=1795720000625"></script>
   <script src="Milvus/mushroom_dex_ui_engine.js?v=1795720000618"></script>
   <script src="Milvus/mushroom_shop_recycle_engine.js?v=1795720000612"></script>
-  <script src="Milvus/mushroom_shop_ui_engine.js?v=1795720000612"></script>
-  <script src="Milvus/mushroom_basket_ui_engine.js?v=1795720000615"></script>
-  <script src="Milvus/mushroom_compost_ui_engine.js?v=1795720000611"></script>
+  <script src="Milvus/mushroom_shop_ui_engine.js?v=1795720000625"></script>
+  <script src="Milvus/mushroom_basket_ui_engine.js?v=1795720000625"></script>
+  <script src="Milvus/mushroom_compost_ui_engine.js?v=1795720000625"></script>
   <script src="Milvus/mushroom_dragon_data.js?v=1795720000615"></script>
-  <script src="Milvus/mushroom_dragon_engine.js?v=1795720000615"></script>
-  <script src="Milvus/mushroom_diary_ai_engine.js?v=1795720000618"></script>
-  <script src="Milvus/mushroom_diary_ui_engine.js?v=1795720000618"></script>
+  <script src="Milvus/mushroom_dragon_engine.js?v=1795720000625"></script>
+  <script src="Milvus/mushroom_diary_ai_engine.js?v=1795720000624"></script>
+  <script src="Milvus/mushroom_diary_calendar_engine.js?v=1795720000625"></script>
+  <script src="Milvus/mushroom_diary_ui_engine.js?v=1795720000625"></script>
+  <script src="Milvus/mushroom_achievement_data.js?v=1795720000620"></script>
+  <script src="Milvus/mushroom_achievement_ui_engine.js?v=1795720000625"></script>
   <style>
     :root {
       --paper-bg: rgba(250, 246, 238, 0.92);
@@ -32,7 +40,8 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       width: 100%;
@@ -56,6 +65,7 @@
       touch-action: none;
       cursor: grab;
     }
+
     #world-stage.is-panning {
       cursor: grabbing;
     }
@@ -68,6 +78,7 @@
       pointer-events: none;
       overflow: hidden;
     }
+
     .bg-tile {
       position: absolute;
       top: 0;
@@ -148,11 +159,13 @@
       z-index: 9999 !important;
       cursor: grabbing;
     }
+
     .mushroom-entity.is-dragging .mushroom-sprite-wrap {
       animation: none;
       transform: translateY(-10px) scale(1.12);
       filter: drop-shadow(0 14px 14px rgba(18, 22, 16, 0.36));
     }
+
     .mushroom-entity.is-dragging .mushroom-shadow {
       opacity: 0.22;
       transform: scale(0.75);
@@ -163,6 +176,7 @@
       filter: drop-shadow(0 0 16px rgba(250, 204, 21, 1));
       transform: scale(1.08);
     }
+
     .mushroom-entity.is-hybrid-target .mushroom-sprite-wrap {
       filter: drop-shadow(0 0 16px rgba(167, 139, 250, 1));
       transform: scale(1.08);
@@ -182,12 +196,14 @@
       overflow: hidden;
       pointer-events: none;
     }
+
     .sprout-bar-fill {
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, #A3E635, #FDE047);
       transition: width 0.25s linear;
     }
+
     .mushroom-entity.is-hybrid .sprout-bar-fill {
       background: linear-gradient(90deg, #C084FC, #F59E0B);
     }
@@ -206,8 +222,9 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
     }
+
     .lock-dot svg {
       width: 11px;
       height: 11px;
@@ -226,6 +243,7 @@
       z-index: 115;
       overflow: hidden;
     }
+
     .float-fx {
       position: absolute;
       padding: 4px 10px;
@@ -239,10 +257,22 @@
       box-shadow: 0 3px 10px rgba(20, 18, 12, 0.2);
       animation: floatUpFade 1.25s ease-out forwards;
     }
+
     @keyframes floatUpFade {
-      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.9); }
-      18% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -46px) scale(0.96); }
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 6px) scale(0.9);
+      }
+
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -4px) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -46px) scale(0.96);
+      }
     }
 
     .mushroom-sprite {
@@ -275,14 +305,31 @@
     }
 
     @keyframes mushBreathe {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      50% { transform: translateY(-2.5px) scale(1.02, 0.985); }
+
+      0%,
+      100% {
+        transform: translateY(0) scale(1, 1);
+      }
+
+      50% {
+        transform: translateY(-2.5px) scale(1.02, 0.985);
+      }
     }
 
     @keyframes sproutHop {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      45% { transform: translateY(-6px) scale(0.96, 1.05); }
-      65% { transform: translateY(0) scale(1.05, 0.95); }
+
+      0%,
+      100% {
+        transform: translateY(0) scale(1, 1);
+      }
+
+      45% {
+        transform: translateY(-6px) scale(0.96, 1.05);
+      }
+
+      65% {
+        transform: translateY(0) scale(1.05, 0.95);
+      }
     }
 
     /* =====================================================
@@ -331,9 +378,11 @@
       cursor: pointer;
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
+
     .pill:active {
       transform: scale(0.95);
     }
+
     .pill svg {
       width: 15px;
       height: 15px;
@@ -404,6 +453,7 @@
       height: 28px;
       padding: 0 10px;
     }
+
     .order-ready-dot {
       position: absolute;
       top: -2px;
@@ -416,12 +466,16 @@
       display: none;
       animation: orderDotPulse 1.5s ease-in-out infinite;
     }
+
     .order-ready-dot.is-ready {
       display: block;
     }
 
     /* 设置下拉菜单（收纳声音与背景切换，保持顶栏清爽） */
-    .settings-wrap { position: relative; }
+    .settings-wrap {
+      position: relative;
+    }
+
     .settings-popover {
       position: absolute;
       right: 0;
@@ -439,7 +493,11 @@
       gap: 6px;
       z-index: 220;
     }
-    .settings-popover.is-open { display: flex; }
+
+    .settings-popover.is-open {
+      display: flex;
+    }
+
     .settings-row-btn {
       width: 100%;
       height: 34px;
@@ -456,12 +514,17 @@
       gap: 8px;
       cursor: pointer;
     }
-    .settings-row-btn:active { transform: scale(0.97); }
+
+    .settings-row-btn:active {
+      transform: scale(0.97);
+    }
+
     .settings-row-left {
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
+
     .settings-row-left svg {
       width: 15px;
       height: 15px;
@@ -471,11 +534,13 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+
     .settings-row-val {
       font-size: 11.5px;
       color: var(--sage);
       font-weight: 800;
     }
+
     .settings-compost-box {
       width: 100%;
       padding: 7px 10px;
@@ -489,12 +554,14 @@
       font-size: 12px;
       font-weight: 700;
     }
+
     .settings-compost-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
     }
+
     .settings-compost-box .compost-meter {
       width: 100%;
       height: 5px;
@@ -502,12 +569,14 @@
       background: rgba(92, 74, 52, 0.16);
       overflow: hidden;
     }
+
     .settings-compost-box .compost-fill {
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, #86A86E, #D4A359);
       transition: width 0.25s ease;
     }
+
     /* 右上局内金币 UI 框（紧凑精致尺寸） */
     .coin-ui-bar {
       position: relative;
@@ -526,6 +595,7 @@
       filter: drop-shadow(0 2px 4px rgba(20, 24, 28, 0.28));
       flex-shrink: 0;
     }
+
     /* 底部双艺术图标按钮（左白龙 / 右菌子图鉴，底部严格对齐） */
     .bottom-art-btn {
       position: relative;
@@ -540,19 +610,28 @@
       transition: transform 0.16s cubic-bezier(0.22, 1.25, 0.36, 1);
       filter: drop-shadow(0 5px 10px rgba(28, 24, 18, 0.32));
     }
-    .bottom-art-btn:active { transform: scale(0.92); }
+
+    .bottom-art-btn:active {
+      transform: scale(0.92);
+    }
+
     .bottom-art-btn--bailong {
       width: 68px;
       cursor: pointer;
       filter: brightness(1.22) contrast(1.04) saturate(1.12) drop-shadow(0 5px 10px rgba(28, 24, 18, 0.30));
     }
-    .bottom-art-btn--dex { width: 70px; }
+
+    .bottom-art-btn--dex {
+      width: 70px;
+    }
+
     .bottom-right-art-cluster {
       position: relative;
       display: inline-flex;
       align-items: flex-end;
       pointer-events: none;
     }
+
     .bottom-art-btn--shop {
       position: absolute;
       right: -17px;
@@ -560,6 +639,7 @@
       width: 30px;
       z-index: 3;
     }
+
     .shop-drawer-anchor {
       position: absolute;
       right: -17px;
@@ -572,6 +652,7 @@
       z-index: 5;
       pointer-events: none;
     }
+
     .shop-drawer-tray {
       display: flex;
       flex-direction: column-reverse;
@@ -582,11 +663,13 @@
       pointer-events: none;
       transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1.28, 0.36, 1);
     }
+
     .shop-drawer-anchor.is-open .shop-drawer-tray {
       opacity: 1;
       transform: translateY(0) scale(1);
       pointer-events: auto;
     }
+
     .shop-drawer-icon-btn {
       width: 34px;
       height: 34px;
@@ -601,7 +684,11 @@
       transition: transform 0.14s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .shop-drawer-icon-btn:active { transform: scale(0.9); }
+
+    .shop-drawer-icon-btn:active {
+      transform: scale(0.9);
+    }
+
     .shop-drawer-icon-btn img {
       width: 100%;
       height: 100%;
@@ -609,6 +696,12 @@
       display: block;
       pointer-events: none;
     }
+
+    #btn-achievements img {
+      transform: scale(1.36);
+      transform-origin: center center;
+    }
+
     .shop-drawer-toggle {
       width: 24px;
       height: 18px;
@@ -624,15 +717,38 @@
       transition: transform 0.2s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .shop-drawer-toggle:active { transform: scale(0.88); }
+
+    .shop-drawer-toggle:active {
+      transform: scale(0.88);
+    }
+
     .shop-drawer-anchor.is-open .shop-drawer-toggle {
       transform: rotate(180deg);
     }
+
     .shop-drawer-toggle svg {
       width: 16px;
       height: 12px;
       display: block;
     }
+
+    .shop-drawer-dot {
+      position: absolute;
+      right: 1px;
+      top: 0;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #DF5A4A;
+      border: 1px solid #FFF8E8;
+      display: none;
+      pointer-events: none;
+    }
+
+    .shop-drawer-dot.is-ready {
+      display: block;
+    }
+
     .compost-card-qty {
       position: absolute;
       right: 6px;
@@ -645,6 +761,7 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
+
     .compost-thumb-wrap {
       width: 56px;
       height: 56px;
@@ -654,16 +771,30 @@
       justify-content: center;
       overflow: hidden;
     }
+
     .compost-thumb-wrap img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       display: block;
     }
-    .compost-thumb-wrap img.stage-s { transform: scale(1.9); }
-    .compost-thumb-wrap img.stage-m { transform: scale(1.42); }
-    .compost-thumb-wrap img.stage-l { transform: scale(1.15); }
-    .compost-thumb-wrap img.stage-stunted { transform: scale(1.7); }
+
+    .compost-thumb-wrap img.stage-s {
+      transform: scale(1.9);
+    }
+
+    .compost-thumb-wrap img.stage-m {
+      transform: scale(1.42);
+    }
+
+    .compost-thumb-wrap img.stage-l {
+      transform: scale(1.15);
+    }
+
+    .compost-thumb-wrap img.stage-stunted {
+      transform: scale(1.7);
+    }
+
     .bottom-art-btn img {
       width: 100%;
       height: auto;
@@ -671,6 +802,7 @@
       object-fit: contain;
       pointer-events: none;
     }
+
     .bottom-dex-badge {
       position: absolute;
       right: -4px;
@@ -685,6 +817,7 @@
       line-height: 1.3;
       pointer-events: none;
     }
+
     /* 右上角 订单页面.png 快捷看板（展示详情页点亮爱心的 2 份订单） */
     .order-widget-board {
       position: fixed;
@@ -703,7 +836,11 @@
       font-family: "MingKeWanSong", "明刻婉宋", "Songti SC", "Noto Serif SC", serif;
       -webkit-tap-highlight-color: transparent;
     }
-    .order-widget-board:active { transform: scale(0.97); }
+
+    .order-widget-board:active {
+      transform: scale(0.97);
+    }
+
     .ow-total-num {
       position: absolute;
       left: 31.4%;
@@ -716,6 +853,7 @@
       line-height: 1;
       pointer-events: none;
     }
+
     .ow-row {
       position: absolute;
       left: 0;
@@ -725,8 +863,15 @@
       align-items: stretch;
       pointer-events: none;
     }
-    .ow-row--0 { top: 17.8%; }
-    .ow-row--1 { top: 53.2%; }
+
+    .ow-row--0 {
+      top: 17.8%;
+    }
+
+    .ow-row--1 {
+      top: 53.2%;
+    }
+
     .ow-char-name {
       width: 13.8%;
       display: flex;
@@ -742,6 +887,7 @@
       box-sizing: border-box;
       overflow: hidden;
     }
+
     .ow-items {
       flex: 1;
       display: flex;
@@ -751,6 +897,7 @@
       padding: 2% 4% 1% 3%;
       box-sizing: border-box;
     }
+
     .ow-item-cell {
       width: 37%;
       height: 94%;
@@ -760,6 +907,7 @@
       justify-content: center;
       gap: 1px;
     }
+
     .ow-icon-box {
       width: 100%;
       aspect-ratio: 1200 / 1046;
@@ -773,6 +921,7 @@
       overflow: hidden;
       border-radius: 6px;
     }
+
     .ow-icon-box img {
       width: 100%;
       height: 100%;
@@ -780,9 +929,19 @@
       transform-origin: center center;
       display: block;
     }
-    .ow-icon-box img.stage-s { transform: scale(2.15); }
-    .ow-icon-box img.stage-m { transform: scale(1.58); }
-    .ow-icon-box img.stage-l { transform: scale(1.22); }
+
+    .ow-icon-box img.stage-s {
+      transform: scale(2.15);
+    }
+
+    .ow-icon-box img.stage-m {
+      transform: scale(1.58);
+    }
+
+    .ow-icon-box img.stage-l {
+      transform: scale(1.22);
+    }
+
     .ow-progress {
       font-size: clamp(8.5px, 5.4cqw, 11px);
       font-weight: 800;
@@ -792,7 +951,11 @@
       align-items: center;
       justify-content: center;
     }
-    .ow-progress .ow-lack { color: #BC5046; }
+
+    .ow-progress .ow-lack {
+      color: #BC5046;
+    }
+
     .ow-empty-tip {
       flex: 1;
       display: flex;
@@ -803,6 +966,7 @@
       font-weight: 600;
       letter-spacing: 0.4px;
     }
+
     /* 订单详情页莫兰迪粉色爱心置顶按钮 */
     .order-title-row {
       display: inline-flex;
@@ -811,6 +975,7 @@
       gap: 6px;
       pointer-events: auto;
     }
+
     .order-fav-heart-btn {
       width: 28px;
       height: 28px;
@@ -828,11 +993,27 @@
       -webkit-tap-highlight-color: transparent;
       flex-shrink: 0;
     }
-    .order-fav-heart-btn:active { transform: scale(0.86); }
-    .order-fav-heart-btn.is-pinned { transform: scale(1.08); }
+
+    .order-fav-heart-btn:active {
+      transform: scale(0.86);
+    }
+
+    .order-fav-heart-btn.is-pinned {
+      transform: scale(1.08);
+    }
+
     @keyframes orderDotPulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.25); opacity: 0.78; }
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.25);
+        opacity: 0.78;
+      }
     }
 
     .minimap-track {
@@ -865,6 +1046,7 @@
       background: #FDE68A;
       pointer-events: none;
     }
+
     .minimap-dot.is-sprout {
       background: #FFFFFF;
       box-shadow: 0 0 4px #FFFFFF;
@@ -900,6 +1082,7 @@
       box-shadow: 0 6px 20px rgba(24, 20, 14, 0.22);
       pointer-events: auto;
     }
+
     #focus-card.is-visible {
       display: flex;
     }
@@ -919,6 +1102,7 @@
       flex: 1;
       min-width: 0;
     }
+
     .focus-title {
       font-size: 13px;
       font-weight: 800;
@@ -927,6 +1111,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .focus-sub {
       font-size: 11px;
       color: var(--ink-muted);
@@ -955,20 +1140,24 @@
       box-shadow: 0 4px 14px rgba(16, 22, 16, 0.28);
       transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     }
+
     #compost-basket.is-hover {
       transform: scale(1.08);
       border-color: #FDE047;
       background: rgba(146, 64, 14, 0.88);
     }
+
     #compost-basket.is-locked-warn {
       transform: scale(1.04);
       border-color: #F87171;
       background: rgba(127, 29, 29, 0.88);
     }
+
     #compost-basket.is-fertile {
       border-color: #FDE047;
       box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
     }
+
     #compost-basket svg {
       width: 17px;
       height: 17px;
@@ -979,11 +1168,13 @@
       stroke-linejoin: round;
       flex-shrink: 0;
     }
+
     .compost-text-col {
       display: flex;
       flex-direction: column;
       gap: 3px;
     }
+
     .compost-meter {
       width: 96px;
       height: 4px;
@@ -991,6 +1182,7 @@
       background: rgba(255, 250, 236, 0.2);
       overflow: hidden;
     }
+
     .compost-fill {
       height: 100%;
       width: 0%;
@@ -1032,23 +1224,39 @@
       box-shadow: 0 4px 14px rgba(24, 20, 14, 0.22);
       transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     }
+
     #harvest-basket:active {
       transform: scale(0.95);
     }
+
     #harvest-basket.is-hover {
       transform: scale(1.08);
       border-color: #D97706;
       background: #FEF3C7;
     }
+
     #harvest-basket.is-pop {
       animation: basketPop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
     }
+
     @keyframes basketPop {
-      0% { transform: scale(1); }
-      45% { transform: scale(1.16, 0.9); }
-      75% { transform: scale(0.96, 1.05); }
-      100% { transform: scale(1); }
+      0% {
+        transform: scale(1);
+      }
+
+      45% {
+        transform: scale(1.16, 0.9);
+      }
+
+      75% {
+        transform: scale(0.96, 1.05);
+      }
+
+      100% {
+        transform: scale(1);
+      }
     }
+
     #harvest-basket svg {
       width: 17px;
       height: 17px;
@@ -1059,6 +1267,7 @@
       stroke-linejoin: round;
       flex-shrink: 0;
     }
+
     .basket-badge {
       min-width: 20px;
       height: 20px;
@@ -1092,6 +1301,7 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
+
     .basket-item-card {
       display: flex;
       flex-direction: column;
@@ -1102,11 +1312,13 @@
       border: 1px solid rgba(180, 152, 114, 0.4);
       gap: 6px;
     }
+
     .basket-item-card img {
       width: 64px;
       height: 64px;
       object-fit: contain;
     }
+
     .basket-item-name {
       font-size: 12px;
       font-weight: 800;
@@ -1114,16 +1326,19 @@
       text-align: center;
       line-height: 1.25;
     }
+
     .basket-item-meta {
       font-size: 10px;
       color: var(--ink-muted);
     }
+
     .basket-item-actions {
       display: flex;
       gap: 4px;
       width: 100%;
       margin-top: 2px;
     }
+
     .basket-mini-btn {
       flex: 1;
       height: 26px;
@@ -1136,11 +1351,13 @@
       cursor: pointer;
       white-space: nowrap;
     }
+
     .basket-mini-btn.primary {
       background: var(--sage);
       color: #FAF6EE;
       border-color: var(--sage);
     }
+
     .basket-empty {
       padding: 36px 16px;
       text-align: center;
@@ -1172,6 +1389,7 @@
       touch-action: pan-y;
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
     }
+
     .order-board.is-swiping {
       transition: none;
     }
@@ -1188,6 +1406,7 @@
       -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 250, 240, 0.22);
     }
+
     .order-pager-arrow {
       width: 24px;
       height: 24px;
@@ -1201,9 +1420,11 @@
       cursor: pointer;
       padding: 0;
     }
+
     .order-pager-arrow:active {
       transform: scale(0.9);
     }
+
     .order-pager-arrow svg {
       width: 14px;
       height: 14px;
@@ -1213,11 +1434,13 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+
     .order-dots {
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
+
     .order-dot {
       position: relative;
       width: 8px;
@@ -1229,14 +1452,17 @@
       cursor: pointer;
       transition: width 0.2s ease, background 0.2s ease;
     }
+
     .order-dot.is-active {
       width: 22px;
       background: #FAF6EE;
     }
+
     .order-dot.is-ready {
       background: #86EFAC;
       box-shadow: 0 0 8px rgba(134, 239, 172, 0.85);
     }
+
     .order-dot.is-active.is-ready {
       background: #4ADE80;
     }
@@ -1281,6 +1507,7 @@
       font-weight: 800;
       z-index: 4;
     }
+
     .order-avatar-slot img {
       width: 100%;
       height: 100%;
@@ -1298,6 +1525,7 @@
       flex-direction: column;
       gap: 1.2cqw;
     }
+
     .order-title-main {
       font-size: 5.2cqw;
       font-weight: 800;
@@ -1307,6 +1535,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .order-title-sub {
       font-size: 3.1cqw;
       font-weight: 700;
@@ -1329,8 +1558,14 @@
       padding: 2.2cqw 1.5cqw 2cqw;
       cursor: pointer;
     }
-    .order-req-card.left { left: 17.2%; }
-    .order-req-card.right { left: 58.2%; }
+
+    .order-req-card.left {
+      left: 17.2%;
+    }
+
+    .order-req-card.right {
+      left: 58.2%;
+    }
 
     .order-req-img-box {
       width: 96%;
@@ -1340,6 +1575,7 @@
       justify-content: center;
       overflow: hidden;
     }
+
     .order-req-img-box img {
       width: 100%;
       height: 100%;
@@ -1347,9 +1583,18 @@
       transform-origin: center center;
       filter: drop-shadow(0 2px 3px rgba(40, 30, 20, 0.18));
     }
-    .order-req-img-box img.stage-s { transform: scale(2.05); }
-    .order-req-img-box img.stage-m { transform: scale(1.52); }
-    .order-req-img-box img.stage-l { transform: scale(1.2); }
+
+    .order-req-img-box img.stage-s {
+      transform: scale(2.05);
+    }
+
+    .order-req-img-box img.stage-m {
+      transform: scale(1.52);
+    }
+
+    .order-req-img-box img.stage-l {
+      transform: scale(1.2);
+    }
 
     .order-req-meta {
       width: 100%;
@@ -1359,6 +1604,7 @@
       align-items: center;
       gap: 0.6cqw;
     }
+
     .order-req-name {
       width: 100%;
       font-size: 3.0cqw;
@@ -1369,12 +1615,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .order-req-count {
       font-size: 3.3cqw;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: #C44536;
     }
+
     .order-req-count.is-met {
       color: #2E7D32;
     }
@@ -1407,8 +1655,15 @@
       color: #35506B;
       pointer-events: none;
     }
-    .order-reward-box.left { left: 35.5%; }
-    .order-reward-box.right { left: 51.5%; }
+
+    .order-reward-box.left {
+      left: 35.5%;
+    }
+
+    .order-reward-box.right {
+      left: 51.5%;
+    }
+
     .order-reward-box svg {
       width: 5.2cqw;
       height: 5.2cqw;
@@ -1418,6 +1673,7 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+
     .order-reward-coin-icon {
       width: 6.4cqw;
       height: 6.4cqw;
@@ -1425,6 +1681,7 @@
       display: block;
       filter: drop-shadow(0 1px 2px rgba(40, 30, 20, 0.2));
     }
+
     .host-back-img-btn {
       width: 34px;
       height: 34px;
@@ -1439,7 +1696,11 @@
       transition: transform 0.14s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .host-back-img-btn:active { transform: scale(0.9); }
+
+    .host-back-img-btn:active {
+      transform: scale(0.9);
+    }
+
     .host-back-img-btn img {
       width: 100%;
       height: 100%;
@@ -1448,6 +1709,7 @@
       pointer-events: none;
       filter: drop-shadow(0 2px 5px rgba(20, 16, 12, 0.36));
     }
+
     .order-reward-val {
       font-size: 3.1cqw;
       font-weight: 800;
@@ -1475,14 +1737,17 @@
       justify-content: center;
       transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
     }
+
     .order-submit-btn.is-ready {
       background: rgba(79, 99, 80, 0.88);
       color: #FAF6EE;
       box-shadow: 0 3px 12px rgba(52, 74, 52, 0.35);
     }
+
     .order-submit-btn.is-ready:active {
       transform: scale(0.95);
     }
+
     .order-submit-btn:not(.is-ready) {
       opacity: 0.72;
     }
@@ -1505,6 +1770,7 @@
       z-index: 10;
       transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1.3, 0.36, 1);
     }
+
     .order-stamp.is-shown {
       opacity: 1;
       transform: translate(-50%, -50%) rotate(-14deg) scale(1);
@@ -1529,6 +1795,7 @@
       white-space: nowrap;
       transition: opacity 0.22s ease, transform 0.22s ease;
     }
+
     #toast-bar.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
@@ -1549,6 +1816,7 @@
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
     }
+
     .modal-backdrop.is-open {
       display: flex;
     }
@@ -1576,11 +1844,13 @@
       background: linear-gradient(180deg, #F3EBDC 0%, #FAF6EE 100%);
       border-bottom: 1px solid rgba(180, 152, 114, 0.35);
     }
+
     .modal-title {
       font-size: 16px;
       font-weight: 800;
       color: var(--ink-dark);
     }
+
     .modal-sub {
       font-size: 11px;
       color: var(--ink-muted);
@@ -1598,7 +1868,10 @@
       background: #F5EFE3;
       flex-shrink: 0;
     }
-    .species-tabs::-webkit-scrollbar { display: none; }
+
+    .species-tabs::-webkit-scrollbar {
+      display: none;
+    }
 
     .species-tab {
       display: inline-flex;
@@ -1616,11 +1889,13 @@
       flex-shrink: 0;
       cursor: pointer;
     }
+
     .species-tab.is-active {
       background: var(--sage);
       color: #FAF6EE;
       border-color: var(--sage);
     }
+
     .species-tab-prog {
       font-size: 10px;
       opacity: 0.78;
@@ -1654,12 +1929,14 @@
       background: #FFFDF9;
       border: 1px solid rgba(180, 152, 114, 0.35);
     }
+
     .dex-variant-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 8px;
     }
+
     .dex-variant-name {
       font-size: 13px;
       font-weight: 800;
@@ -1673,16 +1950,34 @@
       border-radius: 999px;
       white-space: nowrap;
     }
-    .rar-common { background: #E7E2D8; color: #5C5248; }
-    .rar-rare { background: #DBEAFE; color: #1D4ED8; }
-    .rar-epic { background: #F3E8FF; color: #7E22CE; }
-    .rar-legendary { background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B; }
+
+    .rar-common {
+      background: #E7E2D8;
+      color: #5C5248;
+    }
+
+    .rar-rare {
+      background: #DBEAFE;
+      color: #1D4ED8;
+    }
+
+    .rar-epic {
+      background: #F3E8FF;
+      color: #7E22CE;
+    }
+
+    .rar-legendary {
+      background: #FEF3C7;
+      color: #B45309;
+      border: 1px solid #F59E0B;
+    }
 
     .dex-stages-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
+
     .dex-cell {
       display: flex;
       flex-direction: column;
@@ -1693,18 +1988,22 @@
       border: 1px solid rgba(180, 152, 114, 0.25);
       text-align: center;
     }
+
     .dex-cell.is-unlocked {
       background: #FBF9F2;
       border-color: rgba(180, 152, 114, 0.55);
     }
+
     .dex-cell img {
       width: 56px;
       height: 56px;
       object-fit: contain;
     }
+
     .dex-cell.is-locked img {
       filter: brightness(0) opacity(0.18);
     }
+
     .dex-cell-label {
       margin-top: 4px;
       font-size: 10px;
@@ -1713,6 +2012,7 @@
       line-height: 1.25;
       word-break: break-all;
     }
+
     .dex-cell.is-unlocked .dex-cell-label {
       color: var(--ink-dark);
     }
@@ -1730,6 +2030,7 @@
       gap: 10px;
       align-items: center;
     }
+
     #poster-canvas {
       width: 100%;
       height: auto;
@@ -1737,11 +2038,13 @@
       border: 1.5px solid var(--paper-border);
       background: #FAF6EE;
     }
+
     .poster-actions {
       width: 100%;
       display: flex;
       gap: 8px;
     }
+
     .poster-actions .pill {
       flex: 1;
       justify-content: center;
@@ -1749,6 +2052,7 @@
     }
   </style>
 </head>
+
 <body>
 
   <!-- 主交互舞台 -->
@@ -1775,7 +2079,8 @@
     <!-- Row 1：资源与核心切换 -->
     <div class="hud-row">
       <div class="hud-group">
-        <button class="host-back-img-btn" id="btn-host-back" type="button" title="返回小手机桌面" aria-label="返回小手机桌面" style="display:none;">
+        <button class="host-back-img-btn" id="btn-host-back" type="button" title="返回小手机桌面" aria-label="返回小手机桌面"
+          style="display:none;">
           <img src="通用图标/返回按钮.png" alt="返回" />
         </button>
         <button class="pill pill-dark" id="btn-expand-cap" type="button" title="点击花 100 孢子币扩容 +3">
@@ -1794,10 +2099,12 @@
         </div>
 
         <div class="settings-wrap">
-          <button class="pill pill-dark pill-icon-only" id="btn-settings-toggle" type="button" title="设置" aria-label="设置">
+          <button class="pill pill-dark pill-icon-only" id="btn-settings-toggle" type="button" title="设置"
+            aria-label="设置">
             <svg viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
           <div class="settings-popover" id="settings-popover">
@@ -1821,18 +2128,20 @@
               </span>
               <span class="settings-row-val" id="label-map-name">青苔森庭</span>
             </button>
-            <div class="settings-compost-box" id="compost-basket" role="button" tabindex="0" title="点击查看堆肥竹篓内的废弃蘑菇" style="cursor:pointer;">
+            <div class="settings-compost-box" id="compost-basket" role="button" tabindex="0" title="点击查看堆肥竹篓内的废弃蘑菇"
+              style="cursor:pointer;">
               <div class="settings-compost-top">
                 <span class="settings-row-left">
                   <svg viewBox="0 0 24 24">
                     <path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7L5 10z" />
                     <path d="M8 10l2-5h4l2 5" />
                   </svg>
-                  <span id="compost-label">堆肥竹篓 · 0%</span>
+                  <span id="compost-label">堆肥竹篓</span>
                 </span>
-                <span class="settings-row-val" id="compost-view-hint">查看 ›</span>
               </div>
-              <div class="compost-meter"><div class="compost-fill" id="compost-fill"></div></div>
+              <div class="compost-meter">
+                <div class="compost-fill" id="compost-fill"></div>
+              </div>
             </div>
             <button class="settings-row-btn" id="harvest-basket" type="button" title="查看采菌收纳篮">
               <span class="settings-row-left">
@@ -1853,7 +2162,8 @@
     <div class="hud-row">
       <div class="hud-group" style="flex:1;min-width:0;">
         <div class="minimap-wrap" id="minimap-wrap" title="点击或拖动快速移动镜头">
-          <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#FAF6EE;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;">
+          <svg viewBox="0 0 24 24"
+            style="width:14px;height:14px;stroke:#FAF6EE;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;">
             <circle cx="12" cy="12" r="9" />
             <polygon points="10,10 15.5,8.5 14,14 8.5,15.5" />
           </svg>
@@ -1931,11 +2241,17 @@
             <button class="shop-drawer-icon-btn" id="btn-diary" type="button" title="菌子日记" aria-label="菌子日记">
               <img src="躬耕南阳-背景/日记图标.png" alt="菌子日记" />
             </button>
+            <button class="shop-drawer-icon-btn" id="btn-achievements" type="button" title="收集度奖励" aria-label="收集度奖励">
+              <img src="躬耕南阳-背景/成就图标.png" alt="收集度奖励" />
+            </button>
           </div>
-          <button class="shop-drawer-toggle" id="btn-shop-drawer-toggle" type="button" title="展开更多功能" aria-label="展开更多功能">
+          <button class="shop-drawer-toggle" id="btn-shop-drawer-toggle" type="button" title="展开更多功能"
+            aria-label="展开更多功能" style="position:relative;">
             <svg viewBox="0 0 20 14">
-              <polygon points="10,2 18,12 2,12" fill="#FAF4E4" stroke="#5A4532" stroke-width="1.6" stroke-linejoin="round" />
+              <polygon points="10,2 18,12 2,12" fill="#FAF4E4" stroke="#5A4532" stroke-width="1.6"
+                stroke-linejoin="round" />
             </svg>
+            <span class="shop-drawer-dot" id="shop-drawer-dot"></span>
           </button>
         </div>
 
@@ -1943,7 +2259,8 @@
           <img src="躬耕南阳-背景/商店系统/商店.png" alt="商店" />
         </button>
 
-        <button class="bottom-art-btn bottom-art-btn--dex" id="btn-grimoire" type="button" title="菌子图鉴" aria-label="菌子图鉴">
+        <button class="bottom-art-btn bottom-art-btn--dex" id="btn-grimoire" type="button" title="菌子图鉴"
+          aria-label="菌子图鉴">
           <img src="躬耕南阳-背景/菌子图鉴-图标.png" alt="菌子图鉴" />
         </button>
       </div>
@@ -1959,7 +2276,9 @@
           <div class="modal-sub" id="basket-summary">点击草地上的成熟菌子即可自动跳入篮中</div>
         </div>
         <button class="pill pill-paper pill-icon-only" id="btn-close-basket" type="button" title="关闭收纳篮">
-          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          <svg viewBox="0 0 24 24">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
         </button>
       </div>
       <div class="dex-body" id="basket-body"></div>
@@ -1975,7 +2294,9 @@
           <div class="modal-sub" id="compost-summary">废弃菌子可用于商店「交换」页以物换物</div>
         </div>
         <button class="pill pill-paper pill-icon-only" id="btn-close-compost" type="button" title="关闭堆肥竹篓">
-          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          <svg viewBox="0 0 24 24">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
         </button>
       </div>
       <div class="dex-body" id="compost-body"></div>
@@ -1996,8 +2317,11 @@
             </svg>
             <span id="order-reroll-text">换一单</span>
           </button>
-          <button class="pill pill-dark pill-icon-only" id="btn-close-order" type="button" style="width:28px;height:28px;" title="关闭订单">
-            <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          <button class="pill pill-dark pill-icon-only" id="btn-close-order" type="button"
+            style="width:28px;height:28px;" title="关闭订单">
+            <svg viewBox="0 0 24 24">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
@@ -2008,9 +2332,13 @@
         <div class="order-title-slot">
           <div class="order-title-row">
             <div class="order-title-main" id="order-title-main">名士的订单</div>
-            <button type="button" class="order-fav-heart-btn" id="btn-pin-order" title="标记爱心以在主界面右上角展示（最多2个）" aria-label="置顶此订单">
+            <button type="button" class="order-fav-heart-btn" id="btn-pin-order" title="标记爱心以在主界面右上角展示（最多2个）"
+              aria-label="置顶此订单">
               <svg viewBox="0 0 24 24" width="20" height="20">
-                <path id="order-pin-heart-path" d="M12 20.6S3.5 15.2 3.5 8.8C3.5 5.4 6.1 3 9.2 3c1.9 0 3.5 1 4.3 2.4C14.3 4 15.9 3 17.8 3 20.9 3 23.5 5.4 23.5 8.8c0 6.4-8.5 11.8-8.5 11.8z" transform="translate(-1.5, 0)" fill="none" stroke="#C89E9E" stroke-width="2" stroke-linejoin="round" />
+                <path id="order-pin-heart-path"
+                  d="M12 20.6S3.5 15.2 3.5 8.8C3.5 5.4 6.1 3 9.2 3c1.9 0 3.5 1 4.3 2.4C14.3 4 15.9 3 17.8 3 20.9 3 23.5 5.4 23.5 8.8c0 6.4-8.5 11.8-8.5 11.8z"
+                  transform="translate(-1.5, 0)" fill="none" stroke="#C89E9E" stroke-width="2"
+                  stroke-linejoin="round" />
               </svg>
             </button>
           </div>
@@ -2038,11 +2366,15 @@
       <!-- 底部分页点与左右切换 -->
       <div class="order-pager" id="order-pager">
         <button class="order-pager-arrow" id="btn-order-prev" type="button" title="上一张订单">
-          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg>
+          <svg viewBox="0 0 24 24">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
         </button>
         <div class="order-dots" id="order-dots"></div>
         <button class="order-pager-arrow" id="btn-order-next" type="button" title="下一张订单">
-          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg>
+          <svg viewBox="0 0 24 24">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
         </button>
       </div>
     </div>
@@ -2057,7 +2389,9 @@
           <div class="modal-sub" id="dex-summary">总进度 0 / 286 · 支持放置定向菌种诱饵</div>
         </div>
         <button class="pill pill-paper pill-icon-only" id="btn-close-grimoire" type="button" title="关闭图鉴">
-          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          <svg viewBox="0 0 24 24">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
         </button>
       </div>
 
@@ -2072,7 +2406,9 @@
       <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
         <span class="modal-title" style="font-size:14px;">菌林生态鉴定卡</span>
         <button class="pill pill-paper pill-icon-only" id="btn-close-poster" type="button" title="关闭">
-          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          <svg viewBox="0 0 24 24">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
         </button>
       </div>
       <canvas id="poster-canvas" width="540" height="720"></canvas>
@@ -2110,7 +2446,7 @@
     // 1. 静态校验资产清单（由 scripts/build_mushroom_manifest.js 自动注入，共 286 张）
     // =========================================================================
     // __MANIFEST_START__
-    const MUSHROOM_MANIFEST = {"version":1,"assetBaseDir":"躬耕南阳-蘑菇不加底","totalAssets":286,"sproutFile":"幼菌.png","maps":[{"id":"moss","name":"青苔森庭","subtitle":"春夏湿润林间 · 偏爱草木灵芝系","file":"躬耕南阳-背景/bg_moss_garden.jpg","width":1200,"height":549,"safeYRange":[0.62,0.86],"particleType":"firefly"},{"id":"autumn","name":"金秋枫庭","subtitle":"秋日红枫水榭 · 偏爱幽灵宝石系","file":"躬耕南阳-背景/bg_autumn_maple.jpg","width":1200,"height":549,"safeYRange":[0.6,0.85],"particleType":"maple"}],"species":[{"id":"catpaw","name":"猫爪菌","biome":"autumn","stuntedFile":"未能长大的猫爪菌.png","variants":[{"id":"catpaw_v1","name":"暗黑","rarity":"common","files":{"m":"一般暗黑猫爪菌.png","l":"巨大暗黑猫爪菌.png","s":"迷你暗黑猫爪菌.png"}},{"id":"catpaw_v2","name":"傲娇","rarity":"common","files":{"m":"一般傲娇猫爪菌.png","l":"巨大傲娇猫爪菌.png","s":"迷你傲娇猫爪菌.png"}},{"id":"catpaw_v3","name":"凑凑","rarity":"rare","files":{"m":"一般凑凑猫爪菌.png","l":"巨大凑凑猫爪菌.png","s":"迷你凑凑猫爪菌.png"}},{"id":"catpaw_v4","name":"红温","rarity":"rare","files":{"m":"一般红温猫爪菌.png","l":"巨大红温猫爪菌.png","s":"迷你红温猫爪菌.png"}},{"id":"catpaw_v5","name":"萌萌","rarity":"epic","files":{"m":"一般萌萌猫爪菌.png","l":"巨大萌萌猫爪菌.png","s":"迷你萌萌猫爪菌.png"}},{"id":"catpaw_v6","name":"撞色","rarity":"legendary","files":{"m":"一般撞色猫爪菌.png","l":"巨大撞色猫爪菌.png","s":"迷你撞色猫爪菌.png"}}]},{"id":"ghost","name":"幽灵菌","biome":"autumn","stuntedFile":"未能长大的幽灵菌.png","variants":[{"id":"ghost_v1","name":"暗黑","rarity":"common","files":{"m":"中号暗黑幽灵菌.png","l":"大号暗黑幽灵菌.png","s":"小号暗黑幽灵菌.png"}},{"id":"ghost_v2","name":"冰山","rarity":"common","files":{"m":"中号冰山幽灵菌.png","l":"大号冰山幽灵菌.png","s":"小号冰山幽灵菌.png"}},{"id":"ghost_v3","name":"幻象","rarity":"rare","files":{"m":"中号幻象幽灵菌.png","l":"大号幻象幽灵菌.png","s":"小号幻象幽灵菌.png"}},{"id":"ghost_v4","name":"蓝天白云","rarity":"rare","files":{"m":"中号蓝天白云幽灵菌.png","l":"大号蓝天白云幽灵菌.png","s":"小号蓝天白云幽灵菌.png"}},{"id":"ghost_v5","name":"挑染","rarity":"epic","files":{"m":"中号挑染幽灵菌.png","l":"大号挑染幽灵菌.png","s":"小号挑染幽灵菌.png"}},{"id":"ghost_v6","name":"一口见阿祖","rarity":"legendary","files":{"m":"中号一口见阿祖幽灵菌.png","l":"大号一口见阿祖幽灵菌.png","s":"小号一口见阿祖幽灵菌.png"}}]},{"id":"antler","name":"鹿角菌","biome":"moss","stuntedFile":"未能长大的鹿角菌.png","variants":[{"id":"antler_v1","name":"碧玉","rarity":"common","files":{"m":"中庸碧玉鹿角菌.png","l":"巨体碧玉鹿角菌.png","s":"微型碧玉鹿角菌.png"}},{"id":"antler_v2","name":"二刺螈","rarity":"common","files":{"m":"中庸二刺螈鹿角菌.png","l":"巨型二刺螈鹿角菌.png","s":"微型二刺螈鹿角菌.png"}},{"id":"antler_v3","name":"蔫蔫","rarity":"rare","files":{"m":"中庸蔫蔫鹿角菌.png","l":"巨体蔫蔫鹿角菌.png","s":"微型蔫蔫鹿角菌.png"}},{"id":"antler_v4","name":"深渊","rarity":"rare","files":{"m":"中庸深渊鹿角菌.png","l":"巨体深渊鹿角菌.png","s":"微型深渊鹿角菌.png"}},{"id":"antler_v5","name":"素描","rarity":"epic","files":{"m":"中庸素描鹿角菌.png","l":"巨体素描鹿角菌.png","s":"微型素描鹿角菌.png"}},{"id":"antler_v6","name":"应援棒","rarity":"legendary","files":{"m":"中庸应援棒鹿角菌.png","l":"巨体应援棒鹿角菌.png","s":"微型应援棒鹿角菌.png"}}]},{"id":"spiky","name":"刺头菌","biome":"autumn","stuntedFile":"未能长大的刺头菌.png","variants":[{"id":"spiky_v1","name":"寒冰","rarity":"common","files":{"m":"中等寒冰刺头菌.png","l":"巨巨寒冰刺头菌.png","s":"袖珍寒冰刺头菌.png"}},{"id":"spiky_v2","name":"魔法少女","rarity":"common","files":{"m":"中等魔法少女刺头菌.png","l":"巨巨魔法少女刺头菌.png","s":"袖珍魔法少女刺头菌.png"}},{"id":"spiky_v3","name":"善良","rarity":"rare","files":{"m":"中等善良刺头菌.png","l":"巨巨善良刺头菌.png","s":"袖珍善良刺头菌.png"}},{"id":"spiky_v4","name":"太白金星","rarity":"rare","files":{"m":"中等太白金星刺头菌.png","l":"巨巨太白金星刺头菌.png","s":"袖珍太白金星刺头菌.png"}},{"id":"spiky_v5","name":"邪恶","rarity":"epic","files":{"m":"中等邪恶刺头菌.png","l":"巨巨邪恶刺头菌.png","s":"袖珍邪恶刺头菌.png"}},{"id":"spiky_v6","name":"荧光","rarity":"legendary","files":{"m":"中等荧光刺头菌.png","l":"巨巨荧光刺头菌.png","s":"袖珍小荧光刺头菌.png"}}]},{"id":"coral","name":"珊瑚菌","biome":"autumn","stuntedFile":"未能长大的珊瑚菌.png","variants":[{"id":"coral_v1","name":"陈登","rarity":"common","files":{"m":"中级陈登珊瑚菌.png","s":"缩水陈登珊瑚菌.png","l":"膨胀陈登珊瑚菌.png"}},{"id":"coral_v2","name":"董奉","rarity":"common","files":{"m":"中级董奉珊瑚菌.png","s":"缩水董奉珊瑚菌.png","l":"膨胀董奉珊瑚菌.png"}},{"id":"coral_v3","name":"公孙珊","rarity":"rare","files":{"m":"中级公孙珊珊瑚菌.png","s":"缩水公孙珊珊瑚菌.png","l":"膨胀公孙珊珊瑚菌.png"}},{"id":"coral_v4","name":"贾诩","rarity":"rare","files":{"m":"中级贾诩珊瑚菌.png","s":"缩水贾诩珊瑚菌.png","l":"膨胀贾诩珊瑚菌.png"}},{"id":"coral_v5","name":"戏学","rarity":"epic","files":{"m":"中级戏学珊瑚菌.png","s":"缩水戏学珊瑚菌.png","l":"膨胀戏学珊瑚菌.png"}},{"id":"coral_v6","name":"张邰","rarity":"legendary","files":{"m":"中级张邰珊瑚菌.png","s":"缩水张邰珊瑚菌.png","l":"膨胀张邰珊瑚菌.png"}}]},{"id":"strawhat","name":"草帽菌","biome":"moss","stuntedFile":"未能长大的草帽菌.png","variants":[{"id":"strawhat_v1","name":"斑比","rarity":"common","files":{"l":"大斑比草帽菌.png","s":"小斑比草帽菌.png","m":"普通斑比草帽菌.png"}},{"id":"strawhat_v2","name":"恶毒","rarity":"common","files":{"l":"大恶毒草帽菌.png","s":"小恶毒草帽菌.png","m":"普通恶毒草帽菌.png"}},{"id":"strawhat_v3","name":"健美","rarity":"rare","files":{"l":"大健美草帽菌.png","s":"小健美草帽菌.png","m":"普通健美草帽菌.png"}},{"id":"strawhat_v4","name":"洁癖","rarity":"rare","files":{"l":"大洁癖草帽菌.png","s":"小洁癖草帽菌.png","m":"普通洁癖草帽菌.png"}},{"id":"strawhat_v5","name":"蓝瘦","rarity":"epic","files":{"l":"大蓝瘦草帽菌.png","s":"小蓝瘦草帽菌.png","m":"普通蓝瘦草帽菌.png"}},{"id":"strawhat_v6","name":"老土","rarity":"legendary","files":{"l":"大老土草帽菌.png","s":"小老土草帽菌.png","m":"普通老土草帽菌.png"}}]},{"id":"veggie","name":"菜菜菌","biome":"moss","stuntedFile":"未能长大的菜菜菌.png","variants":[{"id":"veggie_v1","name":"老","rarity":"common","files":{"l":"大型老菜菜菌.png","s":"小型老菜菜菌.png","m":"通常老菜菜菌.png"}},{"id":"veggie_v2","name":"裂开","rarity":"common","files":{"l":"大型裂开菜菜菌.png","s":"小型裂开菜菜菌.png","m":"通常裂开菜菜菌.png"}},{"id":"veggie_v3","name":"水平太","rarity":"rare","files":{"l":"大型水平太菜菜菌.png","s":"小型水平太菜菜菌.png","m":"通常水平太菜菜菌.png"}},{"id":"veggie_v4","name":"西凉","rarity":"rare","files":{"l":"大型西凉菜菜菌.png","s":"小型西凉菜菜菌.png","m":"通常西凉菜菜菌.png"}},{"id":"veggie_v5","name":"椰椰","rarity":"epic","files":{"l":"大型椰椰菜菜菌.png","s":"小型椰椰菜菜菌.png","m":"通常椰椰菜菜菌.png"}},{"id":"veggie_v6","name":"幽州","rarity":"legendary","files":{"l":"大型幽州菜菜菌.png","s":"小型幽州菜菜菌.png","m":"通常幽州菜菜菌.png"}}]},{"id":"trumpet","name":"喇叭菌","biome":"autumn","stuntedFile":"未能长大的喇叭菌.png","variants":[{"id":"trumpet_v1","name":"超火爆","rarity":"common","files":{"m":"寻常超火爆喇叭菌.png","s":"小巧超火爆喇叭菌.png","l":"特大超火爆喇叭菌.png"}},{"id":"trumpet_v2","name":"封心锁爱","rarity":"common","files":{"m":"寻常封心锁爱喇叭菌.png","s":"小巧封心锁爱喇叭菌.png","l":"特大封心锁爱喇叭菌.png"}},{"id":"trumpet_v3","name":"黄金","rarity":"rare","files":{"m":"寻常黄金喇叭菌.png","s":"小巧黄金喇叭菌.png","l":"特大黄金喇叭菌.png"}},{"id":"trumpet_v4","name":"青春痘","rarity":"rare","files":{"m":"寻常青春痘喇叭菌.png","s":"小巧青春痘喇叭菌.png","l":"特大青春痘喇叭菌.png"}},{"id":"trumpet_v5","name":"夕阳","rarity":"epic","files":{"m":"寻常夕阳喇叭菌.png","s":"小巧夕阳喇叭菌.png","l":"特大夕阳喇叭菌.png"}},{"id":"trumpet_v6","name":"陷阵营","rarity":"legendary","files":{"m":"寻常陷阵营喇叭菌.png","s":"小巧陷阵营喇叭菌.png","l":"特大陷阵营喇叭菌.png"}}]},{"id":"lingzhi","name":"美灵芝","biome":"moss","stuntedFile":"未能长大的美灵芝.png","variants":[{"id":"lingzhi_v1","name":"苍白","rarity":"common","files":{"m":"寻常苍白美灵芝.png","l":"硕大苍白美灵芝.png","s":"纤小苍白美灵芝.png"}},{"id":"lingzhi_v2","name":"潮人","rarity":"common","files":{"m":"寻常潮人美灵芝.png","l":"硕大潮人美灵芝.png","s":"纤小潮人美灵芝.png"}},{"id":"lingzhi_v3","name":"红颜","rarity":"rare","files":{"m":"寻常红颜美灵芝.png","l":"硕大红颜美灵芝.png","s":"纤小红颜美灵芝.png"}},{"id":"lingzhi_v4","name":"瘦身","rarity":"rare","files":{"m":"寻常瘦身美灵芝.png","l":"硕大瘦身美灵芝.png","s":"纤小瘦身美灵芝.png"}},{"id":"lingzhi_v5","name":"阴湿","rarity":"epic","files":{"m":"寻常阴湿美灵芝.png","l":"硕大阴湿美灵芝.png","s":"纤小阴湿美灵芝.png"}},{"id":"lingzhi_v6","name":"滞销","rarity":"legendary","files":{"m":"寻常滞销美灵芝.png","l":"硕大滞销美灵芝.png","s":"纤小滞销美灵芝.png"}}]},{"id":"earthstar","name":"地星菌","biome":"moss","stuntedFile":"未能长大的地星菌.png","variants":[{"id":"earthstar_v1","name":"粉毛","rarity":"common","files":{"s":"小只粉毛地星菌.png","l":"巨型粉毛地星菌.png","m":"路边粉毛地星菌.png"}},{"id":"earthstar_v2","name":"荷塘夜色","rarity":"common","files":{"s":"小只荷塘夜色地星菌.png","l":"巨型荷塘夜色地星菌.png","m":"路边荷塘夜色地星菌.png"}},{"id":"earthstar_v3","name":"黄花菜","rarity":"rare","files":{"s":"小只黄花菜地星菌.png","l":"巨型黄花菜地星菌.png","m":"路边黄花菜地星菌.png"}},{"id":"earthstar_v4","name":"朴素","rarity":"rare","files":{"s":"小只朴素地星菌.png","l":"巨型朴素地星菌.png","m":"路边朴素地星菌.png"}},{"id":"earthstar_v5","name":"轻骑兵","rarity":"epic","files":{"s":"小只轻骑兵地星菌.png","l":"巨型轻骑兵地星菌.png","m":"路边轻骑兵地星菌.png"}},{"id":"earthstar_v6","name":"森系","rarity":"legendary","files":{"s":"小只森系地星菌.png","l":"巨型森系地星菌.png","m":"路边森系地星菌.png"}}]},{"id":"gem","name":"宝石菌","biome":"autumn","stuntedFile":"未能长大的宝石菌.png","variants":[{"id":"gem_v1","name":"白切黑","rarity":"common","files":{"s":"小小白切黑宝石菌.png","m":"常规白切黑宝石菌.png","l":"庞大白切黑宝石菌.png"}},{"id":"gem_v2","name":"番茄炒蛋","rarity":"common","files":{"s":"小小番茄炒蛋宝石菌.png","m":"常规番茄炒蛋宝石菌.png","l":"庞大番茄炒蛋宝石菌.png"}},{"id":"gem_v3","name":"坏种","rarity":"rare","files":{"s":"小小坏种宝石菌.png","m":"常规坏种宝石菌.png","l":"庞大坏种宝石菌.png"}},{"id":"gem_v4","name":"酥酪","rarity":"rare","files":{"s":"小小酥酪宝石菌.png","m":"常规酥酪宝石菌.png","l":"庞大酥酪宝石菌.png"}},{"id":"gem_v5","name":"躺板板","rarity":"epic","files":{"s":"小小躺板板宝石菌.png","m":"常规躺板板宝石菌.png","l":"庞大躺板板宝石菌.png"}},{"id":"gem_v6","name":"夜光","rarity":"legendary","files":{"s":"小小夜光宝石菌.png","m":"常规夜光宝石菌.png","l":"庞大夜光宝石菌.png"}}]},{"id":"bubble","name":"泡泡菌","biome":"autumn","stuntedFile":"未能长大的泡泡菌.png","variants":[{"id":"bubble_v1","name":"菜色","rarity":"common","files":{"m":"常见菜色泡泡菌.png","l":"超大菜色泡泡菌.png","s":"超小菜色泡泡菌.png"}},{"id":"bubble_v2","name":"过劳","rarity":"common","files":{"m":"常见过劳泡泡菌.png","l":"超大过劳泡泡菌.png","s":"超小过劳泡泡菌.png"}},{"id":"bubble_v3","name":"看破一切","rarity":"rare","files":{"m":"常见看破一切泡泡菌.png","l":"超大看破一切泡泡菌.png","s":"超小看破一切泡泡菌.png"}},{"id":"bubble_v4","name":"实习","rarity":"rare","files":{"m":"常见实习泡泡菌.png","l":"超大实习泡泡菌.png","s":"超小实习泡泡菌.png"}},{"id":"bubble_v5","name":"新手","rarity":"epic","files":{"m":"常见新手泡泡菌.png","l":"超大新手泡泡菌.png","s":"超小新手泡泡菌.png"}},{"id":"bubble_v6","name":"亚健康","rarity":"legendary","files":{"m":"常见亚健康泡泡菌.png","l":"超大亚健康泡泡菌.png","s":"超小亚健康泡泡菌.png"}}]},{"id":"monkey","name":"猴头菌","biome":"moss","stuntedFile":"未能长大的猴头菌.png","variants":[{"id":"monkey_v1","name":"笨蛋","rarity":"common","files":{"m":"平凡笨蛋猴头菌.png","s":"微小笨蛋猴头菌.png","l":"超级笨蛋猴头菌.png"}},{"id":"monkey_v2","name":"高智商","rarity":"common","files":{"m":"平凡高智商猴头菌.png","s":"微小高智商猴头菌.png","l":"超级高智商猴头菌.png"}},{"id":"monkey_v3","name":"社牛","rarity":"rare","files":{"m":"平凡社牛猴头菌.png","s":"微小社牛猴头菌.png","l":"超级社牛猴头菌.png"}},{"id":"monkey_v4","name":"逃课","rarity":"rare","files":{"m":"平凡逃课猴头菌.png","s":"微小逃课猴头菌.png","l":"超级逃课猴头菌.png"}},{"id":"monkey_v5","name":"隐鸢阁冠名","rarity":"epic","files":{"m":"平凡隐鸢阁冠名猴头菌.png","s":"微小隐鸢阁冠名猴头菌.png","l":"超级隐鸢阁冠名猴头菌.png"}},{"id":"monkey_v6","name":"宅宅","rarity":"legendary","files":{"m":"平凡宅宅猴头菌.png","s":"微小宅宅猴头菌.png","l":"超级宅宅猴头菌.png"}}]},{"id":"bamboo","name":"竹荪","biome":"moss","stuntedFile":"未能长大的竹荪.png","variants":[{"id":"bamboo_v1","name":"番茄味","rarity":"common","files":{"l":"浓厚番茄味竹荪.png","s":"清淡番茄味竹荪.png","m":"适中番茄味竹荪.png"}},{"id":"bamboo_v2","name":"黄花菜味","rarity":"common","files":{"l":"浓厚黄花菜味竹荪.png","s":"清淡黄花菜味竹荪.png","m":"适中黄花菜味竹荪.png"}},{"id":"bamboo_v3","name":"蓝莓味","rarity":"rare","files":{"l":"浓厚蓝莓味竹荪.png","s":"清淡蓝莓味竹荪.png","m":"适中蓝莓味竹荪.png"}},{"id":"bamboo_v4","name":"莲藕味","rarity":"rare","files":{"l":"浓厚莲藕味竹荪.png","s":"清淡莲藕味竹荪.png","m":"适中莲藕味竹荪.png"}},{"id":"bamboo_v5","name":"墨鱼丸","rarity":"epic","files":{"l":"浓厚墨鱼丸竹荪.png","s":"清淡墨鱼丸竹荪.png","m":"适中墨鱼丸竹荪.png"}},{"id":"bamboo_v6","name":"猪肉味","rarity":"legendary","files":{"l":"浓厚猪肉味竹荪.png","s":"清淡猪肉味竹荪.png","m":"适中猪肉味竹荪.png"}}]},{"id":"nest","name":"鸟巢菌","biome":"moss","stuntedFile":"未能长大的鸟巢菌.png","variants":[{"id":"nest_v1","name":"不可燃","rarity":"common","files":{"m":"标准不可燃鸟巢菌.png","l":"超大型不可燃鸟巢菌.png","s":"超小型不可燃鸟巢菌.png"}},{"id":"nest_v2","name":"厨余","rarity":"common","files":{"m":"标准厨余鸟巢菌.png","l":"超大型厨余鸟巢菌.png","s":"超小型厨余鸟巢菌.png"}},{"id":"nest_v3","name":"可燃","rarity":"rare","files":{"m":"标准可燃鸟巢菌.png","l":"超大型可燃鸟巢菌.png","s":"超小型可燃鸟巢菌.png"}},{"id":"nest_v4","name":"木桩","rarity":"rare","files":{"m":"标准木桩鸟巢菌.png","l":"超大型木桩鸟巢菌.png","s":"超小型木桩鸟巢菌.png"}},{"id":"nest_v5","name":"陶瓷","rarity":"epic","files":{"m":"标准陶瓷鸟巢菌.png","l":"超大型陶瓷鸟巢菌.png","s":"超小型陶瓷鸟巢菌.png"}},{"id":"nest_v6","name":"五彩豆","rarity":"legendary","files":{"m":"标准五彩豆鸟巢菌.png","l":"超大型五彩豆鸟巢菌.png","s":"超小型五彩豆鸟巢菌.png"}}]}]};
+    const MUSHROOM_MANIFEST = { "version": 1, "assetBaseDir": "躬耕南阳-蘑菇不加底", "totalAssets": 286, "sproutFile": "幼菌.png", "maps": [{ "id": "moss", "name": "青苔森庭", "subtitle": "春夏湿润林间 · 偏爱草木灵芝系", "file": "躬耕南阳-背景/bg_moss_garden.jpg", "width": 1200, "height": 549, "safeYRange": [0.62, 0.86], "particleType": "firefly" }, { "id": "autumn", "name": "金秋枫庭", "subtitle": "秋日红枫水榭 · 偏爱幽灵宝石系", "file": "躬耕南阳-背景/bg_autumn_maple.jpg", "width": 1200, "height": 549, "safeYRange": [0.6, 0.85], "particleType": "maple" }], "species": [{ "id": "catpaw", "name": "猫爪菌", "biome": "autumn", "stuntedFile": "未能长大的猫爪菌.png", "variants": [{ "id": "catpaw_v1", "name": "暗黑", "rarity": "common", "files": { "m": "一般暗黑猫爪菌.png", "l": "巨大暗黑猫爪菌.png", "s": "迷你暗黑猫爪菌.png" } }, { "id": "catpaw_v2", "name": "傲娇", "rarity": "common", "files": { "m": "一般傲娇猫爪菌.png", "l": "巨大傲娇猫爪菌.png", "s": "迷你傲娇猫爪菌.png" } }, { "id": "catpaw_v3", "name": "凑凑", "rarity": "rare", "files": { "m": "一般凑凑猫爪菌.png", "l": "巨大凑凑猫爪菌.png", "s": "迷你凑凑猫爪菌.png" } }, { "id": "catpaw_v4", "name": "红温", "rarity": "rare", "files": { "m": "一般红温猫爪菌.png", "l": "巨大红温猫爪菌.png", "s": "迷你红温猫爪菌.png" } }, { "id": "catpaw_v5", "name": "萌萌", "rarity": "epic", "files": { "m": "一般萌萌猫爪菌.png", "l": "巨大萌萌猫爪菌.png", "s": "迷你萌萌猫爪菌.png" } }, { "id": "catpaw_v6", "name": "撞色", "rarity": "legendary", "files": { "m": "一般撞色猫爪菌.png", "l": "巨大撞色猫爪菌.png", "s": "迷你撞色猫爪菌.png" } }] }, { "id": "ghost", "name": "幽灵菌", "biome": "autumn", "stuntedFile": "未能长大的幽灵菌.png", "variants": [{ "id": "ghost_v1", "name": "暗黑", "rarity": "common", "files": { "m": "中号暗黑幽灵菌.png", "l": "大号暗黑幽灵菌.png", "s": "小号暗黑幽灵菌.png" } }, { "id": "ghost_v2", "name": "冰山", "rarity": "common", "files": { "m": "中号冰山幽灵菌.png", "l": "大号冰山幽灵菌.png", "s": "小号冰山幽灵菌.png" } }, { "id": "ghost_v3", "name": "幻象", "rarity": "rare", "files": { "m": "中号幻象幽灵菌.png", "l": "大号幻象幽灵菌.png", "s": "小号幻象幽灵菌.png" } }, { "id": "ghost_v4", "name": "蓝天白云", "rarity": "rare", "files": { "m": "中号蓝天白云幽灵菌.png", "l": "大号蓝天白云幽灵菌.png", "s": "小号蓝天白云幽灵菌.png" } }, { "id": "ghost_v5", "name": "挑染", "rarity": "epic", "files": { "m": "中号挑染幽灵菌.png", "l": "大号挑染幽灵菌.png", "s": "小号挑染幽灵菌.png" } }, { "id": "ghost_v6", "name": "一口见阿祖", "rarity": "legendary", "files": { "m": "中号一口见阿祖幽灵菌.png", "l": "大号一口见阿祖幽灵菌.png", "s": "小号一口见阿祖幽灵菌.png" } }] }, { "id": "antler", "name": "鹿角菌", "biome": "moss", "stuntedFile": "未能长大的鹿角菌.png", "variants": [{ "id": "antler_v1", "name": "碧玉", "rarity": "common", "files": { "m": "中庸碧玉鹿角菌.png", "l": "巨体碧玉鹿角菌.png", "s": "微型碧玉鹿角菌.png" } }, { "id": "antler_v2", "name": "二刺螈", "rarity": "common", "files": { "m": "中庸二刺螈鹿角菌.png", "l": "巨型二刺螈鹿角菌.png", "s": "微型二刺螈鹿角菌.png" } }, { "id": "antler_v3", "name": "蔫蔫", "rarity": "rare", "files": { "m": "中庸蔫蔫鹿角菌.png", "l": "巨体蔫蔫鹿角菌.png", "s": "微型蔫蔫鹿角菌.png" } }, { "id": "antler_v4", "name": "深渊", "rarity": "rare", "files": { "m": "中庸深渊鹿角菌.png", "l": "巨体深渊鹿角菌.png", "s": "微型深渊鹿角菌.png" } }, { "id": "antler_v5", "name": "素描", "rarity": "epic", "files": { "m": "中庸素描鹿角菌.png", "l": "巨体素描鹿角菌.png", "s": "微型素描鹿角菌.png" } }, { "id": "antler_v6", "name": "应援棒", "rarity": "legendary", "files": { "m": "中庸应援棒鹿角菌.png", "l": "巨体应援棒鹿角菌.png", "s": "微型应援棒鹿角菌.png" } }] }, { "id": "spiky", "name": "刺头菌", "biome": "autumn", "stuntedFile": "未能长大的刺头菌.png", "variants": [{ "id": "spiky_v1", "name": "寒冰", "rarity": "common", "files": { "m": "中等寒冰刺头菌.png", "l": "巨巨寒冰刺头菌.png", "s": "袖珍寒冰刺头菌.png" } }, { "id": "spiky_v2", "name": "魔法少女", "rarity": "common", "files": { "m": "中等魔法少女刺头菌.png", "l": "巨巨魔法少女刺头菌.png", "s": "袖珍魔法少女刺头菌.png" } }, { "id": "spiky_v3", "name": "善良", "rarity": "rare", "files": { "m": "中等善良刺头菌.png", "l": "巨巨善良刺头菌.png", "s": "袖珍善良刺头菌.png" } }, { "id": "spiky_v4", "name": "太白金星", "rarity": "rare", "files": { "m": "中等太白金星刺头菌.png", "l": "巨巨太白金星刺头菌.png", "s": "袖珍太白金星刺头菌.png" } }, { "id": "spiky_v5", "name": "邪恶", "rarity": "epic", "files": { "m": "中等邪恶刺头菌.png", "l": "巨巨邪恶刺头菌.png", "s": "袖珍邪恶刺头菌.png" } }, { "id": "spiky_v6", "name": "荧光", "rarity": "legendary", "files": { "m": "中等荧光刺头菌.png", "l": "巨巨荧光刺头菌.png", "s": "袖珍小荧光刺头菌.png" } }] }, { "id": "coral", "name": "珊瑚菌", "biome": "autumn", "stuntedFile": "未能长大的珊瑚菌.png", "variants": [{ "id": "coral_v1", "name": "陈登", "rarity": "common", "files": { "m": "中级陈登珊瑚菌.png", "s": "缩水陈登珊瑚菌.png", "l": "膨胀陈登珊瑚菌.png" } }, { "id": "coral_v2", "name": "董奉", "rarity": "common", "files": { "m": "中级董奉珊瑚菌.png", "s": "缩水董奉珊瑚菌.png", "l": "膨胀董奉珊瑚菌.png" } }, { "id": "coral_v3", "name": "公孙珊", "rarity": "rare", "files": { "m": "中级公孙珊珊瑚菌.png", "s": "缩水公孙珊珊瑚菌.png", "l": "膨胀公孙珊珊瑚菌.png" } }, { "id": "coral_v4", "name": "贾诩", "rarity": "rare", "files": { "m": "中级贾诩珊瑚菌.png", "s": "缩水贾诩珊瑚菌.png", "l": "膨胀贾诩珊瑚菌.png" } }, { "id": "coral_v5", "name": "戏学", "rarity": "epic", "files": { "m": "中级戏学珊瑚菌.png", "s": "缩水戏学珊瑚菌.png", "l": "膨胀戏学珊瑚菌.png" } }, { "id": "coral_v6", "name": "张邰", "rarity": "legendary", "files": { "m": "中级张邰珊瑚菌.png", "s": "缩水张邰珊瑚菌.png", "l": "膨胀张邰珊瑚菌.png" } }] }, { "id": "strawhat", "name": "草帽菌", "biome": "moss", "stuntedFile": "未能长大的草帽菌.png", "variants": [{ "id": "strawhat_v1", "name": "斑比", "rarity": "common", "files": { "l": "大斑比草帽菌.png", "s": "小斑比草帽菌.png", "m": "普通斑比草帽菌.png" } }, { "id": "strawhat_v2", "name": "恶毒", "rarity": "common", "files": { "l": "大恶毒草帽菌.png", "s": "小恶毒草帽菌.png", "m": "普通恶毒草帽菌.png" } }, { "id": "strawhat_v3", "name": "健美", "rarity": "rare", "files": { "l": "大健美草帽菌.png", "s": "小健美草帽菌.png", "m": "普通健美草帽菌.png" } }, { "id": "strawhat_v4", "name": "洁癖", "rarity": "rare", "files": { "l": "大洁癖草帽菌.png", "s": "小洁癖草帽菌.png", "m": "普通洁癖草帽菌.png" } }, { "id": "strawhat_v5", "name": "蓝瘦", "rarity": "epic", "files": { "l": "大蓝瘦草帽菌.png", "s": "小蓝瘦草帽菌.png", "m": "普通蓝瘦草帽菌.png" } }, { "id": "strawhat_v6", "name": "老土", "rarity": "legendary", "files": { "l": "大老土草帽菌.png", "s": "小老土草帽菌.png", "m": "普通老土草帽菌.png" } }] }, { "id": "veggie", "name": "菜菜菌", "biome": "moss", "stuntedFile": "未能长大的菜菜菌.png", "variants": [{ "id": "veggie_v1", "name": "老", "rarity": "common", "files": { "l": "大型老菜菜菌.png", "s": "小型老菜菜菌.png", "m": "通常老菜菜菌.png" } }, { "id": "veggie_v2", "name": "裂开", "rarity": "common", "files": { "l": "大型裂开菜菜菌.png", "s": "小型裂开菜菜菌.png", "m": "通常裂开菜菜菌.png" } }, { "id": "veggie_v3", "name": "水平太", "rarity": "rare", "files": { "l": "大型水平太菜菜菌.png", "s": "小型水平太菜菜菌.png", "m": "通常水平太菜菜菌.png" } }, { "id": "veggie_v4", "name": "西凉", "rarity": "rare", "files": { "l": "大型西凉菜菜菌.png", "s": "小型西凉菜菜菌.png", "m": "通常西凉菜菜菌.png" } }, { "id": "veggie_v5", "name": "椰椰", "rarity": "epic", "files": { "l": "大型椰椰菜菜菌.png", "s": "小型椰椰菜菜菌.png", "m": "通常椰椰菜菜菌.png" } }, { "id": "veggie_v6", "name": "幽州", "rarity": "legendary", "files": { "l": "大型幽州菜菜菌.png", "s": "小型幽州菜菜菌.png", "m": "通常幽州菜菜菌.png" } }] }, { "id": "trumpet", "name": "喇叭菌", "biome": "autumn", "stuntedFile": "未能长大的喇叭菌.png", "variants": [{ "id": "trumpet_v1", "name": "超火爆", "rarity": "common", "files": { "m": "寻常超火爆喇叭菌.png", "s": "小巧超火爆喇叭菌.png", "l": "特大超火爆喇叭菌.png" } }, { "id": "trumpet_v2", "name": "封心锁爱", "rarity": "common", "files": { "m": "寻常封心锁爱喇叭菌.png", "s": "小巧封心锁爱喇叭菌.png", "l": "特大封心锁爱喇叭菌.png" } }, { "id": "trumpet_v3", "name": "黄金", "rarity": "rare", "files": { "m": "寻常黄金喇叭菌.png", "s": "小巧黄金喇叭菌.png", "l": "特大黄金喇叭菌.png" } }, { "id": "trumpet_v4", "name": "青春痘", "rarity": "rare", "files": { "m": "寻常青春痘喇叭菌.png", "s": "小巧青春痘喇叭菌.png", "l": "特大青春痘喇叭菌.png" } }, { "id": "trumpet_v5", "name": "夕阳", "rarity": "epic", "files": { "m": "寻常夕阳喇叭菌.png", "s": "小巧夕阳喇叭菌.png", "l": "特大夕阳喇叭菌.png" } }, { "id": "trumpet_v6", "name": "陷阵营", "rarity": "legendary", "files": { "m": "寻常陷阵营喇叭菌.png", "s": "小巧陷阵营喇叭菌.png", "l": "特大陷阵营喇叭菌.png" } }] }, { "id": "lingzhi", "name": "美灵芝", "biome": "moss", "stuntedFile": "未能长大的美灵芝.png", "variants": [{ "id": "lingzhi_v1", "name": "苍白", "rarity": "common", "files": { "m": "寻常苍白美灵芝.png", "l": "硕大苍白美灵芝.png", "s": "纤小苍白美灵芝.png" } }, { "id": "lingzhi_v2", "name": "潮人", "rarity": "common", "files": { "m": "寻常潮人美灵芝.png", "l": "硕大潮人美灵芝.png", "s": "纤小潮人美灵芝.png" } }, { "id": "lingzhi_v3", "name": "红颜", "rarity": "rare", "files": { "m": "寻常红颜美灵芝.png", "l": "硕大红颜美灵芝.png", "s": "纤小红颜美灵芝.png" } }, { "id": "lingzhi_v4", "name": "瘦身", "rarity": "rare", "files": { "m": "寻常瘦身美灵芝.png", "l": "硕大瘦身美灵芝.png", "s": "纤小瘦身美灵芝.png" } }, { "id": "lingzhi_v5", "name": "阴湿", "rarity": "epic", "files": { "m": "寻常阴湿美灵芝.png", "l": "硕大阴湿美灵芝.png", "s": "纤小阴湿美灵芝.png" } }, { "id": "lingzhi_v6", "name": "滞销", "rarity": "legendary", "files": { "m": "寻常滞销美灵芝.png", "l": "硕大滞销美灵芝.png", "s": "纤小滞销美灵芝.png" } }] }, { "id": "earthstar", "name": "地星菌", "biome": "moss", "stuntedFile": "未能长大的地星菌.png", "variants": [{ "id": "earthstar_v1", "name": "粉毛", "rarity": "common", "files": { "s": "小只粉毛地星菌.png", "l": "巨型粉毛地星菌.png", "m": "路边粉毛地星菌.png" } }, { "id": "earthstar_v2", "name": "荷塘夜色", "rarity": "common", "files": { "s": "小只荷塘夜色地星菌.png", "l": "巨型荷塘夜色地星菌.png", "m": "路边荷塘夜色地星菌.png" } }, { "id": "earthstar_v3", "name": "黄花菜", "rarity": "rare", "files": { "s": "小只黄花菜地星菌.png", "l": "巨型黄花菜地星菌.png", "m": "路边黄花菜地星菌.png" } }, { "id": "earthstar_v4", "name": "朴素", "rarity": "rare", "files": { "s": "小只朴素地星菌.png", "l": "巨型朴素地星菌.png", "m": "路边朴素地星菌.png" } }, { "id": "earthstar_v5", "name": "轻骑兵", "rarity": "epic", "files": { "s": "小只轻骑兵地星菌.png", "l": "巨型轻骑兵地星菌.png", "m": "路边轻骑兵地星菌.png" } }, { "id": "earthstar_v6", "name": "森系", "rarity": "legendary", "files": { "s": "小只森系地星菌.png", "l": "巨型森系地星菌.png", "m": "路边森系地星菌.png" } }] }, { "id": "gem", "name": "宝石菌", "biome": "autumn", "stuntedFile": "未能长大的宝石菌.png", "variants": [{ "id": "gem_v1", "name": "白切黑", "rarity": "common", "files": { "s": "小小白切黑宝石菌.png", "m": "常规白切黑宝石菌.png", "l": "庞大白切黑宝石菌.png" } }, { "id": "gem_v2", "name": "番茄炒蛋", "rarity": "common", "files": { "s": "小小番茄炒蛋宝石菌.png", "m": "常规番茄炒蛋宝石菌.png", "l": "庞大番茄炒蛋宝石菌.png" } }, { "id": "gem_v3", "name": "坏种", "rarity": "rare", "files": { "s": "小小坏种宝石菌.png", "m": "常规坏种宝石菌.png", "l": "庞大坏种宝石菌.png" } }, { "id": "gem_v4", "name": "酥酪", "rarity": "rare", "files": { "s": "小小酥酪宝石菌.png", "m": "常规酥酪宝石菌.png", "l": "庞大酥酪宝石菌.png" } }, { "id": "gem_v5", "name": "躺板板", "rarity": "epic", "files": { "s": "小小躺板板宝石菌.png", "m": "常规躺板板宝石菌.png", "l": "庞大躺板板宝石菌.png" } }, { "id": "gem_v6", "name": "夜光", "rarity": "legendary", "files": { "s": "小小夜光宝石菌.png", "m": "常规夜光宝石菌.png", "l": "庞大夜光宝石菌.png" } }] }, { "id": "bubble", "name": "泡泡菌", "biome": "autumn", "stuntedFile": "未能长大的泡泡菌.png", "variants": [{ "id": "bubble_v1", "name": "菜色", "rarity": "common", "files": { "m": "常见菜色泡泡菌.png", "l": "超大菜色泡泡菌.png", "s": "超小菜色泡泡菌.png" } }, { "id": "bubble_v2", "name": "过劳", "rarity": "common", "files": { "m": "常见过劳泡泡菌.png", "l": "超大过劳泡泡菌.png", "s": "超小过劳泡泡菌.png" } }, { "id": "bubble_v3", "name": "看破一切", "rarity": "rare", "files": { "m": "常见看破一切泡泡菌.png", "l": "超大看破一切泡泡菌.png", "s": "超小看破一切泡泡菌.png" } }, { "id": "bubble_v4", "name": "实习", "rarity": "rare", "files": { "m": "常见实习泡泡菌.png", "l": "超大实习泡泡菌.png", "s": "超小实习泡泡菌.png" } }, { "id": "bubble_v5", "name": "新手", "rarity": "epic", "files": { "m": "常见新手泡泡菌.png", "l": "超大新手泡泡菌.png", "s": "超小新手泡泡菌.png" } }, { "id": "bubble_v6", "name": "亚健康", "rarity": "legendary", "files": { "m": "常见亚健康泡泡菌.png", "l": "超大亚健康泡泡菌.png", "s": "超小亚健康泡泡菌.png" } }] }, { "id": "monkey", "name": "猴头菌", "biome": "moss", "stuntedFile": "未能长大的猴头菌.png", "variants": [{ "id": "monkey_v1", "name": "笨蛋", "rarity": "common", "files": { "m": "平凡笨蛋猴头菌.png", "s": "微小笨蛋猴头菌.png", "l": "超级笨蛋猴头菌.png" } }, { "id": "monkey_v2", "name": "高智商", "rarity": "common", "files": { "m": "平凡高智商猴头菌.png", "s": "微小高智商猴头菌.png", "l": "超级高智商猴头菌.png" } }, { "id": "monkey_v3", "name": "社牛", "rarity": "rare", "files": { "m": "平凡社牛猴头菌.png", "s": "微小社牛猴头菌.png", "l": "超级社牛猴头菌.png" } }, { "id": "monkey_v4", "name": "逃课", "rarity": "rare", "files": { "m": "平凡逃课猴头菌.png", "s": "微小逃课猴头菌.png", "l": "超级逃课猴头菌.png" } }, { "id": "monkey_v5", "name": "隐鸢阁冠名", "rarity": "epic", "files": { "m": "平凡隐鸢阁冠名猴头菌.png", "s": "微小隐鸢阁冠名猴头菌.png", "l": "超级隐鸢阁冠名猴头菌.png" } }, { "id": "monkey_v6", "name": "宅宅", "rarity": "legendary", "files": { "m": "平凡宅宅猴头菌.png", "s": "微小宅宅猴头菌.png", "l": "超级宅宅猴头菌.png" } }] }, { "id": "bamboo", "name": "竹荪", "biome": "moss", "stuntedFile": "未能长大的竹荪.png", "variants": [{ "id": "bamboo_v1", "name": "番茄味", "rarity": "common", "files": { "l": "浓厚番茄味竹荪.png", "s": "清淡番茄味竹荪.png", "m": "适中番茄味竹荪.png" } }, { "id": "bamboo_v2", "name": "黄花菜味", "rarity": "common", "files": { "l": "浓厚黄花菜味竹荪.png", "s": "清淡黄花菜味竹荪.png", "m": "适中黄花菜味竹荪.png" } }, { "id": "bamboo_v3", "name": "蓝莓味", "rarity": "rare", "files": { "l": "浓厚蓝莓味竹荪.png", "s": "清淡蓝莓味竹荪.png", "m": "适中蓝莓味竹荪.png" } }, { "id": "bamboo_v4", "name": "莲藕味", "rarity": "rare", "files": { "l": "浓厚莲藕味竹荪.png", "s": "清淡莲藕味竹荪.png", "m": "适中莲藕味竹荪.png" } }, { "id": "bamboo_v5", "name": "墨鱼丸", "rarity": "epic", "files": { "l": "浓厚墨鱼丸竹荪.png", "s": "清淡墨鱼丸竹荪.png", "m": "适中墨鱼丸竹荪.png" } }, { "id": "bamboo_v6", "name": "猪肉味", "rarity": "legendary", "files": { "l": "浓厚猪肉味竹荪.png", "s": "清淡猪肉味竹荪.png", "m": "适中猪肉味竹荪.png" } }] }, { "id": "nest", "name": "鸟巢菌", "biome": "moss", "stuntedFile": "未能长大的鸟巢菌.png", "variants": [{ "id": "nest_v1", "name": "不可燃", "rarity": "common", "files": { "m": "标准不可燃鸟巢菌.png", "l": "超大型不可燃鸟巢菌.png", "s": "超小型不可燃鸟巢菌.png" } }, { "id": "nest_v2", "name": "厨余", "rarity": "common", "files": { "m": "标准厨余鸟巢菌.png", "l": "超大型厨余鸟巢菌.png", "s": "超小型厨余鸟巢菌.png" } }, { "id": "nest_v3", "name": "可燃", "rarity": "rare", "files": { "m": "标准可燃鸟巢菌.png", "l": "超大型可燃鸟巢菌.png", "s": "超小型可燃鸟巢菌.png" } }, { "id": "nest_v4", "name": "木桩", "rarity": "rare", "files": { "m": "标准木桩鸟巢菌.png", "l": "超大型木桩鸟巢菌.png", "s": "超小型木桩鸟巢菌.png" } }, { "id": "nest_v5", "name": "陶瓷", "rarity": "epic", "files": { "m": "标准陶瓷鸟巢菌.png", "l": "超大型陶瓷鸟巢菌.png", "s": "超小型陶瓷鸟巢菌.png" } }, { "id": "nest_v6", "name": "五彩豆", "rarity": "legendary", "files": { "m": "标准五彩豆鸟巢菌.png", "l": "超大型五彩豆鸟巢菌.png", "s": "超小型五彩豆鸟巢菌.png" } }] }] };
     // __MANIFEST_END__
 
     // 稀有度与数值表
@@ -2235,18 +2571,18 @@
 
     // 内置南阳/东汉名士委托池（独立模式兜底；宿主环境优先读取传讯名士）
     const DEFAULT_CLIENTS = [
-      { id: 'c_furong',    name: '傅融',   prefs: ['gem', 'bamboo', 'lingzhi'] },
-      { id: 'c_yangxiu',   name: '杨修',   prefs: ['catpaw', 'bubble', 'monkey'] },
-      { id: 'c_sunce',     name: '孙策',   prefs: ['trumpet', 'spiky', 'strawhat'] },
-      { id: 'c_yuanji',    name: '袁基',   prefs: ['lingzhi', 'coral', 'antler'] },
-      { id: 'c_zuoci',     name: '左慈',   prefs: ['ghost', 'earthstar', 'gem'] },
-      { id: 'c_liubian',   name: '刘辩',   prefs: ['catpaw', 'ghost', 'bubble'] },
-      { id: 'c_chendeng',  name: '陈登',   prefs: ['coral', 'bamboo', 'veggie'] },
-      { id: 'c_dongfeng',  name: '董奉',   prefs: ['lingzhi', 'coral', 'earthstar'] },
-      { id: 'c_jiaxu',     name: '贾诩',   prefs: ['coral', 'ghost', 'spiky'] },
+      { id: 'c_furong', name: '傅融', prefs: ['gem', 'bamboo', 'lingzhi'] },
+      { id: 'c_yangxiu', name: '杨修', prefs: ['catpaw', 'bubble', 'monkey'] },
+      { id: 'c_sunce', name: '孙策', prefs: ['trumpet', 'spiky', 'strawhat'] },
+      { id: 'c_yuanji', name: '袁基', prefs: ['lingzhi', 'coral', 'antler'] },
+      { id: 'c_zuoci', name: '左慈', prefs: ['ghost', 'earthstar', 'gem'] },
+      { id: 'c_liubian', name: '刘辩', prefs: ['catpaw', 'ghost', 'bubble'] },
+      { id: 'c_chendeng', name: '陈登', prefs: ['coral', 'bamboo', 'veggie'] },
+      { id: 'c_dongfeng', name: '董奉', prefs: ['lingzhi', 'coral', 'earthstar'] },
+      { id: 'c_jiaxu', name: '贾诩', prefs: ['coral', 'ghost', 'spiky'] },
       { id: 'c_shizimiao', name: '史子眇', prefs: ['earthstar', 'nest', 'lingzhi'] },
-      { id: 'c_guojia',    name: '郭嘉',   prefs: ['bubble', 'ghost', 'antler'] },
-      { id: 'c_lusu',      name: '鲁肃',   prefs: ['veggie', 'strawhat', 'nest'] }
+      { id: 'c_guojia', name: '郭嘉', prefs: ['bubble', 'ghost', 'antler'] },
+      { id: 'c_lusu', name: '鲁肃', prefs: ['veggie', 'strawhat', 'nest'] }
     ];
 
     // =========================================================================
@@ -2332,7 +2668,7 @@
               });
             }
           }
-        } catch (_) {}
+        } catch (_) { }
 
         return DEFAULT_CLIENTS.map(p => ({
           id: p.id,
@@ -2386,7 +2722,7 @@
                 return data;
               }
             }
-          } catch (_) {}
+          } catch (_) { }
           try {
             if (typeof window.resolveAvatarUrl === 'function') {
               const resolved = await window.resolveAvatarUrl(cand, '');
@@ -2394,7 +2730,7 @@
                 return resolved;
               }
             }
-          } catch (_) {}
+          } catch (_) { }
         }
         return '';
       }
@@ -2413,7 +2749,7 @@
           if (AudioCtx) this.ctx = new AudioCtx();
         }
         if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
+          this.ctx.resume().catch(() => { });
         }
       },
 
@@ -2734,6 +3070,7 @@
         shopState: { shopBag: { sweetPotato: 0, bullet: 0 }, recycleSlots: [], freeRefreshLeft: 4, refreshDate: '', exchangeSchemaVersion: 2 },
         dragonState: { energy: 40, loadedAmmo: 0, starterGifted: false },
         cultivationProps: { fert_common: 2, fert_epic: 0, nutr_common: 1, nutr_epic: 0 },
+        achievementState: { claimedIds: [], stats: { groceryBuys: 0, shopExchanges: 0, fertUses: 0, dragonKills: 0 } },
         mushrooms: [],
         lastSaveTime: Date.now()
       },
@@ -2878,6 +3215,7 @@
           shopState: this.state.shopState,
           dragonState: this.state.dragonState,
           cultivationProps: this.state.cultivationProps,
+          achievementState: this.state.achievementState,
           cameraFrac: Camera.wrap(Camera.x) / Camera.periodW,
           lastSaveTime: Date.now(),
           mushrooms: this.state.mushrooms.map(m => ({
@@ -2906,7 +3244,7 @@
         MushroomIDB.save(payload);
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-        } catch (_) {}
+        } catch (_) { }
       },
 
       async loadSave() {
@@ -2955,6 +3293,12 @@
           this.state.cultivationProps = (window.MushroomPropsEngine && typeof window.MushroomPropsEngine.normalizeProps === 'function')
             ? window.MushroomPropsEngine.normalizeProps(data.cultivationProps)
             : (data.cultivationProps || { fert_common: 2, fert_epic: 0, nutr_common: 1, nutr_epic: 0 });
+          this.state.achievementState = (data.achievementState && typeof data.achievementState === 'object')
+            ? {
+              claimedIds: Array.isArray(data.achievementState.claimedIds) ? data.achievementState.claimedIds : [],
+              stats: Object.assign({ groceryBuys: 0, shopExchanges: 0, fertUses: 0, dragonKills: 0 }, data.achievementState.stats || {})
+            }
+            : { claimedIds: [], stats: { groceryBuys: 0, shopExchanges: 0, fertUses: 0, dragonKills: 0 } };
           this.state.lastSaveTime = data.lastSaveTime || Date.now();
           this.state.mushrooms = data.mushrooms;
           this._savedCameraFrac = typeof data.cameraFrac === 'number' ? data.cameraFrac : 0.1;
@@ -3357,7 +3701,7 @@
         Camera.vx = 0;
         Camera.targetX = null;
 
-        try { m.el.setPointerCapture(e.pointerId); } catch (_) {}
+        try { m.el.setPointerCapture(e.pointerId); } catch (_) { }
       },
 
       handleDragMove(clientX, clientY) {
@@ -3573,6 +3917,7 @@
               return;
             }
             this.state.cultivationProps[propId] = curCnt - 1;
+            this.bumpAchievementStat('fertUses', 1);
             liveSprout.matureAt -= (propMeta.reduceMs || 8000);
             SoundFX.water();
             const sx = Camera.worldToScreenX(liveSprout.worldX);
@@ -3845,7 +4190,7 @@
           Camera.vx = 0;
           Camera.targetX = null;
           stage.classList.add('is-panning');
-          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+          try { stage.setPointerCapture(e.pointerId); } catch (_) { }
         });
 
         window.addEventListener('pointermove', (e) => {
@@ -3917,7 +4262,7 @@
           e.stopPropagation();
           this.isMinimapScrubbing = true;
           jumpByMinimap(e.clientX);
-          try { minimap.setPointerCapture(e.pointerId); } catch (_) {}
+          try { minimap.setPointerCapture(e.pointerId); } catch (_) { }
         });
         minimap.addEventListener('pointermove', (e) => {
           if (!this.isMinimapScrubbing) return;
@@ -4078,6 +4423,14 @@
             this.openDiaryModal();
           });
         }
+        const achBtn = document.getElementById('btn-achievements');
+        if (achBtn) {
+          achBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (shopDrawerAnchor) shopDrawerAnchor.classList.remove('is-open');
+            this.openAchievementsModal();
+          });
+        }
         const bailongBtn = document.getElementById('btn-bailong');
         if (bailongBtn) {
           bailongBtn.addEventListener('click', (e) => {
@@ -4215,6 +4568,7 @@
           dot.classList.toggle('is-ready', this.hasAnySubmittableOrder());
         }
         this.renderPinnedOrderBoard();
+        this.updateAchievementBadge();
       },
 
       ensureOrderIds() {
@@ -4263,6 +4617,7 @@
         this.scheduleSave();
         this.renderOrderModal();
         this.renderPinnedOrderBoard();
+        this.updateAchievementBadge();
       },
 
       renderPinnedOrderBoard() {
@@ -4708,6 +5063,82 @@
         };
       },
 
+      ensureAchievementState() {
+        if (!this.state.achievementState || typeof this.state.achievementState !== 'object') {
+          this.state.achievementState = { claimedIds: [], stats: { groceryBuys: 0, shopExchanges: 0, fertUses: 0, dragonKills: 0 } };
+        }
+        if (!Array.isArray(this.state.achievementState.claimedIds)) this.state.achievementState.claimedIds = [];
+        if (!this.state.achievementState.stats || typeof this.state.achievementState.stats !== 'object') {
+          this.state.achievementState.stats = { groceryBuys: 0, shopExchanges: 0, fertUses: 0, dragonKills: 0 };
+        }
+        return this.state.achievementState;
+      },
+
+      getAchievementSnapshot() {
+        const st = this.ensureAchievementState();
+        return {
+          speciesList: MUSHROOM_MANIFEST.species,
+          unlockedFiles: this.state.unlockedFiles || [],
+          ordersCompleted: this.state.orderCompletedCount || 0,
+          claimedIds: st.claimedIds,
+          stats: st.stats
+        };
+      },
+
+      bumpAchievementStat(key, delta = 1) {
+        const st = this.ensureAchievementState();
+        st.stats[key] = (Number(st.stats[key]) || 0) + (Number(delta) || 1);
+        this.updateAchievementBadge();
+        this.scheduleSave();
+      },
+
+      updateAchievementBadge() {
+        const dot = document.getElementById('shop-drawer-dot');
+        if (!dot || !window.MushroomAchievementData || typeof window.MushroomAchievementData.countClaimable !== 'function') return;
+        const cnt = window.MushroomAchievementData.countClaimable(this.getAchievementSnapshot());
+        dot.classList.toggle('is-ready', cnt > 0);
+      },
+
+      openAchievementsModal() {
+        if (!window.MushroomAchievementUIEngine || typeof window.MushroomAchievementUIEngine.open !== 'function') {
+          this.showToast('成就模块加载中，请稍候');
+          return;
+        }
+        window.MushroomAchievementUIEngine.open({
+          getSnapshot: () => this.getAchievementSnapshot(),
+          playClick: () => SoundFX.click(),
+          onClaim: (claimedList) => {
+            if (!Array.isArray(claimedList) || claimedList.length === 0) return;
+            const st = this.ensureAchievementState();
+            if (!this.state.shopState || typeof this.state.shopState !== 'object') {
+              this.state.shopState = { shopBag: { sweetPotato: 0, bullet: 0 }, recycleSlots: [], freeRefreshLeft: 4, refreshDate: '', exchangeSchemaVersion: 2 };
+            }
+            if (!this.state.shopState.shopBag) this.state.shopState.shopBag = { sweetPotato: 0, bullet: 0 };
+            if (!this.state.cultivationProps) {
+              this.state.cultivationProps = { fert_common: 0, fert_epic: 0, nutr_common: 0, nutr_epic: 0 };
+            }
+            const summaryMap = new Map();
+            claimedList.forEach(ach => {
+              if (!ach || st.claimedIds.includes(ach.id)) return;
+              st.claimedIds.push(ach.id);
+              (ach.rewards || []).forEach(r => {
+                if (r.type === 'grocery') {
+                  this.state.shopState.shopBag[r.id] = (this.state.shopState.shopBag[r.id] || 0) + r.qty;
+                } else {
+                  this.state.cultivationProps[r.id] = (this.state.cultivationProps[r.id] || 0) + r.qty;
+                }
+                summaryMap.set(r.name, (summaryMap.get(r.name) || 0) + r.qty);
+              });
+            });
+            SoundFX.merge(true);
+            this.updateAchievementBadge();
+            this.scheduleSave();
+            const txt = Array.from(summaryMap.entries()).map(([k, v]) => `${k}×${v}`).join('、');
+            if (txt) this.showToast(`领取成功！获得 ${txt}`);
+          }
+        });
+      },
+
       openDiaryModal() {
         if (!window.MushroomDiaryUIEngine || typeof window.MushroomDiaryUIEngine.open !== 'function') {
           this.showToast('菌子日记模块加载中，请稍候');
@@ -4779,6 +5210,7 @@
           playClick: () => SoundFX.click(),
           playPop: (isBig) => SoundFX.pop(Boolean(isBig)),
           playSuccess: () => SoundFX.merge(false),
+          onDragonKill: () => this.bumpAchievementStat('dragonKills', 1),
           showToast: (msg) => this.showToast(msg),
           save: () => this.scheduleSave()
         });
@@ -4962,6 +5394,8 @@
             },
             playClick: () => SoundFX.click(),
             playSuccess: () => SoundFX.merge(false),
+            onGroceryBought: () => this.bumpAchievementStat('groceryBuys', 1),
+            onExchangeSuccess: () => this.bumpAchievementStat('shopExchanges', 1),
             showToast: (msg) => this.showToast(msg),
             save: () => this.scheduleSave()
           });
@@ -5614,15 +6048,13 @@
         const basket = document.getElementById('compost-basket');
         const label = document.getElementById('compost-label');
         const fill = document.getElementById('compost-fill');
-        const cnt = Array.isArray(this.state.compostBag) ? this.state.compostBag.length : 0;
-        const cntTxt = cnt > 0 ? `(${cnt})` : '';
         if (this.state.fertileReady) {
           basket.classList.add('is-fertile');
-          label.textContent = `丰沃时刻就绪${cntTxt}`;
+          label.textContent = '丰沃时刻';
           fill.style.width = '100%';
         } else {
           basket.classList.remove('is-fertile');
-          label.textContent = `堆肥竹篓${cntTxt} · ${this.state.compostEnergy}%`;
+          label.textContent = '堆肥竹篓';
           fill.style.width = `${this.state.compostEnergy}%`;
         }
       },
@@ -5722,7 +6154,7 @@
       isInHost: Boolean(window.parent && window.parent !== window),
       post(msg) {
         if (!this.isInHost) return;
-        try { window.parent.postMessage(msg, '*'); } catch (_) {}
+        try { window.parent.postMessage(msg, '*'); } catch (_) { }
       },
       buildPayload(m) {
         if (!m) return null;
@@ -5762,7 +6194,7 @@
         this.post({ type: 'MUSHROOM_GARDEN_ORDER_REWARD', reqId: 'ord_' + Date.now(), payload });
       },
       closeToHost() {
-        try { GardenApp.saveGame(); } catch (_) {}
+        try { GardenApp.saveGame(); } catch (_) { }
         this.post({ type: 'MUSHROOM_GARDEN_CLOSE' });
       },
       init() {
@@ -5790,7 +6222,7 @@
           const data = ev.data;
           if (!data || typeof data !== 'object' || !data.type) return;
           if (data.type === 'MUSHROOM_GARDEN_FLUSH_SAVE') {
-            try { GardenApp.saveGame(); } catch (_) {}
+            try { GardenApp.saveGame(); } catch (_) { }
             this.post({ type: 'MUSHROOM_GARDEN_SAVE_FLUSHED' });
             return;
           }
@@ -5819,7 +6251,7 @@
                   GardenApp.renderOrderModal();
                 }
               }
-            } catch (_) {}
+            } catch (_) { }
           }
         });
         this.post({ type: 'MUSHROOM_GARDEN_READY' });
@@ -5833,4 +6265,5 @@
     });
   </script>
 </body>
+
 </html>

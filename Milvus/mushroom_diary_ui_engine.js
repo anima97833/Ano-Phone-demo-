@@ -12,7 +12,9 @@
   "use strict";
 
   var STAGE = { width: 1200, height: 2490, aspect: 1200 / 2490 };
+  var HIST_STAGE = { width: 1200, height: 1797, aspect: 1200 / 1797 };
   var BG_ASSET = "躬耕南阳-背景/";
+  var SHOP_ASSET = "躬耕南阳-背景/商店系统/";
 
   // 手绘红棕蜡笔波浪下划线 & 椭圆圈选 SVG（URL-encoded，零外链依赖）
   var WAVE_SVG_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C18 13, 32 3, 50 8 C68 13, 84 4, 102 9 C110 11, 115 8, 118 7' fill='none' stroke='%23D27662' stroke-width='2.4' stroke-linecap='round' opacity='0.78'/%3E%3Cpath d='M8 11 C28 9, 48 12, 74 10 C94 8, 108 11, 116 10' fill='none' stroke='%23D27662' stroke-width='1.1' stroke-linecap='round' opacity='0.42'/%3E%3C/svg%3E";
@@ -29,6 +31,9 @@
   var _isGenerating = false;
   var _dropdownOpen = false;
   var _resizeBound = false;
+  var _histSpeciesFilter = "all";
+  var _histMushroomFilter = "all";
+  var _histBatchesCache = [];
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -36,6 +41,30 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function applyHistStageGeometry(el) {
+    if (!el) return;
+    var vw = Math.max(280, global.innerWidth || 390);
+    var vh = Math.max(460, global.innerHeight || 844);
+    var w, h;
+    if (vw <= 560) {
+      w = Math.min(vw * 0.94, vh * 0.91 * HIST_STAGE.aspect);
+      h = w / HIST_STAGE.aspect;
+      if (h > vh * 0.92) {
+        h = vh * 0.92;
+        w = h * HIST_STAGE.aspect;
+      }
+    } else {
+      h = Math.min(vh * 0.89, 730);
+      w = h * HIST_STAGE.aspect;
+      if (w > vw * 0.90) {
+        w = vw * 0.90;
+        h = w / HIST_STAGE.aspect;
+      }
+    }
+    el.style.width = Math.round(w) + "px";
+    el.style.height = Math.round(h) + "px";
   }
 
   function applyStageGeometry(el) {
@@ -74,7 +103,7 @@
       "  background: rgba(16, 14, 10, 0.78);",
       "  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);",
       "  overflow: hidden; padding: 0; box-sizing: border-box;",
-      "  font-family: 'MingKeWanSong', 'PingFang SC', 'Noto Serif SC', 'Songti SC', serif;",
+      "  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;",
       "  user-select: none; -webkit-user-select: none;",
       "}",
       "#mg-dry-backdrop.is-open { display: flex; }",
@@ -188,7 +217,7 @@
       ".mg-dry-mention-ico img.stage-l { transform: scale(1.18); }",
       "/* 页码与翻页按钮 */",
       ".mg-dry-page-ind {",
-      "  position: absolute; left: 66%; top: 70.7%; width: 15.5%; height: 2.3%;",
+      "  position: absolute; left: 50%; top: 70.7%; width: 31.5%; height: 2.3%;",
       "  display: flex; align-items: center; justify-content: flex-end; padding-right: 1.2cqw;",
       "  font-size: 2.9cqw; font-weight: 800; color: #8A745C; font-variant-numeric: tabular-nums;",
       "  pointer-events: none; z-index: 8;",
@@ -218,60 +247,108 @@
       "  letter-spacing: 0.35cqw; -webkit-tap-highlight-color: transparent;",
       "}",
       ".mg-dry-history-btn:active { transform: scale(0.96); }",
-      "/* 历史日记查阅弹窗 */",
+      "/* 历史日记查阅弹窗（复用 通用栏ui.png + 分类-当前选中/非当前选中.png） */",
       "#mg-dry-hist-mask {",
       "  position: fixed; inset: 0; z-index: 285; display: none;",
-      "  align-items: center; justify-content: center; padding: 14px;",
+      "  align-items: center; justify-content: center; padding: 6px; box-sizing: border-box;",
       "  background: rgba(16, 12, 8, 0.68); backdrop-filter: blur(4px);",
-      "  font-family: 'MingKeWanSong', 'PingFang SC', 'Noto Serif SC', serif;",
+      "  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;",
+      "  user-select: none; -webkit-user-select: none;",
       "}",
       "#mg-dry-hist-mask.is-open { display: flex; }",
-      ".mg-dry-hist-sheet {",
-      "  width: 100%; max-width: 360px; max-height: 78vh; border-radius: 16px;",
-      "  background: linear-gradient(180deg, #FBF6EA 0%, #F1E6D0 100%);",
-      "  border: 1.5px solid rgba(176, 146, 104, 0.68);",
-      "  box-shadow: 0 20px 44px rgba(14, 10, 6, 0.52); color: #4A3828;",
-      "  display: flex; flex-direction: column; overflow: hidden;",
+      ".mg-dry-hist-stage {",
+      "  position: relative; flex-shrink: 0;",
+      "  background: url('" + SHOP_ASSET + "通用栏ui.png') no-repeat center / 100% 100%;",
+      "  container-type: inline-size;",
+      "  filter: drop-shadow(0 18px 36px rgba(10, 8, 5, 0.52));",
+      "  animation: mgDryPopIn 0.2s cubic-bezier(0.22, 1.15, 0.36, 1);",
       "}",
-      ".mg-dry-hist-head {",
-      "  display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px;",
-      "  border-bottom: 1px dashed rgba(154, 126, 92, 0.34);",
+      ".mg-dry-hist-title-lbl {",
+      "  position: absolute; left: 5.2%; top: 10.0%; z-index: 8; pointer-events: none;",
+      "  font-size: 5.0cqw; font-weight: 800; color: #FAF6E8; letter-spacing: 0.35cqw;",
+      "  text-shadow: 0 1.5px 3px rgba(48, 38, 22, 0.8), 0 0 1px rgba(48, 38, 22, 0.9);",
       "}",
-      ".mg-dry-hist-title { font-size: 16px; font-weight: 800; color: #4A3828; }",
-      ".mg-dry-hist-close {",
-      "  width: 28px; height: 28px; border-radius: 50%; border: none;",
-      "  background: rgba(138, 110, 80, 0.14); color: #6E543B; cursor: pointer;",
-      "  display: inline-flex; align-items: center; justify-content: center;",
+      ".mg-dry-hist-close-hot {",
+      "  position: absolute; left: 88.2%; top: 8.0%; width: 9.8%; height: 6.4%;",
+      "  border: none; background: transparent; cursor: pointer; padding: 0; z-index: 12;",
+      "  border-radius: 50%; -webkit-tap-highlight-color: transparent;",
       "}",
-      ".mg-dry-hist-close svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }",
+      ".mg-dry-hist-close-hot:active { transform: scale(0.88); }",
+      ".mg-dry-hist-tabs {",
+      "  position: absolute; left: 10.0%; right: 10.0%; top: 15.6%; height: 5.8%;",
+      "  display: flex; align-items: center; gap: 1.6cqw; overflow-x: auto; z-index: 8;",
+      "  scrollbar-width: none; -webkit-overflow-scrolling: touch;",
+      "}",
+      ".mg-dry-hist-tabs::-webkit-scrollbar { display: none; }",
+      ".mg-dry-hist-tab {",
+      "  flex: 0 0 auto; min-width: 19.5cqw; height: 90%; padding: 0 2.6cqw; border: none; cursor: pointer;",
+      "  background: url('" + SHOP_ASSET + "分类-非当前选中.png') no-repeat center / 100% 100%;",
+      "  color: #7D6449; font-family: inherit; font-size: 3.35cqw; font-weight: 800;",
+      "  white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;",
+      "  transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent;",
+      "}",
+      ".mg-dry-hist-tab:active { transform: scale(0.94); }",
+      ".mg-dry-hist-tab.is-active {",
+      "  background-image: url('" + SHOP_ASSET + "分类-当前选中.png');",
+      "  color: #6B4D2E; text-shadow: 0 1px 0 rgba(255, 252, 238, 0.72);",
+      "}",
+      ".mg-dry-hist-panel {",
+      "  position: absolute; left: 10.2%; right: 10.2%; top: 23.4%; bottom: 15.4%;",
+      "  display: flex; flex-direction: column; overflow: hidden; z-index: 6; border-radius: 10px;",
+      "}",
+      ".mg-dry-hist-subbar {",
+      "  flex: 0 0 auto; display: flex; align-items: center; gap: 1.6cqw;",
+      "  padding: 2.0cqw 2.0cqw 1.6cqw; overflow-x: auto; scrollbar-width: none;",
+      "  border-bottom: 1px dashed rgba(164, 138, 102, 0.34);",
+      "}",
+      ".mg-dry-hist-subbar::-webkit-scrollbar { display: none; }",
+      ".mg-dry-hist-mush-pill {",
+      "  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 1.0cqw;",
+      "  padding: 0.9cqw 2.2cqw; border-radius: 999px;",
+      "  border: 1px solid rgba(176, 148, 110, 0.45); background: rgba(255, 253, 246, 0.85);",
+      "  color: #6B533C; font-family: inherit; font-size: 2.75cqw; font-weight: 700;",
+      "  cursor: pointer; white-space: nowrap; transition: transform 0.12s ease;",
+      "}",
+      ".mg-dry-hist-mush-pill:active { transform: scale(0.94); }",
+      ".mg-dry-hist-mush-pill.is-active {",
+      "  background: #879761; border-color: #72824D; color: #FFFDF6;",
+      "}",
       ".mg-dry-hist-list {",
-      "  flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 10px;",
+      "  flex: 1; overflow-y: auto; padding: 2.2cqw 2.0cqw 3.2cqw;",
+      "  display: flex; flex-direction: column; gap: 2.2cqw; scrollbar-width: none;",
       "}",
+      ".mg-dry-hist-list::-webkit-scrollbar { display: none; }",
       ".mg-dry-hist-card {",
-      "  padding: 11px 12px; border-radius: 12px; background: rgba(255, 253, 246, 0.88);",
-      "  border: 1px solid rgba(186, 156, 116, 0.48); display: flex; flex-direction: column; gap: 7px;",
+      "  padding: 2.4cqw 2.6cqw; border-radius: 10px; background: rgba(255, 253, 246, 0.9);",
+      "  border: 1px solid rgba(186, 156, 116, 0.48); display: flex; flex-direction: column; gap: 1.6cqw;",
       "}",
       ".mg-dry-hist-meta {",
-      "  display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #8A735B;",
+      "  display: flex; align-items: center; justify-content: space-between; font-size: 2.6cqw; color: #8A735B;",
       "}",
-      ".mg-dry-hist-sp { font-size: 14px; font-weight: 800; color: #4A3828; }",
-      ".mg-dry-hist-thumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }",
+      ".mg-dry-hist-sp { font-size: 3.35cqw; font-weight: 800; color: #4A3828; }",
+      ".mg-dry-hist-preview {",
+      "  font-size: 2.85cqw; color: #6E5944; line-height: 1.45;",
+      "  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;",
+      "}",
+      ".mg-dry-hist-thumbs { display: flex; align-items: center; gap: 1.4cqw; flex-wrap: wrap; }",
       ".mg-dry-hist-chip {",
-      "  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 4px;",
-      "  border-radius: 999px; background: #F3E9D6; font-size: 11px; font-weight: 700; color: #5C4734;",
+      "  display: inline-flex; align-items: center; gap: 0.8cqw; padding: 0.5cqw 1.8cqw 0.5cqw 1.0cqw;",
+      "  border-radius: 999px; background: #F3E9D6; font-size: 2.65cqw; font-weight: 700; color: #5C4734;",
+      "  border: none; cursor: pointer; font-family: inherit;",
       "}",
-      ".mg-dry-hist-chip-ico { width: 18px; height: 18px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }",
+      ".mg-dry-hist-chip-ico { width: 4.4cqw; height: 4.4cqw; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }",
       ".mg-dry-hist-chip-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }",
       ".mg-dry-hist-chip-ico img.stage-s { transform: scale(1.9); }",
       ".mg-dry-hist-chip-ico img.stage-m { transform: scale(1.45); }",
-      ".mg-dry-hist-actions { display: flex; gap: 8px; margin-top: 2px; }",
+      ".mg-dry-hist-actions { display: flex; gap: 1.8cqw; margin-top: 0.4cqw; }",
       ".mg-dry-hbtn {",
-      "  flex: 1; height: 30px; border-radius: 999px; border: 1px solid rgba(164, 134, 98, 0.48);",
-      "  background: #F4EAD6; color: #5C4630; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;",
+      "  flex: 1; height: 7.2cqw; border-radius: 999px; border: 1px solid rgba(164, 134, 98, 0.48);",
+      "  background: #F4EAD6; color: #5C4630; font-family: inherit; font-size: 2.95cqw; font-weight: 800; cursor: pointer;",
       "}",
       ".mg-dry-hbtn.primary { background: linear-gradient(180deg, #8DA064 0%, #6F8448 100%); border-color: #62773D; color: #FFFDF6; }",
-      ".mg-dry-hbtn.danger { flex: 0 0 68px; background: #F8E5DF; border-color: rgba(196, 118, 98, 0.5); color: #9C4638; }",
-      ".mg-dry-hist-empty { padding: 36px 16px; text-align: center; font-size: 13px; color: #96816A; line-height: 1.7; }"
+      ".mg-dry-hbtn.past { background: linear-gradient(180deg, #F6E2BE 0%, #E8C792 100%); border-color: rgba(176, 130, 68, 0.62); color: #5C3E1E; }",
+      ".mg-dry-hbtn.danger { flex: 0 0 18cqw; background: #F8E5DF; border-color: rgba(196, 118, 98, 0.5); color: #9C4638; }",
+      ".mg-dry-hist-empty { padding: 12cqw 4cqw; text-align: center; font-size: 3.3cqw; color: #96816A; line-height: 1.7; }"
     ].join("\n");
     document.head.appendChild(style);
   }
@@ -300,18 +377,18 @@
     document.body.appendChild(_rootEl);
     _stageEl = _rootEl.querySelector("#mg-dry-stage");
 
-    // 历史日记查阅弹窗
+    // 历史日记查阅弹窗（复用 通用栏ui.png + 分类页签 + 花色筛选）
     var histMask = document.createElement("div");
     histMask.id = "mg-dry-hist-mask";
     histMask.innerHTML = [
-      '<div class="mg-dry-hist-sheet">',
-      '  <div class="mg-dry-hist-head">',
-      '    <div class="mg-dry-hist-title">历史菌子日记</div>',
-      '    <button type="button" class="mg-dry-hist-close" id="mg-dry-hist-close" aria-label="关闭">',
-      '      <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
-      "    </button>",
+      '<div class="mg-dry-hist-stage" id="mg-dry-hist-stage">',
+      '  <div class="mg-dry-hist-title-lbl">历史日记</div>',
+      '  <button type="button" class="mg-dry-hist-close-hot" id="mg-dry-hist-close" title="关闭历史日记" aria-label="关闭"></button>',
+      '  <div class="mg-dry-hist-tabs" id="mg-dry-hist-tabs"></div>',
+      '  <div class="mg-dry-hist-panel">',
+      '    <div class="mg-dry-hist-subbar" id="mg-dry-hist-subbar"></div>',
+      '    <div class="mg-dry-hist-list" id="mg-dry-hist-list"></div>',
       "  </div>",
-      '  <div class="mg-dry-hist-list" id="mg-dry-hist-list"></div>',
       "</div>"
     ].join("");
     document.body.appendChild(histMask);
@@ -382,6 +459,8 @@
       _resizeBound = true;
       global.addEventListener("resize", function () {
         if (_isOpen && _stageEl) applyStageGeometry(_stageEl);
+        var hStage = document.getElementById("mg-dry-hist-stage");
+        if (hStage) applyHistStageGeometry(hStage);
       });
     }
   }
@@ -487,31 +566,149 @@
     }
   }
 
-  async function openHistoryModal() {
-    var mask = document.getElementById("mg-dry-hist-mask");
-    var listEl = document.getElementById("mg-dry-hist-list");
-    if (!mask || !listEl) return;
-    mask.classList.add("is-open");
-    listEl.innerHTML = '<div class="mg-dry-hist-empty">正在翻阅日记本……</div>';
+  function stripDiaryMarkup(txt) {
+    return String(txt || "")
+      .replace(/\[\[[uom]:([^\[\]]+)\]\]/g, "$1")
+      .replace(/\[\[d:[^\[\]]+\]\]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
 
+  function renderHistoryContent() {
+    var tabsEl = document.getElementById("mg-dry-hist-tabs");
+    var subbarEl = document.getElementById("mg-dry-hist-subbar");
+    var listEl = document.getElementById("mg-dry-hist-list");
+    if (!tabsEl || !subbarEl || !listEl) return;
+
+    var batches = _histBatchesCache || [];
     var AI = global.MushroomDiaryAIEngine;
-    var batches = (AI && typeof AI.listBatches === "function") ? await AI.listBatches() : [];
+
+    // 1. 顶部大类 Tabs（全部 + 已生成过日记的菌种分类，使用 分类-当前选中/非当前选中.png）
+    var spMap = new Map();
+    batches.forEach(function (b) {
+      if (b && b.speciesId && !spMap.has(b.speciesId)) {
+        spMap.set(b.speciesId, b.speciesName || b.speciesId);
+      }
+    });
+    if (_histSpeciesFilter !== "all" && !spMap.has(_histSpeciesFilter)) {
+      _histSpeciesFilter = "all";
+      _histMushroomFilter = "all";
+    }
+
+    var tabDefs = [{ id: "all", name: "全部" }];
+    spMap.forEach(function (name, id) { tabDefs.push({ id: id, name: name }); });
+
+    tabsEl.innerHTML = tabDefs.map(function (t) {
+      return '<button type="button" class="mg-dry-hist-tab' + (_histSpeciesFilter === t.id ? " is-active" : "") + '" data-hsp="' + escapeHtml(t.id) + '">' + escapeHtml(t.name) + "</button>";
+    }).join("");
+    tabsEl.querySelectorAll("[data-hsp]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        playClick();
+        _histSpeciesFilter = btn.getAttribute("data-hsp");
+        _histMushroomFilter = "all";
+        renderHistoryContent();
+      });
+    });
+
     if (batches.length === 0) {
+      subbarEl.style.display = "none";
       listEl.innerHTML = '<div class="mg-dry-hist-empty">还没有保存的历史日记。<br/>选好菌体种类，点击左下角生成按钮试试吧！</div>';
       return;
     }
 
-    listEl.innerHTML = batches.map(function (b) {
-      var chips = (b.entries || []).map(function (e) {
+    // 2. 当前大类下的具体花色蘑菇筛选条（支持只看某一个花色蘑菇的日记）
+    var spBatches = _histSpeciesFilter === "all"
+      ? batches
+      : batches.filter(function (b) { return b.speciesId === _histSpeciesFilter; });
+
+    var mushMap = new Map();
+    spBatches.forEach(function (b) {
+      (b.entries || []).forEach(function (e) {
+        if (e && e.file && !mushMap.has(e.file)) {
+          mushMap.set(e.file, { file: e.file, displayName: e.displayName, stage: e.stage });
+        }
+      });
+    });
+    if (_histMushroomFilter !== "all" && !mushMap.has(_histMushroomFilter)) {
+      _histMushroomFilter = "all";
+    }
+
+    if (mushMap.size > 0) {
+      subbarEl.style.display = "flex";
+      var pillsHtml = '<button type="button" class="mg-dry-hist-mush-pill' + (_histMushroomFilter === "all" ? " is-active" : "") + '" data-hmush="all">全部花色</button>';
+      mushMap.forEach(function (m) {
+        pillsHtml += [
+          '<button type="button" class="mg-dry-hist-mush-pill' + (_histMushroomFilter === m.file ? " is-active" : "") + '" data-hmush="' + escapeHtml(m.file) + '">',
+          '  <span class="mg-dry-hist-chip-ico"><img class="stage-' + (m.stage || "s") + '" src="' + getAssetUrl(m.file) + '" alt="" /></span>',
+          "  <span>" + escapeHtml(m.displayName) + "</span>",
+          "</button>"
+        ].join("");
+      });
+      subbarEl.innerHTML = pillsHtml;
+      subbarEl.querySelectorAll("[data-hmush]").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          playClick();
+          _histMushroomFilter = btn.getAttribute("data-hmush");
+          renderHistoryContent();
+        });
+      });
+    } else {
+      subbarEl.style.display = "none";
+    }
+
+    // 3. 过滤并渲染日记列表
+    var visibleItems = [];
+    if (_histMushroomFilter !== "all") {
+      // 只看某一个花色蘑菇的日记：精确展开该花色的每一篇日记
+      spBatches.forEach(function (b) {
+        (b.entries || []).forEach(function (e, eIdx) {
+          if (e && e.file === _histMushroomFilter) {
+            visibleItems.push({ mode: "single", batch: b, entry: e, entryIdx: eIdx });
+          }
+        });
+      });
+    } else {
+      spBatches.forEach(function (b) {
+        visibleItems.push({ mode: "batch", batch: b });
+      });
+    }
+
+    if (visibleItems.length === 0) {
+      listEl.innerHTML = '<div class="mg-dry-hist-empty">该分类下暂无日记记录</div>';
+      return;
+    }
+
+    listEl.innerHTML = visibleItems.map(function (row, idx) {
+      var b = row.batch;
+      if (row.mode === "single") {
+        var e = row.entry;
         return [
-          '<span class="mg-dry-hist-chip">',
+          '<div class="mg-dry-hist-card" data-row-idx="' + idx + '">',
+          '  <div class="mg-dry-hist-meta">',
+          '    <span class="mg-dry-hist-sp">' + escapeHtml(e.displayName) + "</span>",
+          "    <span>" + escapeHtml(e.diaryDate || b.dateLabel || "") + "</span>",
+          "  </div>",
+          '  <div class="mg-dry-hist-preview">' + escapeHtml(stripDiaryMarkup(e.body)) + "</div>",
+          '  <div class="mg-dry-hist-actions">',
+          '    <button type="button" class="mg-dry-hbtn primary" data-act="load">载入此篇</button>',
+          '    <button type="button" class="mg-dry-hbtn past" data-act="past">查看过往</button>',
+          '    <button type="button" class="mg-dry-hbtn danger" data-act="del">删除</button>',
+          "  </div>",
+          "</div>"
+        ].join("");
+      }
+      var chips = (b.entries || []).map(function (e, eIdx) {
+        return [
+          '<button type="button" class="mg-dry-hist-chip" data-chip-idx="' + eIdx + '" title="直达此花色日记">',
           '  <span class="mg-dry-hist-chip-ico"><img class="stage-' + (e.stage || "s") + '" src="' + getAssetUrl(e.file) + '" alt="" /></span>',
           "  <span>" + escapeHtml(e.displayName) + "</span>",
-          "</span>"
+          "</button>"
         ].join("");
       }).join("");
       return [
-        '<div class="mg-dry-hist-card" data-batch-id="' + escapeHtml(b.id) + '">',
+        '<div class="mg-dry-hist-card" data-row-idx="' + idx + '">',
         '  <div class="mg-dry-hist-meta">',
         '    <span class="mg-dry-hist-sp">' + escapeHtml(b.speciesName || "菌子日记") + "（" + (b.entries ? b.entries.length : 0) + " 篇）</span>",
         "    <span>" + escapeHtml(b.dateLabel || "") + "</span>",
@@ -526,35 +723,102 @@
     }).join("");
 
     listEl.querySelectorAll(".mg-dry-hist-card").forEach(function (card) {
-      var bid = card.getAttribute("data-batch-id");
-      card.querySelector('[data-act="load"]').addEventListener("click", function (e) {
-        e.stopPropagation();
-        playClick();
-        var found = batches.find(function (x) { return x.id === bid; });
-        if (found) {
-          _activeSpeciesId = found.speciesId || _activeSpeciesId;
-          _currentBatch = found;
-          _currentPageIdx = 0;
+      var rIdx = Number(card.getAttribute("data-row-idx"));
+      var row = visibleItems[rIdx];
+      if (!row) return;
+      var b = row.batch;
+
+      card.querySelectorAll("[data-chip-idx]").forEach(function (chipBtn) {
+        chipBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          playClick();
+          _activeSpeciesId = b.speciesId || _activeSpeciesId;
+          _currentBatch = b;
+          _currentPageIdx = Number(chipBtn.getAttribute("data-chip-idx")) || 0;
           closeHistoryModal();
           render();
-          toast("已载入「" + (found.speciesName || "") + "」历史日记");
-        }
+        });
       });
-      card.querySelector('[data-act="del"]').addEventListener("click", async function (e) {
-        e.stopPropagation();
+
+      card.querySelector('[data-act="load"]').addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        playClick();
+        _activeSpeciesId = b.speciesId || _activeSpeciesId;
+        _currentBatch = b;
+        _currentPageIdx = row.mode === "single" ? row.entryIdx : 0;
+        closeHistoryModal();
+        render();
+        toast("已载入「" + (row.mode === "single" ? row.entry.displayName : (b.speciesName || "")) + "」历史日记");
+      });
+
+      var pastBtn = card.querySelector('[data-act="past"]');
+      if (pastBtn && row.mode === "single") {
+        pastBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          playClick();
+          var Cal = global.MushroomDiaryCalendarEngine;
+          if (!Cal || typeof Cal.open !== "function") {
+            toast("过往日历模块加载中，请稍候");
+            return;
+          }
+          Cal.open({
+            mushroom: {
+              file: row.entry.file,
+              displayName: row.entry.displayName,
+              stage: row.entry.stage,
+              rarity: row.entry.rarity,
+              speciesId: b.speciesId,
+              speciesName: b.speciesName
+            },
+            speciesList: (_ctx && _ctx.species) || [],
+            unlockedFiles: (_ctx && _ctx.unlockedFiles) || [],
+            getAssetUrl: getAssetUrl,
+            playClick: playClick,
+            showToast: toast,
+            onGenerated: function (newBatch) {
+              if (!newBatch) return;
+              _histBatchesCache.unshift(newBatch);
+              _activeSpeciesId = newBatch.speciesId || _activeSpeciesId;
+              _currentBatch = newBatch;
+              _currentPageIdx = 0;
+              closeHistoryModal();
+              render();
+              toast("已补写 " + newBatch.entries.length + " 篇「" + row.entry.displayName + "」过往日记");
+            }
+          });
+        });
+      }
+
+      card.querySelector('[data-act="del"]').addEventListener("click", async function (ev) {
+        ev.stopPropagation();
         playClick();
         if (AI && typeof AI.deleteBatch === "function") {
-          await AI.deleteBatch(bid);
+          await AI.deleteBatch(b.id);
         }
-        if (_currentBatch && _currentBatch.id === bid) {
+        if (_currentBatch && _currentBatch.id === b.id) {
           _currentBatch = null;
           _currentPageIdx = 0;
           render();
         }
+        _histBatchesCache = _histBatchesCache.filter(function (x) { return x.id !== b.id; });
         toast("已删除该条历史日记");
-        openHistoryModal();
+        renderHistoryContent();
       });
     });
+  }
+
+  async function openHistoryModal() {
+    var mask = document.getElementById("mg-dry-hist-mask");
+    var stage = document.getElementById("mg-dry-hist-stage");
+    var listEl = document.getElementById("mg-dry-hist-list");
+    if (!mask || !stage || !listEl) return;
+    applyHistStageGeometry(stage);
+    mask.classList.add("is-open");
+    listEl.innerHTML = '<div class="mg-dry-hist-empty">正在翻阅日记本……</div>';
+
+    var AI = global.MushroomDiaryAIEngine;
+    _histBatchesCache = (AI && typeof AI.listBatches === "function") ? await AI.listBatches() : [];
+    renderHistoryContent();
   }
 
   function closeHistoryModal() {
@@ -622,7 +886,8 @@
         bodyEl.scrollTop = 0;
       }
       if (pageInd) {
-        pageInd.textContent = (_currentPageIdx + 1) + " / " + _currentBatch.entries.length;
+        var dateTag = activeEntry.diaryDate ? (activeEntry.diaryDate.slice(5) + " · ") : "";
+        pageInd.textContent = dateTag + (_currentPageIdx + 1) + " / " + _currentBatch.entries.length;
       }
     } else {
       if (pageInd) pageInd.textContent = "";

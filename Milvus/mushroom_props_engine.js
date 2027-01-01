@@ -107,7 +107,7 @@
       "  position: fixed; inset: 0; z-index: 268; display: none;",
       "  align-items: center; justify-content: center; padding: 16px;",
       "  background: rgba(18, 14, 10, 0.56); backdrop-filter: blur(3px);",
-      "  font-family: 'MingKeWanSong', 'PingFang SC', 'Noto Serif SC', serif;",
+      "  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;",
       "  user-select: none; -webkit-user-select: none;",
       "}",
       "#mg-prop-picker-mask.is-open { display: flex; }",

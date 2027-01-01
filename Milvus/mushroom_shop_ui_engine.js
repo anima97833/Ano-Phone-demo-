@@ -94,7 +94,7 @@
       "  background: rgba(18, 14, 10, 0.62);",
       "  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);",
       "  padding: 6px; box-sizing: border-box;",
-      "  font-family: 'MingKeWanSong', 'PingFang SC', 'Noto Serif SC', 'Songti SC', serif;",
+      "  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;",
       "  user-select: none; -webkit-user-select: none;",
       "}",
       "#mg-shop-backdrop.is-open { display: flex; }",
@@ -556,6 +556,7 @@
     }
     var st = getShopState();
     st.shopBag[item.id] = (st.shopBag[item.id] || 0) + item.qty;
+    if (_host && typeof _host.onGroceryBought === "function") _host.onGroceryBought();
     if (_host && typeof _host.save === "function") _host.save();
     playSuccess();
     toast("购入「" + item.name + " ×" + item.qty + "」，当前持有 " + st.shopBag[item.id]);
@@ -586,6 +587,7 @@
     }
 
     slot.traded = true;
+    if (_host && typeof _host.onExchangeSuccess === "function") _host.onExchangeSuccess();
     if (_host && typeof _host.save === "function") _host.save();
     playSuccess();
     toast("交换成功！获得「" + slot.reward.displayName + " ×" + slot.rewardQty + "」（已放入收纳篮）");

@@ -278,6 +278,60 @@
     return y + "/" + m + "/" + day + " " + hh + ":" + mm;
   }
 
+  function stripMarkupForMemory(raw) {
+    return String(raw || "")
+      .replace(/\[\[[uom]:([^\[\]]+)\]\]/g, "$1")
+      .replace(/\[\[d:[^\[\]]+\]\]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function toIsoDate(tsOrStr) {
+    if (typeof tsOrStr === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tsOrStr)) return tsOrStr;
+    var d = new Date(tsOrStr || Date.now());
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  async function getRecentMemoriesForMushroom(file, limit) {
+    var maxN = Math.max(1, Number(limit) || 5);
+    if (!file) return [];
+    var batches = await listBatches();
+    var out = [];
+    for (var i = 0; i < batches.length && out.length < maxN; i++) {
+      var b = batches[i];
+      if (!b || !Array.isArray(b.entries)) continue;
+      for (var j = b.entries.length - 1; j >= 0 && out.length < maxN; j--) {
+        var e = b.entries[j];
+        if (e && e.file === file && e.body) {
+          var clean = stripMarkupForMemory(e.body);
+          if (clean.length > 165) clean = clean.slice(0, 165) + "…";
+          out.push({
+            dateLabel: e.diaryDate || toIsoDate(b.createdAt) || b.dateLabel || "",
+            body: clean
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  async function getExistingDatesForMushroom(file) {
+    var dates = new Set();
+    if (!file) return dates;
+    var batches = await listBatches();
+    batches.forEach(function (b) {
+      if (!b || !Array.isArray(b.entries)) return;
+      b.entries.forEach(function (e) {
+        if (e && e.file === file) {
+          var iso = e.diaryDate || toIsoDate(b.createdAt);
+          if (iso) dates.add(iso);
+        }
+      });
+    });
+    return dates;
+  }
+
   async function generateBatch(opts) {
     var speciesList = Array.isArray(opts && opts.speciesList) ? opts.speciesList : [];
     var speciesId = opts && opts.speciesId;
@@ -296,10 +350,20 @@
     var excludeSet = new Set(authors.map(function (a) { return a.file; }));
     var neighbors = pickNeighborPool(speciesList, unlockedSet, excludeSet);
 
+    // 读取每只细分菌子之前写过的近 5 篇日记记忆
+    var memoryLists = await Promise.all(authors.map(function (a) {
+      return getRecentMemoriesForMushroom(a.file, 5);
+    }));
+
     var authorDesc = authors.map(function (a, i) {
+      var mems = memoryLists[i] || [];
+      var memText = mems.length > 0
+        ? ("\n   - 它之前写过的近 " + mems.length + " 篇日记记忆（请自然延续它的小脾气、口癖或提过的小事，勿重复抄写）：\n"
+          + mems.map(function (m, mi) { return "     [" + (mi + 1) + "](" + m.dateLabel + ") " + m.body; }).join("\n"))
+        : "";
       return (i + 1) + ". 名称：「" + a.displayName + "」｜体型：" + (STAGE_LABEL[a.stage] || "一阶小号")
         + "｜品级：" + (RARITY_LABEL[a.rarity] || "凡品")
-        + "｜图鉴详情与外观设定：" + a.lore;
+        + "｜图鉴详情与外观设定：" + a.lore + memText;
     }).join("\n");
 
     var neighborDesc = neighbors.length > 0
@@ -386,12 +450,135 @@
     });
 
     var now = Date.now();
+    var todayIso = toIsoDate(now);
+    finalEntries.forEach(function (e) { e.diaryDate = todayIso; });
     var batch = {
       id: "diary_" + now + "_" + Math.random().toString(36).slice(2, 7),
       createdAt: now,
       dateLabel: formatDateLabel(now),
       speciesId: species.id,
       speciesName: species.name,
+      entries: finalEntries
+    };
+
+    await saveBatch(batch);
+    return batch;
+  }
+
+  async function generatePastRangeBatch(opts) {
+    var mushroom = opts && opts.mushroom;
+    var dateList = Array.isArray(opts && opts.dateList) ? opts.dateList.slice(0, 7) : [];
+    var speciesList = Array.isArray(opts && opts.speciesList) ? opts.speciesList : [];
+    var unlockedFiles = Array.isArray(opts && opts.unlockedFiles) ? opts.unlockedFiles : [];
+    if (!mushroom || !mushroom.file || dateList.length === 0) throw new Error("INVALID_PAST_ARGS");
+
+    var llm = resolveLlmConfig();
+    if (!llm) throw new Error("NO_LLM_CONFIG");
+
+    var catalog = buildCatalogLookup(speciesList);
+    var meta = catalog.byName[mushroom.displayName] || Object.keys(catalog.byName).map(function (k) { return catalog.byName[k]; }).find(function (x) { return x.file === mushroom.file; });
+    var speciesId = (meta && meta.speciesId) || mushroom.speciesId || "";
+    var speciesName = (meta && meta.speciesName) || mushroom.speciesName || "";
+    var stage = (meta && meta.stage) || mushroom.stage || "s";
+    var rarity = (meta && meta.rarity) || mushroom.rarity || "common";
+    var lore = (meta && meta.lore) || getLore(speciesName, "", stage);
+
+    var memories = await getRecentMemoriesForMushroom(mushroom.file, 5);
+    var neighbors = pickNeighborPool(speciesList, new Set(unlockedFiles), new Set([mushroom.file]));
+
+    var memBlock = memories.length > 0
+      ? ("它已写过的近 " + memories.length + " 篇日记记忆（请保持一致的孩童性格、口癖与人际关系，不要照抄）：\n"
+        + memories.map(function (m, idx) { return "[" + (idx + 1) + "](" + m.dateLabel + ") " + m.body; }).join("\n"))
+      : "（这是它第一次补记过往日记）";
+
+    var neighborDesc = neighbors.length > 0
+      ? neighbors.map(function (n) {
+        return "- 「" + n.displayName + "」（" + (STAGE_LABEL[n.stage] || "") + "）：" + n.lore;
+      }).join("\n")
+      : "（可只写自己的小事或对天气、泥土、露水、主公的观察）";
+
+    var systemPrompt = [
+      "你是《如鸢·躬耕南阳》菌林里的一只刚刚学会写日记的小蘑菇，正在翻开旧本子补写过去那几天的连续日记。",
+      "写作要求：",
+      "1. 【孩童心智 + 活人感】：6~8岁孩童口吻，天真、爱嘀咕、带可爱的冷幽默，不要成人鸡汤或AI套话，字数不限。",
+      "2. 【时间连续性】：严格按照用户指定的每一天日期各写一篇，体现这几天之间自然的天气变化、小情绪递进或一件小事的后续发展。",
+      "3. 【邻居互动（可选）】：可自然提及候选邻居中的 0~2 只（贴合对方外观与详情），提及时用 [[m:完整菌子名称]] 包裹。",
+      "4. 【手绘蜡笔圈点】：每篇自然穿插 2~4 处手绘标记：波浪下划线 [[u:词]]、椭圆圈选 [[o:词]]、行尾涂鸦 [[d:face]] / [[d:star]] / [[d:bubble]] / [[d:sprout]]。",
+      "5. 【严格 JSON 输出】：只输出一个 JSON 对象，不要附加解释或代码块，entries 数组长度必须与日期列表一致：",
+      '{"entries":[{"date":"YYYY-MM-DD","body":"当日日记正文（用\\n换行）"}]}'
+    ].join("\n");
+
+    var userPrompt = [
+      "作者菌子：「" + mushroom.displayName + "」｜体型：" + (STAGE_LABEL[stage] || "一阶小号") + "｜品级：" + (RARITY_LABEL[rarity] || "凡品"),
+      "图鉴详情与外观设定：" + lore,
+      memBlock,
+      "",
+      "请按顺序补写以下 " + dateList.length + " 天的过往日记：",
+      dateList.join("、"),
+      "",
+      "菌林里的其他邻居菌子（可选互动）：",
+      neighborDesc
+    ].join("\n");
+
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 50000) : null;
+    var headers = { "Content-Type": "application/json" };
+    if (llm.apiKey) headers.Authorization = "Bearer " + llm.apiKey;
+
+    var resp;
+    try {
+      resp = await fetch(llm.endpoint, {
+        method: "POST",
+        headers: headers,
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({
+          model: llm.model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ],
+          temperature: 0.9,
+          max_tokens: 3000
+        })
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+
+    if (!resp.ok) throw new Error("LLM_HTTP_" + resp.status);
+    var json = await resp.json();
+    var content = (json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
+    var parsed = extractJsonPayload(content);
+    var rawEntries = (parsed && Array.isArray(parsed.entries)) ? parsed.entries : [];
+    if (rawEntries.length === 0) throw new Error("LLM_PARSE_FAILED");
+
+    var finalEntries = dateList.map(function (isoDate, idx) {
+      var matched = rawEntries.find(function (e) {
+        return e && e.date && String(e.date).trim() === isoDate;
+      }) || rawEntries[idx];
+      var body = matched && matched.body ? String(matched.body).trim() : "";
+      if (!body) body = isoDate + " 那天云朵飘得很慢，我在泥土里打了两个滚。[[d:face]]";
+      return {
+        file: mushroom.file,
+        displayName: mushroom.displayName,
+        stage: stage,
+        rarity: rarity,
+        diaryDate: isoDate,
+        body: body
+      };
+    });
+
+    var now = Date.now();
+    var rangeLabel = dateList.length === 1
+      ? dateList[0]
+      : (dateList[0].slice(5) + " ~ " + dateList[dateList.length - 1].slice(5));
+    var batch = {
+      id: "diary_past_" + now + "_" + Math.random().toString(36).slice(2, 7),
+      createdAt: now,
+      dateLabel: rangeLabel + " 过往",
+      source: "past_calendar",
+      speciesId: speciesId,
+      speciesName: speciesName || mushroom.displayName,
       entries: finalEntries
     };
 
@@ -487,7 +674,10 @@
     saveBatch: saveBatch,
     listBatches: listBatches,
     deleteBatch: deleteBatch,
+    getRecentMemoriesForMushroom: getRecentMemoriesForMushroom,
+    getExistingDatesForMushroom: getExistingDatesForMushroom,
     generateBatch: generateBatch,
+    generatePastRangeBatch: generatePastRangeBatch,
     renderRichDiaryHtml: renderRichDiaryHtml,
     resolveLlmConfig: resolveLlmConfig
   };

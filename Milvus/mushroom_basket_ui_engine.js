@@ -66,7 +66,7 @@
       "  background: rgba(18, 14, 10, 0.62);",
       "  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);",
       "  padding: 6px; box-sizing: border-box;",
-      "  font-family: 'MingKeWanSong', 'PingFang SC', 'Noto Serif SC', 'Songti SC', serif;",
+      "  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', serif;",
       "  user-select: none; -webkit-user-select: none;",
       "}",
       "#mg-bsk-backdrop.is-open { display: flex; }",
