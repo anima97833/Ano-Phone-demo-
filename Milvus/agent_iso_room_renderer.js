@@ -284,7 +284,7 @@
     ctx.restore();
   }
 
-  function drawWoodFloor(ctx, M) {
+  function drawWoodFloor(ctx, M, onRenderFloorSurfaces) {
     var U = M.SPEC.FLOOR_U;
     var V = M.SPEC.FLOOR_V;
 
@@ -328,6 +328,11 @@
       }
     }
 
+    // 2.5 自定义地板表面渲染钩子（在默认木板之上、墙根 AO 阴影之下，保证自然立体感与局部透明露底）
+    if (typeof onRenderFloorSurfaces === "function") {
+      onRenderFloorSurfaces(ctx, M);
+    }
+
     // 3. 墙根柔和环境遮蔽阴影（AO）
     var leftAo = [
       M.project(0, 0, 0),
@@ -345,7 +350,7 @@
     drawPoly(ctx, rightAo, "rgba(62, 40, 20, 0.11)", null);
   }
 
-  function drawWalls(ctx, M, onRenderWallSurfaces) {
+  function drawWalls(ctx, M, onRenderWallSurfaces, onRenderWallDecors) {
     var L = M.SPEC.WALL_LEN;
     var H = M.SPEC.WALL_HEIGHT;
     var beamH = 0.42;
@@ -377,6 +382,11 @@
     // 2.5 墙面贴纸/墙纸渲染钩子（位于灰泥之上、深木顶梁之下）
     if (typeof onRenderWallSurfaces === "function") {
       onRenderWallSurfaces(ctx, M);
+    }
+
+    // 2.6 墙上挂件渲染钩子（位于墙纸之上、深木顶梁之下）
+    if (typeof onRenderWallDecors === "function") {
+      onRenderWallDecors(ctx, M);
     }
 
     // 3. 顶部深胡桃木厚檐梁（内立面 + 顶厚度面）
@@ -530,6 +540,58 @@
     drawPoly(ctx, poly, "rgba(114, 214, 118, 0.30)", "rgba(84, 194, 92, 0.92)", 1.8);
   }
 
+  function drawHighlightWallRect(ctx, M, rect) {
+    if (!rect || (rect.plane !== "wallL" && rect.plane !== "wallR")) return;
+    var c0 = rect.col;
+    var c1 = rect.col + (rect.spanW || 1);
+    var z0 = rect.z;
+    var z1 = rect.z + (rect.spanH || 1);
+    var poly;
+    if (rect.plane === "wallL") {
+      poly = [
+        M.project(0, c0, z1),
+        M.project(0, c1, z1),
+        M.project(0, c1, z0),
+        M.project(0, c0, z0)
+      ];
+    } else {
+      poly = [
+        M.project(c0, 0, z1),
+        M.project(c1, 0, z1),
+        M.project(c1, 0, z0),
+        M.project(c0, 0, z0)
+      ];
+    }
+    var fill = rect.isRemove
+      ? "rgba(232, 166, 84, 0.30)"
+      : (rect.valid ? "rgba(114, 214, 118, 0.28)" : "rgba(224, 96, 84, 0.30)");
+    var stroke = rect.isRemove
+      ? "rgba(220, 134, 42, 0.95)"
+      : (rect.valid ? "rgba(84, 194, 92, 0.94)" : "rgba(218, 72, 62, 0.94)");
+    drawPoly(ctx, poly, fill, stroke, 1.9);
+  }
+
+  function drawHighlightFloorRect(ctx, M, rect) {
+    if (!rect) return;
+    var u0 = rect.u;
+    var u1 = rect.u + (rect.spanU || 1);
+    var v0 = rect.v;
+    var v1 = rect.v + (rect.spanV || 1);
+    var poly = [
+      M.project(u0, v0, 0),
+      M.project(u1, v0, 0),
+      M.project(u1, v1, 0),
+      M.project(u0, v1, 0)
+    ];
+    var fill = rect.isRemove
+      ? "rgba(232, 166, 84, 0.30)"
+      : (rect.valid ? "rgba(114, 214, 118, 0.28)" : "rgba(224, 96, 84, 0.30)");
+    var stroke = rect.isRemove
+      ? "rgba(220, 134, 42, 0.95)"
+      : (rect.valid ? "rgba(84, 194, 92, 0.94)" : "rgba(218, 72, 62, 0.94)");
+    drawPoly(ctx, poly, fill, stroke, 1.9);
+  }
+
   function renderFrame(ctx, viewW, viewH, state) {
     var M = global.AgentIsoRoomMath;
     if (!ctx || !M) return;
@@ -547,11 +609,15 @@
 
     drawCourtyardStoneBase(ctx, M);
     drawStoneTerraceAndStairs(ctx, M, ownerName);
-    drawWoodFloor(ctx, M);
-    drawWalls(ctx, M, state && state.onRenderWallSurfaces);
+    drawWoodFloor(ctx, M, state && state.onRenderFloorSurfaces);
+    drawWalls(ctx, M, state && state.onRenderWallSurfaces, state && state.onRenderWallDecors);
     drawStandardGrid(ctx, M, showGrid);
 
-    if (state && state.hoverColumn) {
+    if (state && state.hoverFloorRect) {
+      drawHighlightFloorRect(ctx, M, state.hoverFloorRect);
+    } else if (state && state.hoverWallRect) {
+      drawHighlightWallRect(ctx, M, state.hoverWallRect);
+    } else if (state && state.hoverColumn) {
       drawHighlightColumn(ctx, M, state.hoverColumn);
     } else if (state && state.hoverCell) {
       drawHighlightCell(ctx, M, state.hoverCell, false);

@@ -9,8 +9,11 @@
   "use strict";
 
   var DB_NAME = "MilvusIsoRoomDB";
-  var DB_VERSION = 1;
+  var DB_VERSION = 4;
   var STORE_WALLPAPERS = "custom_wallpapers";
+  var STORE_FLOORS = "custom_floors";
+  var STORE_WALL_DECORS = "custom_wall_decors";
+  var STORE_FURNITURES = "custom_furnitures";
   var STORE_LAYOUTS = "room_layouts";
 
   var BUILTIN_CATALOG = [
@@ -55,6 +58,15 @@
         var db = ev.target.result;
         if (!db.objectStoreNames.contains(STORE_WALLPAPERS)) {
           db.createObjectStore(STORE_WALLPAPERS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(STORE_FLOORS)) {
+          db.createObjectStore(STORE_FLOORS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(STORE_WALL_DECORS)) {
+          db.createObjectStore(STORE_WALL_DECORS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(STORE_FURNITURES)) {
+          db.createObjectStore(STORE_FURNITURES, { keyPath: "id" });
         }
         if (!db.objectStoreNames.contains(STORE_LAYOUTS)) {
           db.createObjectStore(STORE_LAYOUTS, { keyPath: "roomKey" });
@@ -227,18 +239,36 @@
     };
   }
 
+  function idbMergePutWallLayout(roomKey, wallL, wallR) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE_LAYOUTS, "readwrite");
+        var store = tx.objectStore(STORE_LAYOUTS);
+        var getReq = store.get(roomKey);
+        getReq.onsuccess = function () {
+          var existing = getReq.result && typeof getReq.result === "object"
+            ? Object.assign({}, getReq.result)
+            : { roomKey: roomKey };
+          existing.roomKey = roomKey;
+          existing.wallL = Object.assign({}, wallL);
+          existing.wallR = Object.assign({}, wallR);
+          existing.updatedAt = Date.now();
+          var putReq = store.put(existing);
+          putReq.onsuccess = function () { resolve(true); };
+          putReq.onerror = function () { reject(putReq.error); };
+        };
+        getReq.onerror = function () { reject(getReq.error); };
+      });
+    });
+  }
+
   function persistRoomLayout(key, rec) {
     roomLayoutsCache[key] = {
       wallL: Object.assign({}, rec.wallL),
       wallR: Object.assign({}, rec.wallR)
     };
-    idbPut(STORE_LAYOUTS, {
-      roomKey: key,
-      wallL: roomLayoutsCache[key].wallL,
-      wallR: roomLayoutsCache[key].wallR,
-      updatedAt: Date.now()
-    }).catch(function (err) {
-      console.warn("[AgentIsoRoomWallpaper] IDB put layout failed:", err);
+    idbMergePutWallLayout(key, roomLayoutsCache[key].wallL, roomLayoutsCache[key].wallR).catch(function (err) {
+      console.warn("[AgentIsoRoomWallpaper] IDB merge layout failed:", err);
     });
     return {
       wallL: Object.assign({}, roomLayoutsCache[key].wallL),

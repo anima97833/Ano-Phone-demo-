@@ -3,9 +3,24 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>密探私室 · 墙纸裁切工坊</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>密探私室 · 装潢工坊</title>
   <style>
+    :root {
+      --bg-page: #F6F5F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F0EFE9;
+      --accent: #6D735B;
+      --accent-soft: rgba(109, 115, 91, 0.12);
+      --text-main: #2E3328;
+      --text-body: #4A5040;
+      --text-muted: #858B7A;
+      --line: rgba(46, 51, 40, 0.07);
+      --radius-card: 18px;
+      --radius-pill: 999px;
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.025);
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -16,852 +31,904 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: #1C2336;
-      color: #F5ECDA;
-      font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: pan-y;
     }
 
-    .wp-studio-page {
-      max-width: 960px;
+    /* 吸顶极简导航栏（对标设置 APP） */
+    .studio-nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 54px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(246, 245, 240, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-side {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 76px;
+    }
+
+    .nav-side.is-right {
+      justify-content: flex-end;
+    }
+
+    .nav-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--text-main);
+      text-align: center;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      background: var(--bg-card);
+      color: var(--text-body);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    .nav-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 主容器 */
+    .studio-main {
+      max-width: 920px;
       margin: 0 auto;
-      padding: 16px 14px 36px;
+      padding: 14px 14px 96px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    .wp-studio-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
+    /* 分段切换器（墙纸 / 地板 / 挂件 / 家具） */
+    .segmented-wrap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-subtle);
       border-radius: 14px;
-      background: rgba(36, 45, 70, 0.85);
-      border: 1px solid rgba(232, 216, 184, 0.35);
+      border: 1px solid var(--line);
     }
 
-    .wp-studio-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: #F7EFE0;
-    }
-
-    .wp-studio-sub {
-      font-size: 11px;
-      color: rgba(232, 216, 184, 0.78);
-      margin-top: 2px;
-    }
-
-    .wp-btn {
-      padding: 7px 13px;
-      border-radius: 999px;
-      border: 1px solid rgba(232, 216, 184, 0.45);
-      background: rgba(255, 248, 230, 0.09);
-      color: #F7EFE0;
+    .segmented-btn {
+      height: 36px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-muted);
       font-size: 12px;
+      font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.12s ease, background 0.15s ease;
+      transition: all 0.18s ease;
     }
 
-    .wp-btn:active {
-      transform: scale(0.96);
+    .segmented-btn.is-active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
     }
 
-    .wp-btn.is-primary {
-      border-color: #9BE59E;
-      background: rgba(76, 158, 86, 0.45);
-      color: #F5FFF5;
+    /* 响应式双栏（宽屏左图右设置，窄屏单列清爽流式） */
+    .studio-columns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (min-width: 820px) {
+      .studio-columns {
+        grid-template-columns: 1.08fr 1fr;
+        gap: 18px;
+      }
+
+      .studio-col-visual {
+        position: sticky;
+        top: 68px;
+      }
+    }
+
+    .studio-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 分组标题 */
+    .group-header {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 6px;
+      margin-bottom: -6px;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 设置 APP 风格纯白分组卡片 */
+    .setting-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .visual-card-head {
+      padding: 12px 15px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .visual-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .visual-card-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-link-btn {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      background: var(--bg-page);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .preview-stage {
+      padding: 10px;
+      background: #FAF9F5;
+    }
+
+    .preview-canvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* 上传与取景框 */
+    .dropzone {
+      margin: 10px;
+      min-height: 196px;
+      border-radius: 13px;
+      border: 1.5px dashed rgba(109, 115, 91, 0.34);
+      background: #FAF9F5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone.has-img {
+      border-style: solid;
+      border-color: var(--line);
+      padding: 8px;
+      cursor: grab;
+      min-height: 180px;
+    }
+
+    .dropzone.has-img:active {
+      cursor: grabbing;
+    }
+
+    .drop-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .drop-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drop-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .drop-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-body);
+    }
+
+    .drop-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .editor-canvas {
+      max-width: 100%;
+      max-height: 280px;
+      display: block;
+      border-radius: 8px;
+      touch-action: none;
+    }
+
+    /* 设置列表行（左标签 + 右控件，1px 分隔线） */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      min-height: 50px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-row.is-column {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .row-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .row-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .row-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 轻量胶囊选项组 */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-page);
+      color: var(--text-body);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
       font-weight: 600;
     }
 
-    .wp-btn:disabled {
+    /* iOS 风格 Toggle 开关 */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ios-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #DCDCD4;
+      transition: background 0.2s ease;
+    }
+
+    .ios-slider::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s ease;
+    }
+
+    .ios-switch input:checked + .ios-slider {
+      background: var(--accent);
+    }
+
+    .ios-switch input:checked + .ios-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* 滑块行 */
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      max-width: 240px;
+    }
+
+    .range-input {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 42px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-body);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 文本输入 */
+    .text-input {
+      flex: 1;
+      max-width: 240px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .spec-footer-note {
+      padding: 0 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* 底部固定毛玻璃操作条 */
+    .studio-bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+      background: rgba(246, 245, 240, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
+    }
+
+    .studio-bottom-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+    }
+
+    .action-btn {
+      height: 42px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .action-btn.is-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .action-btn:disabled {
       opacity: 0.42;
       cursor: not-allowed;
     }
 
-    .wp-grid-layout {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 14px;
-    }
-
-    @media (max-width: 720px) {
-      .wp-grid-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .wp-card {
-      background: rgba(31, 39, 61, 0.88);
-      border: 1px solid rgba(232, 216, 184, 0.28);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .wp-card-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #EFE4CE;
-      letter-spacing: 0.6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .wp-dropzone {
-      position: relative;
-      min-height: 260px;
-      border-radius: 12px;
-      border: 1.5px dashed rgba(232, 216, 184, 0.42);
-      background: rgba(18, 24, 38, 0.72);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    .wp-dropzone.has-img {
-      border-style: solid;
-      border-color: rgba(232, 216, 184, 0.26);
-      cursor: crosshair;
-      padding: 8px;
-    }
-
-    .wp-drop-placeholder {
-      text-align: center;
-      padding: 24px 16px;
-      color: rgba(232, 216, 184, 0.82);
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .wp-editor-canvas {
-      max-width: 100%;
-      max-height: 360px;
-      display: block;
-      touch-action: none;
-    }
-
-    .wp-controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .wp-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .wp-seg {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .wp-seg-btn {
-      padding: 6px 11px;
-      border-radius: 10px;
-      border: 1px solid rgba(232, 216, 184, 0.32);
-      background: rgba(255, 248, 230, 0.06);
-      color: #E7DEC9;
-      font-size: 12px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-
-    .wp-seg-btn.is-active {
-      border-color: #9BE59E;
-      background: rgba(76, 158, 86, 0.34);
-      color: #F6FFF6;
-    }
-
-    .wp-field {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: #E6DEC9;
-      width: 100%;
-    }
-
-    .wp-field label {
-      white-space: nowrap;
-      min-width: 72px;
-    }
-
-    .wp-field input[type="range"] {
-      flex: 1;
-      accent-color: #8AD98E;
-    }
-
-    .wp-field input[type="text"] {
-      flex: 1;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(232, 216, 184, 0.35);
-      background: rgba(16, 22, 36, 0.72);
-      color: #F7EFE0;
-      font-family: inherit;
-      font-size: 12px;
-      outline: none;
-    }
-
-    .wp-preview-box {
-      border-radius: 12px;
-      background: #46557C;
-      border: 1px solid rgba(232, 216, 184, 0.25);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 220px;
-    }
-
-    .wp-preview-canvas {
-      width: 100%;
-      height: 230px;
-      display: block;
-    }
-
-    .wp-toast {
+    /* Toast */
+    .studio-toast {
       position: fixed;
-      bottom: 22px;
+      top: 66px;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) translateY(-6px);
       padding: 8px 16px;
       border-radius: 999px;
-      background: rgba(24, 34, 52, 0.94);
-      border: 1px solid #9BE59E;
-      color: #F3FFF3;
+      background: rgba(46, 51, 40, 0.92);
+      color: #FAF9F5;
       font-size: 12px;
+      font-weight: 500;
       z-index: 99;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    .wp-toast.is-show {
+    .studio-toast.is-show {
       opacity: 1;
-    }
-
-    .wp-hint-note {
-      font-size: 11px;
-      color: rgba(232, 216, 184, 0.72);
-      line-height: 1.5;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 
 <body>
-  <div class="wp-studio-page">
-    <div class="wp-studio-header">
-      <div>
-        <div class="wp-studio-title">密探私室 · 墙纸裁切工坊</div>
-        <div class="wp-studio-sub">上传任意图片，自动按 15×6 墙面标准格裁切（支持单条重复 / 整图循环），一键导入私室</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button type="button" class="wp-btn" id="btnPickFile">上传图片</button>
-        <button type="button" class="wp-btn" id="btnCloseStudio" style="display:none;">返回私室</button>
-      </div>
+  <!-- 顶部极简导航栏 -->
+  <header class="studio-nav">
+    <div class="nav-side">
+      <button type="button" class="nav-btn" id="btnCloseStudio" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+        <span>返回</span>
+      </button>
+    </div>
+    <div class="nav-title">装潢工坊</div>
+    <div class="nav-side is-right">
+      <button type="button" class="nav-btn" id="btnPickFile">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+        <span>上传</span>
+      </button>
+    </div>
+  </header>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+
+  <main class="studio-main">
+    <!-- 四段切换器：墙纸 / 地板 / 挂件 / 家具 -->
+    <div class="segmented-wrap" role="tablist">
+      <button type="button" class="segmented-btn is-active" id="tabWall" role="tab">墙纸</button>
+      <button type="button" class="segmented-btn" id="tabFloor" role="tab">地板</button>
+      <button type="button" class="segmented-btn" id="tabDecor" role="tab">挂件</button>
+      <button type="button" class="segmented-btn" id="tabFurniture" role="tab">家具</button>
     </div>
 
-    <input type="file" id="fileInput" accept="image/*" style="display:none;" />
-
-    <div class="wp-grid-layout">
-      <!-- 左侧：原图与取景框 -->
-      <div class="wp-card">
-        <div class="wp-card-title">
-          <span>1. 原图裁切框（可左右拖动选区）</span>
-          <span id="cropMeta" style="font-size:11px;color:rgba(232,216,184,0.72);">尚未上传</span>
-        </div>
-        <div class="wp-dropzone" id="dropzone">
-          <div class="wp-drop-placeholder" id="dropPlaceholder">
-            点击此处或拖拽图片进来<br />
-            支持 PNG / JPG / WebP，自动识别非透明有效区域
-          </div>
-          <canvas id="editorCanvas" class="wp-editor-canvas" style="display:none;"></canvas>
-        </div>
-        <div class="wp-controls">
-          <div class="wp-row">
-            <div class="wp-seg">
-              <button type="button" class="wp-seg-btn is-active" id="modeStrip">单条重复 (1×6)</button>
-              <button type="button" class="wp-seg-btn" id="modeTile">整图循环 (N×6)</button>
+    <div class="studio-columns">
+      <!-- 左侧/上方：可视化预览与取景 -->
+      <section class="studio-col studio-col-visual">
+        <div class="setting-card">
+          <div class="visual-card-head">
+            <span class="visual-card-title" id="previewTitle">2.5D 墙面铺装预览</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="visual-card-meta" id="previewMeta">单条重复 (1×6)</span>
+              <button type="button" class="mini-link-btn" id="btnTogglePreviewScope" style="display:none;">查看 15×15 全室</button>
             </div>
-            <label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer;">
-              <input type="checkbox" id="chkTrimAlpha" checked style="accent-color:#8AD98E;" />
-              自动去透明边
+          </div>
+          <div class="preview-stage">
+            <canvas id="previewCanvas" class="preview-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="visual-card-head">
+            <span class="visual-card-title">原图取景框</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="mini-link-btn" id="btnReuseOther" style="display:none;">复用原图</button>
+              <span class="visual-card-meta" id="cropMeta">尚未上传</span>
+            </div>
+          </div>
+          <div class="dropzone" id="dropzone">
+            <div class="drop-placeholder" id="dropPlaceholder">
+              <div class="drop-icon">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+              </div>
+              <div class="drop-title">点击上传、拖拽或粘贴图片</div>
+              <div class="drop-desc">支持 PNG / JPG / WebP，传图后可直接拖动微调选区</div>
+            </div>
+            <canvas id="editorCanvas" class="editor-canvas" style="display:none;"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧/下方：设置 APP 风格分组参数列表 -->
+      <section class="studio-col">
+        <!-- 分组一：拼接方式（墙纸） -->
+        <div id="wallModeSection">
+          <div class="group-header"><span>拼接方式</span></div>
+          <div class="setting-card" style="margin-top:10px;">
+            <div class="setting-row is-column">
+              <span class="row-label">墙面铺装模式</span>
+              <div class="chip-group">
+                <button type="button" class="chip-btn is-active" id="wallModeStrip">单条重复 (1×6)</button>
+                <button type="button" class="chip-btn" id="wallModeTile">整图循环 (N×6)</button>
+              </div>
+            </div>
+            <div class="setting-row" id="wallSpanRow" style="display:none;">
+              <div class="row-text">
+                <span class="row-label">循环列宽</span>
+                <span class="row-sub">整张图横跨几列墙面后循环</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeWallSpan" min="2" max="15" value="4" />
+                <span class="range-val" id="valWallSpan">4 列</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分组一：拼接方式（地板） -->
+        <div id="floorModeSection" style="display:none;">
+          <div class="group-header"><span>拼接方式</span></div>
+          <div class="setting-card" style="margin-top:10px;">
+            <div class="setting-row is-column">
+              <span class="row-label">地面铺装模式</span>
+              <div class="chip-group">
+                <button type="button" class="chip-btn is-active" id="floorMode1x1">单砖平铺 (1×1)</button>
+                <button type="button" class="chip-btn" id="floorModeMatrix">拼花矩阵 (M×N)</button>
+                <button type="button" class="chip-btn" id="floorModeFull">整图铺满 (15×15)</button>
+              </div>
+            </div>
+            <div class="setting-row" id="floorSpanURow" style="display:none;">
+              <div class="row-text">
+                <span class="row-label">横向循环格数</span>
+                <span class="row-sub">沿右前方向的拼花跨度</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeFloorSpanU" min="2" max="6" value="2" />
+                <span class="range-val" id="valFloorSpanU">2 格</span>
+              </div>
+            </div>
+            <div class="setting-row" id="floorSpanVRow" style="display:none;">
+              <div class="row-text">
+                <span class="row-label">纵向循环格数</span>
+                <span class="row-sub">沿左前方向的拼花跨度</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeFloorSpanV" min="2" max="6" value="2" />
+                <span class="range-val" id="valFloorSpanV">2 格</span>
+              </div>
+            </div>
+            <div class="setting-row" id="floorMirrorRow">
+              <div class="row-text">
+                <span class="row-label">镜像无缝拼接</span>
+                <span class="row-sub">奇偶翻转消除普通图片接缝</span>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkFloorMirror" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row" id="floorStaggerRow">
+              <div class="row-text">
+                <span class="row-label">交错工字砖缝</span>
+                <span class="row-sub">奇数行偏移半格，适合木板与青砖</span>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkFloorStagger" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row is-column">
+              <span class="row-label">旋转朝向</span>
+              <div class="chip-group" id="floorRotGroup">
+                <button type="button" class="chip-btn is-active" data-rot="0">0°</button>
+                <button type="button" class="chip-btn" data-rot="90">90°</button>
+                <button type="button" class="chip-btn" data-rot="180">180°</button>
+                <button type="button" class="chip-btn" data-rot="270">270°</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分组一：形态与占格款式（墙上挂件） -->
+        <div id="decorModeSection" style="display:none;">
+          <div class="group-header">
+            <span>形态与占格款式</span>
+            <span id="decorMorphBadge" style="color:var(--accent);font-weight:600;">待上传分析</span>
+          </div>
+          <div class="setting-card" style="margin-top:10px;">
+            <div class="setting-row is-column">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span class="row-label">智能推荐占格 (1~5 格)</span>
+                <button type="button" class="mini-link-btn" id="btnShuffleDecorSizes">随机换一批</button>
+              </div>
+              <div class="chip-group" id="decorPresetGroup"></div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">横向占格</span>
+                <span class="row-sub">挂件在墙面占据的列数 (1~5)</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeDecorW" min="1" max="5" value="2" />
+                <span class="range-val" id="valDecorW">2 格</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">纵向占格</span>
+                <span class="row-sub">挂件在墙面占据的高度 (1~5)</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeDecorH" min="1" max="5" value="2" />
+                <span class="range-val" id="valDecorH">2 格</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">水平镜像翻转</span>
+                <span class="row-sub">适配左墙或右墙对称悬挂</span>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkDecorFlipX" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row is-column">
+              <span class="row-label">墙面立体投影</span>
+              <div class="chip-group" id="decorShadowGroup">
+                <button type="button" class="chip-btn" data-shadow="none">无阴影</button>
+                <button type="button" class="chip-btn is-active" data-shadow="soft">柔和立体</button>
+                <button type="button" class="chip-btn" data-shadow="deep">深邃浮雕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分组一：形态与占地款式（地上家具） -->
+        <div id="furnitureModeSection" style="display:none;">
+          <div class="group-header">
+            <span>形态与占地款式</span>
+            <span id="furnMorphBadge" style="color:var(--accent);font-weight:600;">待上传分析</span>
+          </div>
+          <div class="setting-card" style="margin-top:10px;">
+            <div class="setting-row is-column">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span class="row-label">智能推荐占地 (1~6 格)</span>
+                <button type="button" class="mini-link-btn" id="btnShuffleFurnSizes">随机换一批</button>
+              </div>
+              <div class="chip-group" id="furnPresetGroup"></div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">横向占格 U</span>
+                <span class="row-sub">沿右前方向的地面格数 (1~6)</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeFurnU" min="1" max="6" value="2" />
+                <span class="range-val" id="valFurnU">2 格</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">纵向占格 V</span>
+                <span class="row-sub">沿左前方向的地面格数 (1~6)</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeFurnV" min="1" max="6" value="1" />
+                <span class="range-val" id="valFurnV">1 格</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">体量微调</span>
+                <span class="row-sub">调整家具相对于占地格的视觉大小</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeFurnScale" min="80" max="130" value="104" />
+                <span class="range-val" id="valFurnScale">104%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">接地微调</span>
+                <span class="row-sub">修正底边阴影留白，贴紧地面</span>
+              </div>
+              <div class="range-wrap">
+                <input type="range" class="range-input" id="rangeFurnYOffset" min="-16" max="16" value="0" />
+                <span class="range-val" id="valFurnYOffset">0%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="row-text">
+                <span class="row-label">默认朝向翻转</span>
+                <span class="row-sub">左右镜像翻转初始朝向</span>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkFurnFlipX" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row is-column">
+              <span class="row-label">落地接触阴影</span>
+              <div class="chip-group" id="furnShadowGroup">
+                <button type="button" class="chip-btn" data-shadow="none">无阴影</button>
+                <button type="button" class="chip-btn is-active" data-shadow="soft">柔和接地</button>
+                <button type="button" class="chip-btn" data-shadow="deep">浓郁厚重</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分组二：裁切微调 -->
+        <div class="group-header"><span>裁切微调</span></div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="row-text">
+              <span class="row-label">自动去除透明留白</span>
+              <span class="row-sub">自动识别原图有效内容区域</span>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="chkTrimAlpha" checked />
+              <span class="ios-slider"></span>
             </label>
           </div>
-          <div class="wp-field" id="spanColsRow" style="display:none;">
-            <label>循环列宽</label>
-            <input type="range" id="rangeSpanCols" min="2" max="15" value="4" />
-            <span id="valSpanCols" style="min-width:44px;text-align:right;">4 列</span>
+          <div class="setting-row" id="cropScaleRow">
+            <span class="row-label">取景缩放</span>
+            <div class="range-wrap">
+              <input type="range" class="range-input" id="rangeCropScale" min="35" max="100" value="100" />
+              <span class="range-val" id="valCropScale">100%</span>
+            </div>
           </div>
-          <div class="wp-field">
-            <label>水平偏移</label>
-            <input type="range" id="rangeOffsetX" min="0" max="100" value="50" />
-            <span id="valOffsetX" style="min-width:44px;text-align:right;">50%</span>
+          <div class="setting-row" id="offsetXRow">
+            <span class="row-label">水平偏移</span>
+            <div class="range-wrap">
+              <input type="range" class="range-input" id="rangeOffsetX" min="0" max="100" value="50" />
+              <span class="range-val" id="valOffsetX">50%</span>
+            </div>
           </div>
-          <div class="wp-field">
-            <label>裁切缩放</label>
-            <input type="range" id="rangeCropScale" min="35" max="100" value="100" />
-            <span id="valCropScale" style="min-width:44px;text-align:right;">100%</span>
+          <div class="setting-row" id="offsetYRow" style="display:none;">
+            <span class="row-label">垂直偏移</span>
+            <div class="range-wrap">
+              <input type="range" class="range-input" id="rangeOffsetY" min="0" max="100" value="50" />
+              <span class="range-val" id="valOffsetY">50%</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- 右侧：2.5D 实时上墙预览与导出 -->
-      <div class="wp-card">
-        <div class="wp-card-title">
-          <span>2. 2.5D 墙面实时预览</span>
-          <span id="previewMeta" style="font-size:11px;color:rgba(155,229,158,0.9);">标准 15×6 等距</span>
-        </div>
-        <div class="wp-preview-box">
-          <canvas id="previewCanvas" class="wp-preview-canvas"></canvas>
-        </div>
-        <div class="wp-controls">
-          <div class="wp-field">
-            <label>墙纸名称</label>
-            <input type="text" id="inputWpName" placeholder="例如：竹影宣纸 / 碎花墙纸" maxlength="20" />
-          </div>
-          <div class="wp-row" style="justify-content:flex-end;">
-            <button type="button" class="wp-btn" id="btnDownload" disabled>下载切片 PNG</button>
-            <button type="button" class="wp-btn is-primary" id="btnImportRoom" disabled>导入私室使用</button>
-          </div>
-          <div class="wp-hint-note">
-            提示：点「导入私室使用」会自动存入你的自定义墙纸库并切回私室，点击左/右墙即可逐列贴上或一键铺满。
+        <!-- 分组三：命名与保存 -->
+        <div class="group-header"><span>材质信息</span></div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="row-label">材质名称</span>
+            <input type="text" class="text-input" id="inputSurfaceName" placeholder="例如：竹影宣纸 / 暗纹墙纸" maxlength="20" />
           </div>
         </div>
-      </div>
+
+        <div class="spec-footer-note" id="exportSpecHint">
+          导出规格：标准 1×6 墙格 · 高清 768px 切片
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
 
-  <div class="wp-toast" id="toast"></div>
+  <!-- 底部固定主操作栏 -->
+  <footer class="studio-bottom-bar">
+    <div class="studio-bottom-inner">
+      <button type="button" class="action-btn" id="btnDownload" disabled>下载切片 PNG</button>
+      <button type="button" class="action-btn is-primary" id="btnImportRoom" disabled>导入私室使用</button>
+    </div>
+  </footer>
 
-  <script>
-    (function () {
-      "use strict";
+  <div class="studio-toast" id="toast"></div>
 
-      var DB_NAME = "MilvusIsoRoomDB";
-      var DB_VERSION = 1;
-      var STORE_WALLPAPERS = "custom_wallpapers";
-      var STORE_LAYOUTS = "room_layouts";
-      var isEmbedded = window.parent && window.parent !== window;
-
-      function saveWallpaperToIDB(record) {
-        return new Promise(function (resolve, reject) {
-          if (typeof indexedDB === "undefined") {
-            reject(new Error("IndexedDB unavailable"));
-            return;
-          }
-          var req = indexedDB.open(DB_NAME, DB_VERSION);
-          req.onupgradeneeded = function (ev) {
-            var db = ev.target.result;
-            if (!db.objectStoreNames.contains(STORE_WALLPAPERS)) {
-              db.createObjectStore(STORE_WALLPAPERS, { keyPath: "id" });
-            }
-            if (!db.objectStoreNames.contains(STORE_LAYOUTS)) {
-              db.createObjectStore(STORE_LAYOUTS, { keyPath: "roomKey" });
-            }
-          };
-          req.onsuccess = function (ev) {
-            var db = ev.target.result;
-            var tx = db.transaction(STORE_WALLPAPERS, "readwrite");
-            var putReq = tx.objectStore(STORE_WALLPAPERS).put(record);
-            putReq.onsuccess = function () { resolve(true); };
-            putReq.onerror = function () { reject(putReq.error); };
-          };
-          req.onerror = function (ev) {
-            reject(ev.target.error || new Error("IDB open error"));
-          };
-        });
-      }
-
-      var fileInput = document.getElementById("fileInput");
-      var btnPickFile = document.getElementById("btnPickFile");
-      var btnCloseStudio = document.getElementById("btnCloseStudio");
-      var dropzone = document.getElementById("dropzone");
-      var dropPlaceholder = document.getElementById("dropPlaceholder");
-      var editorCanvas = document.getElementById("editorCanvas");
-      var previewCanvas = document.getElementById("previewCanvas");
-      var cropMeta = document.getElementById("cropMeta");
-      var previewMeta = document.getElementById("previewMeta");
-
-      var modeStripBtn = document.getElementById("modeStrip");
-      var modeTileBtn = document.getElementById("modeTile");
-      var chkTrimAlpha = document.getElementById("chkTrimAlpha");
-      var spanColsRow = document.getElementById("spanColsRow");
-      var rangeSpanCols = document.getElementById("rangeSpanCols");
-      var valSpanCols = document.getElementById("valSpanCols");
-      var rangeOffsetX = document.getElementById("rangeOffsetX");
-      var valOffsetX = document.getElementById("valOffsetX");
-      var rangeCropScale = document.getElementById("rangeCropScale");
-      var valCropScale = document.getElementById("valCropScale");
-      var inputWpName = document.getElementById("inputWpName");
-      var btnDownload = document.getElementById("btnDownload");
-      var btnImportRoom = document.getElementById("btnImportRoom");
-      var toastEl = document.getElementById("toast");
-
-      if (isEmbedded) {
-        btnCloseStudio.style.display = "inline-block";
-      }
-
-      var state = {
-        img: null,
-        rawName: "",
-        opaqueBox: null, // { x, y, w, h }
-        mode: "strip",   // "strip" | "tile"
-        spanCols: 4,
-        offsetX: 0.5,    // 0..1
-        cropScale: 1.0,  // 0.35..1.0
-        trimAlpha: true,
-        cropRect: null   // { x, y, w, h } in source image coords
-      };
-
-      var toastTimer = 0;
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.add("is-show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          toastEl.classList.remove("is-show");
-        }, 2200);
-      }
-
-      function computeOpaqueBox(img) {
-        var c = document.createElement("canvas");
-        var maxSide = 512;
-        var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-        var w = Math.max(1, Math.round(img.naturalWidth * scale));
-        var h = Math.max(1, Math.round(img.naturalHeight * scale));
-        c.width = w;
-        c.height = h;
-        var ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        var data = ctx.getImageData(0, 0, w, h).data;
-
-        var cx = Math.floor(w / 2);
-        var cy = Math.floor(h / 2);
-        var x1 = 0, x2 = w - 1, y1 = 0, y2 = h - 1;
-
-        for (var x = 0; x < w; x++) {
-          if (data[(cy * w + x) * 4 + 3] > 220) { x1 = x; break; }
-        }
-        for (var xr = w - 1; xr >= 0; xr--) {
-          if (data[(cy * w + xr) * 4 + 3] > 220) { x2 = xr; break; }
-        }
-        for (var y = 0; y < h; y++) {
-          if (data[(y * w + cx) * 4 + 3] > 220) { y1 = y; break; }
-        }
-        for (var yr = h - 1; yr >= 0; yr--) {
-          if (data[(yr * w + cx) * 4 + 3] > 220) { y2 = yr; break; }
-        }
-
-        if (x2 - x1 < 8 || y2 - y1 < 8) {
-          return { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
-        }
-        var padX = Math.round((x2 - x1) * 0.01);
-        var padY = Math.round((y2 - y1) * 0.01);
-        var rx1 = Math.min(w - 1, x1 + padX) / scale;
-        var rx2 = Math.max(rx1 + 4, (x2 - padX) / scale);
-        var ry1 = Math.min(h - 1, y1 + padY) / scale;
-        var ry2 = Math.max(ry1 + 4, (y2 - padY) / scale);
-        return {
-          x: Math.round(rx1),
-          y: Math.round(ry1),
-          w: Math.round(rx2 - rx1),
-          h: Math.round(ry2 - ry1)
-        };
-      }
-
-      function computeCropRect() {
-        if (!state.img) return null;
-        var base = state.trimAlpha && state.opaqueBox
-          ? state.opaqueBox
-          : { x: 0, y: 0, w: state.img.naturalWidth, h: state.img.naturalHeight };
-
-        var cols = state.mode === "strip" ? 1 : state.spanCols;
-        var targetAspect = cols / 6.0; // width / height
-
-        var maxH = base.h * state.cropScale;
-        var maxW = base.w * state.cropScale;
-
-        var cw, ch;
-        if (maxW / maxH > targetAspect) {
-          ch = maxH;
-          cw = ch * targetAspect;
-        } else {
-          cw = maxW;
-          ch = cw / targetAspect;
-        }
-
-        var availX = Math.max(0, base.w - cw);
-        var availY = Math.max(0, base.h - ch);
-        var cx = base.x + availX * state.offsetX;
-        var cy = base.y + availY * 0.5;
-
-        return {
-          x: Math.round(cx),
-          y: Math.round(cy),
-          w: Math.max(1, Math.round(cw)),
-          h: Math.max(1, Math.round(ch))
-        };
-      }
-
-      function renderEditor() {
-        if (!state.img) return;
-        var rect = computeCropRect();
-        state.cropRect = rect;
-
-        var img = state.img;
-        var maxW = 480;
-        var maxH = 340;
-        var scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
-        var dw = Math.max(1, Math.round(img.naturalWidth * scale));
-        var dh = Math.max(1, Math.round(img.naturalHeight * scale));
-
-        editorCanvas.width = dw;
-        editorCanvas.height = dh;
-        editorCanvas.style.display = "block";
-        dropPlaceholder.style.display = "none";
-        dropzone.classList.add("has-img");
-
-        var ctx = editorCanvas.getContext("2d");
-        ctx.clearRect(0, 0, dw, dh);
-        ctx.drawImage(img, 0, 0, dw, dh);
-
-        // 暗化选区外
-        var rx = rect.x * scale;
-        var ry = rect.y * scale;
-        var rw = rect.w * scale;
-        var rh = rect.h * scale;
-
-        ctx.fillStyle = "rgba(12, 16, 28, 0.56)";
-        ctx.fillRect(0, 0, dw, ry);
-        ctx.fillRect(0, ry + rh, dw, dh - (ry + rh));
-        ctx.fillRect(0, ry, rx, rh);
-        ctx.fillRect(rx + rw, ry, dw - (rx + rw), rh);
-
-        // 绘制内部 N×6 网格线
-        var cols = state.mode === "strip" ? 1 : state.spanCols;
-        ctx.strokeStyle = "rgba(155, 229, 158, 0.65)";
-        ctx.lineWidth = 1;
-        for (var c = 1; c < cols; c++) {
-          var gx = rx + (rw * c) / cols;
-          ctx.beginPath(); ctx.moveTo(gx, ry); ctx.lineTo(gx, ry + rh); ctx.stroke();
-        }
-        for (var r = 1; r < 6; r++) {
-          var gy = ry + (rh * r) / 6;
-          ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
-        }
-
-        // 外框
-        ctx.strokeStyle = "#9BE59E";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(rx + 1, ry + 1, Math.max(1, rw - 2), Math.max(1, rh - 2));
-
-        cropMeta.textContent = cols + "×6 格 · 选区 " + rect.w + "×" + rect.h + " px";
-        previewMeta.textContent = state.mode === "strip" ? "单条重复 (1×6)" : ("整图循环 (" + cols + "×6)");
-      }
-
-      function buildCroppedCanvas(maxHeight) {
-        if (!state.img || !state.cropRect) return null;
-        var cols = state.mode === "strip" ? 1 : state.spanCols;
-        var outH = maxHeight || 768;
-        var outW = Math.round((outH / 6) * cols);
-        var c = document.createElement("canvas");
-        c.width = outW;
-        c.height = outH;
-        var ctx = c.getContext("2d");
-        var r = state.cropRect;
-        ctx.drawImage(state.img, r.x, r.y, r.w, r.h, 0, 0, outW, outH);
-        return c;
-      }
-
-      function renderIsoPreview() {
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var w = previewCanvas.clientWidth || 360;
-        var h = previewCanvas.clientHeight || 230;
-        previewCanvas.width = Math.round(w * dpr);
-        previewCanvas.height = Math.round(h * dpr);
-        var ctx = previewCanvas.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // 背景渐变
-        var bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, "#7580AD");
-        bg.addColorStop(1, "#445276");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
-
-        // 迷你等距双墙（各展示 8 列 × 6 格高）
-        var colsShow = 8;
-        var tw = Math.min(18, (w * 0.44) / colsShow);
-        var th = tw * 0.5;
-        var totalH = tw * 6;
-        var ox = w * 0.5;
-        var oy = h * 0.5 + totalH * 0.16;
-
-        function proj(u, v, z) {
-          return {
-            x: ox + (u - v) * tw,
-            y: oy + (u + v) * th - z * tw
-          };
-        }
-
-        // 地板底色
-        var f0 = proj(0, 0, 0), f1 = proj(colsShow, 0, 0), f2 = proj(colsShow, colsShow, 0), f3 = proj(0, colsShow, 0);
-        ctx.fillStyle = "#B38E63";
-        ctx.beginPath();
-        ctx.moveTo(f0.x, f0.y); ctx.lineTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f3.x, f3.y);
-        ctx.closePath();
-        ctx.fill();
-
-        // 墙体底色
-        var lTop = proj(0, 0, 6), lEndTop = proj(0, colsShow, 6), lEndBot = proj(0, colsShow, 0);
-        var rEndTop = proj(colsShow, 0, 6), rEndBot = proj(colsShow, 0, 0);
-        ctx.fillStyle = "#F2EDE0";
-        ctx.beginPath();
-        ctx.moveTo(lTop.x, lTop.y); ctx.lineTo(lEndTop.x, lEndTop.y); ctx.lineTo(lEndBot.x, lEndBot.y); ctx.lineTo(f0.x, f0.y);
-        ctx.closePath(); ctx.fill();
-
-        ctx.fillStyle = "#E8E1CE";
-        ctx.beginPath();
-        ctx.moveTo(lTop.x, lTop.y); ctx.lineTo(rEndTop.x, rEndTop.y); ctx.lineTo(rEndBot.x, rEndBot.y); ctx.lineTo(f0.x, f0.y);
-        ctx.closePath(); ctx.fill();
-
-        // 贴上当前裁切图预览
-        var cropped = buildCroppedCanvas(384);
-        if (cropped) {
-          var span = state.mode === "strip" ? 1 : state.spanCols;
-          for (var i = 0; i < colsShow; i++) {
-            // 左墙
-            var vCol = colsShow - 1 - i;
-            var sliceL = i % span;
-            var sxL = (sliceL / span) * cropped.width;
-            var swL = cropped.width / span;
-            var pTL = proj(0, vCol + 1, 6);
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(pTL.x, pTL.y);
-            ctx.lineTo(pTL.x + tw, pTL.y - th);
-            ctx.lineTo(pTL.x + tw, pTL.y - th + totalH);
-            ctx.lineTo(pTL.x, pTL.y + totalH);
-            ctx.closePath(); ctx.clip();
-            ctx.transform(tw, -th, 0, totalH, pTL.x, pTL.y);
-            ctx.drawImage(cropped, sxL, 0, swL, cropped.height, -0.015, 0, 1.03, 1);
-            ctx.restore();
-
-            // 右墙
-            var sliceR = i % span;
-            var sxR = (sliceR / span) * cropped.width;
-            var swR = cropped.width / span;
-            var rTL = proj(i, 0, 6);
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(rTL.x, rTL.y);
-            ctx.lineTo(rTL.x + tw, rTL.y + th);
-            ctx.lineTo(rTL.x + tw, rTL.y + th + totalH);
-            ctx.lineTo(rTL.x, rTL.y + totalH);
-            ctx.closePath(); ctx.clip();
-            ctx.transform(tw, th, 0, totalH, rTL.x, rTL.y);
-            ctx.drawImage(cropped, sxR, 0, swR, cropped.height, -0.015, 0, 1.03, 1);
-            ctx.fillStyle = "rgba(56,44,30,0.09)";
-            ctx.fillRect(0, 0, 1, 1);
-            ctx.restore();
-          }
-        }
-
-        // 顶部深木檐梁
-        var beamH = 0.42;
-        var lb0 = proj(0, 0, 6), lb1 = proj(0, colsShow, 6), lb2 = proj(0, colsShow, 6 - beamH), lb3 = proj(0, 0, 6 - beamH);
-        ctx.fillStyle = "#4A3122";
-        ctx.beginPath(); ctx.moveTo(lb0.x, lb0.y); ctx.lineTo(lb1.x, lb1.y); ctx.lineTo(lb2.x, lb2.y); ctx.lineTo(lb3.x, lb3.y); ctx.closePath(); ctx.fill();
-
-        var rb1 = proj(colsShow, 0, 6), rb2 = proj(colsShow, 0, 6 - beamH);
-        ctx.fillStyle = "#3F291C";
-        ctx.beginPath(); ctx.moveTo(lb0.x, lb0.y); ctx.lineTo(rb1.x, rb1.y); ctx.lineTo(rb2.x, rb2.y); ctx.lineTo(lb3.x, lb3.y); ctx.closePath(); ctx.fill();
-      }
-
-      function refreshAll() {
-        renderEditor();
-        renderIsoPreview();
-      }
-
-      function handleImageFile(file) {
-        if (!file || !file.type.startsWith("image/")) {
-          showToast("请选择图片文件");
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function (ev) {
-          var img = new Image();
-          img.onload = function () {
-            state.img = img;
-            state.rawName = (file.name || "自定义墙纸").replace(/\.[^.]+$/, "").slice(0, 14);
-            state.opaqueBox = computeOpaqueBox(img);
-            // 自动推荐循环列宽
-            var ratio = state.opaqueBox.w / Math.max(1, state.opaqueBox.h);
-            var recCols = Math.max(2, Math.min(15, Math.round(6 * ratio)));
-            state.spanCols = recCols;
-            rangeSpanCols.value = String(recCols);
-            valSpanCols.textContent = recCols + " 列";
-
-            if (!inputWpName.value.trim()) {
-              inputWpName.value = state.rawName;
-            }
-            btnDownload.disabled = false;
-            btnImportRoom.disabled = false;
-            refreshAll();
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      }
-
-      // 事件绑定
-      btnPickFile.addEventListener("click", function () { fileInput.click(); });
-      dropzone.addEventListener("click", function () {
-        if (!state.img) fileInput.click();
-      });
-      fileInput.addEventListener("change", function (e) {
-        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
-      });
-
-      dropzone.addEventListener("dragover", function (e) { e.preventDefault(); });
-      dropzone.addEventListener("drop", function (e) {
-        e.preventDefault();
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-          handleImageFile(e.dataTransfer.files[0]);
-        }
-      });
-
-      // 在画布上左右拖动直接微调选区偏移
-      var draggingCrop = false;
-      var dragStartX = 0;
-      var dragStartOff = 0.5;
-      editorCanvas.addEventListener("pointerdown", function (e) {
-        if (!state.img) return;
-        draggingCrop = true;
-        dragStartX = e.clientX;
-        dragStartOff = state.offsetX;
-        if (editorCanvas.setPointerCapture) {
-          try { editorCanvas.setPointerCapture(e.pointerId); } catch (_) { }
-        }
-      });
-      editorCanvas.addEventListener("pointermove", function (e) {
-        if (!draggingCrop || !state.img) return;
-        var dx = e.clientX - dragStartX;
-        var next = Math.max(0, Math.min(1, dragStartOff + dx / Math.max(80, editorCanvas.clientWidth)));
-        state.offsetX = next;
-        var pct = Math.round(next * 100);
-        rangeOffsetX.value = String(pct);
-        valOffsetX.textContent = pct + "%";
-        refreshAll();
-      });
-      editorCanvas.addEventListener("pointerup", function () { draggingCrop = false; });
-      editorCanvas.addEventListener("pointercancel", function () { draggingCrop = false; });
-
-      modeStripBtn.addEventListener("click", function () {
-        state.mode = "strip";
-        modeStripBtn.classList.add("is-active");
-        modeTileBtn.classList.remove("is-active");
-        spanColsRow.style.display = "none";
-        refreshAll();
-      });
-      modeTileBtn.addEventListener("click", function () {
-        state.mode = "tile";
-        modeTileBtn.classList.add("is-active");
-        modeStripBtn.classList.remove("is-active");
-        spanColsRow.style.display = "flex";
-        refreshAll();
-      });
-      chkTrimAlpha.addEventListener("change", function () {
-        state.trimAlpha = chkTrimAlpha.checked;
-        refreshAll();
-      });
-      rangeSpanCols.addEventListener("input", function () {
-        state.spanCols = parseInt(rangeSpanCols.value, 10) || 4;
-        valSpanCols.textContent = state.spanCols + " 列";
-        refreshAll();
-      });
-      rangeOffsetX.addEventListener("input", function () {
-        var pct = parseInt(rangeOffsetX.value, 10) || 0;
-        state.offsetX = pct / 100;
-        valOffsetX.textContent = pct + "%";
-        refreshAll();
-      });
-      rangeCropScale.addEventListener("input", function () {
-        var pct = parseInt(rangeCropScale.value, 10) || 100;
-        state.cropScale = pct / 100;
-        valCropScale.textContent = pct + "%";
-        refreshAll();
-      });
-
-      btnDownload.addEventListener("click", function () {
-        var c = buildCroppedCanvas(768);
-        if (!c) return;
-        var cols = state.mode === "strip" ? 1 : state.spanCols;
-        var name = (inputWpName.value.trim() || state.rawName || "wallpaper") + "_" + cols + "x6.png";
-        var a = document.createElement("a");
-        a.href = c.toDataURL("image/png");
-        a.download = name;
-        a.click();
-        showToast("已开始下载切片 PNG");
-      });
-
-      btnImportRoom.addEventListener("click", function () {
-        var cols = state.mode === "strip" ? 1 : state.spanCols;
-        // 使用 IndexedDB 存储，支持高清 PNG/WebP，无 localStorage 容量限制
-        var c = buildCroppedCanvas(768);
-        if (!c) return;
-        var dataUrl = c.toDataURL("image/png");
-        var label = (inputWpName.value.trim() || state.rawName || "自定义墙纸").slice(0, 12);
-        var payload = {
-          id: "custom_wp_" + Date.now(),
-          name: label + " (" + cols + "×6)",
-          shortName: label + " (" + cols + "×6)",
-          src: dataUrl,
-          spanCols: cols,
-          isCustom: true,
-          createdAt: Date.now()
-        };
-
-        if (isEmbedded) {
-          window.parent.postMessage({ type: "ISO_ROOM_ADD_WALLPAPER", payload: payload }, "*");
-          showToast("已导入私室！");
-        } else {
-          saveWallpaperToIDB(payload).then(function () {
-            showToast("已存入 IndexedDB 墙纸库，回到私室即可使用");
-          }).catch(function () {
-            showToast("写入 IndexedDB 失败，请重试");
-          });
-        }
-      });
-
-      btnCloseStudio.addEventListener("click", function () {
-        if (isEmbedded) {
-          window.parent.postMessage({ type: "ISO_ROOM_CLOSE_STUDIO" }, "*");
-        }
-      });
-
-      renderIsoPreview();
-      window.addEventListener("resize", renderIsoPreview);
-    })();
-  </script>
+  <script src="Milvus/agent_iso_room_math.js?v=1795720000626"></script>
+  <script src="Milvus/agent_iso_room_floor_engine.js?v=1795720000637"></script>
+  <script src="Milvus/agent_iso_room_wall_decor_engine.js?v=1795720000637"></script>
+  <script src="Milvus/agent_iso_room_furniture_engine.js?v=1795720000637"></script>
+  <script src="Milvus/agent_iso_room_surface_studio.js?v=1795720000637"></script>
 </body>
 
 </html>

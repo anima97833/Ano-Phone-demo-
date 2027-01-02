@@ -49,34 +49,54 @@
       ".agent-iso-room-title-plaque{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(28,35,56,0.68);border:1px solid rgba(232,216,184,0.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(12,18,34,0.32);}",
       ".agent-iso-room-title-text{color:#F6EEDB;font-size:14px;font-weight:600;letter-spacing:1px;line-height:1.2;white-space:nowrap;}",
       ".agent-iso-room-spec-badge{color:rgba(232,216,184,0.82);font-size:11px;padding-left:8px;border-left:1px solid rgba(232,216,184,0.28);letter-spacing:0.5px;white-space:nowrap;}",
-      ".agent-iso-room-side-tools{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 54px);left:max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px;z-index:12;pointer-events:auto;}",
-      ".agent-iso-room-right-tools{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 54px);right:max(14px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:12px;z-index:12;pointer-events:auto;}",
+      ".agent-iso-room-side-tools{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 52px);left:max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:9px;z-index:12;pointer-events:auto;}",
+      ".agent-iso-room-right-tools{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 52px);right:max(12px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:9px;z-index:12;pointer-events:auto;}",
       ".agent-iso-room-studio-frame-wrap{position:fixed;inset:0;z-index:10020;background:rgba(12,16,28,0.88);display:flex;flex-direction:column;}",
-      ".agent-iso-room-studio-iframe{width:100%;height:100%;border:none;display:block;background:#1C2336;}",
+      ".agent-iso-room-studio-iframe{width:100%;height:100%;border:none;display:block;background:#F6F5F0;}",
       ".agent-iso-room-wp-tab-del{margin-left:2px;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,0.14);color:#F3E9D8;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;}",
-      ".agent-iso-room-tool-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:none;padding:0;cursor:pointer;color:#F5ECDA;outline:none;-webkit-tap-highlight-color:transparent;}",
-      ".agent-iso-room-tool-circle{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,rgba(58,64,82,0.86),rgba(24,28,42,0.86));border:1.5px solid rgba(228,210,174,0.58);box-shadow:0 3px 10px rgba(10,14,26,0.42),inset 0 1px 2px rgba(255,248,230,0.18);transition:transform 0.14s ease,border-color 0.18s ease,background 0.18s ease;}",
-      ".agent-iso-room-tool-btn:active .agent-iso-room-tool-circle{transform:scale(0.92);}",
-      ".agent-iso-room-tool-btn.is-active .agent-iso-room-tool-circle{border-color:#9BE59E;background:radial-gradient(circle at 35% 30%,rgba(66,112,78,0.9),rgba(28,54,38,0.9));box-shadow:0 0 12px rgba(124,224,128,0.38),inset 0 1px 2px rgba(255,255,240,0.25);}",
-      ".agent-iso-room-tool-label{font-size:11px;font-weight:500;letter-spacing:1px;color:#F7EFE0;text-shadow:0 1px 3px rgba(10,14,26,0.88);line-height:1.1;}",
+      ".agent-iso-room-tool-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:none;padding:0;cursor:pointer;color:#F8F4EC;outline:none;-webkit-tap-highlight-color:transparent;}",
+      ".agent-iso-room-tool-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(26,32,46,0.34);border:1px solid rgba(255,255,255,0.32);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);box-shadow:0 2px 8px rgba(10,14,26,0.22),inset 0 1px 1px rgba(255,255,255,0.24);transition:transform 0.14s ease,border-color 0.18s ease,background 0.18s ease;}",
+      ".agent-iso-room-tool-btn:active .agent-iso-room-tool-circle{transform:scale(0.91);}",
+      ".agent-iso-room-tool-btn.is-active .agent-iso-room-tool-circle{border-color:rgba(168,236,174,0.85);background:rgba(68,128,82,0.48);box-shadow:0 0 10px rgba(132,226,142,0.32),inset 0 1px 1px rgba(255,255,255,0.28);}",
+      ".agent-iso-room-tool-label{font-size:10px;font-weight:500;letter-spacing:0.6px;color:rgba(250,246,238,0.95);text-shadow:0 1px 3px rgba(10,14,26,0.75);line-height:1.1;}",
+      ".agent-iso-room-arrange-wrap{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:14;pointer-events:auto;}",
+      ".agent-iso-room-arrange-fab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;background:rgba(26,32,46,0.36);border:1px solid rgba(255,255,255,0.34);backdrop-filter:blur(12px) saturate(145%);-webkit-backdrop-filter:blur(12px) saturate(145%);color:#FAF6EE;font-size:12px;font-weight:600;letter-spacing:0.8px;font-family:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(10,14,26,0.24),inset 0 1px 1px rgba(255,255,255,0.24);transition:transform 0.14s ease,background 0.18s ease,border-color 0.18s ease;}",
+      ".agent-iso-room-arrange-fab:active{transform:scale(0.94);}",
+      ".agent-iso-room-drawer{position:absolute;left:0;right:0;bottom:0;z-index:16;display:flex;flex-direction:column;background:#FAF3E3;border-top:1px solid #D7C6A8;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(16,20,34,0.32);overflow:hidden;padding-bottom:env(safe-area-inset-bottom);}",
+      ".agent-iso-room-drawer-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#DDD4C3;border-bottom:1px solid #CEC2AC;}",
+      ".agent-iso-room-drawer-scope{display:inline-flex;align-items:center;gap:5px;padding:4px 13px;border-radius:999px;background:linear-gradient(180deg,#F2D4A4 0%,#E5B97E 100%);border:1px solid #CFA066;color:#4E3520;font-size:12px;font-weight:700;letter-spacing:0.8px;box-shadow:inset 0 1px 0 rgba(255,248,232,0.7);}",
+      ".agent-iso-room-drawer-top-acts{display:flex;align-items:center;gap:6px;margin-left:auto;}",
+      ".agent-iso-room-drawer-pill{height:26px;padding:0 10px;border-radius:999px;border:1px solid #C8B79A;background:rgba(252,247,236,0.88);color:#5A412A;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:transform 0.12s ease,background 0.15s ease;}",
+      ".agent-iso-room-drawer-pill:active{transform:scale(0.95);}",
+      ".agent-iso-room-drawer-pill.is-warm{background:linear-gradient(180deg,#F2D4A4 0%,#E5B97E 100%);border-color:#C99A60;color:#4A311C;}",
+      ".agent-iso-room-drawer-close{width:26px;height:26px;border-radius:50%;border:1px solid #CBB99B;background:#FAF3E3;color:#6E5338;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;cursor:pointer;padding:0;flex-shrink:0;}",
+      ".agent-iso-room-drawer-subtabs{display:flex;align-items:center;justify-content:space-between;background:#F3EBD8;border-bottom:1px solid #E2D5BC;padding:0 8px 0 6px;min-height:36px;}",
+      ".agent-iso-room-drawer-tab-list{display:flex;align-items:stretch;gap:2px;overflow-x:auto;scrollbar-width:none;}",
+      ".agent-iso-room-drawer-tab-list::-webkit-scrollbar{display:none;}",
+      ".agent-iso-room-drawer-subtab{position:relative;padding:8px 18px;border:none;background:transparent;color:#6C543E;font-size:13px;font-weight:600;letter-spacing:1px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background 0.15s ease,color 0.15s ease;}",
+      ".agent-iso-room-drawer-subtab.is-active{background:linear-gradient(180deg,#F6D09B 0%,#ECB97C 100%);color:#462F1B;border-radius:6px 6px 0 0;}",
+      ".agent-iso-room-drawer-submeta{display:flex;align-items:center;gap:8px;flex-shrink:0;}",
+      ".agent-iso-room-drawer-hint{font-size:11px;color:#8A7258;white-space:nowrap;}",
+      ".agent-iso-room-drawer-fold{width:26px;height:24px;border-radius:6px;border:1px solid #D8C6A8;background:#FAF3E3;color:#7A5E42;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}",
+      ".agent-iso-room-drawer-body{padding:10px 10px 12px;max-height:192px;overflow-y:auto;background:#FAF3E3;}",
+      ".agent-iso-room-drawer-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}",
+      "@media(min-width:640px){.agent-iso-room-drawer-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}",
+      ".agent-iso-room-item-card{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:none;padding:0;cursor:pointer;font-family:inherit;min-width:0;}",
+      ".agent-iso-room-item-box{position:relative;width:100%;aspect-ratio:1/1;border-radius:8px;background:#EFE6D4;border:1.5px solid #DDD0B8;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:border-color 0.15s ease,box-shadow 0.15s ease,transform 0.12s ease;}",
+      ".agent-iso-room-item-card:active .agent-iso-room-item-box{transform:scale(0.96);}",
+      ".agent-iso-room-item-card.is-selected .agent-iso-room-item-box{border-color:#D08F44;box-shadow:0 0 0 2px rgba(232,174,102,0.38);background:#F6EBD6;}",
+      ".agent-iso-room-item-box img{width:100%;height:100%;object-fit:cover;display:block;}",
+      ".agent-iso-room-item-box.is-wall-strip img{width:62%;height:88%;object-fit:cover;border-radius:3px;box-shadow:0 2px 6px rgba(60,42,24,0.18);}",
+      ".agent-iso-room-item-box.is-decor img{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(60,42,24,0.22));}",
+      ".agent-iso-room-item-badge{position:absolute;top:3px;right:3px;padding:1px 5px;border-radius:999px;background:rgba(250,244,232,0.92);border:1px solid rgba(196,178,148,0.6);font-size:9px;font-weight:700;color:#6E8B4E;line-height:1.25;}",
+      ".agent-iso-room-item-badge.is-muted{color:#8D7B66;}",
+      ".agent-iso-room-item-del{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;border:none;background:rgba(76,52,32,0.68);color:#FAF3E3;font-size:10px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}",
+      ".agent-iso-room-item-name{width:100%;font-size:11px;font-weight:500;color:#523B28;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;}",
+      ".agent-iso-room-item-add{border-style:dashed;border-color:#CBB89A;background:#F4ECDB;color:#7D6246;flex-direction:column;gap:3px;font-size:10px;font-weight:600;}",
       ".agent-iso-room-cell-pill{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(24,31,48,0.78);border:1px solid rgba(155,229,158,0.55);color:#F3F8EE;font-size:12px;letter-spacing:0.8px;box-shadow:0 4px 14px rgba(8,14,28,0.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:12;white-space:nowrap;}",
       ".agent-iso-room-cell-dot{width:8px;height:8px;border-radius:50%;background:#7AD97F;box-shadow:0 0 6px rgba(122,217,127,0.8);flex-shrink:0;}",
       ".agent-iso-room-cell-clear{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#E8EFE6;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-size:12px;line-height:1;}",
-      ".agent-iso-room-unhide-btn{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(24,28,42,0.52);border:1.5px solid rgba(228,210,174,0.48);cursor:pointer;z-index:14;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}",
-      ".agent-iso-room-wp-dock{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-radius:16px;background:rgba(24,31,48,0.88);border:1px solid rgba(232,216,184,0.52);box-shadow:0 6px 20px rgba(8,14,28,0.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:13;max-width:calc(100vw - 24px);}",
-      ".agent-iso-room-wp-row{display:flex;align-items:center;gap:10px;justify-content:space-between;}",
-      ".agent-iso-room-wp-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
-      ".agent-iso-room-wp-tab{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:10px;border:1px solid rgba(232,216,184,0.32);background:rgba(255,248,230,0.06);color:#EAE2CF;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;}",
-      ".agent-iso-room-wp-tab.is-selected{border-color:#9BE59E;background:rgba(76,158,86,0.32);color:#F7FFF7;}",
-      ".agent-iso-room-wp-thumb{width:18px;height:30px;border-radius:3px;overflow:hidden;border:1px solid rgba(232,216,184,0.55);background:#EFEAD9;flex-shrink:0;}",
-      ".agent-iso-room-wp-thumb.is-wide{width:24px;height:30px;}",
-      ".agent-iso-room-wp-thumb img{width:100%;height:100%;object-fit:cover;display:block;}",
-      ".agent-iso-room-wp-info{display:flex;flex-direction:column;gap:2px;min-width:0;}",
-      ".agent-iso-room-wp-name{color:#F6EEDB;font-size:12px;font-weight:600;letter-spacing:0.5px;white-space:nowrap;}",
-      ".agent-iso-room-wp-hint{color:rgba(220,232,214,0.82);font-size:11px;white-space:nowrap;}",
-      ".agent-iso-room-wp-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}",
-      ".agent-iso-room-wp-act-btn{padding:5px 10px;border-radius:999px;border:1px solid rgba(232,216,184,0.42);background:rgba(255,248,230,0.10);color:#F5ECDA;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;}",
-      ".agent-iso-room-wp-act-btn.is-primary{border-color:#9BE59E;background:rgba(76,158,86,0.42);color:#F4FFF4;}"
+      ".agent-iso-room-unhide-btn{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(26,32,46,0.34);border:1px solid rgba(255,255,255,0.32);cursor:pointer;z-index:14;backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);}"
     ].join("");
     document.head.appendChild(style);
   }
@@ -118,16 +138,17 @@
     };
   }
 
-  function createSvgIcon(React, paths) {
+  function createSvgIcon(React, paths, size) {
+    var sz = size || 15;
     return React.createElement(
       "svg",
       {
-        width: 20,
-        height: 20,
+        width: sz,
+        height: sz,
         viewBox: "0 0 24 24",
         fill: "none",
-        stroke: "#F5ECDA",
-        strokeWidth: 1.8,
+        stroke: "#FAF6EE",
+        strokeWidth: 1.85,
         strokeLinecap: "round",
         strokeLinejoin: "round"
       },
@@ -186,12 +207,95 @@
     var wallpapers = wallpapersState[0];
     var setWallpapers = wallpapersState[1];
 
+    var floorModeState = React.useState(false);
+    var floorMode = floorModeState[0];
+    var setFloorMode = floorModeState[1];
+
+    var activeFloorIdState = React.useState(function () {
+      var def = global.AgentIsoRoomFloorEngine && global.AgentIsoRoomFloorEngine.getDefaultFloor
+        ? global.AgentIsoRoomFloorEngine.getDefaultFloor()
+        : null;
+      return def ? def.id : "builtin_floor_bluestone_1x1";
+    });
+    var activeFloorId = activeFloorIdState[0];
+    var setActiveFloorId = activeFloorIdState[1];
+
+    var roomFloorState = React.useState(function () {
+      return global.AgentIsoRoomFloorEngine
+        ? global.AgentIsoRoomFloorEngine.getRoomFloor(char)
+        : {};
+    });
+    var roomFloor = roomFloorState[0];
+    var setRoomFloor = roomFloorState[1];
+
+    var decorModeState = React.useState(false);
+    var decorMode = decorModeState[0];
+    var setDecorMode = decorModeState[1];
+
+    var activeDecorIdState = React.useState(function () {
+      var defD = global.AgentIsoRoomWallDecorEngine && global.AgentIsoRoomWallDecorEngine.getDefaultDecor
+        ? global.AgentIsoRoomWallDecorEngine.getDefaultDecor()
+        : null;
+      return defD ? defD.id : "builtin_wd_scroll_1x3";
+    });
+    var activeDecorId = activeDecorIdState[0];
+    var setActiveDecorId = activeDecorIdState[1];
+
+    var decorFlipXState = React.useState(false);
+    var decorFlipX = decorFlipXState[0];
+    var setDecorFlipX = decorFlipXState[1];
+
+    var roomDecorsState = React.useState(function () {
+      return global.AgentIsoRoomWallDecorEngine
+        ? global.AgentIsoRoomWallDecorEngine.getRoomDecors(char)
+        : [];
+    });
+    var roomDecors = roomDecorsState[0];
+    var setRoomDecors = roomDecorsState[1];
+
+    var furnitureModeState = React.useState(false);
+    var furnitureMode = furnitureModeState[0];
+    var setFurnitureMode = furnitureModeState[1];
+
+    var activeFurnitureIdState = React.useState(function () {
+      var defFn = global.AgentIsoRoomFurnitureEngine && global.AgentIsoRoomFurnitureEngine.getDefaultFurniture
+        ? global.AgentIsoRoomFurnitureEngine.getDefaultFurniture()
+        : null;
+      return defFn ? defFn.id : "builtin_fn_table_2x1";
+    });
+    var activeFurnitureId = activeFurnitureIdState[0];
+    var setActiveFurnitureId = activeFurnitureIdState[1];
+
+    var furnitureRotatedState = React.useState(false);
+    var furnitureRotated = furnitureRotatedState[0];
+    var setFurnitureRotated = furnitureRotatedState[1];
+
+    var roomFurnituresState = React.useState(function () {
+      return global.AgentIsoRoomFurnitureEngine
+        ? global.AgentIsoRoomFurnitureEngine.getRoomFurnitures(char)
+        : [];
+    });
+    var roomFurnitures = roomFurnituresState[0];
+    var setRoomFurnitures = roomFurnituresState[1];
+
     var catalogTickState = React.useState(0);
     var setCatalogTick = catalogTickState[1];
 
     var studioOpenState = React.useState(false);
     var studioOpen = studioOpenState[0];
     var setStudioOpen = studioOpenState[1];
+
+    var studioTabState = React.useState("wall");
+    var studioTab = studioTabState[0];
+    var setStudioTab = studioTabState[1];
+
+    var arrangeMenuOpenState = React.useState(false);
+    var arrangeMenuOpen = arrangeMenuOpenState[0];
+    var setArrangeMenuOpen = arrangeMenuOpenState[1];
+
+    var drawerCollapsedState = React.useState(false);
+    var drawerCollapsed = drawerCollapsedState[0];
+    var setDrawerCollapsed = drawerCollapsedState[1];
 
     // 可变渲染状态（避免高频拖拽/缩放触发 React 重渲染）
     var stateRef = React.useRef({
@@ -205,8 +309,21 @@
       wallpaperMode: false,
       activeWallpaperId: activeWallpaperId,
       wallpapers: wallpapers,
+      floorMode: false,
+      activeFloorId: activeFloorId,
+      roomFloor: roomFloor,
+      decorMode: false,
+      activeDecorId: activeDecorId,
+      decorFlipX: false,
+      roomDecors: roomDecors,
+      furnitureMode: false,
+      activeFurnitureId: activeFurnitureId,
+      furnitureRotated: false,
+      roomFurnitures: roomFurnitures,
       hoverCell: null,
       hoverColumn: null,
+      hoverWallRect: null,
+      hoverFloorRect: null,
       selectedCell: null,
       ownerName: ownerName,
       char: char,
@@ -218,6 +335,17 @@
     stateRef.current.wallpaperMode = wallpaperMode;
     stateRef.current.activeWallpaperId = activeWallpaperId;
     stateRef.current.wallpapers = wallpapers;
+    stateRef.current.floorMode = floorMode;
+    stateRef.current.activeFloorId = activeFloorId;
+    stateRef.current.roomFloor = roomFloor;
+    stateRef.current.decorMode = decorMode;
+    stateRef.current.activeDecorId = activeDecorId;
+    stateRef.current.decorFlipX = decorFlipX;
+    stateRef.current.roomDecors = roomDecors;
+    stateRef.current.furnitureMode = furnitureMode;
+    stateRef.current.activeFurnitureId = activeFurnitureId;
+    stateRef.current.furnitureRotated = furnitureRotated;
+    stateRef.current.roomFurnitures = roomFurnitures;
     stateRef.current.selectedCell = selectedCell;
     stateRef.current.ownerName = ownerName;
     stateRef.current.char = char;
@@ -233,8 +361,41 @@
           })
         : null;
 
+      var unsubFloor = global.AgentIsoRoomFloorEngine
+        ? global.AgentIsoRoomFloorEngine.subscribeImageReady(function () {
+            setCatalogTick(function (t) { return t + 1; });
+            setRoomFloor(global.AgentIsoRoomFloorEngine.getRoomFloor(stateRef.current.char));
+            stateRef.current.needsRedraw = true;
+          })
+        : null;
+
+      var unsubDecor = global.AgentIsoRoomWallDecorEngine
+        ? global.AgentIsoRoomWallDecorEngine.subscribeImageReady(function () {
+            setCatalogTick(function (t) { return t + 1; });
+            setRoomDecors(global.AgentIsoRoomWallDecorEngine.getRoomDecors(stateRef.current.char));
+            stateRef.current.needsRedraw = true;
+          })
+        : null;
+
+      var unsubFurniture = global.AgentIsoRoomFurnitureEngine
+        ? global.AgentIsoRoomFurnitureEngine.subscribeImageReady(function () {
+            setCatalogTick(function (t) { return t + 1; });
+            setRoomFurnitures(global.AgentIsoRoomFurnitureEngine.getRoomFurnitures(stateRef.current.char));
+            stateRef.current.needsRedraw = true;
+          })
+        : null;
+
       if (global.AgentIsoRoomWallpaperEngine && global.AgentIsoRoomWallpaperEngine.reloadFromDB) {
         global.AgentIsoRoomWallpaperEngine.reloadFromDB();
+      }
+      if (global.AgentIsoRoomFloorEngine && global.AgentIsoRoomFloorEngine.reloadFromDB) {
+        global.AgentIsoRoomFloorEngine.reloadFromDB();
+      }
+      if (global.AgentIsoRoomWallDecorEngine && global.AgentIsoRoomWallDecorEngine.reloadFromDB) {
+        global.AgentIsoRoomWallDecorEngine.reloadFromDB();
+      }
+      if (global.AgentIsoRoomFurnitureEngine && global.AgentIsoRoomFurnitureEngine.reloadFromDB) {
+        global.AgentIsoRoomFurnitureEngine.reloadFromDB();
       }
 
       function onStudioMessage(ev) {
@@ -249,7 +410,62 @@
           if (added) {
             setCatalogTick(function (t) { return t + 1; });
             setActiveWallpaperId(added.id);
+            setFloorMode(false);
+            setDecorMode(false);
+            setFurnitureMode(false);
             setWallpaperMode(true);
+            setArrangeMenuOpen(true);
+            setDrawerCollapsed(false);
+            setStudioOpen(false);
+            stateRef.current.needsRedraw = true;
+          }
+          return;
+        }
+        if (msg.type === "ISO_ROOM_ADD_FLOOR" && msg.payload && global.AgentIsoRoomFloorEngine) {
+          var addedFloor = global.AgentIsoRoomFloorEngine.addCustomFloor(msg.payload);
+          if (addedFloor) {
+            setCatalogTick(function (t) { return t + 1; });
+            setActiveFloorId(addedFloor.id);
+            setWallpaperMode(false);
+            setDecorMode(false);
+            setFurnitureMode(false);
+            setFloorMode(true);
+            setArrangeMenuOpen(true);
+            setDrawerCollapsed(false);
+            setStudioOpen(false);
+            stateRef.current.needsRedraw = true;
+          }
+          return;
+        }
+        if (msg.type === "ISO_ROOM_ADD_WALL_DECOR" && msg.payload && global.AgentIsoRoomWallDecorEngine) {
+          var addedDecor = global.AgentIsoRoomWallDecorEngine.addCustomDecor(msg.payload);
+          if (addedDecor) {
+            setCatalogTick(function (t) { return t + 1; });
+            setActiveDecorId(addedDecor.id);
+            setDecorFlipX(Boolean(addedDecor.flipX));
+            setWallpaperMode(false);
+            setFloorMode(false);
+            setFurnitureMode(false);
+            setDecorMode(true);
+            setArrangeMenuOpen(true);
+            setDrawerCollapsed(false);
+            setStudioOpen(false);
+            stateRef.current.needsRedraw = true;
+          }
+          return;
+        }
+        if (msg.type === "ISO_ROOM_ADD_FURNITURE" && msg.payload && global.AgentIsoRoomFurnitureEngine) {
+          var addedFurn = global.AgentIsoRoomFurnitureEngine.addCustomFurniture(msg.payload);
+          if (addedFurn) {
+            setCatalogTick(function (t) { return t + 1; });
+            setActiveFurnitureId(addedFurn.id);
+            setFurnitureRotated(false);
+            setWallpaperMode(false);
+            setFloorMode(false);
+            setDecorMode(false);
+            setFurnitureMode(true);
+            setArrangeMenuOpen(true);
+            setDrawerCollapsed(false);
             setStudioOpen(false);
             stateRef.current.needsRedraw = true;
           }
@@ -259,6 +475,9 @@
       global.addEventListener("message", onStudioMessage);
       return function () {
         if (unsub) unsub();
+        if (unsubFloor) unsubFloor();
+        if (unsubDecor) unsubDecor();
+        if (unsubFurniture) unsubFurniture();
         global.removeEventListener("message", onStudioMessage);
       };
     }, []);
@@ -342,16 +561,33 @@
             camera: s.camera,
             ownerName: s.ownerName,
             showGrid: s.showGrid,
-            hoverCell: s.wallpaperMode ? null : s.hoverCell,
+            hoverCell: (s.wallpaperMode || s.decorMode || s.furnitureMode)
+              ? null
+              : (s.floorMode ? (s.hoverCell && s.hoverCell.plane === "floor" ? s.hoverCell : null) : s.hoverCell),
             hoverColumn: s.wallpaperMode ? s.hoverColumn : null,
-            selectedCell: s.wallpaperMode ? null : s.selectedCell,
+            hoverWallRect: s.decorMode ? s.hoverWallRect : null,
+            hoverFloorRect: s.furnitureMode ? s.hoverFloorRect : null,
+            selectedCell: (s.wallpaperMode || s.floorMode || s.decorMode || s.furnitureMode) ? null : s.selectedCell,
+            onRenderFloorSurfaces: global.AgentIsoRoomFloorEngine
+              ? function (rCtx, M) {
+                  global.AgentIsoRoomFloorEngine.renderFloor(rCtx, M, s.roomFloor);
+                }
+              : null,
             onRenderWallSurfaces: global.AgentIsoRoomWallpaperEngine
               ? function (rCtx, M) {
                   global.AgentIsoRoomWallpaperEngine.renderWallpapers(rCtx, M, s.wallpapers);
                 }
               : null,
-            onRenderEntities: entityRenderers.length > 0
+            onRenderWallDecors: global.AgentIsoRoomWallDecorEngine
               ? function (rCtx, M) {
+                  global.AgentIsoRoomWallDecorEngine.renderWallDecors(rCtx, M, s.roomDecors);
+                }
+              : null,
+            onRenderEntities: (global.AgentIsoRoomFurnitureEngine || entityRenderers.length > 0)
+              ? function (rCtx, M) {
+                  if (global.AgentIsoRoomFurnitureEngine) {
+                    global.AgentIsoRoomFurnitureEngine.renderFurnitures(rCtx, M, s.roomFurnitures);
+                  }
                   for (var i = 0; i < entityRenderers.length; i++) {
                     try {
                       entityRenderers[i](rCtx, M, s);
@@ -498,7 +734,105 @@
         if (e.pointerType === "mouse" && global.AgentIsoRoomMath) {
           var world = global.AgentIsoRoomMath.screenToWorld(pt.x, pt.y, s.camera, s.viewW, s.viewH);
           var hit = global.AgentIsoRoomMath.pickWorldPoint(world.x, world.y);
-          if (s.wallpaperMode) {
+          if (s.furnitureMode && global.AgentIsoRoomFurnitureEngine) {
+            var nextFRect = null;
+            if (hit && hit.plane === "floor") {
+              var fItem = global.AgentIsoRoomFurnitureEngine.getCatalogItem(s.activeFurnitureId)
+                || global.AgentIsoRoomFurnitureEngine.getDefaultFurniture();
+              if (fItem) {
+                var effU = s.furnitureRotated ? fItem.spanV : fItem.spanU;
+                var effV = s.furnitureRotated ? fItem.spanU : fItem.spanV;
+                var fChk = global.AgentIsoRoomFurnitureEngine.computePlacement(
+                  hit.u, hit.v, effU, effV, s.roomFurnitures
+                );
+                if (fChk && fChk.hitExisting) {
+                  nextFRect = {
+                    u: fChk.hitExisting.u,
+                    v: fChk.hitExisting.v,
+                    spanU: fChk.hitExisting.spanU,
+                    spanV: fChk.hitExisting.spanV,
+                    valid: true,
+                    isRemove: true
+                  };
+                } else if (fChk) {
+                  nextFRect = {
+                    u: fChk.u,
+                    v: fChk.v,
+                    spanU: fChk.spanU,
+                    spanV: fChk.spanV,
+                    valid: fChk.valid,
+                    isRemove: false
+                  };
+                }
+              }
+            }
+            var prevFRect = s.hoverFloorRect;
+            var fRectChanged =
+              (!nextFRect && prevFRect) ||
+              (nextFRect && !prevFRect) ||
+              (nextFRect && prevFRect && (
+                nextFRect.u !== prevFRect.u ||
+                nextFRect.v !== prevFRect.v ||
+                nextFRect.spanU !== prevFRect.spanU ||
+                nextFRect.spanV !== prevFRect.spanV ||
+                nextFRect.valid !== prevFRect.valid ||
+                nextFRect.isRemove !== prevFRect.isRemove
+              ));
+            if (fRectChanged) {
+              s.hoverFloorRect = nextFRect;
+              s.needsRedraw = true;
+            }
+          } else if (s.decorMode && global.AgentIsoRoomWallDecorEngine) {
+            var nextRect = null;
+            if (hit && (hit.plane === "wallL" || hit.plane === "wallR")) {
+              var hCol = hit.plane === "wallL" ? hit.v : hit.u;
+              var dItem = global.AgentIsoRoomWallDecorEngine.getCatalogItem(s.activeDecorId)
+                || global.AgentIsoRoomWallDecorEngine.getDefaultDecor();
+              if (dItem) {
+                var chk = global.AgentIsoRoomWallDecorEngine.computePlacement(
+                  hit.plane, hCol, hit.z, dItem.spanW, dItem.spanH, s.roomDecors
+                );
+                if (chk && chk.hitExisting) {
+                  nextRect = {
+                    plane: chk.hitExisting.plane,
+                    col: chk.hitExisting.col,
+                    z: chk.hitExisting.z,
+                    spanW: chk.hitExisting.spanW,
+                    spanH: chk.hitExisting.spanH,
+                    valid: true,
+                    isRemove: true
+                  };
+                } else if (chk) {
+                  nextRect = {
+                    plane: chk.plane,
+                    col: chk.col,
+                    z: chk.z,
+                    spanW: chk.spanW,
+                    spanH: chk.spanH,
+                    valid: chk.valid,
+                    isRemove: false
+                  };
+                }
+              }
+            }
+            var prevRect = s.hoverWallRect;
+            var rectChanged =
+              (!nextRect && prevRect) ||
+              (nextRect && !prevRect) ||
+              (nextRect && prevRect && (
+                nextRect.plane !== prevRect.plane ||
+                nextRect.col !== prevRect.col ||
+                nextRect.z !== prevRect.z ||
+                nextRect.spanW !== prevRect.spanW ||
+                nextRect.spanH !== prevRect.spanH ||
+                nextRect.valid !== prevRect.valid ||
+                nextRect.isRemove !== prevRect.isRemove
+              ));
+            if (rectChanged) {
+              s.hoverWallRect = nextRect;
+              s.needsRedraw = true;
+            }
+          } else if (s.wallpaperMode) {
             var nextCol =
               hit && (hit.plane === "wallL" || hit.plane === "wallR")
                 ? { plane: hit.plane, col: hit.plane === "wallL" ? hit.v : hit.u }
@@ -548,6 +882,44 @@
                   s.activeWallpaperId
                 );
                 setWallpapers(updated);
+              }
+            } else if (s.furnitureMode && global.AgentIsoRoomFurnitureEngine) {
+              if (hit && hit.plane === "floor") {
+                var resFurn = global.AgentIsoRoomFurnitureEngine.placeOrToggleFurniture(
+                  s.char,
+                  hit.u,
+                  hit.v,
+                  s.activeFurnitureId,
+                  s.furnitureRotated
+                );
+                if (resFurn && resFurn.furnitures) {
+                  setRoomFurnitures(resFurn.furnitures);
+                }
+              }
+            } else if (s.decorMode && global.AgentIsoRoomWallDecorEngine) {
+              if (hit && (hit.plane === "wallL" || hit.plane === "wallR")) {
+                var dColIdx = hit.plane === "wallL" ? hit.v : hit.u;
+                var resDecor = global.AgentIsoRoomWallDecorEngine.placeOrToggleDecor(
+                  s.char,
+                  hit.plane,
+                  dColIdx,
+                  hit.z,
+                  s.activeDecorId,
+                  s.decorFlipX
+                );
+                if (resDecor && resDecor.decors) {
+                  setRoomDecors(resDecor.decors);
+                }
+              }
+            } else if (s.floorMode && global.AgentIsoRoomFloorEngine) {
+              if (hit && hit.plane === "floor") {
+                var updatedFloor = global.AgentIsoRoomFloorEngine.toggleTile(
+                  s.char,
+                  hit.u,
+                  hit.v,
+                  s.activeFloorId
+                );
+                setRoomFloor(updatedFloor);
               }
             } else {
               setSelectedCell(function (prev) {
@@ -649,7 +1021,10 @@
 
     function handleToggleWallpaperMode() {
       setWallpaperMode(function (v) {
-        if (!v) setSelectedCell(null);
+        if (!v) {
+          setFloorMode(false);
+          setSelectedCell(null);
+        }
         return !v;
       });
     }
@@ -663,6 +1038,43 @@
       if (!global.AgentIsoRoomWallpaperEngine) return;
       setWallpapers(global.AgentIsoRoomWallpaperEngine.fillAllWalls(char, activeWallpaperId));
     }
+
+    function handleToggleFloorMode() {
+      setFloorMode(function (v) {
+        if (!v) {
+          setWallpaperMode(false);
+          setSelectedCell(null);
+        }
+        return !v;
+      });
+    }
+
+    function handleClearFloor() {
+      if (!global.AgentIsoRoomFloorEngine) return;
+      setRoomFloor(global.AgentIsoRoomFloorEngine.clearFloor(char));
+    }
+
+    function handleFillAllFloor() {
+      if (!global.AgentIsoRoomFloorEngine) return;
+      setRoomFloor(global.AgentIsoRoomFloorEngine.fillAllFloor(char, activeFloorId));
+    }
+
+    function handleClearDecors() {
+      if (!global.AgentIsoRoomWallDecorEngine) return;
+      setRoomDecors(global.AgentIsoRoomWallDecorEngine.clearRoomDecors(char));
+    }
+
+    function handleClearFurnitures() {
+      if (!global.AgentIsoRoomFurnitureEngine) return;
+      setRoomFurnitures(global.AgentIsoRoomFurnitureEngine.clearRoomFurnitures(char));
+    }
+
+    var floorIcon = createSvgIcon(React, [
+      React.createElement("polygon", { key: "p1", points: "12 4 21 9.5 12 15 3 9.5 12 4" }),
+      React.createElement("line", { key: "l1", x1: 7.5, y1: 6.75, x2: 16.5, y2: 12.25 }),
+      React.createElement("line", { key: "l2", x1: 16.5, y1: 6.75, x2: 7.5, y2: 12.25 }),
+      React.createElement("polyline", { key: "p2", points: "3 14.5 12 20 21 14.5" })
+    ]);
 
     var wallpaperIcon = createSvgIcon(React, [
       React.createElement("rect", { key: "r1", x: 4, y: 4, width: 12, height: 6, rx: 1.5 }),
@@ -691,6 +1103,50 @@
       React.createElement("line", { key: "l1", x1: 7.5, y1: 5.8, x2: 16.5, y2: 11.2 }),
       React.createElement("line", { key: "l2", x1: 16.5, y1: 5.8, x2: 7.5, y2: 11.2 })
     ]);
+
+    var arrangeIcon = createSvgIcon(React, [
+      React.createElement("path", { key: "p1", d: "M3 10.5L12 3l9 7.5" }),
+      React.createElement("path", { key: "p2", d: "M5 9.5V20h14V9.5" }),
+      React.createElement("rect", { key: "r1", x: 9.5, y: 13.5, width: 5, height: 6.5, rx: 0.8 })
+    ], 15);
+
+    function handleOpenArrangeDrawer() {
+      setArrangeMenuOpen(true);
+      setDrawerCollapsed(false);
+      setSelectedCell(null);
+      if (!floorMode && !wallpaperMode && !decorMode && !furnitureMode) {
+        if (global.AgentIsoRoomFloorEngine) {
+          setFloorMode(true);
+          setWallpaperMode(false);
+          setDecorMode(false);
+          setFurnitureMode(false);
+        } else {
+          setWallpaperMode(true);
+          setFloorMode(false);
+          setDecorMode(false);
+          setFurnitureMode(false);
+        }
+      }
+    }
+
+    function handleCloseArrangeDrawer() {
+      setArrangeMenuOpen(false);
+      setDrawerCollapsed(false);
+      setFloorMode(false);
+      setWallpaperMode(false);
+      setDecorMode(false);
+      setFurnitureMode(false);
+    }
+
+    function handleSelectArrangeCategory(cat) {
+      setArrangeMenuOpen(true);
+      setDrawerCollapsed(false);
+      setSelectedCell(null);
+      setFloorMode(cat === "floor");
+      setWallpaperMode(cat === "wall");
+      setDecorMode(cat === "decor");
+      setFurnitureMode(cat === "furniture");
+    }
 
     var eyeIcon = createSvgIcon(React, [
       React.createElement("path", { key: "p1", d: "M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" }),
@@ -770,18 +1226,7 @@
             },
             React.createElement("span", { className: "agent-iso-room-tool-circle" }, eyeIcon),
             React.createElement("span", { className: "agent-iso-room-tool-label" }, "隐藏")
-          ),
-          global.AgentIsoRoomWallpaperEngine &&
-            React.createElement(
-              "button",
-              {
-                type: "button",
-                className: "agent-iso-room-tool-btn" + (wallpaperMode ? " is-active" : ""),
-                onClick: handleToggleWallpaperMode
-              },
-              React.createElement("span", { className: "agent-iso-room-tool-circle" }, wallpaperIcon),
-              React.createElement("span", { className: "agent-iso-room-tool-label" }, "墙纸")
-            )
+          )
         ),
       !uiHidden &&
         React.createElement(
@@ -792,10 +1237,13 @@
             {
               type: "button",
               className: "agent-iso-room-tool-btn",
-              onClick: function () { setStudioOpen(true); }
+              onClick: function () {
+                setStudioTab(floorMode ? "floor" : (decorMode ? "decor" : (furnitureMode ? "furniture" : "wall")));
+                setStudioOpen(true);
+              }
             },
             React.createElement("span", { className: "agent-iso-room-tool-circle" }, scissorsIcon),
-            React.createElement("span", { className: "agent-iso-room-tool-label" }, "裁墙纸")
+            React.createElement("span", { className: "agent-iso-room-tool-label" }, "装潢")
           )
         ),
       uiHidden &&
@@ -810,100 +1258,11 @@
           eyeIcon
         ),
       !uiHidden &&
-        wallpaperMode &&
-        global.AgentIsoRoomWallpaperEngine &&
-        (function () {
-          var engine = global.AgentIsoRoomWallpaperEngine;
-          var catalog = engine.getCatalog ? engine.getCatalog() : (engine.CATALOG || []);
-          var pastedCount =
-            Object.keys(wallpapers.wallL || {}).length +
-            Object.keys(wallpapers.wallR || {}).length;
-          return React.createElement(
-            "div",
-            { className: "agent-iso-room-wp-dock" },
-            React.createElement(
-              "div",
-              { className: "agent-iso-room-wp-tabs" },
-              catalog.map(function (item) {
-                var isSel = item.id === activeWallpaperId;
-                return React.createElement(
-                  "button",
-                  {
-                    key: item.id,
-                    type: "button",
-                    className: "agent-iso-room-wp-tab" + (isSel ? " is-selected" : ""),
-                    onClick: function () { setActiveWallpaperId(item.id); }
-                  },
-                  React.createElement(
-                    "span",
-                    { className: "agent-iso-room-wp-thumb" + (item.spanCols > 1 ? " is-wide" : "") },
-                    React.createElement("img", { src: item.src, alt: item.shortName })
-                  ),
-                  React.createElement("span", null, item.shortName),
-                  item.isCustom &&
-                    React.createElement(
-                      "span",
-                      {
-                        className: "agent-iso-room-wp-tab-del",
-                        onClick: function (ev) {
-                          ev.stopPropagation();
-                          engine.removeCustomWallpaper(item.id);
-                          setCatalogTick(function (t) { return t + 1; });
-                          if (activeWallpaperId === item.id) {
-                            setActiveWallpaperId(engine.getDefaultWallpaper().id);
-                          }
-                        }
-                      },
-                      "×"
-                    )
-                );
-              })
-            ),
-            React.createElement(
-              "div",
-              { className: "agent-iso-room-wp-row" },
-              React.createElement(
-                "div",
-                { className: "agent-iso-room-wp-info" },
-                React.createElement("span", { className: "agent-iso-room-wp-hint" }, "已贴 " + pastedCount + " 列 · 点墙面逐列贴/撤")
-              ),
-              React.createElement(
-                "div",
-                { className: "agent-iso-room-wp-actions" },
-                React.createElement(
-                  "button",
-                  {
-                    type: "button",
-                    className: "agent-iso-room-wp-act-btn",
-                    onClick: handleFillAllWallpapers
-                  },
-                  "铺满双墙"
-                ),
-                pastedCount > 0 &&
-                  React.createElement(
-                    "button",
-                    {
-                      type: "button",
-                      className: "agent-iso-room-wp-act-btn",
-                      onClick: handleClearWallpapers
-                    },
-                    "清空"
-                  ),
-                React.createElement(
-                  "button",
-                  {
-                    type: "button",
-                    className: "agent-iso-room-wp-act-btn is-primary",
-                    onClick: handleToggleWallpaperMode
-                  },
-                  "完成"
-                )
-              )
-            )
-          );
-        })(),
-      !uiHidden &&
+        !arrangeMenuOpen &&
         !wallpaperMode &&
+        !floorMode &&
+        !decorMode &&
+        !furnitureMode &&
         selectedLabel &&
         React.createElement(
           "div",
@@ -921,14 +1280,340 @@
             "×"
           )
         ),
+      !uiHidden &&
+        !arrangeMenuOpen &&
+        React.createElement(
+          "div",
+          { className: "agent-iso-room-arrange-wrap" },
+          React.createElement(
+            "button",
+            {
+              type: "button",
+              className: "agent-iso-room-arrange-fab",
+              onClick: handleOpenArrangeDrawer
+            },
+            arrangeIcon,
+            React.createElement("span", null, "布置")
+          )
+        ),
+      !uiHidden &&
+        arrangeMenuOpen &&
+        (function () {
+          var activeCat = floorMode ? "floor" : (decorMode ? "decor" : (furnitureMode ? "furniture" : "wall"));
+          var isFloorTab = activeCat === "floor";
+          var isDecorTab = activeCat === "decor";
+          var isFurnTab = activeCat === "furniture";
+          var isWallTab = activeCat === "wall";
+          var wEngine = global.AgentIsoRoomWallpaperEngine;
+          var fEngine = global.AgentIsoRoomFloorEngine;
+          var dEngine = global.AgentIsoRoomWallDecorEngine;
+          var fnEngine = global.AgentIsoRoomFurnitureEngine;
+          var list = isFloorTab
+            ? (fEngine && fEngine.getCatalog ? fEngine.getCatalog() : [])
+            : (isDecorTab
+              ? (dEngine && dEngine.getCatalog ? dEngine.getCatalog() : [])
+              : (isFurnTab
+                ? (fnEngine && fnEngine.getCatalog ? fnEngine.getCatalog() : [])
+                : (wEngine && wEngine.getCatalog ? wEngine.getCatalog() : (wEngine ? wEngine.CATALOG : []))));
+          var count = isFloorTab
+            ? Object.keys(roomFloor || {}).length
+            : (isDecorTab
+              ? (roomDecors ? roomDecors.length : 0)
+              : (isFurnTab
+                ? (roomFurnitures ? roomFurnitures.length : 0)
+                : (Object.keys(wallpapers.wallL || {}).length + Object.keys(wallpapers.wallR || {}).length)));
+
+          var foldArrowSvg = React.createElement(
+            "svg",
+            {
+              width: 13,
+              height: 13,
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: 2.1,
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              style: { transform: drawerCollapsed ? "rotate(0deg)" : "rotate(180deg)", transition: "transform 0.18s ease" }
+            },
+            React.createElement("polyline", { points: "18 15 12 9 6 15" }),
+            React.createElement("polyline", { points: "18 20 12 14 6 20" })
+          );
+
+          var plusSvg = React.createElement(
+            "svg",
+            { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" },
+            React.createElement("line", { x1: 12, y1: 5, x2: 12, y2: 19 }),
+            React.createElement("line", { x1: 5, y1: 12, x2: 19, y2: 12 })
+          );
+
+          var scopeHouseSvg = React.createElement(
+            "svg",
+            { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "#5E3F22", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+            React.createElement("path", { d: "M3 10.5L12 3l9 7.5" }),
+            React.createElement("path", { d: "M5 9.5V20h14V9.5" })
+          );
+
+          return React.createElement(
+            "div",
+            { className: "agent-iso-room-drawer" },
+            React.createElement(
+              "div",
+              { className: "agent-iso-room-drawer-top" },
+              React.createElement(
+                "span",
+                { className: "agent-iso-room-drawer-scope" },
+                scopeHouseSvg,
+                React.createElement("span", null, "户内")
+              ),
+              React.createElement(
+                "div",
+                { className: "agent-iso-room-drawer-top-acts" },
+                (isFloorTab || isWallTab) &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-pill is-warm",
+                      onClick: isFloorTab ? handleFillAllFloor : handleFillAllWallpapers
+                    },
+                    isFloorTab ? "铺满全室" : "铺满双墙"
+                  ),
+                isDecorTab &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-pill" + (decorFlipX ? " is-warm" : ""),
+                      onClick: function () { setDecorFlipX(function (v) { return !v; }); }
+                    },
+                    decorFlipX ? "镜像：开" : "镜像"
+                  ),
+                isFurnTab &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-pill" + (furnitureRotated ? " is-warm" : ""),
+                      onClick: function () { setFurnitureRotated(function (v) { return !v; }); }
+                    },
+                    furnitureRotated ? "已转向" : "旋转"
+                  ),
+                count > 0 &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-pill",
+                      onClick: isFloorTab ? handleClearFloor : (isDecorTab ? handleClearDecors : (isFurnTab ? handleClearFurnitures : handleClearWallpapers))
+                    },
+                    "清空"
+                  ),
+                React.createElement(
+                  "button",
+                  {
+                    type: "button",
+                    className: "agent-iso-room-drawer-close",
+                    onClick: handleCloseArrangeDrawer,
+                    "aria-label": "关闭布置"
+                  },
+                  "×"
+                )
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "agent-iso-room-drawer-subtabs" },
+              React.createElement(
+                "div",
+                { className: "agent-iso-room-drawer-tab-list" },
+                fEngine &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-subtab" + (isFloorTab ? " is-active" : ""),
+                      onClick: function () { handleSelectArrangeCategory("floor"); }
+                    },
+                    "地板"
+                  ),
+                wEngine &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-subtab" + (isWallTab ? " is-active" : ""),
+                      onClick: function () { handleSelectArrangeCategory("wall"); }
+                    },
+                    "墙壁"
+                  ),
+                dEngine &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-subtab" + (isDecorTab ? " is-active" : ""),
+                      onClick: function () { handleSelectArrangeCategory("decor"); }
+                    },
+                    "挂件"
+                  ),
+                fnEngine &&
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-drawer-subtab" + (isFurnTab ? " is-active" : ""),
+                      onClick: function () { handleSelectArrangeCategory("furniture"); }
+                    },
+                    "家具"
+                  )
+              ),
+              React.createElement(
+                "div",
+                { className: "agent-iso-room-drawer-submeta" },
+                React.createElement(
+                  "span",
+                  { className: "agent-iso-room-drawer-hint" },
+                  isFloorTab
+                    ? ("已铺 " + count + " 格 · 点地面铺/撤")
+                    : (isDecorTab
+                      ? ("已挂 " + count + " 件 · 点墙挂/点挂件摘")
+                      : (isFurnTab ? ("已摆 " + count + " 件 · 点空地放/点家具收") : ("已贴 " + count + " 列 · 点墙面贴/撤")))
+                ),
+                React.createElement(
+                  "button",
+                  {
+                    type: "button",
+                    className: "agent-iso-room-drawer-fold",
+                    onClick: function () { setDrawerCollapsed(function (v) { return !v; }); },
+                    "aria-label": drawerCollapsed ? "展开材质列表" : "收起材质列表"
+                  },
+                  foldArrowSvg
+                )
+              )
+            ),
+            !drawerCollapsed &&
+              React.createElement(
+                "div",
+                { className: "agent-iso-room-drawer-body" },
+                React.createElement(
+                  "div",
+                  { className: "agent-iso-room-drawer-grid" },
+                  list.map(function (item) {
+                    var isSel = isFloorTab
+                      ? (item.id === activeFloorId)
+                      : (isDecorTab
+                        ? (item.id === activeDecorId)
+                        : (isFurnTab ? (item.id === activeFurnitureId) : (item.id === activeWallpaperId)));
+                    var boxCls = "agent-iso-room-item-box" + ((isDecorTab || isFurnTab) ? " is-decor" : (!isFloorTab && !(item.spanCols > 1) ? " is-wall-strip" : ""));
+                    var badgeText = isSel
+                      ? "使用中"
+                      : (isDecorTab
+                        ? (item.spanW + "×" + item.spanH)
+                        : (isFurnTab ? (item.spanU + "×" + item.spanV) : (item.isCustom ? "自制" : "内置")));
+                    return React.createElement(
+                      "button",
+                      {
+                        key: item.id,
+                        type: "button",
+                        className: "agent-iso-room-item-card" + (isSel ? " is-selected" : ""),
+                        onClick: function () {
+                          if (isFloorTab) setActiveFloorId(item.id);
+                          else if (isDecorTab) {
+                            setActiveDecorId(item.id);
+                            setDecorFlipX(Boolean(item.flipX));
+                          } else if (isFurnTab) {
+                            setActiveFurnitureId(item.id);
+                            setFurnitureRotated(false);
+                          } else setActiveWallpaperId(item.id);
+                        }
+                      },
+                      React.createElement(
+                        "span",
+                        { className: boxCls },
+                        React.createElement("img", { src: item.src, alt: item.shortName }),
+                        React.createElement(
+                          "span",
+                          { className: "agent-iso-room-item-badge" + (isSel ? "" : " is-muted") },
+                          badgeText
+                        ),
+                        item.isCustom &&
+                          React.createElement(
+                            "span",
+                            {
+                              className: "agent-iso-room-item-del",
+                              onClick: function (ev) {
+                                ev.stopPropagation();
+                                if (isFloorTab && fEngine) {
+                                  fEngine.removeCustomFloor(item.id);
+                                  setCatalogTick(function (t) { return t + 1; });
+                                  if (activeFloorId === item.id) {
+                                    var defF = fEngine.getDefaultFloor();
+                                    setActiveFloorId(defF ? defF.id : "");
+                                  }
+                                } else if (isDecorTab && dEngine) {
+                                  dEngine.removeCustomDecor(item.id);
+                                  setCatalogTick(function (t) { return t + 1; });
+                                  if (activeDecorId === item.id) {
+                                    var defD = dEngine.getDefaultDecor();
+                                    setActiveDecorId(defD ? defD.id : "");
+                                  }
+                                } else if (isFurnTab && fnEngine) {
+                                  fnEngine.removeCustomFurniture(item.id);
+                                  setCatalogTick(function (t) { return t + 1; });
+                                  if (activeFurnitureId === item.id) {
+                                    var defFn = fnEngine.getDefaultFurniture();
+                                    setActiveFurnitureId(defFn ? defFn.id : "");
+                                  }
+                                } else if (isWallTab && wEngine) {
+                                  wEngine.removeCustomWallpaper(item.id);
+                                  setCatalogTick(function (t) { return t + 1; });
+                                  if (activeWallpaperId === item.id) {
+                                    setActiveWallpaperId(wEngine.getDefaultWallpaper().id);
+                                  }
+                                }
+                              }
+                            },
+                            "×"
+                          )
+                      ),
+                      React.createElement("span", { className: "agent-iso-room-item-name" }, item.shortName)
+                    );
+                  }),
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      className: "agent-iso-room-item-card",
+                      onClick: function () {
+                        setStudioTab(activeCat);
+                        setStudioOpen(true);
+                      }
+                    },
+                    React.createElement(
+                      "span",
+                      { className: "agent-iso-room-item-box agent-iso-room-item-add" },
+                      plusSvg,
+                      React.createElement("span", null, "自定义")
+                    ),
+                    React.createElement(
+                      "span",
+                      { className: "agent-iso-room-item-name" },
+                      isFloorTab ? "上传地板" : (isDecorTab ? "上传挂件" : (isFurnTab ? "上传家具" : "上传墙纸"))
+                    )
+                  )
+                )
+              )
+          );
+        })(),
       studioOpen &&
         React.createElement(
           "div",
           { className: "agent-iso-room-studio-frame-wrap" },
           React.createElement("iframe", {
             className: "agent-iso-room-studio-iframe",
-            src: "密探私室-墙纸工坊.html?v=1795720000630",
-            title: "密探私室墙纸裁切工坊"
+            src: "密探私室-墙纸工坊.html?tab=" + studioTab + "&v=1795720000638",
+            title: "密探私室装潢工坊"
           })
         )
     );
